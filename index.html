@@ -109,9 +109,10 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // BUILD names this version. Raise it whenever a round ships: assets load
 // with it in their URL (so phones never keep stale sheets), and a running
 // game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '187';
+const BUILD = '188';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '188': ['VAEL\'S GROUND IS CALMER: NO MORE SPECKLE ON THE GRASS AND YARDS.', 'THE HOLLOW BELOW HAS ITS OWN LOOK: GLOWING VIOLET SEAMS ACROSS THE FLOOR AND EMPTY ROBES BY THE WALLS.', 'THE ASHFIELDS\' STUBBLE ROWS AND THE OSSUARY SPIRE\'S FLOOR ARE EASIER ON THE EYE.', 'OUR LADY OF NAILS HAS A LITTLE LESS HEALTH.'],
   '187': ['CALMER GROUND IN THE OPEN WORLD: THE SALTREACH, THE ABBEY ISLE, THE MOOR AND THE ASHFIELDS NO LONGER LOOK LIKE A PATCHWORK, SO PATHS AND PROPS STAND OUT.', 'THE OSSUARY SPIRE HAS A DARKER FLOOR, SO ITS BONE PROPS ARE EASY TO SEE.', 'DOORS, CHESTS AND OTHER SPOTS IN THE OPEN WORLD ARE ALWAYS REACHABLE.', 'THE HOLLOW SAINT HAS ITS OWN VOICE AND A LITTLE LESS HEALTH. THE HUSK FALLS TO ASH AND THE LOST SAINT BURNS AWAY.'],
   '186': ['THE HOLLOW SAINT HAS ITS OWN MODEL, AND IT IS NOW THE WARDEN OF THE HOLLOW BELOW. KILL IT AT STATION X OR DEEPER TO EARN ITS CRACKED VIOLET HALO.', 'TWO NEW FOES IN THE HOLLOW BELOW: THE HUSK AND THE LOST SAINT.', 'OUR LADY OF NAILS HAS LESS HEALTH AND FEWER NAILS IN HER LATE VOLLEYS AND RINGS.', 'A CHAPTER STEP THAT NEEDS A LOOK SAYS (LOOK) IN THE QUEST LIST.', 'PROPS IN THE OPEN WORLD NO LONGER OVERLAP: STONES, BOATS, NET RACKS, CHESTS AND THE PEOPLE BY THEM.'],
   '185': ['A TENTH CHAPTER, THE HOLLOW BELOW: GO THROUGH THE DOOR BELOW THE THIRTIETH STATION. IT OPENS AFTER CHAPTER 9.', 'FINISH IT TO OPEN STRATUM IV, THE HOLLOW BELOW, WHERE EVERY WARDEN CAN BE MET.', 'WARDENS NOW CRY OUT AT EACH PHASE IN EVERY DESCENT, NOT ONLY IN THE STORY.', 'THE CODEX SAYS WHEN YOU LAST KILLED EACH WORLD BOSS, AND THE TRAVEL MAP SHOWS BOTH OF THE ABBEY ISLE\'S.', 'A CHAPTER STEP THAT NEEDS A LOOK (THE WRECK, THE WAGONS AND OTHERS) NOW SHOWS A ! THERE AND A PIN ON THE MINIMAP, EVEN IF YOU READ IT BEFORE. LOOK AGAIN TO COUNT IT.', 'SEA STACKS, TREES AND STOOKS PAST THE SHORE NO LONGER OVERLAP EACH OTHER OR THE GROUND YOU WALK ON.'],
@@ -1213,7 +1214,8 @@ function makeRegion(id) {
         if (td < 8) c = r < 0.04 ? C.stone3 : n > 0.6 ? C.shroud3 : C.shroud3h;
         else if (td < 11) c = n > 0.5 ? C.rot4 : C.shroud3h;
         else if (burnt > 0.62) c = vn(x, y, 6, 21) > 0.9 && burnt > 0.74 ? C.ember3 : burnt > 0.74 ? C.stone3 : C.stone3h; // round 187: grey ash, not black, with rare embers
-        else c = ((y >> 3) & 1) && r < 0.6 ? (n > 0.55 ? C.sand3h : C.rot3h) : r < 0.03 ? C.sand2h : n > 0.6 ? C.rot3 : n < 0.35 ? C.rot4 : C.rot3h;
+        // Round 188: stubble in rows of short pale stalks from smooth noise (a per-cell random pick read as speckled stripes).
+        else c = ((y >> 3) & 1) && vn(x, y, 3, 31) > 0.58 && n > 0.3 ? C.sand3h : n > 0.62 ? C.rot3 : n < 0.3 ? C.rot4 : C.rot3h;
         if ((ly < 6 && !floorAt(tx, ty - 1)) || (lx < 4 && !floorAt(tx - 1, ty))) c = c === C.sand3h ? C.rot3h : c === C.rot3h || c === C.rot3 ? C.rot4 : c === C.stone3h ? C.stone4 : c;
       } else {
         const below = floorAt(tx, ty + 1);
@@ -1634,7 +1636,7 @@ function makeDungeon() {
   const candle = (x, y, a = 0.75) => { decals.push({ kind: 'candles', x, y }); lights.push({ x, y: y - 8, r: 42, c: 'flame', a, flick: rng() * 9 }); };
   const water = [];
   // The Drowned Nave dresses its rooms with its own pieces.
-  const drowned = (game.buildStratum || 1) === 2, ossuary = (game.buildStratum || 1) === 3;
+  const drowned = (game.buildStratum || 1) === 2, ossuary = (game.buildStratum || 1) === 3, hollowS = (game.buildStratum || 1) === 4;
   const PEW = () => drowned && rng() < 0.6 ? { sheet: 'props', anim: 'sunkpew' } : ossuary ? { sheet: 'props', anim: 'bonepew' } : { sheet: 'loot', anim: 'pew' };
   // Round 144: every straight back wall is planned once, the way a person would dress a hall (the owner found the old
   // placement random): equal bays between pilasters and, from the middle outward and mirrored, a window bay (stained
@@ -1744,6 +1746,12 @@ function makeDungeon() {
     if (r.theme === 'ossuary') for (const [x, y] of [[r.x0 + 2, r.y1 - 2], [r.x1 - 2, r.y1 - 2]]) decals.push({ kind: 'bonepile', x: x * TILE, y: y * TILE });
     // The Ossuary heaps bones along the foot of its walls.
     if (ossuary) for (let k = 0; k < 4 + Math.floor(rng() * 3); k++) { const side = k % 3, x = side === 0 ? rand(r.x0 + 2, r.x1 - 2) : side === 1 ? r.x0 + 1.4 : r.x1 - 0.4, y = side === 0 ? r.y0 + 2.6 : rand(r.y0 + 3, r.y1 - 1); if (!isSolid(Math.floor(x), Math.floor(y)) && !nearGate(r, Math.floor(x), Math.floor(y), 2)) decals.push({ kind: 'bonepile', x: x * TILE, y: y * TILE }); }
+    // Round 188: the Hollow Below: empty robes along the walls (what is left of the Saints sent down before) and violet
+    // seams across the floor that glow from below (room.veins, drawn in drawAmbientGlow).
+    if (hollowS) { for (let k = 0; k < 2 + Math.floor(rng() * 3); k++) { const [x, y] = litter(); decals.push({ kind: 'robe', x: x * TILE, y: y * TILE, flip: rng() < 0.5 }); }
+      for (let k = 0; k < 1 + Math.floor(rng() * 2); k++) { let x = rand(r.x0 + 2, r.x1 - 2), y = rand(r.y0 + 3, r.y1 - 2), a = rng() * Math.PI * 2; const pts = [[x * TILE, y * TILE]];
+        for (let j = 0; j < 7; j++) { a += (rng() - 0.5) * 1.4; const nx = x + Math.cos(a) * 1.4, ny = y + Math.sin(a) * 1.4; if (isSolid(Math.floor(nx), Math.floor(ny))) break; x = nx; y = ny; pts.push([Math.round(x * TILE / 2) * 2, Math.round(y * TILE / 2) * 2]); }
+        if (pts.length > 2) decals.push({ kind: 'vein', pts }); } }
     // A few loose bones in the other strata too.
     if (!ossuary && rng() < 0.6) { const [x, y] = litter(); decals.push({ kind: 'bonestrew', x: x * TILE, y: y * TILE, f: Math.floor(rng() * 2) }); }
     // The Nave lies under a shallow flood: overlapping pools leave dry stone
@@ -1869,6 +1877,11 @@ function makeDungeon() {
       if (drowned && r.type !== 'treasury' && r.type !== 'start') for (let k = 0; k < 2 + Math.floor(rng() * 2); k++) waterBlob(r, cx + rand(-r.R, r.R) * 0.8, cy + rand(-r.R, r.R) * 0.6, rand(2.5, 6), rand(1.6, 3.4));
       // Loose bones, weed and the odd skull candle on the floor.
       const rim = edgeT.filter(([x, y]) => zoneAt(x, y) === r.id); // round 144: litter gathers at the foot of the walls
+      // Round 188: the Hollow Below in open maps too: empty robes at the foot of the walls, a glowing seam across the clearing.
+      if (hollowS && r.type !== 'start') { for (let k = 0; k < 2; k++) { const e = rim.length ? rim[Math.floor(rng() * rim.length)] : null; if (e) decals.push({ kind: 'robe', x: (e[0] + 0.5) * TILE, y: (e[1] + 0.8) * TILE, flip: rng() < 0.5 }); }
+        let x = cx + rand(-2, 2), y = cy + rand(-1, 1), a = rng() * Math.PI * 2; const pts = [[x * TILE, y * TILE]];
+        for (let j = 0; j < 8; j++) { a += (rng() - 0.5) * 1.4; const nx = x + Math.cos(a) * 1.4, ny = y + Math.sin(a) * 1.4; if (isSolid(Math.floor(nx), Math.floor(ny)) || zoneAt(Math.floor(nx), Math.floor(ny)) !== r.id) break; x = nx; y = ny; pts.push([Math.round(x * TILE / 2) * 2, Math.round(y * TILE / 2) * 2]); }
+        if (pts.length > 2) decals.push({ kind: 'vein', pts }); }
       for (let k = 0; k < Math.round(1 + r.ak * (ossuary ? 3 : 1)); k++) { const e = rim.length && rng() < 0.75 ? rim[Math.floor(rng() * rim.length)] : null, x = e ? e[0] + 0.2 + rng() * 0.6 : rand(r.x0, r.x1 + 1), y = e ? e[1] + 0.3 + rng() * 0.6 : rand(r.y0, r.y1 + 1); if (zoneAt(Math.floor(x), Math.floor(y)) === r.id && !isSolid(Math.floor(x), Math.floor(y))) decals.push({ kind: drowned ? 'weedmat' : 'bonestrew', x: x * TILE, y: y * TILE, f: Math.floor(rng() * 2) }); }
       if (!drowned && rng() < 0.5) { const x = cx + Math.round(rand(-r.R, r.R) * 0.6), y = cy + Math.round(rand(-2, 2)); if (ok(x, y, 1, 1, 0)) decals.push({ kind: 'skullcandle', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE }); }
       for (let k = 0; k < (ossuary ? 3 : 1); k++) critters.push({ x: (cx + rand(-r.R, r.R) * 0.5) * TILE, y: (cy + rand(-2, 2)) * TILE, room: r.id, t: rng() * 5, vx: 0, vy: 0, hide: 0 });
@@ -1958,6 +1971,8 @@ function makeDungeon() {
     if (d.kind === 'bonepile') { if (isSolid(Math.floor(d.x / TILE), Math.floor(d.y / TILE))) continue; const f = frameOf('props', 'bonepile', 0); rc.drawImage(IMG.props, f.x, f.y, f.w, f.h, Math.round(d.x - f.w / 2), Math.round(d.y - f.h / 2), f.w, f.h); }
     if (d.kind === 'web') { const f = frameOf('loot', 'web', 0); rc.save(); rc.translate(d.x, d.y); if (d.flip) rc.scale(-1, 1); rc.drawImage(IMG.loot, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); rc.restore(); }
     if (d.kind === 'bonestrew') { const tx = Math.floor(d.x / TILE), ty = Math.floor(d.y / TILE); if (isSolid(tx, ty) || [-1, 0, 1].some((k) => propTiles.has(`${tx + k},${ty}`) || propTiles.has(`${tx + k},${ty + 1}`))) continue; const f = frameOf('props', 'bonestrew', d.f); rc.drawImage(IMG.props, f.x, f.y, f.w, f.h, Math.round(d.x - f.w / 2), Math.round(d.y - f.h / 2), f.w, f.h); }
+    if (d.kind === 'robe') { const tx = Math.floor(d.x / TILE), ty = Math.floor(d.y / TILE); if (isSolid(tx, ty) || propTiles.has(`${tx},${ty}`)) continue; const an = SPR.mon_common && SPR.mon_common.anims.husk_die; if (!an) continue; const f = an[an.length - 1]; rc.save(); rc.translate(Math.round(d.x), Math.round(d.y)); if (d.flip) rc.scale(-1, 1); rc.globalAlpha = 0.85; rc.drawImage(IMG.mon_common, f.x, f.y, f.w, f.h, -(f.ax ?? f.w >> 1), -(f.ay ?? f.h - 1), f.w, f.h); rc.restore(); }
+    if (d.kind === 'vein') { rc.fillStyle = PAL.violet4 || '#3a2058'; for (let i = 1; i < d.pts.length; i++) { const [x0, y0] = d.pts[i - 1], [x1, y1] = d.pts[i], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2); for (let j = 0; j <= n; j++) rc.fillRect((Math.round(x0 + (x1 - x0) * j / n) & ~1) - 1, (Math.round(y0 + (y1 - y0) * j / n) & ~1), 4, 2); } }
     if (d.kind === 'plank') { const f = frameOf('props', 'plank', d.f); rc.drawImage(IMG.props, f.x, f.y, f.w, f.h, Math.round(d.x - f.w / 2), Math.round(d.y - f.h / 2), f.w, f.h); }
     if (d.kind === 'weedmat') { if (isSolid(Math.floor(d.x / TILE), Math.floor(d.y / TILE))) continue; const f = frameOf('props', 'weedmat', 0); rc.drawImage(IMG.props, f.x, f.y, f.w, f.h, Math.round(d.x - f.w / 2), Math.round(d.y - f.h / 2), f.w, f.h); }
     if (d.kind === 'hangchain') { const f = frameOf('loot', 'hangchain', 0); rc.drawImage(IMG.loot, f.x, f.y, f.w, f.h, Math.round(d.x), Math.round(d.y), f.w, f.h); }
@@ -1968,7 +1983,7 @@ function makeDungeon() {
   const ST = STRATA[game.buildStratum || 1];
   // A stratum can swap its warm torchlight for its own colour.
   for (const l of lights) { l.r *= WS; if (ST.light && (l.c === 'ember' || l.c === 'gold' || l.c === 'flame')) l.c = ST.light; }
-  room = { kind: 'wound', name: ST.name, open, zone, rockD, seeps: rockD.seeps || [], w, h, solid, isSolid, props, lights, decals: decals.filter((d) => d.kind === 'candles' || d.kind === 'kelp'), npcs: [], interact: [], pw: w * TILE, ph: h * TILE, top: 4, ambient: ST.ambient || T.ambient, torch: ST.torch, rooms, start, critters, water: waterSet, walls: [], baseSolid, seen: new Uint8Array(w * h) };
+  room = { kind: 'wound', name: ST.name, open, zone, rockD, seeps: rockD.seeps || [], veins: decals.filter((d) => d.kind === 'vein').map((d) => d.pts), w, h, solid, isSolid, props, lights, decals: decals.filter((d) => d.kind === 'candles' || d.kind === 'kelp'), npcs: [], interact: [], pw: w * TILE, ph: h * TILE, top: 4, ambient: ST.ambient || T.ambient, torch: ST.torch, rooms, start, critters, water: waterSet, walls: [], baseSolid, seen: new Uint8Array(w * h) };
   room.fog = document.createElement('canvas'); room.fog.width = w; room.fog.height = h; room.fogCtx = room.fog.getContext('2d');
   room.cx = start.cx; room.cy = start.cy;
 }
@@ -2752,6 +2767,10 @@ function drawAmbientGlow(cx, cy) {
   if (room && room.rockD && game.scene === 'wound') { const D = room.rockD, RW = room.w, st = (game.run && game.run.stratum) || 1, t = game.real;
     for (const [sx, sy] of room.seeps || []) { if (sx < cx - 8 || sx > cx + W + 8 || sy < cy - 8 || sy > cy + H + 30) continue; const hs = ((sx * 7 + sy * 13) % 97) / 97, per = 2.2 + hs * 2.5, u = ((t + hs * 11) % per) / per;
       if (u < 0.7) { ctx.fillStyle = `rgba(150,228,255,${(0.25 + u * 0.6).toFixed(2)})`; ctx.fillRect(sx - 1, sy, 2, u > 0.4 ? 2 : 1); } else { const f = (u - 0.7) / 0.3; ctx.fillStyle = `rgba(150,228,255,${(0.7 * (1 - f)).toFixed(2)})`; ctx.fillRect(sx - 1, Math.round(sy + 2 + f * f * 22), 1, 2); } }
+    // Round 188: the Hollow Below's floor seams glow violet, a slow pulse running along each.
+    for (const pts of room.veins || []) { const [x0, y0] = pts[0]; if (x0 < cx - 120 || x0 > cx + W + 120 || y0 < cy - 120 || y0 > cy + H + 120) continue;
+      for (let i = 1; i < pts.length; i++) { const [a0, b0] = pts[i - 1], [a1, b1] = pts[i], n = Math.ceil(Math.hypot(a1 - a0, b1 - b0) / 2), ph = Math.sin(t * 1.6 - i * 0.7 + x0 * 0.01);
+        ctx.fillStyle = `rgba(170,120,255,${(0.35 + 0.3 * ph).toFixed(2)})`; for (let j = 0; j <= n; j++) ctx.fillRect(Math.round(a0 + (a1 - a0) * j / n) & ~1, Math.round(b0 + (b1 - b0) * j / n) & ~1, 2, 2); } }
     const EC = st === 2 ? '120,255,210' : st === 3 ? '255,214,96' : '255,86,60', C = 48;
     for (let gy = Math.floor(cy / C); gy <= Math.floor((cy + H) / C); gy++) for (let gx = Math.floor(cx / C); gx <= Math.floor((cx + W) / C); gx++) {
       const hs = (((gx * 19349663) ^ (gy * 83492791)) >>> 0) % 1000 / 1000; if (hs > 0.06) continue;
@@ -3115,10 +3134,13 @@ function makeTown() {
     const n = vn(x, y, 40 * TK, 1) * 0.7 + vn(x, y, 12 * TK, 2) * 0.3, r = hsh(x >> 1, y >> 1, 3), rd = roadAt(x, y) + (vn(x, y, 10 * TK, 4) - 0.5) * 8 * TK;
     const acre = x >= A.x0 && y <= A.y1, yard = inRect(x, y, ...FY0) || inRect(x, y, Y.x0, Y.y0, Y.x1, Y.y1);
     let c;
-    if (rd < -3 * TK || (yard && n > 0.18)) c = r < 0.06 ? C.shroud2h : n > 0.62 ? C.shroud3h : r < 0.5 ? C.shroud3 : C.shroud3h;
+    // Round 188 (calmer ground): no per-cell random picks (they read as dither mush); pebbles, ruts and grass tufts come in
+    // small clumps from smooth noise, and the dark brown only fills the deepest hollows of the grass.
+    const fine = vn(x, y, 3 * TK, 6), tuft = vn(x, y, 4 * TK, 7);
+    if (rd < -3 * TK || (yard && n > 0.18)) c = fine > 0.84 ? C.shroud2h : vn(x, y, 8 * TK, 5) > 0.62 ? C.shroud3 : C.shroud3h;
     else if (rd < 0 || (yard && n > 0.14)) c = C.shroud4;
-    else if (acre) c = r < 0.05 ? C.rot3 : n > 0.55 ? C.rot4 : C.moss4;
-    else c = r < 0.025 ? C.moss2 : r < 0.07 ? C.moss3 : n > 0.6 ? C.moss3h : n < 0.32 ? C.rot4 : C.moss4;
+    else if (acre) c = tuft > 0.84 ? C.rot3 : n > 0.58 ? C.rot4 : C.moss4;
+    else c = tuft > 0.86 ? C.moss3 : tuft > 0.8 && n > 0.45 ? C.moss3h : n > 0.62 ? C.moss3h : n < 0.24 ? C.rot4 : C.moss4;
     for (let k = 0; k < 4; k++) { const i = ((y + (k >> 1)) * PW + x + (k & 1)) * 4; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255; }
   }
   rc.putImageData(img, 0, 0);
@@ -7853,7 +7875,8 @@ const MON = {
     A('summon', { monster: 'risen', n: 5, range: 300, windup: 0.7, cd: 10 }),
     A('shockwave', { range: 150, windup: 0.9, cd: 6, dmg: 16, speed: 120, max: 180 })] },
   // Round 186: the slowest and most punishing Warden in the round 185 bench (56-87 s, most health lost): less health, thinner late volleys and rings.
-  ladyOfNails: { name: 'OUR LADY OF NAILS', tier: 'elite', warden: true, sheet: 'mon_warden', hp: 2200, speed: 14, r: 15, hy: 38, hr: 20, move: 'chase', fervor: 40, phases: [[A('volley', { n: 7, arc: 0.9, shots: 5, rate: 0.25, range: 240, windup: 0.5, cd: 6, dmg: 8, speed: 150, shot: 'bone' })], [A('ring', { n: 28, range: 220, windup: 0.6, cd: 5, dmg: 9, speed: 110, shot: 'bone' }), A('pattern', { shape: 'ring', at: 'player', n: 12, radius: 64, rad: 14, delay: 0.7, range: 260, windup: 0.5, cd: 5, dmg: 16, style: 'thorn' })]], attacks: [
+  // Round 188: still the slowest of the first strata (65 s against the Organist's 61): 2000 health (2200).
+  ladyOfNails: { name: 'OUR LADY OF NAILS', tier: 'elite', warden: true, sheet: 'mon_warden', hp: 2000, speed: 14, r: 15, hy: 38, hr: 20, move: 'chase', fervor: 40, phases: [[A('volley', { n: 7, arc: 0.9, shots: 5, rate: 0.25, range: 240, windup: 0.5, cd: 6, dmg: 8, speed: 150, shot: 'bone' })], [A('ring', { n: 28, range: 220, windup: 0.6, cd: 5, dmg: 9, speed: 110, shot: 'bone' }), A('pattern', { shape: 'ring', at: 'player', n: 12, radius: 64, rad: 14, delay: 0.7, range: 260, windup: 0.5, cd: 5, dmg: 16, style: 'thorn' })]], attacks: [
     A('volley', { n: 5, arc: 0.7, shots: 4, rate: 0.35, range: 230, windup: 0.6, cd: 5, dmg: 7, speed: 140, shot: 'bone' }),
     A('pull', { len: 170, range: 170, windup: 0.6, cd: 6, dmg: 8 }),
     A('pattern', { shape: 'cross', at: 'player', n: 12, step: 22, rad: 14, delay: 0.8, range: 250, windup: 0.7, cd: 6, dmg: 15, style: 'thorn' }),

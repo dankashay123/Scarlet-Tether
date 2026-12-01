@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-11-23, after round 187 (build 187, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-01, after round 188 (build 188, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -393,6 +393,11 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 188:** Vael's ground and the Ashfields' stubble lost their per-cell random picks (smooth-noise clumps
+  now); the Hollow Below has room decals `robe` (the Husk's last death frame, laid on the floor) and `vein` (2 px seams,
+  `room.veins`, pulsing violet in `drawAmbientGlow`) in both map kinds (`hollowS` in `makeDungeon`). The Ossuary floor
+  sits at `stone` 2/3 (round 187's 3/4 was murky in open maps). `mapsurvey.cjs ALLZ=1` photographs every room of every
+  chapter (121 shots); all ten read cleanly. Our Lady of Nails 2000 health: 30-58 s at XII (was 63-68).
 - **After round 187 (the owner: the maps should look polished; things blended into the ground, and the Saltreach's
   ground read as a weird pattern):** region grounds are calmer (one base tone with a close second, small tufts and
   flecks instead of big contrasting patches): the Saltreach and Abbey Isle (`salt` painter), the moor's heather (violet
@@ -829,6 +834,10 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 188:** the owner: "All" (round 187's five). (A) The Hollow Below's own floor dressing: glowing violet seams
+  and empty robes. (B) Vael's ground pass (no speckle; tufts and pebbles in small clumps). (C) Our Lady of Nails 2000
+  health. (D) The Ashfields' stubble from smooth noise. (E) Every room of all ten chapters photographed (`ALLZ=1`); the
+  Ossuary floor lifted a step. Test: `round188.cjs`.
 - **Round 187:** the owner: "All" (round 186's five) and polish the maps (the Saltreach's ground). (A) The Hollow
   Saint's voice (`tools/build-hollow.sh`: `roar_hollowSaint`, `fall_hollowSaint` from the game's own sounds). (B)
   Deaths of their own: `GORE_BY` (a monster's own death weights; the Husk falls to ash) and `CRUMBLE_BY.lostSaint`
