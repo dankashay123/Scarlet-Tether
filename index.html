@@ -1299,7 +1299,7 @@ function makeRegion(id) {
     const tw = o.tw || 1, th = o.th || 1; if (!o.force && (!fits(tx, ty, tw, th) || (!o.onTrack && tileTrack[ty * w + tx] < 28))) return null;
     const f = frameOf(sheet, anim, o.frame || 0), hit = (R1) => rects.some((q) => R1.x0 < q.x1 - 4 && R1.x1 > q.x0 + 4 && R1.y0 < q.y1 - 4 && R1.y1 > q.y0 + 4), fax = f.ax ?? Math.floor(f.w / 2), fay = f.ay ?? f.h - 1, lx = o.flip ? f.w - fax : fax, at = (x, y) => { const X = (x + 0.5) * TILE, Y = (y + 1) * TILE - 1; return { x0: X - lx, y0: Y - fay, x1: X - lx + f.w, y1: Y - fay + f.h }; }; // round 186: the picture's own anchor (art is trimmed off-centre), mirrored when flipped
     // Round 186: a forced piece (a landmark's set, a chest) that would overlap one already placed steps a tile or two aside.
-    if (o.force && hit(at(tx, ty))) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [2, 0], [-2, 0], [0, -1], [1, 1], [-1, 1], [3, 0], [-3, 0], [0, 2]]) { const R1 = at(tx + dx, ty + dy); if (!hit(R1) && !isSolid(tx + dx, ty + dy)) { tx += dx; ty += dy; break; } }
+    if (o.force && hit(at(tx, ty))) { let done = false; for (let rr = 1; rr <= 5 && !done; rr++) for (let dy = -rr; dy <= rr && !done; dy++) for (let dx = -rr; dx <= rr && !done; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue; const R1 = at(tx + dx, ty + dy); if (!hit(R1) && !isSolid(tx + dx, ty + dy)) { tx += dx; ty += dy; done = true; } } } // round 189: rings out to 5 tiles
     const px = (tx + 0.5) * TILE, py = (ty + 1) * TILE - 1, R0 = at(tx, ty);
     if (!o.force && hit(R0)) return null;
     rects.push(R0);
@@ -2437,7 +2437,8 @@ function spotReach(it, seen = room.reach, w = room.w, h = room.h) {
 }
 function placeReliquary(r) {
   // Round 186: away from any other prop's picture (a region's sheep, punts and boats).
-  let [x, y] = spawnPoint(r, 160); for (let k = 0; k < 12 && room.props.some((q) => Math.abs(q.x - x) < 40 && q.y - y > -30 && q.y - y < 110); k++) [x, y] = spawnPoint(r, 160);
+  const wideOf = (q) => { const S0 = SPR[q.sheet || 'props'], f = S0 && S0.anims[q.anim || q.kind] && S0.anims[q.anim || q.kind][0]; return f ? f.w / 2 + 16 : 40; }; // round 189: a prop's own width (boats are wide)
+  let [x, y] = spawnPoint(r, 160); for (let k = 0; k < 16 && room.props.some((q) => Math.abs(q.x - x) < wideOf(q) && q.y - y > -30 && q.y - y < 110); k++) [x, y] = spawnPoint(r, 160);
   const p = { kind: 'reliquary', sheet: 'loot', anim: 'chest', frame: 0, x, y, reliquary: true };
   room.props.push(p);
   room.lights.push({ x, y: y - 10, r: 60, c: 'blood', a: 0.8 });

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-01, after round 188 (build 188, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-02, after round 189 (build 189, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -393,6 +393,11 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 189:** the Warden table, one run (FOCUS, Burning Choir at XII, 3 fights, average seconds): Bellwright 34,
+  Charnel King 37, Ash Widow 36, Doorkeeper 39, Ossuarch 45, the Hollow Saint 47, Cardinal 50, Organist 56, Our Lady of
+  Nails 57, Tide-Bishop 62, Candlemass 71. Single fights move a lot (Candlemass 58-92), so tune only on a repeated gap.
+  The Hollow Below's floor and wall are now its own (cracks and trim drawn on the `_h` sheets in `tools/sprites.mjs`).
+  The Ossuary at 667x375 with foes: they read clearly; no change.
 - **After round 188:** Vael's ground and the Ashfields' stubble lost their per-cell random picks (smooth-noise clumps
   now); the Hollow Below has room decals `robe` (the Husk's last death frame, laid on the floor) and `vein` (2 px seams,
   `room.veins`, pulsing violet in `drawAmbientGlow`) in both map kinds (`hollowS` in `makeDungeon`). The Ossuary floor
@@ -834,6 +839,13 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 189:** the owner: "All" (round 188's five). (A) The Hollow Below's own tiles: cracked dark glass on the floor
+  (short jagged 2 px cracks with a violet fleck, about one tile in six) and a violet trim on the back wall's cap. (B)
+  The Hollow Saint rises out of the seams (five new seams from under it, a ring and violet motes, seams near it flare
+  for 3 s). (C) Shores: the fen's pools and grass and the moor's last per-cell picks moved to smooth noise; the salt and
+  isle surf is a thin even foam line; fewer pebbles and marram on the isle and the Saltreach. Region props: a forced piece
+  searches rings out to 5 tiles for clear ground, and the Weeping Reliquary keeps clear of a prop by its own width. (D) The Ossuary checked
+  at the smallest phone with foes: fine. (E) The whole Warden table re-run (above). Test: `round189.cjs`.
 - **Round 188:** the owner: "All" (round 187's five). (A) The Hollow Below's own floor dressing: glowing violet seams
   and empty robes. (B) Vael's ground pass (no speckle; tufts and pebbles in small clumps). (C) Our Lady of Nails 2000
   health. (D) The Ashfields' stubble from smooth noise. (E) Every room of all ten chapters photographed (`ALLZ=1`); the
