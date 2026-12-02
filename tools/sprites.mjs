@@ -2129,6 +2129,18 @@ for (const name of ['hall', 'floor', 'walldecor', 'props', 'loot', 'tiles']) {
   const m = new Map(); for (const [from, [to, k]] of Object.entries({ ...HOLLOW, ...(HOL_SHEET[name] || {}) })) if (!(name === 'loot' && OSS_LOOT_KEEP.has(from))) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]]));
   const f = new Frame(src.frame.w, src.frame.h);
   for (let i = 0; i < f.px.length; i++) { const v = src.frame.px[i]; f.px[i] = m.has(v) ? m.get(v) : v; }
+  // Round 188: the Hollow Below's own touch on top of the recolour: its floor tiles crack like dark glass (a jagged
+  // 2 px line in ink with violet light along one side), and the back wall's cap carries a violet trim.
+  if (name === 'floor' || name === 'hall') {
+    const W0 = f.w, put2 = (x, y, c) => { x &= ~1; y &= ~1; for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = (y + dy) * W0 + x + dx; if (f.px[i] >= 0) f.px[i] = c; } };
+    const INK = IDX[FINE.ink[0]], LIT = IDX[FINE.violet[2]], TRIM = IDX[FINE.violet[3]], TRIM2 = IDX[FINE.violet[1]];
+    const tiles = name === 'floor' ? Object.entries(src.json.anims).filter(([k]) => k !== 'water').flatMap(([, fr]) => fr) : (src.json.anims.slab || []);
+    tiles.forEach((t, k) => { const hh = (i) => (((k * 2654435761) ^ (i * 40503)) >>> 0) % 1000 / 1000; if (hh(0) > 0.16) return;
+      // A short jagged crack (3 to 5 cells) that wanders both ways, with one or two lit cells beside it.
+      let x = t.x + 2 + Math.floor(hh(1) * (t.w - 6) / 2) * 2, y = t.y + 2 + Math.floor(hh(2) * (t.h - 10) / 2) * 2; const n = 3 + Math.floor(hh(3) * 3);
+      for (let j = 0; j < n; j++) { if (x < t.x + 1 || x > t.x + t.w - 3 || y > t.y + t.h - 3) break; put2(x, y, INK); if (j === 1 || (j === 3 && hh(4) < 0.5)) put2(x + 2, y, LIT); const r0 = hh(5 + j); if (r0 < 0.45) y += 2; else if (r0 < 0.75) { x += 2; y += 2; } else { x -= 2; y += 2; } } });
+    if (name === 'hall') for (const t of (src.json.anims.wall || []).slice(1, 2)) for (let x = t.x; x < t.x + t.w; x += 2) { put2(x, t.y + t.h - 4, TRIM); if ((x >> 1) % 4 === 0) put2(x, t.y + t.h - 2, TRIM2); }
+  }
   sheets.push({ name: `${name}_h`, frame: f, json: { ...src.json, image: `${name}_h.png` } });
 }
 mkdirSync(OUT, { recursive: true });
