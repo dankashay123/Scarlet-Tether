@@ -110,5 +110,5 @@ the Saint's cast and the Cardinal's roar (`roar_hollowSaint`); ash, the sacrific
 
 ## The Hollow Below's music (round 190, made here)
 
-`tools/build-hollowmusic.sh` makes `music_hollow` from the game's own audio, with no new pack: the Undercroft's loop
+`tools/build-hollowmusic.sh` makes `music_hollow` (and, since round 191, the Warden loop `music_warden_hollow` from the Warden battle loop) from the game's own audio, with no new pack: the Undercroft's loop
 slowed and darkened under the cathedral choir played backwards, folded so it loops cleanly.
