@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-06, after round 190 (build 190, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-06, after round 191 (build 191, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -393,6 +393,13 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 191 (a full pass):** 45 older tests, three class soaks (5 min each) and `HS.ERRS` after auto play in four
+  strata, three regions and Vael: all clean. Crowd draw calls per frame (perf.cjs, 45 foes): about 6,000 fillRect, 1,550
+  glow drawImage, 845 main drawImage; most from pixel effects (`px2`) and glowing particles. Frame time on this machine
+  did not move (about 22-24 ms median; it renders in software, so pixel fill dominates), but allocations dropped:
+  glow textures 159 to 62 in 20 s (power-of-two sizes), no colour strings built per particle or per pixel (`glowRGB`,
+  `rgbFill`), shadows in two batched fills, off-screen shots, pools, sparks and particles skipped. Next places to look
+  on a real phone: the full-screen light and glow composites, and `drawGoreGround` (counted inside r:shadows).
 - **After round 190:** the Hollow Below plays `music_hollow` (`tools/build-hollowmusic.sh`, from the Undercroft's loop
   and the choir backwards; a Warden there still plays `music_warden_ossuary`). `seamErupt` (called from `updateFloor`):
   in the Hollow Saint's last phase, every 3.2 s the seam nearest the Saint (within 200 px) bursts point by point
@@ -844,6 +851,13 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 191:** the owner: "All" (round 190's five) and a full pass for bugs, speed and polish. (A) Auto play and
+  the seams: in two FOCUS fights the seam circles did 126 damage against 4,000-8,000 from shots (the pilot already
+  steps out of circles). (B) `music_warden_hollow` (`tools/build-hollowmusic.sh`). (C) `ATK_EXTRA` gives a monster's
+  Codex card a line past its attack list (the Hollow Saint's seams; Warden cards show it too). (D) The Undercroft:
+  two floors photographed room by room (`rooms.cjs`); fine. (E) Soaks as the Vesper and the Anchoress: clean. The pass:
+  see "After round 191"; one wording fix (the Hollow Saint's card no longer capitalises "Door Below" mid-sentence).
+  Test: `round191.cjs`.
 - **Round 190:** the owner: "All" (round 189's five). (A) The Hollow Below's own music. (B) The seams erupt in the
   Hollow Saint's last phase. (C) Candlemass re-run: fine. (D) The fen's reeds in clumps (smooth noise picks stretches of
   bank). (E) `menus.cjs` at all three phone sizes and large text: 0 text problems. Test: `round190.cjs`.
