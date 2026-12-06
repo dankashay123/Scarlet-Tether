@@ -109,9 +109,10 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // BUILD names this version. Raise it whenever a round ships: assets load
 // with it in their URL (so phones never keep stale sheets), and a running
 // game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '189';
+const BUILD = '190';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '190': ['THE HOLLOW BELOW HAS ITS OWN MUSIC.', 'IN ITS LAST PHASE THE HOLLOW SAINT MAKES THE FLOOR\'S SEAMS ERUPT: WATCH FOR THE VIOLET CIRCLES RUNNING ALONG A SEAM AND STEP OFF IT.', 'REEDS IN THE SALLOW FEN NOW GROW IN CLUMPS.'],
   '189': ['THE HOLLOW BELOW\'S FLOOR IS CRACKED LIKE DARK GLASS, AND ITS WALLS CARRY A VIOLET TRIM.', 'THE HOLLOW SAINT NOW CLIMBS OUT OF THE FLOOR: NEW SEAMS SPLIT OPEN UNDER IT AND FLARE.', 'CALMER GROUND IN THE SALLOW FEN, ON THE MOOR AND ON THE ABBEY ISLE, AND A CLEANER LINE OF SURF ALONG THE SHORE.'],
   '188': ['VAEL\'S GROUND IS CALMER: NO MORE SPECKLE ON THE GRASS AND YARDS.', 'THE HOLLOW BELOW HAS ITS OWN LOOK: GLOWING VIOLET SEAMS ACROSS THE FLOOR AND EMPTY ROBES BY THE WALLS.', 'THE ASHFIELDS\' STUBBLE ROWS AND THE OSSUARY SPIRE\'S FLOOR ARE EASIER ON THE EYE.', 'OUR LADY OF NAILS HAS A LITTLE LESS HEALTH.'],
   '187': ['CALMER GROUND IN THE OPEN WORLD: THE SALTREACH, THE ABBEY ISLE, THE MOOR AND THE ASHFIELDS NO LONGER LOOK LIKE A PATCHWORK, SO PATHS AND PROPS STAND OUT.', 'THE OSSUARY SPIRE HAS A DARKER FLOOR, SO ITS BONE PROPS ARE EASY TO SEE.', 'DOORS, CHESTS AND OTHER SPOTS IN THE OPEN WORLD ARE ALWAYS REACHABLE.', 'THE HOLLOW SAINT HAS ITS OWN VOICE AND A LITTLE LESS HEALTH. THE HUSK FALLS TO ASH AND THE LOST SAINT BURNS AWAY.'],
@@ -753,7 +754,7 @@ const AUDIO = (() => {
     try { const src = A.ctx.createMediaElementSource(el); t.g = A.ctx.createGain(); t.g.gain.value = 0; src.connect(t.g); t.g.connect(A.musicBus); } catch { el.volume = 0; }
     return (A.tracks[name] = t);
   };
-  const LOOPS = { music_town: 0.8, music_dungeon: 0.75, music_warden: 0.85, music_warden_nave: 0.85, music_warden_ossuary: 0.85, music_undercroft: 0.8, music_nave: 0.8, music_ossuary: 0.8, amb_choir: 0.85, amb_town: 0.5, amb_crickets: 0.18, amb_fire: 0.7, music_moor: 0.7, music_fen: 0.75, music_ash: 0.75, music_salt: 0.7, amb_wind: 0.5, amb_swamp: 0.55, amb_waves: 0.6, amb_rain: 0.32, amb_embers: 0.42 }; // round 182: rain about 10 dB under the music (it was 5) // round 174: the regions' own
+  const LOOPS = { music_town: 0.8, music_dungeon: 0.75, music_warden: 0.85, music_warden_nave: 0.85, music_warden_ossuary: 0.85, music_undercroft: 0.8, music_nave: 0.8, music_ossuary: 0.8, music_hollow: 0.8, amb_choir: 0.85, amb_town: 0.5, amb_crickets: 0.18, amb_fire: 0.7, music_moor: 0.7, music_fen: 0.75, music_ash: 0.75, music_salt: 0.7, amb_wind: 0.5, amb_swamp: 0.55, amb_waves: 0.6, amb_rain: 0.32, amb_embers: 0.42 }; // round 182: rain about 10 dB under the music (it was 5) // round 174: the regions' own
   // Loops whose level follows the Saint (A.level): their start level.
   const LEVELED = { music_town: 1, amb_choir: 0, amb_fire: 0, amb_rain: 0, amb_embers: 0 }; // round 179: rain and embers follow the weather
   // A loop whose level follows something (the fire near the altar and forge), 0-1.
@@ -1280,7 +1281,8 @@ function makeRegion(id) {
   } else if (fen) {
     // Lily pads and scum on the water, reeds along the banks.
     for (let ty = 2; ty < h - 1; ty++) for (let tx = 1; tx < w - 1; tx++) { const ds = dS[ty * w + tx]; if (ds < 1 || ds > 4) continue; const x = (tx + 0.5) * TILE, y = (ty + 1) * TILE, roll = rng();
-      if (ds <= 2 && !floorAt(tx, ty + 1) && roll < 0.16) bake('fen', 'reeds', Math.floor(rng() * 3), x + (rng() - 0.5) * 8, y);
+      // Round 190: reeds grow in clumps along some stretches of bank, not an even row along all of them.
+      if (ds <= 2 && !floorAt(tx, ty + 1) && roll < (vn(x, y, 56, 41) > 0.52 ? 0.42 : 0.03)) bake('fen', 'reeds', Math.floor(rng() * 3), x + (rng() - 0.5) * 12, y - Math.floor(rng() * 3) * 2);
       else if (roll < 0.05) bake('fen', rng() < 0.6 ? 'lily' : 'scum', Math.floor(rng() * 2), x, y); }
     for (let k = 0; k < Math.round(w * h * 0.04); k++) { const tx = 1 + Math.floor(rng() * (w - 2)), ty = 1 + Math.floor(rng() * (h - 2)); if (solid[ty][tx] || tileTrack[ty * w + tx] < 26) continue; const x = (tx + rng()) * TILE, y = (ty + 0.5 + rng() * 0.5) * TILE;
       if (wet.has(`${tx},${ty}`)) bake('fen', 'lily', Math.floor(rng() * 2), x, y); else bake('moor', 'tuft', Math.floor(rng() * 3), x, y); }
@@ -2278,6 +2280,16 @@ const PHASE_ROAR = {
   organist: ['HEAR THE LOW NOTES.', 'THE LAST HYMN PLAYS FOR YOU.'], ossuarch: ['YOUR BONES WILL FIT MY WALL.', 'THE SPIRE REMEMBERS EVERY DEATH.'],
   ashWidow: ['ASH TO ASH, SAINT.', 'I WILL WEAR YOUR CINDERS.'], doorkeeper: ['THE DOOR STAYS SHUT.', 'NO ONE PASSES ME.'],
   hollowSaint: ['I KNOW YOUR STEPS.', 'WE END TOGETHER.'] };
+// Round 190: in its last phase the Hollow Saint makes the floor's seams erupt: every few seconds the seam nearest the
+// Saint lights up point by point (telegraphed circles that burst in turn along it).
+function seamErupt(e, dt) {
+  if (e.type !== 'hollowSaint' || (e.phase || 0) < 2 || !room || !room.veins || !room.veins.length || e.dead) return;
+  if ((e.seamT = (e.seamT ?? 1.5) - dt) > 0) return; e.seamT = 3.2;
+  let best = null, bd = 1e9; for (const pts of room.veins) for (const [x, y] of pts) { const d = Math.hypot(x - player.x, y - player.y); if (d < bd) { bd = d; best = pts; } }
+  if (!best || bd > 200) return;
+  best.forEach(([x, y], i) => hazards.push({ kind: 'circle', x, y, r: 16, t: 0, delay: 0.8 + i * 0.12, dmg: 10 * MON_DMG, style: 'seam', src: e }));
+  room.seamFlare = { x: best[0][0], y: best[0][1], t: game.real }; sfx('shrine', { vol: 0.45, rate: 0.55, gap: 1 });
+}
 // Round 185: how long ago a time stamp was, in plain words (the Codex's world boss log).
 function agoText(t) { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 2) return 'JUST NOW'; if (m < 60) return `${m} MINUTES AGO`; const h = Math.round(m / 60); if (h < 24) return h === 1 ? 'AN HOUR AGO' : `${h} HOURS AGO`; const d = Math.round(h / 24); return d === 1 ? 'YESTERDAY' : `${d} DAYS AGO`; }
 function wardenPhase(e) {
@@ -2417,7 +2429,7 @@ function updateFloor(dt) {
     if (cur.type === 'treasury' && rng() < 0.75) { const [x, y] = spawnPoint(cur, 60); const m = spawnMonster('imp', x, y, { room: cur.id }); m.state = 'move'; toast('A COLLECTION IMP! CATCH IT!', 2.2); }
   }
   revealAround(player.x, player.y);
-  if (game.warden && !game.warden.dead) wardenPhase(game.warden);
+  if (game.warden && !game.warden.dead) { wardenPhase(game.warden); seamErupt(game.warden, dt); }
   // The Vigil's candle.
   const V = game.vigil;
   if (V && !V.out && !game.waystone) { V.t -= dt; if (V.t <= 0) { V.t = 0; V.out = true; game.banner = { text: 'OUT OF TIME', sub: 'NO VIGIL LEVEL THIS TIME.', t: 0, color: PAL.blood0 }; sfx('gate_lock', { rate: 0.6 }); } }
@@ -8390,7 +8402,7 @@ function drawTelegraphs() {
   for (const h of hazards) {
     if (h.kind === 'circle' && !h.done) {
       const k = Math.min(1, h.t / Math.max(0.01, h.delay));
-      const col = h.style === 'frost' ? '138,224,255' : h.style === 'bell' ? '255,209,85' : h.style === 'chain' ? '178,188,203' : h.style === 'thorn' ? '127,165,72' : '224,32,46';
+      const col = h.style === 'frost' ? '138,224,255' : h.style === 'seam' ? '170,120,255' : h.style === 'bell' ? '255,209,85' : h.style === 'chain' ? '178,188,203' : h.style === 'thorn' ? '127,165,72' : '224,32,46';
       ctx.fillStyle = `rgba(${col},${0.12 + 0.18 * k})`; ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r, h.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = `rgba(${col},${0.5 + 0.4 * pulse})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r, h.r * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = `rgba(${col},0.35)`; ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r * k, h.r * 0.7 * k, 0, 0, Math.PI * 2); ctx.fill();
@@ -11606,7 +11618,7 @@ function update(realDt) {
   // Music and ambience follow the scene.
   // While a Warden lives its battle loop plays: orchestral, or the organ in the Drowned Nave.
   const mus = game.state === 'dead' ? 'dead' : ['title', 'chars', 'create'].includes(game.state) ? 'title' : game.scene === 'wound' && game.warden ? 'warden' : game.scene === 'wound' && room && REGION_MUSIC[room.region] ? `region_${room.region}` : game.scene;
-  if (mus !== game.music) { game.music = mus; AUDIO.set(mus.startsWith('region_') ? REGION_MUSIC[mus.slice(7)] : mus === 'town' || mus === 'title' ? ['music_town', 'amb_choir', 'amb_town', 'amb_crickets'] : mus === 'warden' ? [curDiff().vigil ? 'music_warden' : ['music_warden', 'music_warden', 'music_warden_nave', 'music_warden_ossuary', 'music_warden_ossuary'][stratum()]] : mus === 'wound' ? [curDiff().vigil ? 'music_dungeon' : ['music_undercroft', 'music_undercroft', 'music_nave', 'music_ossuary', 'music_dungeon'][stratum()]] : []); }
+  if (mus !== game.music) { game.music = mus; AUDIO.set(mus.startsWith('region_') ? REGION_MUSIC[mus.slice(7)] : mus === 'town' || mus === 'title' ? ['music_town', 'amb_choir', 'amb_town', 'amb_crickets'] : mus === 'warden' ? [curDiff().vigil ? 'music_warden' : ['music_warden', 'music_warden', 'music_warden_nave', 'music_warden_ossuary', 'music_warden_ossuary'][stratum()]] : mus === 'wound' ? [curDiff().vigil ? 'music_dungeon' : ['music_undercroft', 'music_undercroft', 'music_nave', 'music_ossuary', 'music_hollow'][stratum()]] : []); }
   // The altar's and the forge's fires crackle as the Saint walks by.
   // Near the cathedral doors the chant is sung: the choir rises as the organ falls away.
   if (game.scene === 'town' && room && player && game.state !== 'title') { const D = room.interact && room.interact.find((q) => q.door); if (D) { const k = Math.max(0, Math.min(1, 1 - (Math.hypot(D.x - player.x, D.y - player.y) - 60) / 480)); AUDIO.level('amb_choir', k); AUDIO.level('music_town', 1 - k * 0.75); } }

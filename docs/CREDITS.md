@@ -107,3 +107,8 @@ bursting (`pop`), with no sample pack.
 `tools/build-hollow.sh` mixes the game's own sounds, with no new pack: the cathedral choir backwards and slowed under
 the Saint's cast and the Cardinal's roar (`roar_hollowSaint`); ash, the sacrifice tone and a shrine chime backwards
 (`fall_hollowSaint`).
+
+## The Hollow Below's music (round 190, made here)
+
+`tools/build-hollowmusic.sh` makes `music_hollow` from the game's own audio, with no new pack: the Undercroft's loop
+slowed and darkened under the cathedral choir played backwards, folded so it loops cleanly.

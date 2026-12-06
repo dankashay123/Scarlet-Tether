@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-02, after round 189 (build 189, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-06, after round 190 (build 190, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -393,6 +393,11 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 190:** the Hollow Below plays `music_hollow` (`tools/build-hollowmusic.sh`, from the Undercroft's loop
+  and the choir backwards; a Warden there still plays `music_warden_ossuary`). `seamErupt` (called from `updateFloor`):
+  in the Hollow Saint's last phase, every 3.2 s the seam nearest the Saint (within 200 px) bursts point by point
+  (hazard circles, style `seam`, violet). Candlemass re-run (6 fights,
+  two seeds): 39-61 s, about 53; no change. Menus clean at 932x430, 844x390, 667x375 and large text.
 - **After round 189:** the Warden table, one run (FOCUS, Burning Choir at XII, 3 fights, average seconds): Bellwright 34,
   Charnel King 37, Ash Widow 36, Doorkeeper 39, Ossuarch 45, the Hollow Saint 47, Cardinal 50, Organist 56, Our Lady of
   Nails 57, Tide-Bishop 62, Candlemass 71. Single fights move a lot (Candlemass 58-92), so tune only on a repeated gap.
@@ -839,6 +844,9 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 190:** the owner: "All" (round 189's five). (A) The Hollow Below's own music. (B) The seams erupt in the
+  Hollow Saint's last phase. (C) Candlemass re-run: fine. (D) The fen's reeds in clumps (smooth noise picks stretches of
+  bank). (E) `menus.cjs` at all three phone sizes and large text: 0 text problems. Test: `round190.cjs`.
 - **Round 189:** the owner: "All" (round 188's five). (A) The Hollow Below's own tiles: cracked dark glass on the floor
   (short jagged 2 px cracks with a violet fleck, about one tile in six) and a violet trim on the back wall's cap. (B)
   The Hollow Saint rises out of the seams (five new seams from under it, a ring and violet motes, seams near it flare
