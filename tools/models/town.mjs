@@ -239,7 +239,7 @@ function castShadow(fr, { by = 3, maxT = 60, bias = 0.6, elev = 0.45 } = {}) {
 // Round 172: under a model scale of 2 (Vael's buildings at true size) the render comes back at twice the size on the
 // 2x2 grid, so every block is one model pixel. R hands back a 'lo' frame (one pixel a block) so the hand-placed touches
 // below keep their model coordinates; tools/sprites.mjs blows it back up (upFrame).
-const loFrame = (fr, k) => { const w = Math.round(fr.w / k), h = Math.round(fr.h / k), px = new Int16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = fr.px[Math.min(fr.h - 1, y * k) * fr.w + Math.min(fr.w - 1, x * k)]; return { ...fr, w, h, px, depth: null, lo: k }; };
+const loFrame = (fr, k) => { const w = Math.round(fr.w / k), h = Math.round(fr.h / k), px = new Int16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = fr.px[Math.min(fr.h - 1, y * k) * fr.w + Math.min(fr.w - 1, x * k)]; return { ...fr, w, h, px, depth: null, lo: k, hi: fr, px0: px.slice() }; }; // round 192: hi keeps the full picture; upFrame only blows up the cells touched by hand since
 const R = (S, w, h, o = {}) => { const k = getModelK(), sh = k > 1 ? { ...(o.shadow || {}), maxT: ((o.shadow && o.shadow.maxT) || 60) * k } : o.shadow; const fr = castShadow(render(S, w, h, TM, { zmin: -120, zmax: 80, contrast: 1.25, contourDepth: 6, ...o }), sh); return k > 1 ? loFrame(fr, k) : fr; };
 
 // =============================================================== houses ===
@@ -1062,24 +1062,21 @@ function pool(i) {
 // ============================================================ town sheet ===
 // Cobbles, 16x16. Every variant shares the same stones along its borders so
 // they tile seamlessly in any order; variants differ by cracks, moss and wet.
+// Round 192: 32x32, stones about 8 px across in four calm tones with a lit top edge and a dark joint. The four
+// variants share one layout (so any of them tiles with any other) and differ in cracks, moss and one worn stone.
 function cobble(v) {
-  const N = 16, pts = [];
-  for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 3; gx++) pts.push([(gx + 0.5 + (hash(gx, gy, 71) - 0.5) * 0.5 + (gy % 2) * 0.5) * N / 3, (gy + 0.5 + (hash(gx, gy, 72) - 0.5) * 0.4) * N / 3]);
-  const cell = (x, y) => { let d1 = 1e9, d2 = 1e9, id = -1; for (const [i, [px, py]] of pts.entries()) for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { const d = Math.hypot(x - px - ox, (y - py - oy) * 1.15); if (d < d1) { d2 = d1; d1 = d; id = i; } else if (d < d2) d2 = d; } return [d2 - d1, id]; };
-  const hgt = (x, y) => { const [e] = cell(x, y); return Math.sqrt(clamp(e / 2.6, 0, 1)) * 2; };
+  const N = 32, G = 4, pts = [];
+  for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) pts.push([(gx + 0.5 + (hash(gx, gy, 71) - 0.5) * 0.4 + (gy % 2) * 0.5) * N / G, (gy + 0.5 + (hash(gx, gy, 72) - 0.5) * 0.3) * N / G]);
+  const cell = (x, y) => { let d1 = 1e9, d2 = 1e9, id = -1; for (const [i, [px, py]] of pts.entries()) for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { const d = Math.hypot(x - px - ox, (y - py - oy) * 1.12); if (d < d1) { d2 = d1; d1 = d; id = i; } else if (d < d2) d2 = d; } return [d2 - d1, id]; };
   const fr = { w: N, h: N, px: new Int16Array(N * N) };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const X = x + 0.5, Y = y + 0.5, [e, id] = cell(X, Y);
-    if (e < 0.9) { fr.px[y * N + x] = IDX[C('stone', 7.4 + (e < 0.45 ? 0.6 : 0))]; continue; }
-    const gx = hgt(X + 0.5, Y) - hgt(X - 0.5, Y), gy = hgt(X, Y + 0.5) - hgt(X, Y - 0.5);
-    const lit = clamp(0.5 - gx * 0.5 - gy * 0.6, 0, 1);
-    const tone = hash(id, 9, 77) * 1.2 - 0.3;
-    let ramp = 'stone', st = 6.2 - lit * 4.4 + tone;
-    if (v === 2 && Math.hypot(X - 8, Y - 8) < 5.2) { ramp = 'slate'; st -= 0.6; if ((x + y * 3) % 7 === 0) st = 1; } // a puddle catching the sky
-    fr.px[y * N + x] = IDX[C(ramp, st)];
+    if (e < 1.1) { fr.px[y * N + x] = IDX[v === 3 && hash(x >> 1, y >> 1, 5) < 0.4 ? 'grass4' : 'stone4']; continue; }
+    const up = cell(X, Y - 1.2)[0] < 1.1 || cell(X - 1, Y)[0] < 1.1, dn = cell(X, Y + 1.2)[0] < 1.1;
+    const tone = Math.floor(hash(id, 9, 77) * 3) * 0.5 + (v === 1 && id === 6 ? 1 : v === 2 && id === 9 ? -0.6 : 0);
+    fr.px[y * N + x] = IDX[C('stone', 4.7 + tone - (up ? 1.2 : 0) + (dn ? 1 : 0))];
   }
-  if (v === 1) for (const [x, y] of [[5, 6], [6, 7], [7, 7], [8, 8], [9, 8]]) dot(fr, x, y, 'ink3');
-  if (v === 3) for (let k = 0; k < 9; k++) { const x = Math.floor(hash(k, 3, 5) * 16), y = Math.floor(hash(k, 4, 5) * 16); if (NAME[fr.px[y * N + x]].startsWith('stone4') || NAME[fr.px[y * N + x]].startsWith('stone3h')) dot(fr, x, y, k % 2 ? 'moss3' : 'moss4'); }
+  if (v === 1) for (const [x, y] of [[13, 12], [14, 13], [15, 13], [16, 14], [17, 14], [18, 15]]) dot(fr, x, y, 'stone4');
   return fr;
 }
 

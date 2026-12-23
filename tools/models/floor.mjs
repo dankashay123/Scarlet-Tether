@@ -33,7 +33,7 @@ function slab(theme, tw, th, v) {
   const chips = [[0, 0], [sw - 1, 0], [0, sh - 1], [sw - 1, sh - 1]].map(([cx, cy], i) => hash(seed, i, 5) < 0.35 ? [cx, cy, 1.5 + hash(seed, i, 6) * 2] : null).filter(Boolean);
   // One crack on some slabs: a jagged polyline from an edge inward.
   const cracks = [];
-  if (hash(seed, 9) < 0.16 && w * h >= 512) {
+  if (hash(seed, 9) < 0.3 && w * h >= 512) {
     let x = hash(seed, 10) < 0.5 ? 1 : 3 + hash(seed, 11) * (sw - 6), y = x === 1 ? 3 + hash(seed, 12) * (sh - 6) : 1;
     const ang = x === 1 ? (hash(seed, 13) - 0.5) * 1.2 : Math.PI / 2 + (hash(seed, 13) - 0.5) * 1.2;
     const n = 3 + Math.floor(hash(seed, 14) * 3);
@@ -52,13 +52,13 @@ function slab(theme, tw, th, v) {
     if (y === sh - 1 || x === sw - 1) { set(x, y, body + 1.6); continue; }
     // Body: broad mottling in two or three tones, never per-pixel noise.
     const m = fbm(x * 0.05 + seed, y * 0.06, seed * 0.1);
-    let s = body + tone + (m > 0.55 ? -0.5 : 0);
+    let s = body + tone + (m > 0.56 ? -0.7 : m < 0.4 ? 0.5 : 0);
     const cd = crackD(x, y);
-    if (cd < 0.5) s = body + 2.8; else if (cd < 1.3 && hash(x, y, seed) < 0.6) s = body + 1.1;
+    const cu = crackD(x, y - 1); if (cd < 0.62) s = body + 3; else if (cu < 0.62) s = body - 1.2; // round 192: a clean line with a lit lower lip
     set(x, y, s);
   }
   // A few pits and flecks.
-  const n = Math.floor(w * h / 220);
+  const n = Math.floor(w * h / 420);
   for (let i = 0; i < n; i++) {
     const x = 2 + Math.floor(hash(seed, 40 + i) * (sw - 4)), y = 2 + Math.floor(hash(seed, 60 + i) * (sh - 4));
     set(x, y, body + 1.7); if (hash(seed, 80 + i) < 0.5) set(x - 1, y - 1, body - 0.9);

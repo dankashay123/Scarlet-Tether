@@ -13,7 +13,7 @@ const profiles = (process.argv[3] || 'bare,run,set').split(',');
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(1000);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
   const rows = [];
   for (const prof of profiles) for (const st of stations) for (const lag of [0, 1, 2]) {
     const il = Math.max(1, st - lag);

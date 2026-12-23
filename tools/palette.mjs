@@ -31,6 +31,10 @@ const R = {
   pot: ['#f0d9b5', '#d0ae86', '#a6806a', '#7a5a52', '#4f3a3c'],
   // Round 18: the pink of the Bloodrose Keys.
   rose: ['#ffe0f0', '#ff9ccf', '#e85aa6', '#a8336f', '#5c1a44'],
+  // Round 192: the open world's ground and woods: olive grass, warm red-brown earth, deep blue-green pine.
+  grass: ['#a9a85a', '#7d8440', '#586232', '#3d4828', '#283220'],
+  earth: ['#c08a66', '#925d45', '#6c4035', '#4e2d2b', '#341e23'],
+  pine: ['#74a077', '#47735a', '#2c5047', '#1c3638', '#112228'],
   sea: ['#c4fff4', '#6fe0d0', '#2fa8ae', '#1c7183', '#124556'],
 };
 

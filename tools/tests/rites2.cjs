@@ -7,7 +7,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(1000);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
   await p.evaluate(() => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.player.hp = HS.player.maxHp = 1e7; HS.DEV.god = true; });
   await p.evaluate(() => HS.openRites('play')); await p.waitForTimeout(200); await p.screenshot({ path: `${S}/shots/t0-panel.png` });
   const log = [];

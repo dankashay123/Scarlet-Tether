@@ -9,7 +9,7 @@ const N = +(process.argv[2] || 200);
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(800);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
   const res = await p.evaluate((N) => {
     const bad = [], kinds = { open: 0, rooms: 0 };
     for (let i = 0; i < N; i++) {

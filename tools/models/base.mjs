@@ -76,7 +76,7 @@ export const MATS = {
   crimson: { ramp: 'crimson', spec: 0.08 }, crimsonDark: { ramp: 'crimson', bias: -0.14, min: 2 },
   cloth: { ramp: 'cloth', max: 6, spec: 0.05 }, shroud: { ramp: 'shroud' }, leather: { ramp: 'wood', bias: -0.12, spec: 0.15 },
   gold: { ramp: 'gold', spec: 0.55, min: 0 }, iron: { ramp: 'iron', spec: 0.8 }, wood: { ramp: 'wood', spec: 0.1 },
-  void: { ramp: 'ink', bias: -0.45, min: 4 }, eyeGreen: { ramp: 'flame', glow: 1 }, eyeEmber: { ramp: 'ember', glow: 1 }, eyeHoly: { ramp: 'holy', glow: 1 }, eyeBlood: { ramp: 'blood', glow: 0 }, eyeViolet: { ramp: 'violet', glow: 0 },
+  void: { ramp: 'ink', bias: -0.45, min: 4 }, faceSkin: { ramp: 'skin', bias: -0.12, min: 2 }, eyeGreen: { ramp: 'flame', glow: 1 }, eyeEmber: { ramp: 'ember', glow: 1 }, eyeHoly: { ramp: 'holy', glow: 1 }, eyeBlood: { ramp: 'blood', glow: 0 }, eyeViolet: { ramp: 'violet', glow: 0 },
   halo: { ramp: 'gold', spec: 0.9, bias: 0.15 },
   skin: { ramp: 'skin', spec: 0.1 }, rot: { ramp: 'rot', spec: 0.12 }, bone: { ramp: 'bone', spec: 0.2 }, stone: { ramp: 'stone', spec: 0.05 }, pot: { ramp: 'pot', spec: 0.15 },
   slate: { ramp: 'slate', spec: 0.1 }, violet: { ramp: 'violet', spec: 0.1 }, moss: { ramp: 'moss' }, ink: { ramp: 'ink', bias: -0.1, min: 2 }, teal: { ramp: 'teal' },
@@ -97,115 +97,143 @@ function ik(s, h, a, b) {
   return [s[0] + u[0] * t + n[0] * k, s[1] + u[1] * t + n[1] * k, s[2] + u[2] * t + n[2] * k * 0.6];
 }
 // ---------------------------------------------------------- the Saint ---
-// 48x68 frame, feet at y 62, facing right.
+// 72x68 frame, feet at y 62, facing right. Round 192: rebuilt for the fine grid after the owner's sprite sheet: a
+// bigger head, a wide planted stance, a cape that streams, bracers, bare hands, a belt and a hanging tabard flap.
+export const BODY_OX = 12; // the frame grew by 12 px on each side for capes and blades; anchors add this
+// A flat ribbon of cloth along a polyline (a cape, a coat tail, a sash end): half-width by position, ripples across it.
+export function ribbon(pts, hw, zc, mat, o = {}) {
+  const n = pts.length - 1, seg = [], thick = o.thick ?? 0.9, amp = o.amp ?? 0.9, fr = o.freq ?? 1.15; let L = 0;
+  for (let i = 0; i < n; i++) { const dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = Math.hypot(dx, dy) || 1e-3; seg.push([pts[i][0], pts[i][1], dx / l, dy / l, l, L]); L += l; }
+  const R = Math.max(hw(0), hw(0.5), hw(1)) + 1, xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return { mat, bb: [Math.min(...xs) - R, Math.min(...ys) - R, zc - thick - amp - 1, Math.max(...xs) + R, Math.max(...ys) + R, zc + thick + amp + 1],
+    f: (x, y, z) => {
+      let b = 1e9, bs = 0, bl = 0;
+      for (const [ax, ay, ux, uy, l, l0] of seg) { const px = x - ax, py = y - ay, t = Math.max(0, Math.min(l, px * ux + py * uy)), ex = px - ux * t, ey = py - uy * t, d = Math.hypot(ex, ey); if (d < b) { b = d; bs = (l0 + t) / L; bl = -px * uy + py * ux; } }
+      const w = hw(bs), zz = zc + amp * Math.sin(bl * fr + bs * 5 + (o.ph || 0)) * (0.4 + bs * 0.8);
+      return Math.max(b - w, Math.abs(z - zz) - thick) * 0.62;
+    } };
+}
+// Round 192: cloth for the monsters. cloak: a cape from a point between the shoulders, streaming back and rippling with
+// the walk (t runs 0 to 4), ragged at the end, o.hem for a trim. belt: a cord round the waist with its ends hanging.
+export function cloak(S, [x, y], len, w, t, mat, o = {}) {
+  const pts = [[x, y]], q = o.q ?? 0.45, a0 = t * Math.PI / 2, N = 8; let px = x, py = y;
+  for (let i = 1; i <= N; i++) { const s = i / N, a = 0.16 + q * (0.6 + 0.6 * s) + 0.24 * Math.sin(a0 - s * 4.2) * s; px -= Math.sin(a) * len / N; py += Math.cos(a) * len / N; pts.push([px, py]); }
+  const e = pts[N], p0 = pts[N - 2], ux = e[0] - p0[0], uy = e[1] - p0[1], l = Math.hypot(ux, uy), z = o.z ?? -4.4;
+  const c = ribbon(pts, (s) => w * (0.62 + 0.5 * Math.min(1, s * 3)), z, mat, { amp: 1.1, freq: 6 / w, ph: a0 * 0.5 });
+  const cut = (X, Y) => ((X - e[0]) * ux + (Y - e[1]) * uy) / l; // past the end
+  S.add({ ...c, f: (X, Y, Z) => Math.max(c.f(X, Y, Z), (cut(X, Y) + (o.rag ?? 2.4) * (0.5 + 0.5 * Math.sin(((X - e[0]) * uy - (Y - e[1]) * ux) / l * (o.teeth ?? 1.5) + 1))) * 0.7) }, 0);
+  if (o.hem) S.paint({ f: (X, Y, Z) => (Z < z + 2.4 && cut(X, Y) > -(o.rag ?? 2.4) - 1.6 && c.f(X, Y, Z) < 1 ? -1 : 1), mat: o.hem });
+}
+export function belt(S, [x, y], r, t, mat, o = {}) {
+  const k = Math.sin(t * Math.PI / 2);
+  S.add(torus([x, y, 0], r, 1.05, 0.12, mat), 0);
+  const z = r * (o.zs ?? 1) + 0.8, kx = x + (o.dx ?? 1.5), L = o.len ?? 10;
+  S.add(sphere([kx, y + 0.4, z], 1.5, o.knot || mat), 0);
+  for (const [d, m] of [[-0.8, 1], [1.4, 0.72]]) S.add(capsule([kx + d * 0.5, y + 1, z], [kx + d - k * 1.6, y + L * m, z + 0.6], 0.95, 0.7, mat), 0);
+  if (o.pouch) S.add(ellipsoid([x - r * 0.62, y + 2.4, r * 0.8], [2, 2.2, 1.5], o.pouch), 0);
+}
+// Grow a shape about a point (crowns and rings made for the old, smaller head).
+const growAt = (p, c, k) => { const f = p.f; return { ...p, bb: p.bb.map((v, i) => c[i % 3] + (v - c[i % 3]) * k), f: (x, y, z) => k * f(c[0] + (x - c[0]) / k, c[1] + (y - c[1]) / k, c[2] + (z - c[2]) / k) }; };
 export function saintModel(pose = {}) {
   // reach: the front arm thrust forward (cast); haloAt: [dx, dy] knocks the halo loose.
-  // hero: 'mendicant' builds the second playable saint on the same body (HEROES below).
-  const { bob = 0, legs = 0, lift = [0, 0], bend = [0, 0], cape = 0, lean = 0, aim = 0, blink = false, halo = 0, skin = null, reach = 0, haloAt = null, hero = null, swing = 0, swing2 = 2.2, back = null, fh = null, bh: bhT = null } = pose;
-  const HR = hero ? HEROES[hero] : null;
-  const K = { robe: 'crimson', robeDark: 'crimsonDark', tabard: 'cloth', hose: 'shroud', boot: 'leather', trim: 'gold', hood: 'crimson', cowl: 'crimson', cape: 'crimsonDark', capeHem: 'gold', cross: 'crimson', ...(HR ? HR.mats : {}), ...(skin ? SKINS[skin].mats : {}) };
-  // legs: one number (mirrored swing) or [back leg, front leg] foot offsets.
-  const legX = Array.isArray(legs) ? legs : [-legs, legs];
-  const S = new Scene(), cx = 22 + (HR ? HR.ox : 0), B = bob, X = lean, FW = HR ? HR.w : 48;
-  const hipY = 45 + B, kneeY = 53, footY = 61;
-  // Cape behind, flowing back as the Saint moves, with folds.
-  const capeSheet = folds(skirt(cx - 1.2, 27 + B, 54, 4.4, 7.6, -2.4, 0.45, K.cape), { cx: cx - 1.2, cz: -2.4, n: 9, amp: 0.55, y0: 30, y1: 54 });
-  S.add(rotZ(clip(capeSheet, (x, y, z) => z + 1.2), [cx - 1, 27 + B], cape * 0.05), 0);
-  S.paint({ f: (x, y, z) => (y > 52.4 + cape * 0.3 && z < -1 ? -1 : 1), mat: K.capeHem });
-  // Legs: thighs, shins and boots.
-  for (const [side, sw, up, kb] of [[-1, legX[0], lift[0], bend[0]], [1, legX[1], lift[1], bend[1]]]) {
-    const hz = side * 1.9, hx = cx + side * 0.4;
-    // The knee sits ahead of the hip-ankle line, more so when the leg is lifted.
-    const ankle = [hx + sw, footY - 1.6 - up, hz];
-    const knee = [(hx + ankle[0]) / 2 + 0.8 + kb + X * 0.4, kneeY + B * 0.5 - up * 0.45, hz + 0.6];
-    S.add(capsule([hx, hipY, hz], knee, 2.6, 2.2, K.hose), 1);
-    S.add(capsule(knee, ankle, 2.3, 1.9, K.boot), 0.8);
-    S.add(ellipsoid([ankle[0] + 1.5, ankle[1] + 0.9, hz], [3, 1.7, 2.2], K.boot), 0.8);
-    S.paint({ f: (x, y, z) => Math.max(Math.abs(y - (ankle[1] - 1.6)) - 0.5, Math.hypot(x - ankle[0], z - hz) - 3), mat: K.trim });
-    if (SKINS[skin]?.soles) S.paint({ f: (x, y, z) => Math.max(ankle[1] + 1.4 - y, Math.hypot(x - ankle[0] - 1.5, z - hz) - 3.4), mat: SKINS[skin].soles });
+  // hero: a body from HEROES (the Vesper, the Anchoress, Stratum IV's lost Saints).
+  const { bob = 0, legs = 0, lift = [0, 0], bend = [0, 0], cape = 0, lean = 0, aim = 0, blink = false, halo = 0, skin = null, reach = 0, haloAt = null, hero = null, swing = 0, swing2 = 2.2, fh = null, bh: bhT = null } = pose;
+  const HR = hero ? HEROES[hero] : null, SK = skin ? SKINS[skin] : null, bareHands = !(HR && HR.noSkin) && !(SK && SK.premium);
+  const K = { robe: 'crimson', robeDark: 'crimsonDark', tabard: 'cloth', hose: 'shroud', boot: 'leather', trim: 'gold', hood: 'crimson', cowl: 'crimson', cape: 'crimsonDark', capeHem: 'gold', cross: 'crimson', ...(HR ? HR.mats : {}), ...(SK ? SK.mats : {}) };
+  K.hand = K.hand || (bareHands ? 'skin' : K.boot); K.brace = K.brace || (bareHands ? 'leather' : K.trim);
+  const gown = !!(HR && HR.gown), slim = !!(HR && HR.slim);
+  const legX = (Array.isArray(legs) ? legs : [-legs, legs]).slice();
+  // Standing still, the feet stay planted apart.
+  if (!lift[0] && !lift[1]) { const sp = (gown ? 0 : slim ? 6 : 4.6) * Math.max(0, 1 - Math.max(Math.abs(legX[0]), Math.abs(legX[1])) / 7); legX[0] -= sp; legX[1] += sp; }
+  const S = new Scene(), cx = 22 + BODY_OX + (HR ? HR.ox : 0), B = bob, X = lean, FW = (HR ? HR.w : 48) + BODY_OX * 2;
+  const hipY = 44.5 + B, kneeY = 52.6, footY = 61;
+  // The cape: it hangs behind the shoulders at rest and streams out as he moves (cape -9 at a dash, +3 knocked back).
+  const q = Math.max(-0.45, Math.min(1.35, -cape / 6)), root = [cx - 2.4 + X, 29.5 + B], cp = [root]; { const N = 9, len = gown ? 25 : 27; let px = root[0], py = root[1];
+    for (let i = 1; i <= N; i++) { const s = i / N, a = 0.2 + q * (0.95 + 0.35 * s) + 0.16 * Math.sin(s * 5.2 + cape * 0.7) * (0.4 + Math.abs(q)); px -= Math.sin(a) * len / N; py += Math.cos(a) * len / N; cp.push([px, Math.min(py, 59.4)]); } }
+  const capeW = (s) => (s < 0.12 ? 3.4 + s * 16 : 5.4 - 1.2 * s) * (1 - Math.max(0, s - 0.72) * (1.4 + q)) * (q > 0.5 ? 0.86 : 1);
+  S.add(ribbon(cp, capeW, -4, K.cape, { amp: 1.2, freq: 1.05, ph: cape }), 0);
+  { const e = cp[cp.length - 1], p0 = cp[cp.length - 3], ux = e[0] - p0[0], uy = e[1] - p0[1], l = Math.hypot(ux, uy); S.paint({ f: (x, y, z) => (z < -2 && ((x - e[0]) * ux + (y - e[1]) * uy) / l > -1.5 ? -1 : 1), mat: K.capeHem }); }
+  // Legs: loose breeches, tall cuffed boots.
+  if (!gown) for (const [side, sw, up, kb] of [[-1, legX[0], lift[0], bend[0]], [1, legX[1], lift[1], bend[1]]]) {
+    const hz = side * 2.2, hx = cx + side * 1.1 + X * 0.25, ankle = [cx + side * 0.4 + sw, footY - 1.9 - up, hz];
+    const knee = [(hx + ankle[0]) / 2 + 1 + kb + X * 0.35 + (side > 0 ? 0.9 : -0.4), kneeY + B * 0.5 - up * 0.5, hz + 0.6];
+    S.add(capsule([hx, hipY, hz], [knee[0], knee[1] + 0.6, knee[2]], 3.5, 2.9, K.hose), 0.9);
+    S.add(capsule([knee[0], knee[1] + 1.6, knee[2]], ankle, 2.35, 1.95, K.boot), 0.2);
+    S.add(capsule([knee[0] + 0.1, knee[1] + 2, knee[2]], [knee[0] * 0.8 + ankle[0] * 0.2, knee[1] + 3.2, knee[2]], 2.75, 2.65, K.boot), 0.2);
+    S.add(ellipsoid([ankle[0] + 1.5, ankle[1] + 0.8, hz], [3.5, 1.75, 2.3], K.boot), 0.6);
+    S.paint({ f: (x, y, z) => Math.max(Math.abs(y - (ankle[1] - 0.6)) - 0.5, Math.hypot(x - ankle[0], z - hz) - 3), mat: K.trim });
+    if (SK?.soles) S.paint({ f: (x, y, z) => Math.max(ankle[1] + 1.4 - y, Math.hypot(x - ankle[0] - 1.5, z - hz) - 3.6), mat: SK.soles });
   }
-  // Doublet torso and the knee-length tabard with folds.
-  // The Mendicant is built broader: a wider chest and belly, a fuller skirt.
-  const bw = HR && HR.broad ? 1.35 : 1;
-  S.add(ellipsoid([cx + X, 35 + B, 0], [4.7 * bw, 6.6, 3.6 * bw], K.robe), 0);
-  S.add(ellipsoid([cx + X * 0.5, 43 + B, 0], [4.6 * bw, 3, 3.3 * bw], K.tabard), 2);
-  S.add(folds(skirt(cx + 0.5 + X * 0.3, 42 + B, 51.5 + B * 0.4, 4.7 * bw, 6.3 * bw, 0, 1.0, K.tabard), { cx: cx + 0.5, n: 7, amp: 0.5, y0: 43, y1: 51.5, phase: 0.6 }), 1.2);
-  // The cowl: hood, mantle and shoulders as one drape.
-  S.add(ellipsoid([cx + X, 28.4 + B, 0], HR && HR.broad ? [7.8, 3.8, 4.8] : [6.6, 3.2, 4.2], K.cowl), 1.8);
-  // Back arm, half hidden.
-  // back: [dx, dy, dz] moves the back hand (the Vesper's second blade, round 118).
-  // Round 122: fh / bh place a hand relative to its shoulder ([forward, down, toward the camera]); the elbow is
-  // solved so the arm bends down and out (ik). The Vesper's poses use them for real cuts and spins.
-  const bs = [cx - 4 + X, 29.5 + B, -2.6];
-  const bh = bhT ? [bs[0] + bhT[0], bs[1] + bhT[1], bs[2] + bhT[2]] : [cx - 4.6 + X + (back ? back[0] : 0), 40 + B + (back ? back[1] : 0), -2 + (back ? back[2] || 0 : 0)];
-  const be = bhT ? ik(bs, bh, 7.2, 7) : back ? [(cx - 4 + X + bh[0]) / 2 - 1.6, (29.5 + B + bh[1]) / 2 + 2, (bh[2] - 2.6) / 2 - 0.4] : [cx - 5.6 + X, 35 + B, -2.8];
-  S.add(capsule(bs, be, 2.1, 1.8, K.robeDark), 1);
-  S.add(capsule(be, [bh[0], bh[1] - 0.6, bh[2]], 1.8, 1.6, K.robeDark), 0.6);
-  S.add(sphere(bh, 1.55, K.boot), 0.5);
-  // Front arm raised in a casting gesture: the crossbow floats, guided by this hand.
-  const fs = [cx + 4.4 + X, 29.6 + B, 2.4];
-  if (fh) { // round 122: the hand at a target, the elbow solved; the cuff sits just above the wrist
-    const hand = [fs[0] + fh[0], fs[1] + fh[1], fs[2] + fh[2]], elbow = ik(fs, hand, 7.6, 7.2), u = norm3(sub3(hand, elbow)), wr = [hand[0] - u[0] * 1.6, hand[1] - u[1] * 1.6, hand[2] - u[2] * 1.6];
-    S.add(capsule(fs, elbow, 2.5, 2.1, K.robe), 1.3);
-    S.add(capsule(elbow, wr, 2.1, 2.2, K.robe), 0.7);
-    S.paint({ f: (x, y, z) => Math.hypot(x - wr[0], y - wr[1], z - wr[2]) - 2.35, mat: K.trim });
-    S.add(sphere(hand, 1.7, K.boot), 0.6);
-    pose.handAt = hand;
-  } else {
-  const hand = [cx + 8.4 + X + reach * 4, 31.6 + B + aim - reach * 1.6, 5.8], elbow = [cx + 6.6 + X + reach * 2.6, 37 + B - reach * 1.8, 4.6];
-  S.add(capsule(fs, elbow, 2.5, 2.1, K.robe), 1.3);
-  S.add(capsule(elbow, [hand[0] - 0.4, hand[1] + 1.8, hand[2] - 0.3], 2.1, 2.3, K.robe), 0.7);
-  S.paint({ f: (x, y, z) => Math.hypot(x - (hand[0] - 0.4), y - (hand[1] + 2.2), z - (hand[2] - 0.3)) - 2.45, mat: K.trim });
-  S.add(ellipsoid(hand, [1.5, 2, 1.6], K.boot), 0.6);
-  S.add(capsule([hand[0] + 0.6, hand[1] - 1, hand[2]], [hand[0] + 1.4, hand[1] - 3, hand[2]], 0.6, 0.5, K.boot), 0.4);
-  pose.handAt = hand;
-  }
-  const hand = pose.handAt; delete pose.handAt;
-  S.paint({ f: (x, y, z) => Math.hypot(x - (cx + 4.2 + X), y - (29.2 + B), z - 3.4) - 1.4, mat: K.trim });
-  // Neck, the hood and its point.
-  const hx = cx + 1.2 + X, hy = 19.4 + B;
-  S.add(capsule([cx + X, 27 + B, 0], [hx, hy + 3, 0.3], 3, 3.6, K.cowl), 1.6);
-  const hood = ellipsoid([hx, hy, 0.5], [6.1, 5.5, 5.4], K.hood);
-  S.add(hood, 1.8);
-  if (!HR || HR.point) S.add(capsule([hx - 2.6, hy - 3.2, -1.3], [hx - 7, hy - 6, -3.2], 3.3, 0.9, K.hood), 2);
-  else if (HR.broad) S.paint({ f: (x, y, z) => Math.max(Math.abs(y - (hy - 2.2)) - 0.9, -z - 1), mat: K.trim }); // an iron brow band round the round hood
-  // The hollow where a face should be, rimmed in gilt.
-  const fc = [hx + 2.4, hy + 1.2, 4.6], hoodD = hood.f;
-  const cut = ellipsoid(fc, [2.8, 3.4, 3], 'void');
-  S.sub(cut, 0.6);
-  S.paint({ f: (x, y, z) => { const e = cut.f(x, y, z); return Math.max(e - 0.95, -hoodD(x, y, z) - 0.7); }, mat: K.trim });
-  // Gold stole with crimson crosses, belt and hem.
-  const sx = cx + 1.1 + X * 0.6;
-  S.paint({ f: (x, y, z) => Math.max(Math.abs(x - sx) - 1.4, 28 + B - y, y - 51.5, -z + 0.5), mat: K.trim });
-  for (const yy of [35, 48]) S.paint({ f: (x, y, z) => Math.min(Math.max(Math.abs(x - sx) - 1.1, Math.abs(y - yy - B) - 0.45), Math.max(Math.abs(x - sx) - 0.45, Math.abs(y - yy - B) - 1.4)) + (z < 0 ? 9 : 0), mat: K.cross });
-  S.paint({ f: (x, y) => Math.abs(y - (41.4 + B)) - 0.85, mat: 'leather' });
-  S.paint({ f: (x, y, z) => Math.max(Math.abs(y - (41.4 + B)) - 1.1, Math.abs(x - sx) - 1.1, -z + 2), mat: K.trim });
-  S.paint({ f: (x, y) => Math.abs(y - (50.8 + B * 0.4)) - 0.8, mat: K.trim });
+  // The coat: a chest, a belted waist, and skirts that swing with the stride.
+  const sway = q * 1.6, bw = slim ? 1.12 : 1.16, hem = gown ? 60.6 : slim ? 50.4 : 52.6 + B * 0.4;
+  S.add(ellipsoid([cx + X, 34.6 + B, 0], [5.3 * bw, 6.6, 4 * bw], K.robe), 0);
+  const step = gown ? (legX[1] - legX[0]) * 0.12 : 0;
+  S.add(folds(skirt(cx + 0.2 + X * 0.4, 39.5 + B, hem, 4.3 * bw, gown ? 8.8 + Math.abs(step) * 0.5 : slim ? 9 : 9.2, 0, 0.8, K.robe), { cx: cx + 0.2, n: 8, amp: gown ? 0.6 : 0.7, y0: 41, y1: hem, phase: 0.6 + step }), 0.8);
+  if (!gown) S.add(ribbon([[cx - 3.6 + X * 0.4, 42 + B], [cx - 6 - sway * 1.6, 47 + B], [cx - 7.4 - sway * 4.2, 53.4 + B - Math.max(0, q) * 5]], (s) => 3.4 - s * 0.9, -1, K.robeDark, { amp: 0.7 }), 0.4); // the coat's tail
+  // The tabard flap hanging from the belt.
+  const sx = cx + 1.7 + X * 0.5, flap = gown ? 57.5 : slim ? 54 : 55.4;
+  S.add(ribbon([[sx, 41 + B], [sx + 0.3 - sway * 0.5, 47 + B], [sx + 0.2 - sway * 1.7, flap + B * 0.4]], (s) => (gown ? 2.4 : 2.9) + s * 0.5, 6.2, K.tabard, { amp: 0.6, freq: 1.5, thick: 0.8 }), 0);
+  S.paint({ f: (x, y, z) => Math.max(Math.abs(y - (flap - 1 + B * 0.4)) - 0.6, 4.6 - z, Math.abs(x - sx + sway) - 6), mat: K.trim });
+  // Belt, buckle, pouch.
+  S.add(torus([cx + X * 0.8, 41 + B, 0], 4.5 * bw, 1.15, 0.12, 'leather'), 0);
+  S.add(box([sx, 41 + B, 5], [1.2, 1.1, 0.5], 0.3, K.trim), 0);
+  if (!gown) S.add(ellipsoid([cx - 3.6 + X * 0.7, 43.4 + B, 4], [1.8, 2, 1.3], 'leather'), 0);
+  // The cowl: a scarf lying in folds over the shoulders.
+  S.add(ellipsoid([cx + X, 29.6 + B, 0], [8.6, 3.8, 5.2], K.cowl), 1);
+  S.add(folds(torusFlat([cx + 0.9 + X, 27.6 + B, 0.6], 4.6, 2.1, 0.22, K.cowl), { cx: cx + X, n: 6, amp: 0.4, y0: 24, y1: 31, phase: 1 }), 0.3);
+  // Arms: a loose sleeve to the elbow, a bracer, a hand. The far arm first.
+  const arm = (s, h, e, far) => {
+    const u = norm3(sub3(h, e)), wr = [h[0] - u[0] * 1.3, h[1] - u[1] * 1.3, h[2] - u[2] * 1.3];
+    S.add(capsule(s, e, 2.7, 2.5, far ? K.robeDark : K.robe), 0.8);
+    S.add(capsule([e[0] + u[0] * 1.2, e[1] + u[1] * 1.2, e[2] + u[2] * 1.2], wr, 2.1, 1.8, gown ? (far ? K.robeDark : K.robe) : K.brace), 0);
+    if (gown) S.add(sphere(wr, 2.5, far ? K.robeDark : K.robe), 0.6);
+    S.add(sphere(h, 1.75, K.hand), 0);
+  };
+  const bs = [cx - 6 + X, 30.4 + B, -2.8];
+  const bh = bhT ? [bs[0] + bhT[0], bs[1] + bhT[1], bs[2] + bhT[2]] : [cx - 9 + X - sway * 1.5, 41.4 + B - Math.abs(sway), -2];
+  arm(bs, bh, bhT ? ik(bs, bh, 7.2, 7) : [cx - 9.4 + X - sway * 0.6, 36 + B, -2.8], true);
+  // The front arm: raised in a casting gesture (the crossbow floats, guided by this hand), or a hand target (fh).
+  const fs = [cx + 5.8 + X, 30.6 + B, 2.8];
+  const hand = fh ? [fs[0] + fh[0], fs[1] + fh[1], fs[2] + fh[2]] : [cx + 10.4 + X + reach * 4, 33.4 + B + aim - reach * 1.8, 6.4];
+  arm(fs, hand, fh ? ik(fs, hand, 7.6, 7.2) : [cx + 7.4 + X + reach * 2.6, 38.6 + B - reach * 2, 5], false);
+  S.add(sphere([cx + 4.4 + X, 30 + B, 4.4], 1.35, K.trim), 0); // the cloak pin
+  // The head: a deep hood with a point, a hollow where a face should be (or a face, HR.face).
+  const hx = cx + 1.6 + X * 1.15, hy = 20 + B;
+  S.add(capsule([cx + X, 27 + B, 0], [hx, hy + 3, 0.3], 3.2, 4, K.hood), 1);
+  const hood = ellipsoid([hx, hy, 0.4], [7.3, 6.9, 6.4], K.hood);
+  S.add(hood, 1);
+  if (!HR || HR.point) S.add(capsule([hx - 3.4, hy - 3.8, -1], [hx - 7.8 - sway * 0.8, hy - 5.8 + Math.max(0, q), -2.6], 3.6, 1, K.hood), 1.8);
+  const fc = [hx + 3.1, hy + 1.3, 5], hoodD = hood.f, cut = ellipsoid(fc, [3.7, 4.3, 3.6], 'void');
+  S.sub(cut, 0.3);
+  S.paint({ f: (x, y, z) => { const e = cut.f(x, y, z); return Math.max(e - 0.85, -hoodD(x, y, z) - 0.7); }, mat: K.trim });
+  if (HR && HR.face && !(SK && SK.premium)) S.add(ellipsoid([fc[0] - 0.4, fc[1] + 0.3, fc[2] - 2.6], [3.2, 3.6, 2.6], 'faceSkin'), 0);
+  // Crosses worked into the tabard's top and the chest.
+  if (!slim) for (const [yy, zz] of [[35.6 + B, 2], [49 + B, 4.4]]) S.paint({ f: (x, y, z) => Math.max(Math.min(Math.max(Math.abs(x - Math.round(sx)) - 1.6, Math.abs(y - Math.round(yy) + 1) - 0.6), Math.max(Math.abs(x - Math.round(sx)) - 0.6, Math.abs(y - Math.round(yy)) - 2.6)), zz - z), mat: yy > 40 ? K.cross : K.trim });
   // The cracked halo, seen from just above.
-  // Tipped up enough that its hole still shows on the chunky 2x2 grid.
-  if (!SKINS[skin]?.crown && !(HR && HR.noHalo)) S.add(torus(haloAt ? [cx + haloAt[0], 62 - 1.2 + haloAt[1], 2] : [hx - 1, hy - 12 + halo, 0], 4.8, 1.05, haloAt ? 1.25 : 0.55, (HR && HR.halo) || 'halo'), 0); // round 186: a body may bring its own halo, or none
+  if (!SK?.crown && !(HR && HR.noHalo)) S.add(torus(haloAt ? [cx + haloAt[0], 62 - 1.2 + haloAt[1], 2] : [hx - 0.6, hy - 11.8 + halo * 0.7, 0], 5.6, 0.95, haloAt ? 1.25 : 0.42, (HR && HR.halo) || 'halo'), 0);
   const J = { cx, B, X, hx, hy, hand, fc, swing, swing2, bh, hero, K };
-  if (skin) SKINS[skin].add?.(S, J);
+  // A set's or a skin's own pieces were made for the old head: those round it grow with it.
+  if (SK && SK.add) { const T = new Scene(); SK.add(T, J); for (const p of T.prims) { const mx = (p.bb[0] + p.bb[3]) / 2, my = (p.bb[1] + p.bb[4]) / 2; S.add(Math.hypot(mx - hx, my - hy) < 15 && my < hy + 5 && !p.fixed ? growAt(p, [hx, hy, 0], 1.2) : p, p.k, p.op); } for (const p of T.paints) S.paint(p); }
   if (HR) HR.add(S, J);
-  const f = render(S, FW, 68, MATS, { ground: 62, rich: process.env.NORICH ? false : { melt: 1.25, meltAdd: 0.25, detail: 0.7, fall: 0.08 } }); // round 79: the heroes shade like the elites
-  // Hand-placed touches: the two eyes (green; ember for the Mendicant).
-  const eye = HR ? HR.eyes : ['flame0', 'flame2', 'flame3'];
-  if (!blink) for (const ex of [fc[0] - 1.3, fc[0] + 1]) { dot(f, ex, fc[1] - 0.6, eye[0]); dot(f, ex, fc[1] + 0.4, eye[1]); }
-  else for (const ex of [fc[0] - 1.3, fc[0] + 1]) dot(f, ex, fc[1] + 0.2, eye[2]);
-  // A holy light cupped in the raised palm.
-  if (!HR && !SKINS[skin]?.noLight) { dot(f, hand[0] + 1.4, hand[1] - 1, 'holy1'); dot(f, hand[0] + 2.2, hand[1] - 2, 'white'); dot(f, hand[0] + 1.6, hand[1] - 2.6, 'holy2'); }
-  // A cast flares the light in the palm.
-  if (!HR && reach > 0.5) { dot(f, hand[0] + 3.4, hand[1] - 1.4, 'holy0'); dot(f, hand[0] + 3.6, hand[1] - 3.4, 'white'); dot(f, hand[0] + 4.8, hand[1] - 2.4, 'holy1'); }
-  if (skin) SKINS[skin].dots?.(f, J);
+  const f = render(S, FW, 68, MATS, { ground: 62, contourDepth: 6, rich: process.env.NORICH ? false : { melt: 0.8, meltAdd: 0, detail: 1, fall: 0.1, shadow: 0.5 } });
+  // Hand-placed eyes, two pixels wide with a dimmer pixel under each.
+  const eye = SK && SK.eyes ? SK.eyes : HR ? HR.eyes : ['flame0', 'flame1', 'flame3'];
+  for (const [ex, wd] of [[fc[0] - 1.9, 1], [fc[0] + 1.4, 1]]) for (let i = 0; i <= wd; i++) { if (blink) dot(f, ex + i, fc[1] + 0.4, eye[2]); else { dot(f, ex + i, fc[1] - 0.6, i ? eye[0] : eye[1]); dot(f, ex + i, fc[1] + 0.4, i ? eye[1] : eye[2]); } }
+  // A holy light cupped in the raised palm; a cast flares it.
+  if (!HR && !SK?.noLight) { const g = [hand[0] + 2, hand[1] - 2.6]; for (const [dx, dy, c] of [[0, 0, 'white'], [1, 0, 'holy0'], [0, -1, 'holy0'], [1, -1, 'holy1'], [-1, 0, 'holy1'], [0, 1, 'holy1'], [2, 0, 'holy2'], [0, -2, 'holy2'], ...(reach > 0.5 ? [[2, -1, 'white'], [3, 0, 'holy1'], [3, -2, 'holy0'], [1, -3, 'holy1'], [5, -1, 'holy2'], [2, 2, 'holy2']] : [])]) dot(f, g[0] + dx, g[1] + dy, c); }
+  if (SK) SK.dots?.(f, J);
   if (HR && HR.dots) HR.dots(f, J);
   return f;
 }
+// A flat ring lying round the neck (the scarf): tilt as torus.
+function torusFlat(c, R, r, tilt, mat) { const t = torus(c, R, r, tilt, mat), f = t.f; return { ...t, bb: [c[0] - R - r, c[1] - R, c[2] - R - r, c[0] + R + r, c[1] + R, c[2] + R + r], f }; }
 
 // ------------------------------------------------------- set skins ---
 // The vestment sets (docs/SETS.md) each dress the Saint at 4 pieces: new
 // cloth materials (K in saintModel) plus one sculpted detail.
 Object.assign(MATS, {
   blueRobe: { ramp: 'holy', bias: -0.4, min: 5, spec: 0.08 }, blueDark: { ramp: 'holy', bias: -0.55, min: 6 },
+  bladeSteel: { ramp: 'iron', spec: 0.6, bias: 0.22, max: 5 },
   silver: { ramp: 'iron', spec: 0.7, min: 0, bias: 0.1 }, vial: { ramp: 'flame', glow: 1 },
   slateRobe: { ramp: 'slate', spec: 0.05 }, slateDark: { ramp: 'slate', bias: -0.15, min: 3 },
   cream: { ramp: 'bone', spec: 0.06 }, creamDark: { ramp: 'bone', bias: -0.12, min: 2 },
@@ -216,6 +244,7 @@ Object.assign(MATS, {
   tealRobe: { ramp: 'teal', spec: 0.06 }, tealDark: { ramp: 'teal', bias: -0.25, min: 3 },
   brickRobe: { ramp: 'brick', bias: -0.15, spec: 0.05 }, roofDark: { ramp: 'roof', bias: -0.15, min: 2 },
   sandRobe: { ramp: 'sand', spec: 0.05 }, glassRobe: { ramp: 'holy', bias: -0.2, spec: 0.35, min: 2 }, glassGlow: { ramp: 'holy', glow: 1 },
+  duskRobe: { ramp: 'stone', bias: -0.32, min: 5 }, duskScarf: { ramp: 'stone', bias: -0.05, min: 2 }, duskFlap: { ramp: 'stone', bias: 0.1, min: 2 },
   inkRobe: { ramp: 'ink', bias: 0.3, min: 1 }, rotRobe: { ramp: 'rot', bias: -0.2, spec: 0.05 }, bronze: { ramp: 'gold', bias: -0.2, spec: 0.5 },
 });
 // A chain of links along a curve: alternate links stand at right angles.
@@ -226,23 +255,25 @@ function chain(S, pts, mat) {
 // and hooded in night-dark cloth with a scarf over the face and a blade in each
 // hand. swing is the front blade's angle from the fist (0 points forward,
 // negative raises it), swing2 the back blade's.
-function blade(S, g, a, len) {
+function blade(S, g, a, len, cv = 1) {
   const d = [Math.cos(a), Math.sin(a)], at = (t) => [g[0] + d[0] * t, g[1] + d[1] * t, g[2]];
-  S.add(sphere(at(-1.8), 0.9, 'gold'), 0.2);                                   // pommel
-  S.add(ellipsoid(at(1.4), [Math.abs(d[1]) * 1.8 + 0.7, Math.abs(d[0]) * 1.8 + 0.7, 1.1], 'gold'), 0.2); // the guard across the blade
-  S.add(capsule(at(1.8), at(len), 1.45, 0.45, 'silver'), 0.3);                   // the blade, tapering to a point
+  S.add(capsule(at(-2.4), at(1), 0.8, 0.8, 'leather'), 0);
+  S.add(capsule([at(1.2)[0] - d[1] * 2, at(1.2)[1] + d[0] * 2, g[2]], [at(1.2)[0] + d[1] * 2, at(1.2)[1] - d[0] * 2, g[2]], 0.8, 0.8, 'gold'), 0); // the crossguard
+  // Round 192: a curved blade, broad in the belly and sharp at the point.
+  const cu = cv, pt = (t) => { const k = t * t * 3.4 * cu; return [at(1.8 + t * (len - 1.8))[0] + d[1] * k, at(1.8 + t * (len - 1.8))[1] - d[0] * k, g[2]]; }, ws = [1.1, 1.35, 1.45, 1.2, 0.35];
+  for (let i = 0; i < 4; i++) S.add(capsule(pt(i / 4), pt((i + 1) / 4), ws[i], ws[i + 1], 'bladeSteel'), 0.3);
 }
 export const HEROES = {
   mendicant: {
-    w: 64, ox: 8, point: true, eyes: ['crimson0', 'crimson1', 'crimson3'],
-    mats: { robe: 'inkRobe', robeDark: 'inkRobe', hood: 'inkRobe', cowl: 'slateDark', cape: 'inkRobe', capeHem: 'crimson', tabard: 'slateDark', trim: 'iron', cross: 'crimson', hose: 'inkRobe', boot: 'leather' },
+    w: 64, ox: 8, point: true, slim: true, face: true, noHalo: true, eyes: ['crimson1', 'crimson1', 'crimson3'],
+    mats: { robe: 'duskRobe', robeDark: 'inkRobe', hood: 'duskRobe', cowl: 'duskScarf', cape: 'inkRobe', capeHem: 'duskScarf', tabard: 'duskFlap', trim: 'duskScarf', cross: 'crimson', hose: 'inkRobe', boot: 'leather' },
     add: (S, J) => { const { hand, swing, swing2, bh, fc, K } = J;
-      blade(S, [hand[0] + 0.4, hand[1] - 0.2, hand[2] + 0.6], swing, 14);
-      blade(S, [bh[0] + 0.2, bh[1], bh[2] - 0.4], swing2, 13);
+      blade(S, [hand[0] + 0.4, hand[1] - 0.2, hand[2] + 0.6], swing, 17);
+      blade(S, [bh[0] + 0.2, bh[1], bh[2] - 0.4], swing2, 16);
       // A crimson sash from the shoulder to the hip.
       S.paint({ f: (x, y, z) => Math.max(Math.abs((x - J.cx - J.X) * 0.9 + (y - 37 - J.B) * 0.75) - 1.1, -z + 0.5, Math.abs(y - 37 - J.B) - 8), mat: K.cross });
       // A scarf over the lower face: only the eyes show.
-      S.add(ellipsoid([fc[0] - 0.2, fc[1] + 2.3, fc[2] - 0.9], [3, 1.5, 2.2], K.cowl), 0.8);
+      S.add(ellipsoid([fc[0] - 0.2, fc[1] + 3, fc[2] - 1.2], [3.5, 2.2, 2.5], K.robe), 0);
     },
   },
 };
@@ -251,7 +282,7 @@ export const HEROES = {
 // back; she holds a small gilt reliquary, and its shards fight for her (they
 // are drawn in the game, not on the sheet).
 HEROES.anchoress = {
-  w: 48, ox: 0, eyes: ['violet0', 'violet1', 'violet3'],
+  w: 48, ox: 0, gown: true, face: true, eyes: ['violet3', 'violet3', 'violet4'],
   mats: { robe: 'violetRobe', robeDark: 'violetDark', hood: 'violetDark', cowl: 'cream', cape: 'violetDark', capeHem: 'silver', tabard: 'slateDark', trim: 'silver', cross: 'violet', hose: 'ink', boot: 'slateDark' },
   add: (S, { hx, hy, cx, B, X, hand }) => {
     // The veil: from the crown of the hood down the back to the waist.
@@ -273,7 +304,7 @@ Object.assign(MATS, {
   white: { ramp: 'cloth', bias: 0.15, spec: 0.1 }, horn: { ramp: 'bone', bias: -0.25, spec: 0.3 },
 });
 export const PSY = ['psyRed', 'psyOrange', 'psyGold', 'lime', 'psyBlue', 'psyViolet', 'psyRose'];
-const eyes = (a, b) => (f, { fc }) => { for (const ex of [fc[0] - 1.3, fc[0] + 1]) { dot(f, ex, fc[1] - 0.6, a); dot(f, ex, fc[1] + 0.4, b); } };
+const eyes = (a, b) => (f, { fc }) => { for (const ex of [fc[0] - 1.9, fc[0] + 1.4]) for (const i of [0, 1]) { dot(f, ex + i, fc[1] - 0.6, a); dot(f, ex + i, fc[1] + 0.4, b); } };
 // A fan of feathers (or wing bones) rising from the back: root, angles in degrees up from straight back, lengths.
 const fan = (S, root, list, r0, r1, mat, k = 0.5) => { for (const [deg, len] of list) { const a = deg * Math.PI / 180; S.add(capsule(root, [root[0] - Math.cos(a) * len, root[1] - Math.sin(a) * len, root[2]], r0, r1, mat), k); } };
 // The premium skins (`premium: true`, no `hero`: every class has each). They never come from gear: the shop sells them.

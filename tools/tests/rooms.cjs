@@ -6,7 +6,7 @@ const S = process.argv[2], N = +(process.argv[3] || 1);
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(900);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
   for (let f = 0; f < N; f++) {
     if (f) { await p.evaluate(() => HS.newRun()); await p.waitForTimeout(300); }
     const rooms = await p.evaluate(() => { HS.tut.on = false; for (const r of HS.room.rooms) { r.state = 'clear'; r.visited = r.known = true; } return HS.room.rooms.map((r) => ({ id: r.id, type: r.type, theme: r.theme, plan: r.plan || '' })); });

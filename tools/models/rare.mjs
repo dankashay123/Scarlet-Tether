@@ -5,9 +5,9 @@
 // feet at y 74, facing right. Every model is one smooth-unioned form; eyes,
 // strings, chains and whips are placed by hand after rendering.
 import { Scene, sphere, ellipsoid, capsule, box, skirt, rotZ, folds, bumpy, clip, render, dot, pline, under } from '../sdf.mjs';
-import { MATS, torus, stride, odd, cyc, HALF, reactions, bobAt } from './base.mjs';
+import { MATS, cloak, belt, torus, stride, odd, cyc, HALF, reactions, bobAt } from './base.mjs';
 
-const W = 76, H = 80, GY = 74, CX = 32;
+const W = 90, H = 80, GY = 74, CX = 46; // round 192: 14 px more at the back for the capes
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 const MM = {
@@ -101,7 +101,7 @@ function crown(S, c, R, mat = 'gold', n = 5, h = 3.5) {
 // ============================================================ the knight ===
 // Ossuary Knight: a crowned skeleton in plate and a violet tabard, with a
 // greatsword. Attack: raise the blade overhead, then a wide cleave.
-function knight({ bob = 0, sw = 0, swB = -sw, lift = [0, 0], pose = 'walk', p = 0 }) {
+function knight({ bob = 0, sw = 0, swB = -sw, lift = [0, 0], pose = 'walk', p = 0, t = 0 }) {
   const S = new Scene(), cx = CX, B = bob, hipY = 51 + B;
   const lean = pose === 'strike' ? 2.5 : pose === 'windup' ? -1.5 : 0, X = lean;
   // Legs in greaves.
@@ -145,6 +145,7 @@ function knight({ bob = 0, sw = 0, swB = -sw, lift = [0, 0], pose = 'walk', p = 
   const sk = skull(S, [hx, hy, 0.5], 5.8, 'skullBone');
   crown(S, [hx - 0.6, hy - 5.2, 0.2], 3.7, 'gold', 5, 2.8);
   if (pose === 'windup') S.paint({ f: (x, y, z) => Math.hypot(x - tip[0], y - tip[1], z - 6) - 3, mat: 'holy' });
+  cloak(S, [cx - 3 + X, 32 + B], 37, 6.4, t, 'violetDeep', { q: pose === 'strike' ? 0.9 : pose === 'windup' ? 0.25 : 0.5, hem: 'gold' });
   const f = frame(S);
   for (const [ex, ey] of sk.eyes) eye(f, ex, ey, 'holy0', 'holy2');
   if (pose === 'strike') { // the arc of the cleave
@@ -219,6 +220,7 @@ function collector({ bob = 0, sw = 0, swB = -sw, lift = [0, 0], t = 0, pose = 'w
   S.paint({ f: (x, y) => Math.abs(y - (hy - 3.4)) - 1, mat: 'gold' });
   S.paint({ f: (x, y, z) => Math.max(Math.abs(x - (hx + 0.5)) - 0.9, y - (hy - 3) , -z + 2), mat: 'gold' });
   S.paint({ f: (x, y, z) => Math.max(Math.abs(y - (hy - 9)) - 0.8, Math.abs(x - (hx + 0.5)) - 2.2, -z + 2), mat: 'gold' });
+  cloak(S, [cx - 5, 30 + B], 40, 6.4, t, 'crimsonDark', { q: pose === 'strike' ? 0.9 : pose === 'windup' ? 0.25 : 0.4, hem: 'gold', rag: 0.8 }); belt(S, [cx + 2, 52 + B], 8.6, t, 'gold', { len: 13 });
   const f = frame(S);
   px(f, hx + 2.2, hy - 0.2, 'ink0'); px(f, hx + 4.3, hy - 0.3, 'ink0'); px(f, hx + 1.9, hy - 1.2, 'skin4'); px(f, hx + 4.2, hy - 1.3, 'skin4');
   pline(f, Math.floor(hx + 2), Math.floor(hy + 3), Math.floor(hx + 4.5), Math.floor(hy + 2.4), 'skin4');
@@ -329,6 +331,7 @@ function bishop({ bob = 0, sw = 0, swB = -sw, lift = [0, 0], t = 0, pose = 'walk
   S.paint({ f: (x, y, z) => Math.max(Math.abs(y - (hy - 10.5)) - 0.8, Math.abs(x - hx) - 2.4, -z + 2), mat: 'gold' });
   // Lappets hang behind.
   S.add(box([hx - 4.6, hy + 4, -2.5], [0.9, 4.5, 0.4], 0.3, 'cloth'), 1);
+  cloak(S, [cx - 3, 30 + B], 41, 6, t, 'violetDeep', { q: pose === 'strike' ? 0.9 : pose === 'windup' ? 0.25 : 0.5, hem: 'gold', rag: 0.8 });
   const f = frame(S);
   eye(f, fc[0] - 1.2, fc[1] - 0.5, 'violet0', 'violet2'); eye(f, fc[0] + 1, fc[1] - 0.5, 'violet0', 'violet2');
   if (pose !== 'walk') sparks(f, [[orb[0] - 5, orb[1] - 2], [orb[0] + 5, orb[1] + 1], [orb[0], orb[1] - 6], [orb[0] + 3, orb[1] + 5], [orb[0] - 3, orb[1] + 5]], ['violet0', 'violet1', 'holy1']);
@@ -368,6 +371,7 @@ function jailer({ bob = 0, sw = 0, swB = -sw, lift = [0, 0], t = 0, pose = 'walk
   S.sub(box([hx + 2, hy - 0.4, 6], [3.4, 0.65, 2], 0.2, 'void'), 0.3);
   S.sub(box([hx + 2.6, hy + 2.6, 6], [0.55, 1.8, 2], 0.2, 'void'), 0.2);
   S.paint({ f: (x, y, z) => Math.max(Math.abs(y - (hy + 4.2)) - 0.7, -z + 1), mat: 'slateDark' });
+  cloak(S, [cx - 5, 30 + B], 33, 6.4, t, 'shroudDark', { q: pose === 'strike' ? 0.9 : pose === 'windup' ? 0.25 : 0.5, rag: 4 }); S.add(torus([cx + 1.5, 29 + B, 0], 7, 2, 0.25, 'shroud'), 0);
   const f = frame(S);
   eye(f, hx + 0.6, hy - 0.4, 'ember0'); eye(f, hx + 3.4, hy - 0.4, 'ember1');
   for (const [x, y] of [[hx - 1.4, hy + 2.4], [hx + 4.6, hy + 2.6], [hx - 2.4, hy - 2.6]]) px(f, x, y, 'iron0');
@@ -414,6 +418,7 @@ function bellringer({ bob = 0, sw = 0, swB = -sw, lift = [0, 0], t = 0, pose = '
   // The hood.
   const hx = cx + 3, hy = 30 + B;
   const fc = hood(S, [hx, hy, 1], 5.8, 'shroudDark', { point: [hx - 8, hy - 4, -2], fx: 0.5, fz: 0.8, cut: 0.66 });
+  cloak(S, [cx - 5, 32 + B], 34, 6.4, t, 'shroudDark', { q: pose === 'strike' ? 0.9 : pose === 'windup' ? 0.25 : 0.5, rag: 5 }); belt(S, [cx, 50 + B], 7.8, t, 'leather', { len: 12 });
   const f = frame(S);
   eye(f, fc[0] - 1, fc[1] - 0.3, 'ember0', 'ember2'); eye(f, fc[0] + 1.2, fc[1] - 0.2, 'ember1');
   // The clapper.
@@ -456,6 +461,7 @@ function matron({ bob = 0, sw = 0, swB = -sw, lift = [0, 0], t = 0, pose = 'walk
   S.add(capsule([hx - 2, hy - 3, -0.5], [hx - 7, hy + 14, -3.5], 4, 3, 'widow'), 2);
   S.add(clip(ellipsoid([hx - 1.4, hy - 6, 0], [5.4, 5.4, 3.6], 'widow'), (x, y) => y - (hy - 3)), 1);
   for (const [ex, ey] of [[hx + 1.2, hy - 0.4], [hx + 3.6, hy - 0.4]]) S.sub(ellipsoid([ex, ey, 5], [0.9, 0.6, 1.6], 'void'), 0.2);
+  cloak(S, [cx - 3, 22 + B], 47, 5, t, 'widowLit', { q: pose === 'strike' ? 0.9 : pose === 'windup' ? 0.25 : 0.5, hem: 'crimsonDeep', rag: 1 });
   const f = frame(S);
   eye(f, hx + 1.2, hy - 0.4, 'blood0'); eye(f, hx + 3.6, hy - 0.4, 'blood1');
   pline(f, Math.floor(hx + 1.5), Math.floor(hy + 3), Math.floor(hx + 4.2), Math.floor(hy + 3), 'bone4');
@@ -505,6 +511,7 @@ function choirboy({ bob = 0, sw = 0, swB = -sw, lift = [0, 0], t = 0, pose = 'wa
   // The rotten halo.
   S.add(torus([hx - 1.2, hy - 9 + (pose === 'windup' ? -1 : 0), 0], 4.6, 0.8, 0.38, 'bronze'), 0);
   S.sub(sphere([hx + 2, hy - 8.6, 3], 1.1), 0);
+  belt(S, [cx + 0.5, 42 + B], 6.4, t, 'gold', { len: 12 });
   const f = frame(S);
   eye(f, hx + 0.4, hy - 1.2, 'ember0', 'ember2'); eye(f, hx + 3.2, hy - 1.2, 'ember1');
   // A crack down the mask.
@@ -586,6 +593,7 @@ function lantern({ bob = 0, t = 0, pose = 'walk' }) {
   // The hood.
   const hx = cx + 1.5, hy = 19 + B;
   const fc = hood(S, [hx, hy, 0.5], 5.4, 'slateDark', { point: [hx - 7, hy - 7, -2], fx: 0.55, cut: 0.66 });
+  cloak(S, [cx - 3, 26 + B], 36, 6, t, 'slateDark', { q: pose === 'strike' ? 0.9 : pose === 'windup' ? 0.25 : 0.5, rag: 5 }); S.add(torus([cx + 0.5, 25 + B, 0.5], 5, 1.8, 0.28, 'shroud'), 0); belt(S, [cx, 42 + B], 6.4, t, 'leather', { len: 14 });
   const f = frame(S);
   eye(f, fc[0] - 1.2, fc[1] - 0.5, 'ember0', 'ember2'); eye(f, fc[0] + 1, fc[1] - 0.5, 'ember0', 'ember2');
   pline(f, Math.floor(hand[0] + 0.5), Math.floor(hand[1] + 1), Math.floor(Lc[0]), Math.floor(Lc[1] - 6), 'iron3');
@@ -618,6 +626,7 @@ function cantor({ bob = 0, sw = 0, swB = -sw, lift = [0, 0], t = 0, pose = 'walk
   S.add(capsule([cx + X, 27 + B, 0], [hx - 0.6, hy + 3, 0], 2.6, 2.6, 'silt'), 1);
   S.add(ellipsoid([hx, hy, 0.6], [5, 5.6, 4.8], 'silt'), 0.8);
   S.add(clip(sphere([hx - 1.4, hy - 1.4, -0.4], 5.6, 'moss'), (x, y, z) => (x - (hx + 1.4)) + (y - hy) * 0.4), 1);
+  cloak(S, [cx - 3 + X, 28 + B], 38, 5.6, t, 'silt', { q: pose === 'strike' ? 0.9 : pose === 'windup' ? 0.25 : 0.5, rag: 5 }); belt(S, [cx, 42 + B], 6.4, t, 'goldDark', { len: 12 });
   const f = frame(S);
   eye(f, hx + 1.6, hy - 1, 'holy0', 'holy2'); eye(f, hx + 4, hy - 1, 'holy1');
   if (pose === 'strike') sparks(f, [[conch[0] + 7, conch[1] - 4], [conch[0] + 9, conch[1] + 2], [conch[0] + 6, conch[1] + 6], [conch[0] + 11, conch[1] - 1]], ['holy1', 'holy2']);
@@ -636,7 +645,7 @@ extra.lantern_attack = () => [lantern({ pose: 'windup' }), lantern({ pose: 'wind
 
 export default {
   mon_rare: {
-    knight_walk: walkSet((g) => knight({ bob: g.bob, sw: g.sw, swB: g.swB, lift: g.lift })),
+    knight_walk: walkSet((g) => knight({ t: g.t, bob: g.bob, sw: g.sw, swB: g.swB, lift: g.lift })),
     knight_attack: () => [knight({ pose: 'windup' }), knight({ pose: 'windup', bob: -1 }), knight({ pose: 'strike', bob: 1, sw: 3 })],
     ...extra,
   },

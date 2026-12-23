@@ -3,7 +3,7 @@
 // hand-placed eyes and glints. Everything faces right; frames carry ax/ay at
 // the ground contact point.
 import { Scene, sphere, ellipsoid, capsule, box, skirt, rotZ, render, folds, bumpy, clip, noise3, dot, pline, under, mk } from '../sdf.mjs';
-import { MATS, torus, stride, odd, cyc, HALF, reactions, bobAt, posedFrame, rear } from './base.mjs';
+import { MATS, cloak, belt, torus, stride, odd, cyc, HALF, reactions, bobAt, posedFrame, rear } from './base.mjs';
 
 const MM = {
   ...MATS,
@@ -163,6 +163,7 @@ function mourner(t = 0, atk = -1) {
   // Green candle flame on its wick.
   const fl = -0.4 + odd(t);
   S.add(ellipsoid([kx + 0.2, ky0 - 1.8 + fl * 0.3, 0.5], [1.4, 2.5 + fl * 0.3, 1.3], 'flame'), 0);
+  cloak(S, [cx - 2.4, 24 + B], 27, 4.6, t, 'veil', { q: atk >= 0 ? 0.3 : 0.5 }); belt(S, [cx, 33 + B], 5, t, 'waxDark', { len: 11, zs: 0.85 });
   const f = R(S, w, h, gy);
   D(f, kx, ky0, 'ink2');
   D(f, kx, ky0 - 3.2 + fl, 'flame0'); D(f, kx, ky0 - 2.2, 'flame0');
@@ -205,6 +206,7 @@ function acolyte(t = 0, atk = -1) {
   S.sub(sphere([hx + 4.5, hy, 2.4], 1.2, 'hollow'), 0.4);
   // Hood framing the skull from behind.
   S.add(clip(sphere([hx - 0.8, hy - 0.8, -0.2], 5.2, 'robeSlateDark'), (x, y, z) => -(-z - 0.8 + (x - hx) * 0.5)), 0.8);
+  cloak(S, [cx - 2.6, 20 + B], 25, 4.6, t, 'robeSlateDark', { q: atk === 1 ? 0.62 : 0.5 }); belt(S, [cx, 30.5 + B], 4.8, t, 'rope', { pouch: 'leather', len: 11, zs: 0.85 }); S.add(torus([cx + 0.6, 20.4 + B, 0.6], 4.4, 1.5, 0.3, 'veil'), 0);
   const f = R(S, w, h, gy);
   eye(f, hx + 2.4, hy - 0.4, 'flame0', 'flame2'); D(f, hx + 4.4, hy - 0.2, 'flame1');
   for (let k = 0; k < 3; k++) D(f, hx + 1.4 + k * 1.2, hy + 3.4, k % 2 ? 'bone4' : 'bone1');
@@ -256,6 +258,7 @@ function gravewarden(t = 0, atk = -1) {
   const onFace = (x, y, z) => z > 6.2 && shield.f(x, y, z) < 0.4;
   S.paint({ f: (x, y, z) => (onFace(x, y, z) && (Math.abs(x - shX) > 3.8 || Math.abs(y - shY) > 11.3) ? -1 : 1), mat: 'gold' });
   S.paint({ f: (x, y, z) => (onFace(x, y, z) ? Math.min(Math.max(Math.abs(x - shX - 0.5) - 1, Math.abs(y - shY + 0.5) - 7.6), Math.max(Math.abs(x - shX - 0.5) - 3.4, Math.abs(y - shY + 3.6) - 1)) : 1), mat: 'gold' });
+  cloak(S, [tx - 3, 23 + B], 23, 5, t, 'redDark', { q: atk === 1 ? 0.62 : 0.5, hem: 'gold' }); S.add(capsule([hx - 1.5, hy - 3.4, 0], [hx - 6.5, hy - 6, -1], 1.6, 1.8, 'red'), 0); S.add(capsule([hx - 6.5, hy - 6, -1], [hx - 9.5, hy - 1.5 + s, -1.4], 1.8, 0.6, 'red'), 0.6);
   const f = R(S, w, h, gy);
   // Two embers behind the visor; rivets on the shield rim.
   eye(f, hx + 2.2, hy + 0.2, 'ember0', null); D(f, hx + 4, hy + 0.2, 'ember1');
@@ -594,6 +597,7 @@ function barrowDead(t = 0, atk = -1) {
   S.add(ellipsoid([hx + 1.6, hy + 3.4, 0.8], [2.6, 1.5, 2.2], 'bone'), 0.8);
   S.add({ mat: 'bronze', bb: [hx - 6, hy - 6, -5, hx + 6, hy, 5], f: (x, y, z) => Math.hypot(Math.hypot(x - hx, z - 0.5) - 4.6, y - (hy - 2.2)) - 0.9 }, 0.4);
   S.sub(sphere([hx + 2.2, hy - 0.2, 3.8], 1.3, 'hollow'), 0.4); S.sub(sphere([hx + 4.4, hy, 2.6], 1.1, 'hollow'), 0.3);
+  cloak(S, [tx - 3, 20 + B], 27, 4.6, t, 'ragDark', { q: atk === 1 ? 0.62 : 0.45 }); belt(S, [tx, 37 + B], 6, t, 'verd', { len: 9, zs: 0.8, knot: 'bronze' }); for (const [y0, l] of [[24, 9], [31, 7]]) S.add(capsule([tx - 5, y0 + B, 2], [tx - 6 - l * 0.8, y0 + l * 0.7 + s * 2 + B, 1], 0.9, 0.5, 'linenD'), 0);
   const f = R(S, w, h, gy);
   eye(f, hx + 2.2, hy - 0.4, 'violet0', 'violet2'); D(f, hx + 4.3, hy - 0.2, 'violet1');
   for (const dx of [-2, 0, 2]) D(f, hx + dx, hy - 6.5, 'gold1');

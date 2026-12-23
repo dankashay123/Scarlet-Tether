@@ -6,7 +6,7 @@ const S = process.argv[2], K = +(process.argv[3] || 3), N = +(process.argv[4] ||
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(900);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
   for (let f = 0; f < N; f++) {
     await p.evaluate((k) => { HS.SAVE.cleared = 8; HS.game.nextStratum = k; HS.game.nextDiff = 6; HS.game.nextOmens = []; HS.game.nextVigil = 0; HS.newRun(); HS.tut.on = false; HS.game.state = 'play'; HS.DEV.god = true; HS.enemies.length = 0; }, K);
     await p.waitForTimeout(400);

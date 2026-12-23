@@ -7,7 +7,7 @@ const N = +(process.argv[2] || 60), STRATA = (process.argv[3] || '1,2,3').split(
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(900);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
   const res = await p.evaluate(({ N, STRATA }) => {
     const tally = {}, ex = []; let maps = 0;
     for (let i = 0; i < N; i++) for (const k of STRATA) for (const kind of ['open', 'rooms']) {

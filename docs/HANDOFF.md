@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-06, after round 191 (build 191, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-23, after round 192 (build 192, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -393,6 +393,11 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 192 (the new look):** (1) the interface (`ui`, buttons, icons, panels) still has the softer finish: try it
+  inked. (2) Run-time effects (blood, sparks, rain) are still 2x2 pixels over fine art: try finer ones. (3) The simpler
+  common monsters (the Risen, the flagellant, the gravedigger) could get a second pass to match the Wardens. (4) Buildings
+  and huts of the fen and the Saltreach are plain boxes beside the new woods. (5) Stratum IV's floor is very dark.
+  `AUTO_CUT` is still off (the owner's request): remind them.
 - **After round 191 (a full pass):** 45 older tests, three class soaks (5 min each) and `HS.ERRS` after auto play in four
   strata, three regions and Vael: all clean. Crowd draw calls per frame (perf.cjs, 45 foes): about 6,000 fillRect, 1,550
   glow drawImage, 845 main drawImage; most from pixel effects (`px2`) and glowing particles. Frame time on this machine
@@ -851,6 +856,16 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 192:** the owner: massively improve the graphics of the entire game, close to the sprites they sent (their own
+  Vesper sheet and two reference shots; the art stays original, nothing is copied). (A) Renderer: every sheet but `ui` on
+  the fine 1 px grid with an ink finish (`setInk`), three new ramps, a build on worker threads and `ONLY=`. (B) Heroes and
+  monsters: new bodies, stances, streaming capes and curved blades for the three classes; cloaks and belts on the robed
+  monsters. (C) World: the `wild` sheet, woods past every bank, banks and shores that wander instead of stepping by tile,
+  warm earth and olive grass, calmer Saltreach and Ashfields, light shafts, brighter regions with a deeper cool edge. (D)
+  Dungeons: clean cracks, worn shades, broken slabs with growth; side walls in Stratum IV's own violet. (E) Vael: cobbles
+  redrawn, buildings at full detail (they shipped one pixel a 2x2 block), soft mist in the Quiet Acre. A leftover pass
+  (`chunkCanvas`) had been snapping all baked ground to 2x2; it is gone. Frame times in the crowd test match build 191.
+  Tests wait for the game to load instead of a fixed time. Test: `round192.cjs`.
 - **Round 191:** the owner: "All" (round 190's five) and a full pass for bugs, speed and polish. (A) Auto play and
   the seams: in two FOCUS fights the seam circles did 126 damage against 4,000-8,000 from shots (the pilot already
   steps out of circles). (B) `music_warden_hollow` (`tools/build-hollowmusic.sh`). (C) `ATK_EXTRA` gives a monster's

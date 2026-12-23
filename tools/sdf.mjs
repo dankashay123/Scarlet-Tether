@@ -118,6 +118,10 @@ export function tiltX(prim, py, ang) {
 // pixels, the Otherworld Legends look) and the frame keeps its size.
 let RES = 1;
 export function setRes(k) { RES = k; }
+// Round 192: the ink finish, for art on the fine 1 px grid (after the owner's own sprite sheet): few bold tones in
+// clean clusters, a dark line wherever one part crosses another, and a full ink outline.
+let INK = false;
+export function setInk(v) { INK = v; }
 export const getRes = () => RES;
 // Whole-figure pose for hit reactions and deaths. While set, render()
 // rotates the finished model by `rot` about `pivot` (its feet; negative tips
@@ -158,6 +162,25 @@ function poseScene(scene) {
   };
   const S2 = new Scene(); S2.prims = scene.prims.map((p) => ({ ...t(p), k: p.k, op: p.op })); S2.paints = scene.paints.map(t);
   return S2;
+}
+// The ink finish's tones: the light is spread to use the ramp's full reach, snapped to every second step (five tones a
+// material, as a pixel artist picks them), then lone pixels and one-pixel specks give way to the cluster round them.
+function inkBands(w, h, step, mid, dep, matOf) {
+  for (let i = 0; i < w * h; i++) {
+    if (step[i] < 0) continue; const M = matOf(i); if (M.glow !== undefined) continue;
+    let s = step[i] <= 1 ? step[i] : step[i] <= 3 ? 2 : step[i] === 4 ? 4 : step[i] <= 6 ? 6 : 7;
+    step[i] = clamp(s, M.min ?? 0, M.max ?? 8);
+  }
+  const cnt = new Int8Array(10);
+  for (let pass = 0; pass < 2; pass++) { const src = Int8Array.from(step);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x; if (src[i] < 0 || matOf(i).glow !== undefined) continue;
+      cnt.fill(0); let same = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const j = i + dy * w + dx; if (src[j] < 0 || mid[j] !== mid[i] || Math.abs(dep[j] - dep[i]) > 2.4) continue; n++; cnt[src[j]]++; if (src[j] === src[i]) same++; }
+      if (same > 1 || n < 4) continue;
+      let b = src[i], bc = same; for (let v = 0; v < 9; v++) if (cnt[v] > bc) { bc = cnt[v]; b = v; }
+      step[i] = b;
+    } }
 }
 export function render(scene, w, h, MATS, opts = {}) {
   if (MK !== 1) {
@@ -274,21 +297,25 @@ function renderGrid(scene, w, h, MATS, opts, k) {
     for (let y = 1; y < h; y++) for (let x = 1; x < w; x++) { const i = y * w + x; if (step[i] < 0) continue; const M = MATS[matNames[mid[i]]] || MATS.default; if (M.glow !== undefined) continue;
       for (const j of [i - 1, i - w]) if (step[j] >= 0 && mid[j] !== mid[i] && Math.abs(dep[j] - dep[i]) <= (opts.contourDepth ?? 5) && dep[j] >= dep[i] - 0.5) { add[i] = 1; break; } }
     for (let i = 0; i < w * h; i++) if (add[i]) { const M = MATS[matNames[mid[i]]] || MATS.default; step[i] = Math.min(M.max ?? 8, step[i] + 1); } }
+  const ink = INK && k === 1 && !opts.soft;
+  if (ink) inkBands(w, h, step, mid, dep, (i) => MATS[matNames[mid[i]]] || MATS.default);
   // Soft inner contours where a nearer form overlaps a farther one.
   const contour = new Int8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x; if (step[i] < 0) continue;
     for (const j of [i - 1, i + 1, i - w, i + w]) {
       if (j < 0 || j >= w * h || step[j] < 0) continue;
-      if (dep[j] - dep[i] > (opts.contourDepth ?? 5)) { contour[i] = 1; break; }
+      const dd = dep[j] - dep[i];
+      if (dd > (opts.contourDepth ?? 5)) { contour[i] = 2; break; }
+      if (ink && dd > (mid[j] !== mid[i] ? 1.1 : 2.4)) contour[i] = 1;
     }
   }
   for (let i = 0; i < w * h; i++) {
     if (step[i] < 0) continue;
     const M = MATS[matNames[mid[i]]] || MATS.default;
     let s = step[i];
-    if (contour[i] && M.glow === undefined) s = Math.min(8, s + 3);
-    px[i] = IDX[FINE[M.ramp][s]];
+    if (contour[i] && M.glow === undefined) s = ink ? (contour[i] === 2 ? 9 : Math.max(s + 2, 7)) : Math.min(8, s + 3);
+    px[i] = s > 8 ? (M.ramp === 'ink' ? IDX.outline : IDX.ink1) : IDX[FINE[M.ramp][Math.min(8, s)]];
   }
   // Outline: dark ink, softened to the ramp's darkest tone on the lit top-left.
   const out = new Int16Array(px);
@@ -301,7 +328,7 @@ function renderGrid(scene, w, h, MATS, opts, k) {
     }
     if (nb < 0) continue;
     const M = MATS[matNames[mid[nb]]] || MATS.default;
-    out[i] = opts.noOutline ? -1 : lit && step[nb] <= 3 && M.glow === undefined && !opts.inkOnly ? IDX[FINE[M.ramp][8]] : IDX.outline;
+    out[i] = opts.noOutline ? -1 : lit && step[nb] <= 3 && M.glow === undefined && !opts.inkOnly && !ink ? IDX[FINE[M.ramp][8]] : IDX.outline;
   }
   return { w, h, px: out, depth: dep };
 }

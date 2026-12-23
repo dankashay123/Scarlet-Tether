@@ -4,7 +4,7 @@
 import { saintModel as base, SKINS, posedFrame } from './base.mjs';
 const saintModel = (o) => base({ ...o, hero: 'anchoress' });
 
-const A = (f) => Object.assign(f, { ax: 22, ay: 62 });
+const A = (f) => Object.assign(f, { ax: 34, ay: 62 });
 const anims = (skin) => ({
     // An 8-frame idle (round 62): a slow breath (whole chunky pixels), the cape
     // stirring, the halo rising and settling, a blink near the end.

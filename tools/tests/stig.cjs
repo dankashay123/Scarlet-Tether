@@ -6,7 +6,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(800);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
   await p.evaluate(() => { HS.player.hp = HS.player.maxHp = 99999; HS.gainXp(30); });
   await p.waitForTimeout(250); await p.screenshot({ path: `${S}/shots/s0-levelup.png` });
   await p.waitForTimeout(1200);

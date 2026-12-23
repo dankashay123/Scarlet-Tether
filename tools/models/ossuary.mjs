@@ -7,7 +7,7 @@
 // the feet.
 import { deathFrames } from '../deaths.mjs';
 import { Scene, sphere, ellipsoid, capsule, box, skirt, rotZ, render, folds, bumpy, clip, noise3, dot, under, mk } from '../sdf.mjs';
-import { MATS, torus, stride, odd, cyc, HALF, reactions, bobAt, rear } from './base.mjs';
+import { MATS, cloak, belt, torus, stride, odd, cyc, HALF, reactions, bobAt, rear } from './base.mjs';
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos;
 const MM = {
@@ -213,6 +213,7 @@ function abbot({ bob = 0, sw = 0, swB = -sw, lift = [0, 0], t = 0, pose = 'walk'
   S.sub(cut, 0.6);
   S.paint({ mat: 'habit', f: (x, y, z) => Math.max(cut.f(x, y, z) - 0.9, -hood.f(x, y, z) - 0.7) });
   S.add(ellipsoid([fc[0] + 0.6, fc[1] + 1.6, fc[2] - 1.2], [1.8, 2.2, 1.6], 'ashDark'), 0.6);
+  cloak(S, [cx - 4 + X * 0.6, 28 + B], 41, 5.8, t, 'ashClothDark', { q: pose === 'strike' ? 0.62 : pose === 'windup' ? 0.25 : 0.5, rag: 1.4 }); belt(S, [cx + X * 0.4, 42 + B], 6.6, t, 'boneDark', { len: 13 });
   const f = Object.assign(render(S, RW, RH, MM, { ground: GY, rich: { melt: 1.4, meltAdd: 0.4, detail: 0.85 } }), { ax: CX, ay: GY - 1 });
   eye(f, fc[0] - 0.6, fc[1] - 0.8, 'flame0', 'flame2'); eye(f, fc[0] + 1.8, fc[1] - 0.6, 'flame1');
   // The candle on the skull's crown and the skull's lit sockets.

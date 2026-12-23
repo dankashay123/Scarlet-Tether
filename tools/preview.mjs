@@ -8,12 +8,12 @@ import { pathToFileURL } from 'node:url';
 import { png } from './png.mjs';
 import { IDX } from './palette.mjs';
 import { chunkify } from './chunky.mjs';
-import { setRes } from './sdf.mjs';
+import { setRes, setInk } from './sdf.mjs';
 
 const [file, out, sc = '4', filter = ''] = process.argv.slice(2);
 const set = (await import(pathToFileURL(resolve(file)).href)).default;
 // CHUNKY=1: render as the game ships (2x2 pixel grid). CHUNKY=2: fine and chunky side by side.
-const rows = [];
+const rows = []; if (process.env.INK) setInk(true); // INK=1: the shipped fine finish (round 192)
 const t0 = Date.now();
 for (const [sheetName, anims] of Object.entries(set)) for (const [anim, fn] of Object.entries(anims)) {
   if (filter && !filter.split('|').some((s) => anim.includes(s))) continue;

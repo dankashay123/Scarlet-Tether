@@ -7,7 +7,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(900);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
   await p.evaluate(() => { HS.tut.on = false; HS.player.hp = HS.player.maxHp = 1e6; HS.game.stigAt = 1e9; });
   console.log('map', await p.evaluate(() => JSON.stringify({ rooms: HS.room.rooms.length, w: HS.room.w, h: HS.room.h, foes: HS.enemies.length, asleep: HS.enemies.filter((e) => e.asleep).length, toll: HS.game.toll, types: HS.room.rooms.map((r) => r.type).join(',') })));
   await p.screenshot({ path: `${S}/shots/t1-start.png` });

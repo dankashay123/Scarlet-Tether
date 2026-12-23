@@ -10,7 +10,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(1000);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
   await p.evaluate(() => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.player.hp = HS.player.maxHp = 1e6; });
   const seen = {};
   for (const [id, kind] of [['acolyte', 'aim'], ['mourner', 'pool'], ['knight', 'circle'], ['bellringer', 'circle'], ['cherub', 'home'], ['bishop', 'sentence'], ['lantern', 'aim'], ['titan', 'circle']]) {

@@ -17,20 +17,20 @@ Object.assign(MATS, {
 });
 // Body set-ups for saintModel: materials, eye colours and a few sculpted touches.
 HEROES.husk = {
-  w: 48, ox: 0, point: true, noHalo: true, eyes: ['stone1', 'stone2', 'stone3'],
+  w: 48, ox: 0, noSkin: true, point: true, noHalo: true, eyes: ['stone1', 'stone2', 'stone3'],
   mats: { robe: 'husk', robeDark: 'huskDark', hood: 'huskDark', cowl: 'husk', cape: 'huskDark', capeHem: 'huskTrim', tabard: 'huskDark', trim: 'huskTrim', cross: 'huskDark', hose: 'huskDark', boot: 'huskDark' },
   // Torn strips hanging from the sleeves and the hem.
   add: (S, { cx, B, X }) => { for (const [dx, y0, l] of [[-5, 44, 9], [-1, 46, 8], [4, 45, 10], [7, 40, 7]]) S.add(capsule([cx + dx + X, y0 + B, 2.6], [cx + dx + X + 0.8, y0 + l + B, 2.8], 0.9, 0.5, 'huskDark'), 0.4); },
 };
 HEROES.lostSaint = {
-  w: 48, ox: 0, point: true, halo: 'lostTrim', eyes: ['ember0', 'ember1', 'ember3'],
+  w: 48, ox: 0, noSkin: true, point: true, halo: 'lostTrim', eyes: ['ember0', 'ember1', 'ember3'],
   mats: { robe: 'lostRobe', robeDark: 'lostDark', hood: 'lostRobe', cowl: 'lostRobe', cape: 'lostDark', capeHem: 'lostTrim', tabard: 'huskDark', trim: 'lostTrim', cross: 'lostDark', hose: 'lostDark', boot: 'leather' },
   add: () => {},
   // A guttering ember light in the palm, where the Saint holds a holy one.
   dots: (f, { hand }) => { dot2(f, hand[0] + 1.4, hand[1] - 1.4, 'ember1'); dot2(f, hand[0] + 2, hand[1] - 2.6, 'ember0'); },
 };
 HEROES.hollowSaint = {
-  w: 56, ox: 4, point: true, halo: 'hollowTrim', eyes: ['violet0', 'violet1', 'violet3'],
+  w: 56, ox: 4, noSkin: true, point: true, halo: 'hollowTrim', eyes: ['violet0', 'violet1', 'violet3'],
   mats: { robe: 'hollowRobe', robeDark: 'hollowDark', hood: 'hollowDark', cowl: 'hollowRobe', cape: 'hollowDark', capeHem: 'hollowTrim', tabard: 'hollowDark', trim: 'hollowTrim', cross: 'hollowCrack', hose: 'hollowDark', boot: 'hollowDark' },
   // Violet cracks running down the robe and the cape, as if the cloth were glass with light behind it.
   add: (S, { cx, B, X, bh }) => {
@@ -42,7 +42,7 @@ HEROES.hollowSaint = {
 };
 const dot2 = (f, x, y, c) => dot(f, x, y, c);
 
-const A = (f) => Object.assign(f, { ax: mk(22) + mk(HEROES[f._h]?.ox || 0), ay: mk(62) });
+const A = (f) => Object.assign(f, { ax: mk(34) + mk(HEROES[f._h]?.ox || 0), ay: mk(62) });
 const body = (h, o) => { const f = saintModel({ hero: h, ...o }); f._h = h; return A(f); };
 // The Saint's walk (saint.mjs), on another body.
 function walk(h, extra = {}) {

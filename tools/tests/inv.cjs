@@ -7,7 +7,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(800);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
   await p.evaluate(() => { HS.SAVE.bag = []; HS.SAVE.equip = {}; for (let i = 0; i < 14; i++) HS.bagAdd(HS.rollItem(i * 0.4)); HS.bagAdd(HS.makeItem('gloves', 3, 'HANDS THAT COUNTED COINS')); HS.bagAdd(HS.makeItem('seal', 4, "ODILE'S SEAL")); });
   const before = await p.evaluate(() => ({ hp: HS.player.maxHp, worn: Object.values(HS.SAVE.equip).filter(Boolean).length, bag: HS.SAVE.bag.length, dmg: HS.G.dmg }));
   console.log('after pickup', JSON.stringify(before));

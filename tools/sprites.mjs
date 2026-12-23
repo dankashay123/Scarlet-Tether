@@ -6,13 +6,14 @@
 // (sphere, cylinder or bevel), mapped onto a 5-step hue-shifted ramp with a
 // light ordered dither. Characters get a 1 px dark outline; tiles do not.
 // Every pixel is checked against the master palette on export.
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RGB, IDX, PALETTE, FINE, ramp } from './palette.mjs';
-import { setRes } from './sdf.mjs';
-import { chunkify } from './chunky.mjs';
+import { setRes, setInk } from './sdf.mjs';
+import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
+import { availableParallelism } from 'node:os';
 import { setModelK } from './sdf.mjs';
 // Round 171: person-sized commons rendered bigger so they stand in proportion to the Saint (about 52 px head to
 // feet). Keys are monster ids (a monster's own sheet, or its anims' prefix on a mon_ sheet); keep MON_K in index.html
@@ -24,15 +25,17 @@ const PROP_K = { 'moor/menhir': 1.6, 'moor/barrow': 1.7, 'moor/cairn': 1.4, 'moo
 // render 'lo' frames (one pixel a 2x2 block, see R in models/town.mjs) that upFrame blows back up.
 for (const a of ['house', 'tavern', 'forge', 'fountain']) PROP_K[`town/${a}`] = 2;
 for (const a of ['tall', 'cathedral', 'gate', 'mausoleum', 'tree', 'oak']) PROP_K[`town2/${a}`] = 2;
-const upFrame = (f) => { if (!f || !f.lo) return f; const k = f.lo, w = f.w * k, h = f.h * k, px = new Int16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = f.px[Math.floor(y / k) * f.w + Math.floor(x / k)]; const o = { ...f, w, h, px, lo: 0 }; if (f.ax != null) o.ax = f.ax * k; if (f.ay != null) o.ay = f.ay * k; return o; };
+const upFrame = (f) => { if (!f || !f.lo) return f; const k = f.lo, w = f.w * k, h = f.h * k, px = new Int16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = Math.floor(y / k) * f.w + Math.floor(x / k), t = f.px[j]; px[y * w + x] = f.hi && f.px0 && f.px0.length === f.px.length && t === f.px0[j] ? f.hi.px[Math.min(f.hi.h - 1, y) * f.hi.w + Math.min(f.hi.w - 1, x)] : t; } const o = { ...f, w, h, px, lo: 0, hi: null, px0: null }; if (f.ax != null) o.ax = f.ax * k; if (f.ay != null) o.ay = f.ay * k; return o; };
 const MODEL_K = { risen: 1.5, crawler: 1.4, mourner: 1.1, acolyte: 1.2, gravewarden: 1.25, rat: 1.25, votary: 1.3, flagellant: 1.1, siltWretch: 1.4, naveEel: 1.3, gleaner: 1.4, dummy: 1.15, hollowSaint: 2 };
 // Chunky pixels: every model renders on a 2x2 grid (see tools/chunky.mjs).
 // The HUD sheet stays fine so buttons and icons read crisply.
-const CHUNK = 2, FINE_SHEETS = new Set(['ui']);
-setRes(CHUNK);
+// Round 192: everything is drawn on the fine 1 px grid with the ink finish (setInk in sdf.mjs), to match the pixel size
+// and linework of the owner's own sprite sheets. The interface sheet keeps its softer finish.
+const SOFT_SHEETS = new Set(['ui']);
+setRes(1);
 // v5: sculpted models (tools/sdf.mjs) replace hand-drawn animations by name.
 const OVR = {};
-for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'ossuary', 'town', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'weapon', 'street', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow']) {
+for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'ossuary', 'town', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'weapon', 'street', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild']) {
   let set;
   try { set = (await import(`./models/${m}.mjs`)).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') console.warn(`models/${m}.mjs failed to load: ${e.message}`); continue; }
   for (const [sh, anims] of Object.entries(set)) OVR[sh] = { ...OVR[sh], ...anims };
@@ -176,12 +179,31 @@ function trim(f) {
   return Object.assign(out, { ax: f.ax - x0, ay: f.ay - y0 });
 }
 
+// Round 192: the sheets are drawn by one worker thread a core. Every worker walks the same list of sheets and claims the
+// next free one (CLAIM, a shared array), so the main thread only gathers them, recolours the strata and writes the files.
+// ONLY=props,floor node tools/sprites.mjs redraws just those sheets (and their strata copies) into the existing set.
+const SOME = new Set((process.env.ONLY || '').split(',').filter(Boolean));
+const CLAIM = isMainThread ? null : new Int32Array(workerData.claim); let CALL = 0, GOT = null;
+if (isMainThread && !process.argv.includes('--audit')) {
+  const claim = new SharedArrayBuffer(4 * 512); GOT = new Map();
+  await Promise.all(Array.from({ length: Math.min(8, Math.max(1, availableParallelism())) }, () => new Promise((ok, bad) => {
+    const w = new Worker(new URL(import.meta.url), { workerData: { claim } });
+    w.on('message', (m) => { const f = new Frame(m.w, m.h); f.px = m.px; GOT.set(m.name, { name: m.name, frame: f, json: m.json }); });
+    w.on('error', bad); w.on('exit', (c) => (c ? bad(new Error(`worker exit ${c}`)) : ok()));
+  })));
+}
 function sheet(name, anims, extra = {}) {
+  if (SOME.size && !SOME.has(name)) return { name, skip: true };
+  if (GOT) return GOT.get(name);
+  if (CLAIM && Atomics.compareExchange(CLAIM, CALL++, 0, 1)) return { name };
+  const s = drawSheet(name, anims, extra);
+  if (CLAIM) parentPort.postMessage({ name, w: s.frame.w, h: s.frame.h, px: s.frame.px, json: s.json });
+  return s;
+}
+function drawSheet(name, anims, extra = {}) {
   if (process.argv.includes('--audit')) { const old = Object.keys(anims).filter((k) => !(OVR[name] && OVR[name][k])); if (old.length) console.log(`old art in ${name}: ${old.join(' ')}`); }
-  setRes(FINE_SHEETS.has(name) ? 1 : CHUNK);
+  setInk(!SOFT_SHEETS.has(name));
   if (OVR[name]) { anims = { ...anims }; for (const [a, fn] of Object.entries(OVR[name])) { const k = PROP_K[`${name}/${a}`] || MODEL_K[name.startsWith('mon_') ? a.split('_')[0] : name] || 1; setModelK(k); try { anims[a] = fn().map(upFrame); } finally { setModelK(1); } } }
-  // Snap every frame (models and the older hand-drawn art) to the chunky grid.
-  if (!FINE_SHEETS.has(name)) for (const [a, fs] of Object.entries(anims)) for (const f of fs) if (!f.fine) chunkify(f, { outline: OVR[name] && OVR[name][a] ? false : 'auto' }); // round 143: bolts stay fine
   // Monster frames are cropped to their pixels (on the 2x2 grid), keeping the feet anchor.
   if (name.startsWith('mon_')) for (const fs of Object.values(anims)) fs.forEach((f, i) => { if (f.ax !== undefined) fs[i] = trim(f); });
   // Each animation is a strip of cells as wide as its widest frame; strips
@@ -2089,6 +2111,8 @@ function png(frame, scale = 1, bg = null) {
 const sheets = [saint2Sheet(), hallSheet(), risenSheet(), wardenSheet(), tilesSheet(), wallDecorSheet(), propsSheet(), fxSheet(), uiSheet(), townSheet(), town2Sheet(), ...monsterSheets(), lootSheet()];
 // Sheets that exist only in a model set (e.g. floor, vfx, icons).
 for (const name of Object.keys(OVR)) if (!sheets.some((s) => s.name === name)) sheets.push(sheet(name, {}));
+if (!isMainThread) process.exit(0);
+for (let i = sheets.length - 1; i >= 0; i--) if (sheets[i].skip) sheets.splice(i, 1);
 // Stratum II, the Drowned Nave: the dungeon sheets again with their ramps
 // swapped step for step, so every pixel stays on the palette.
 // Flames burn blue (ember to holy) everywhere but the loot sheet, so drops
@@ -2144,7 +2168,7 @@ for (const name of ['hall', 'floor', 'walldecor', 'props', 'loot', 'tiles']) {
   sheets.push({ name: `${name}_h`, frame: f, json: { ...src.json, image: `${name}_h.png` } });
 }
 mkdirSync(OUT, { recursive: true });
-const manifest = { palette: PALETTE };
+const manifest = SOME.size ? { ...JSON.parse(readFileSync(join(OUT, 'sprites.json'), 'utf8')), palette: PALETTE } : { palette: PALETTE };
 for (const s of sheets) {
   writeFileSync(join(OUT, `${s.name}.png`), png(s.frame));
   manifest[s.name] = s.json;

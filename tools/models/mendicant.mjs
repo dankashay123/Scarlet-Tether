@@ -4,14 +4,14 @@
 import { saintModel, posedFrame, SKINS } from './base.mjs';
 
 const H = 'mendicant';
-const A = (f) => Object.assign(f, { ax: 30, ay: 62 });
+const A = (f) => Object.assign(f, { ax: 42, ay: 62 });
 // Round 122: hands are placed with fh / bh (relative to each shoulder: forward, down, toward the camera) and
 // the elbows bend to reach them, so every cut moves the whole arm. The stance: the front blade low and
-// forward, the back hand across the chest holding its blade point up (a reverse grip).
-const STANCE = { fh: [7, 9, 2.5], swing: 0.55, bh: [6.5, 5, 5.2], swing2: -2.1 };
+// forward, the back hand low behind him with its blade trailing (round 192: the ready pose of the owner's sheet).
+const STANCE = { fh: [8.5, 6, 3], swing: -0.95, bh: [-4.5, 9.5, 1], swing2: 2.75 };
 const anims = (skin) => { const M = (o) => saintModel({ hero: H, skin, ...STANCE, ...o }); return {
   // An 8-frame idle: knees a little bent, breath, the blades shifting in the hands.
-  idle: () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const k = Math.sin(i / 8 * Math.PI * 2); return A(M({ bob: [0, 0, 1, 1, 1, 1, 0, 0][i], bend: [0.6, 0.6], legs: [-2, 2], halo: [0, -1, -1, -2, -2, -1, -1, 0][i], cape: k * 1.2 - 0.4, fh: [7 + k * 0.6, 9 - k * 0.6, 2.5], swing: 0.55 + k * 0.08, bh: [6.5, 5 + k * 0.5, 5.2], swing2: -2.1 - k * 0.06, blink: i === 6 })); }),
+  idle: () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const k = Math.sin(i / 8 * Math.PI * 2); return A(M({ bob: [0, 0, 1, 1, 1, 1, 0, 0][i], bend: [0.6, 0.6], legs: [-2, 2], halo: [0, -1, -1, -2, -2, -1, -1, 0][i], cape: k * 1.2 - 0.4, fh: [8.5 + k * 0.6, 6 - k * 0.6, 3], swing: -0.95 + k * 0.08, bh: [-4.5 - k * 0.4, 9.5 + k * 0.4, 1], swing2: 2.75 + k * 0.06 })); }),
   // The 8-frame walk with the arms pumping against the legs, blades held low and trailing.
   run: () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
     const t = i / 8, AMP = 6.5, HT = 3.6, w = Math.sin(t * Math.PI * 2);

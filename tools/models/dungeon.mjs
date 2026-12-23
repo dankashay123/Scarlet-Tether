@@ -433,7 +433,7 @@ function carpet(kind) { // 16x16 woven runner tiles: 0 centre, 1 left edge, 2 ri
     const weave = (Math.floor(y) % 2) * 0.12 + (Math.floor(x) % 4 === 0 ? -0.06 : 0);
     if (trim) return { h: 1 + weave, ramp: 'gold', tone: -0.05, min: 2, max: 6 };
     const diamond = kind === 3 && Math.abs(x - 8) + Math.abs(y - 8) < 5 && Math.abs(x - 8) + Math.abs(y - 8) > 3.4;
-    return { h: weave, ramp: diamond ? 'gold' : 'crimson', tone: (edge ? -0.12 : -0.04) + noise3(x * 0.2, y * 0.2, kind) * 0.04, min: 2, max: 7 };
+    return { h: weave, ramp: diamond ? 'gold' : 'crimson', tone: (edge ? -0.3 : -0.2) + noise3(x * 0.2, y * 0.2, kind) * 0.02, min: 4, max: 8 };
   });
 }
 
