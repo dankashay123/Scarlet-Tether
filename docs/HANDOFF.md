@@ -891,8 +891,8 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   (`dragStart`). (F) The full pass. Bugs: the forge's auto-roll did nothing (its `autoStep` was replaced by the pilot's); big
   Sanctity numbers ran into the Station on item cards at deep Stations; a long title ran off the pause panel; elite names in small
   letters on the nameplate; the bag's fill bar ran past the bag. Polish: packs stand apart (`packSpread`), the yards in Vael have worn
-  edges, rings are hard pixels. Six dead functions, three dead tables and twenty duplicate exports removed. Speed matches build 196 in
-  the crowd test. New test `monkey.cjs`. Tests: `round197.cjs`, `monkey.cjs`.
+  edges, rings are hard pixels. Six dead functions, three dead tables and twenty duplicate exports removed. Speed level with build 196
+  (6.2 ms of our code a frame against 6.1, `ab.cjs`, after ring shapes were cached: `hzRuns`). New test `monkey.cjs`. Tests: `round197.cjs`, `monkey.cjs`, `ab.cjs`.
 - **Round 196:** the owner: "All" (round 195's five). (A) Rooms act in the story chapters while the Warden speaks: its own pieces
   stand round the message in all ten. A flash that never faded under dialogue (a grey wash) is fixed. (B) The Warden's name card is
   small and low, and the Toll toast became the Toll bar's label. (C) `ACT`: each Warden's room attacks at each phase, with a Codex
