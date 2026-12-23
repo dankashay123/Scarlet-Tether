@@ -1,11 +1,12 @@
 // The Saint's animation set, sculpted (see base.mjs for the model).
-import { saintModel, SKINS, posedFrame } from './base.mjs';
+import { saintModel, SKINS } from './hero.mjs';
+import { posedFrame } from './base.mjs';
 
-const A = (f) => Object.assign(f, { ax: 34, ay: 62 });
+const A = (f) => f;
 const anims = (skin) => ({
     // An 8-frame idle (round 62): a slow breath (whole chunky pixels), the cape
     // stirring, the halo rising and settling, a blink near the end.
-    idle: () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => A(saintModel({ skin, bob: [0, 0, 1, 1, 1, 1, 0, 0][i], halo: [0, -1, -1, -2, -2, -1, -1, 0][i], cape: Math.sin(i / 8 * Math.PI * 2) * 1.2 - 0.4, aim: [0, 0, 0.5, 1, 1, 0.5, 0, 0][i], blink: i === 6 }))),
+    idle: () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => A(saintModel({ skin, ph: i / 2, bob: [0, 0, 1, 1, 1, 1, 0, 0][i], halo: [0, -1, -1, -2, -2, -1, -1, 0][i], cape: Math.sin(i / 8 * Math.PI * 2) * 1.2 - 0.4, aim: [0, 0, 0.5, 1, 1, 0.5, 0, 0][i], blink: i === 6 }))),
     // An 8-frame walk: the planted foot slides back along the ground while
     // the other swings forward in an arc, knee bent; the body is lowest just
     // after each contact and highest as the legs pass.
@@ -15,7 +16,7 @@ const anims = (skin) => ({
       const b = leg(t + 0.5), f = leg(t);
       // Bob a whole chunky pixel (2 px) through contact and recoil; a 1 px bob
       // re-cuts the 2x2 blocks and the Saint shimmers.
-      return A(saintModel({ skin, bob: i % 4 < 2 ? 2 : 0, legs: [b.x, f.x], lift: [b.up, f.up], bend: [b.bend, f.bend], cape: -4, lean: 1 }));
+      return A(saintModel({ skin, bob: i % 4 < 2 ? 2 : 0, ph: i / 2, legs: [b.x, f.x], lift: [b.up, f.up], bend: [b.bend, f.bend], cape: -4, lean: 1 }));
     }),
     // Hand-posed reactions. cast: wind up, then thrust the palm (rites);
     // hit: recoil with the arm up; die: stagger, kneel, fall forward, the

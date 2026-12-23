@@ -130,6 +130,7 @@ export const getRes = () => RES;
 // put. pad, dx and dy must be even to keep the 2x2 grid.
 let POSE = null;
 export function setPose(p) { POSE = p; }
+export const getPose = () => POSE;
 // Round 171: a model scale (the owner: the world should be in proportion to the Saint). While set, render() grows the
 // scene and its frame by MK, so a model built in its own units comes out bigger with real detail (not stretched
 // pixels), and dot(), pline() and under() take model units. Anchors set by a model go through mk(). Pose pivots and
@@ -225,7 +226,7 @@ function renderGrid(scene, w, h, MATS, opts, k) {
     fig = [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(1, (x1 - x0) / 2), Math.max(1, (y1 - y0) / 2)];
   }
   const zmax = opts.zmax ?? 60, zmin = opts.zmin ?? -60;
-  const px = new Int16Array(w * h).fill(-1), dep = new Float32Array(w * h).fill(-1e9), mid = new Int16Array(w * h).fill(-1), step = new Int8Array(w * h).fill(-1);
+  const px = new Int16Array(w * h).fill(-1), dep = new Float32Array(w * h).fill(-1e9), mid = new Int16Array(w * h).fill(-1), step = new Int8Array(w * h).fill(-1), gid = new Int16Array(w * h).fill(-1), nrm = INK ? new Float32Array(w * h * 3) : null;
   const matNames = [];
   const matIndex = (m) => { let i = matNames.indexOf(m); if (i < 0) { matNames.push(m); i = matNames.length - 1; } return i; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -245,6 +246,7 @@ function renderGrid(scene, w, h, MATS, opts, k) {
     const ny = evalScene(prims, sx, sy + e, z)[0] - evalScene(prims, sx, sy - e, z)[0];
     const nz = evalScene(prims, sx, sy, z + e)[0] - evalScene(prims, sx, sy, z - e)[0];
     let nl = len3(nx, ny, nz) || 1, n = [nx / nl, ny / nl, nz / nl];
+    const gmat = mat;
     // Paint overrides (trims, stripes, emblems, eyes).
     for (const pt of scene.paints) if (pt.f(sx, sy, z) < 0) mat = pt.mat;
     const M = MATS[mat] || MATS.default;
@@ -282,7 +284,7 @@ function renderGrid(scene, w, h, MATS, opts, k) {
     const i = y * w + x;
     let s = M.glow !== undefined ? M.glow : Math.round((1 - v) * 8);
     s = clamp(s, M.min ?? 0, M.max ?? 8);
-    step[i] = s; dep[i] = z; mid[i] = matIndex(mat);
+    step[i] = s; dep[i] = z; mid[i] = matIndex(mat); gid[i] = matIndex(gmat); if (nrm) { nrm[i * 3] = n[0]; nrm[i * 3 + 1] = n[1]; nrm[i * 3 + 2] = n[2]; }
   }
   // Cleanup: a lone pixel whose neighbours on both sides agree takes their shade.
   for (let pass = 0; pass < 2; pass++) for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
@@ -308,6 +310,13 @@ function renderGrid(scene, w, h, MATS, opts, k) {
       const dd = dep[j] - dep[i];
       if (dd > (opts.contourDepth ?? 5)) { contour[i] = 2; break; }
       if (ink && dd > (mid[j] !== mid[i] ? 1.1 : 2.4)) contour[i] = 1;
+    }
+    // Round 193: an ink line where two parts of different stuff meet, and in a sharp inner corner (the right or lower side carries it).
+    if (ink && !contour[i] && !opts.noSeam) for (const [j, dx, dy] of [[i - 1, -1, 0], [i - w, 0, -1]]) {
+      if (j < 0 || step[j] < 0 || contour[j]) continue;
+      if (gid[j] !== gid[i]) { contour[i] = 1; break; }
+      const q = dx * (nrm[j * 3] - nrm[i * 3]) + dy * (nrm[j * 3 + 1] - nrm[i * 3 + 1]) + (dep[j] - dep[i]) * (nrm[j * 3 + 2] - nrm[i * 3 + 2]);
+      if (q < -0.62) { contour[i] = 1; break; }
     }
   }
   for (let i = 0; i < w * h; i++) {

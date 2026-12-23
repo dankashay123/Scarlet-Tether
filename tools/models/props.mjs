@@ -564,20 +564,7 @@ function frameStud(metal = 'gold', gem = 'crimson') {
   put(f, 5, 5, 'white');
   return f;
 }
-function button(size, glyph) {
-  const S = new Scene(), r = size / 2 - 1.6, c = size / 2;
-  S.add(ellipsoid([c, c, 0], [r, r, r * 0.32], 'cloth'), 0);
-  const f = R(S, size, size, { ...M, cloth: { ramp: 'cloth', max: 5, spec: 0.2 } }, { contrast: 1.15 });
-  // Inner rim shade on the lower right.
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy);
-    if (d < r - 0.5 && d > r - 2.2 && dx + dy > r * 0.4) put(f, x, y, 'cloth3');
-  }
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const u = (x + 0.5 - c) / r, v = (y + 0.5 - c) / r; if (glyph(u, v)) put(f, x, y, 'ink1'); }
-  // A heavy ink rim.
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const d = Math.hypot(x + 0.5 - c, y + 0.5 - c); if (d >= r - 0.6 && d < r + 1.4) put(f, x, y, 'outline'); }
-  return f;
-}
+const button = (size, glyph) => riteButton(size, glyph, 'hud');
 // Round 84: a rite's icon as a small relief: a dark navy disc, the glyph raised from it in
 // its set's colour (lit edge top-left, dark edge bottom-right) with a shadow under it.
 // The game draws these as they are (RICH_BTN in index.html skips the HUD's recolour).
@@ -588,25 +575,49 @@ const RITE_INK = { font: ['holy2', 'holy3', 'holy4'], nails: ['crimson0', 'crims
   crimson: ['crimson0', 'crimson1', 'crimson3'], holy: ['holy1', 'holy2', 'holy4'], gold: ['gold0', 'gold1', 'gold3'],
   // Round 115: the HUD's own buttons (dash, pause, bag, talk...): a cream glyph.
   hud: ['bone0', 'bone1', 'bone3'] };
+// Round 193: every icon is a small carved thing: the glyph has a black outline, a bevel worked out from its distance to
+// its own edge (lit from the top left), and wear; behind it a dark ground in its own colour, lit from the middle, inside
+// a worn iron rim.
+const FS = ['0', '0h', '1', '1h', '2', '2h', '3', '3h', '4'];
+const fine = (ramp, t) => ramp + FS[Math.max(0, Math.min(8, Math.round(t)))];
+const ih = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function riteButton(size, glyph, set, small = 0) {
-  const f = { w: size, h: size, px: new Int16Array(size * size).fill(-1) }, r = size / 2 - (small ? 1.2 : 1.6), c = size / 2, [hi, mid, lo] = RITE_INK[set];
-  const G = (x, y) => glyph((x + 0.5 - c) / (r - small), (y + 0.5 - c) / (r - small)) && Math.hypot(x + 0.5 - c, y + 0.5 - c) < r - 1.5;
+  const f = { w: size, h: size, px: new Int16Array(size * size).fill(-1) }, r = size / 2 - (small ? 1.2 : 1.6), c = size / 2, tiny = size < 24, ramp = RITE_INK[set][1].replace(/\d.*$/, '');
+  const cut = new Uint8Array(size * size), at = (x, y) => (x >= 0 && y >= 0 && x < size && y < size ? cut[y * size + x] : 0), D = (x, y) => Math.hypot(x + 0.5 - c, y + 0.5 - c);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (glyph((x + 0.5 - c) / (r - small), (y + 0.5 - c) / (r - small)) && D(x, y) < r - 1.5) cut[y * size + x] = 1;
+  const rim = tiny ? 1.4 : 2.6;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy); if (d >= r + 1.4) continue;
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy), l = (dx + dy) / (d + 0.01) / 1.42; if (d >= r + 1.4) continue;
     if (d >= r - 0.6) { put(f, x, y, 'outline'); continue; }
-    // The disc: lit along its top-left rim, darker toward the bottom-right.
-    put(f, x, y, d > r - 2.4 && dx + dy < -r * 0.5 ? 'slate2' : d > r - 2.4 && dx + dy > r * 0.5 ? 'ink0' : dx + dy < -r * 0.15 ? 'slate4' : 'ink2');
+    if (d >= r - rim) { const a = Math.atan2(dy, dx) * 4 / Math.PI, n = Math.abs(a - Math.round(a)) < 0.12 && !tiny; put(f, x, y, n ? 'iron4' : fine('iron', 5.6 + l * 2 + (d > r - rim + 1.2 ? 0 : 1) + (ih(x, y) > 0.86 ? 1 : 0))); continue; }
+    if (d >= r - rim - 1) { put(f, x, y, 'ink0'); continue; }
+    // the ground: its own colour, almost dark, a little light behind the glyph; scratched
+    const t = 6.6 + d / r * 2.4 + (ih(x >> 1, y, 3) - 0.5) * 0.9; put(f, x, y, t > 8.3 ? 'ink1' : t > 7.7 ? 'ink2' : fine(ramp, t));
   }
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!G(x, y) && (G(x - 1, y - 1) || G(x - 2, y - 2)) && f.px[y * size + x] >= 0 && Math.hypot(x + 0.5 - c, y + 0.5 - c) < r - 0.6) put(f, x, y, 'ink0');
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (G(x, y)) put(f, x, y, !G(x - 1, y - 1) || !G(x, y - 1) && !G(x - 1, y) ? hi : !G(x + 1, y + 1) ? lo : mid);
+  const E = new Float32Array(size * size); // distance to the glyph's own edge
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (cut[y * size + x]) { let m = 5; for (let v = -4; v <= 4; v++) for (let u = -4; u <= 4; u++) if (!at(x + u, y + v)) m = Math.min(m, Math.hypot(u, v)); E[y * size + x] = m; }
+  const e = (x, y) => (x >= 0 && y >= 0 && x < size && y < size ? E[y * size + x] : 0);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!at(x, y) && D(x, y) < r - rim) {
+    let n = 0; for (const [u, v] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) n |= at(x + u, y + v); if (n || at(x - 1, y - 1) || (!tiny && at(x - 2, y - 2))) put(f, x, y, 'outline');
+  }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (cut[y * size + x]) {
+    const gx = e(x + 1, y) - e(x - 1, y), gy = e(x, y + 1) - e(x, y - 1), L = (gx + gy) / (Math.hypot(gx, gy) + 0.6);
+    let t = 3.1 - L * 2.5 + (y / size - 0.5) * 2 + (Math.abs(gx) + Math.abs(gy) < 0.4 ? 0.5 : 0); if (!tiny && ih(x, y, 7) > 0.9) t += 1.2;
+    put(f, x, y, fine(ramp, Math.min(ramp === 'holy' ? t * 0.8 + 2.3 : t, 6.6)));
+  }
   return f;
 }
-// Round 115: a gold bezel, lit from the top-left, laid over every HUD button (the game draws `bezel<size>` on top of a
-// rite icon; HUD buttons of their own are built with it, `hudButton`).
+// Round 115: a gold bezel laid over every HUD button (the game draws `bezel<size>` on top of a rite icon; HUD buttons of
+// their own are built with it, `hudButton`). Round 193: old gold, notched, with four claws.
 function bezel(size) {
-  const S = new Scene(), c = size / 2, r = size / 2 - 1.2;
-  S.add(torus([c, c, 0], r - 1.9, 1.5, Math.PI / 2, 'gold'), 0);
-  return R(S, size, size, FRAME_M, { contrast: 1.35 });
+  const f = { w: size, h: size, px: new Int16Array(size * size).fill(-1) }, c = size / 2, r = size / 2 - 0.6;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy); if (d > r + 0.1) continue; const a = Math.atan2(dy, dx) * 2 / Math.PI, q = Math.abs(a - Math.round(a)), claw = q < 0.075 && d > r - 6.4, notch = Math.abs(a * 4 - Math.round(a * 4)) < 0.1;
+    if (!(d > r - 4.4 || claw)) continue; const l = (dx + dy) / d / 1.42;
+    if (d > r - 1 || (d <= r - 3.4 && !claw) || (claw && d <= r - 5.6)) { put(f, x, y, 'outline'); continue; }
+    put(f, x, y, notch && !claw ? 'gold4' : fine('gold', 4.4 + l * 2.2 + (d < r - 2.2 ? 1.4 : -0.6) + (ih(x, y, 2) > 0.88 ? 1.2 : 0)));
+  }
+  return f;
 }
 function hudButton(size, glyph) {
   const f = riteButton(size, glyph, 'hud', size * 0.06), b = bezel(size);
@@ -618,6 +629,22 @@ const seg = (u, v, ax, ay, bx, by, w) => { const dx = bx - ax, dy = by - ay, t =
 const knife = (u, v, ax, ay, bx, by, w) => { const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), t = ((u - ax) * dx + (v - ay) * dy) / (L * L), d = Math.abs((u - ax) * dy - (v - ay) * dx) / L; if (t < 0 || t > 1) return false; if (t < 0.26) return d < w * 0.7; if (t < 0.32) return d < w * 2.4; return d < w * 1.35 * (1 - (t - 0.32) / 0.68) + 0.02; };
 // A drop, its point up.
 const vdrop = (u, v, x, y, r) => Math.hypot(u - x, v - y) < r || (v < y && v > y - r * 1.9 && Math.abs(u - x) < r * (v - (y - r * 1.9)) / (r * 1.9));
+const TILE_G = {
+  bag: (u, v) => (Math.hypot(u / 1.1, v - 0.18) < 0.46 && v > -0.14) || (Math.abs(u) < 0.24 && v > -0.5 && v < -0.1) || (Math.abs(v + 0.26) < 0.08 && Math.abs(u) < 0.4),
+  map: (u, v) => Math.abs(u) < 0.52 && Math.abs(v + u * 0.12 * Math.sign(Math.abs(u) - 0.18)) < 0.46 && !(Math.abs(Math.abs(u) - 0.18) < 0.05) && !seg(u, v, -0.38, 0.2, -0.28, 0, 0.05) && !seg(u, v, -0.05, -0.1, 0.06, 0.1, 0.05) && !(Math.hypot(u - 0.36, v + 0.12) < 0.1),
+  wounds: (u, v) => vdrop(u, v, 0, 0.2, 0.36),
+  story: (u, v) => (Math.abs(u) < 0.36 && Math.abs(v) < 0.44 && ![-0.2, 0, 0.2].some((k) => Math.abs(v - k) < 0.045 && Math.abs(u) < 0.22)) || (Math.abs(Math.abs(v) - 0.5) < 0.1 && Math.abs(u) < 0.5),
+  codex: (u, v) => Math.abs(u) < 0.42 && Math.abs(v) < 0.54 && !(Math.abs(u + 0.24) < 0.04) && !((Math.abs(u - 0.08) < 0.05 && v > -0.3 && v < 0.26) || (Math.abs(v + 0.12) < 0.05 && Math.abs(u - 0.08) < 0.17)),
+  shop: (u, v) => { const d = Math.hypot(u, v); return d < 0.54 && !(d < 0.4 && d > 0.33) && !(Math.abs(u) < 0.05 && Math.abs(v) < 0.24) && !(Math.abs(v + 0.05) < 0.05 && Math.abs(u) < 0.14); },
+  news: (u, v) => (Math.hypot(u, v + 0.1) < 0.36 && v < -0.05) || (v >= -0.05 && v < 0.24 && Math.abs(u) < 0.34 + (v + 0.05) * 0.5) || (Math.abs(v - 0.3) < 0.08 && Math.abs(u) < 0.54) || Math.hypot(u, v - 0.46) < 0.12 || Math.hypot(u, v + 0.5) < 0.1,
+  settings: (u, v) => { const d = Math.hypot(u, v), a = Math.atan2(v, u) * 4 / Math.PI; return d > 0.18 && (d < 0.4 || (d < 0.58 && Math.abs(a - Math.round(a)) < 0.27)); },
+  auto: (u, v) => { const d = Math.hypot(u, v), a = Math.atan2(v, u); return (d > 0.36 && d < 0.52 && !(a > -0.5 && a < 0.1) && !(a > 2.64 || a < -3.04)) || (Math.abs(u - 0.45) < 0.2 && v > -0.12 - Math.abs(u - 0.45) * 0 && v < 0.14 - Math.abs(u - 0.45)) || (Math.abs(u + 0.45) < 0.2 && v < 0.12 && v > -0.14 + Math.abs(u + 0.45)) || Math.hypot(u, v) < 0.13; },
+  dev: (u, v) => [[-0.34, 0.2], [0, -0.26], [0.34, 0.06]].some(([y, x]) => (Math.abs(v - y) < 0.05 && Math.abs(u) < 0.52) || (Math.abs(v - y) < 0.13 && Math.abs(u - x) < 0.1)),
+  layout: (u, v) => Math.abs(Math.abs(u) - 0.27) < 0.19 && Math.abs(Math.abs(v) - 0.27) < 0.19,
+  sound: (u, v) => (u > -0.58 && u < -0.3 && Math.abs(v) < 0.17) || (u >= -0.34 && u < 0.02 && Math.abs(v) < 0.2 + (u + 0.34) * 0.8) || (u > 0.1 && [0.34, 0.6].some((R) => Math.abs(Math.hypot(u + 0.06, v) - R) < 0.06 && Math.abs(v) < R * 0.72)),
+  muted: (u, v) => (u > -0.58 && u < -0.3 && Math.abs(v) < 0.17) || (u >= -0.34 && u < 0.02 && Math.abs(v) < 0.2 + (u + 0.34) * 0.8) || seg(u, v, 0.16, -0.2, 0.54, 0.2, 0.07) || seg(u, v, 0.16, 0.2, 0.54, -0.2, 0.07),
+  resume: (u, v) => u > -0.34 && Math.abs(v) < (0.5 - u) * 0.62,
+};
 const GLYPH = {
   dash: (u, v) => [-0.42, -0.02, 0.38].some((o) => seg(u, v, o - 0.2, -0.36, o + 0.12, 0, 0.12) || seg(u, v, o + 0.12, 0, o - 0.2, 0.36, 0.12)),
   flask: (u, v) => Math.hypot(u, v - 0.18) < 0.42 || (Math.abs(u) < 0.14 && v > -0.48 && v < 0) || (Math.abs(u) < 0.22 && v > -0.6 && v < -0.46),
@@ -859,21 +886,22 @@ Object.assign(BADGE_GLYPH, {
   thorn: (u, v) => Math.abs(Math.hypot(u, v) - 0.36) < 0.08 || [0, 1, 2, 3, 4, 5].some((k) => { const a = k * Math.PI / 3; return seg(u, v, Math.cos(a) * 0.36, Math.sin(a) * 0.36, Math.cos(a + 0.4) * 0.58, Math.sin(a + 0.4) * 0.58, 0.06); }),
 });
 const SET_BADGES = [['nails', 'crimson'], ['stride', 'ember'], ['font', 'holy'], ['confessor', 'slate'], ['choir', 'gold'], ['reliquary', 'violet'], ['iron', 'slate'], ['road', 'sand'], ['alms', 'moss'], ['gaol', 'blood'], ['bell', 'teal'], ['glass', 'holy'], ['psalter', 'crimson'], ['lantern', 'ember'], ['thorn', 'rot']];
-function badge(size, ramp, glyph, min = 2) {
-  const S = new Scene(), r = size / 2 - 1.2, c = size / 2;
-  S.add(ellipsoid([c, c, 0], [r, r, r * 0.5], 'disc'), 0);
-  const f = R(S, size, size, { disc: { ramp, spec: 0.3, min, max: Math.max(6, min + 3) } }, { contrast: 1.2 });
-  const g = BADGE_GLYPH[glyph];
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const u = (x + 0.5 - c) / (r - 0.6), v = (y + 0.5 - c) / (r - 0.6); if (g(u, v)) { put(f, x, y, 'bone0'); if (!g((x + 1.5 - c) / (r - 0.6), (y + 1.5 - c) / (r - 0.6))) put(f, x + 1, y + 1, 'ink2'); } }
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const d = Math.hypot(x + 0.5 - c, y + 0.5 - c); if (d >= r - 0.3 && d < r + 1.2) put(f, x, y, 'outline'); }
+function badge(size, ramp, glyph) {
+  const f = { w: size, h: size, px: new Int16Array(size * size).fill(-1) }, r = size / 2 - 1.2, c = size / 2, gl = BADGE_GLYPH[glyph], g = (x, y) => gl((x + 0.5 - c) / (r - 0.6), (y + 0.5 - c) / (r - 0.6));
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy); if (d >= r + 1.2) continue; if (d >= r - 0.3) { put(f, x, y, 'outline'); continue; }
+    const l = (dx + dy) / r / 1.42; put(f, x, y, d > r - 1.5 ? fine(ramp, 3.4 + l * 2.6) : fine(ramp, 5.6 + l * 1.6 + d / r));
+    if (!g(x, y) && (g(x - 1, y - 1) || g(x - 1, y) || g(x, y - 1) || g(x + 1, y) || g(x, y + 1)) && d < r - 1) put(f, x, y, 'ink0');
+    if (g(x, y)) put(f, x, y, fine('bone', !g(x - 1, y) || !g(x, y - 1) ? 0 : 3));
+  }
   return f;
 }
 
 // The joystick ring: a thin pale circle with four direction ticks.
 function ring() {
   const S = 78, f = { w: S, h: S, px: new Int16Array(S * S).fill(-1) }, c = S / 2;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const d = Math.hypot(x + 0.5 - c, y + 0.5 - c); if (Math.abs(d - 36) < 0.75) put(f, x, y, 'cloth2'); else if (Math.abs(d - 37.4) < 0.6) put(f, x, y, 'ink2'); }
-  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) for (let k = -2; k <= 2; k++) { const bx = c + dx * 30, by = c + dy * 30; put(f, bx + (dx ? -dx * Math.abs(k) : k), by + (dy ? -dy * Math.abs(k) : k), 'cloth1'); }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy), l = (dx + dy) / (d + 0.01) / 1.42, a = Math.atan2(dy, dx) * 8 / Math.PI, n = Math.abs(a - Math.round(a)) < 0.07; if (d > 38.6 || d < 33.8) continue; put(f, x, y, d > 37.7 || d < 34.8 ? 'outline' : n ? 'iron4' : fine('iron', 3.6 + l * 2 + (ih(x, y) > 0.9 ? 1.4 : 0))); }
+  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) for (let k = 0; k < 5; k++) for (let u = -k; u <= k; u++) { const bx = c - 0.5 + dx * (31 - k) + (dy ? u : 0), by = c - 0.5 + dy * (31 - k) + (dx ? u : 0); put(f, bx, by, k === 4 || Math.abs(u) === k ? 'outline' : fine('bone', 2 + k * 0.6)); }
   return f;
 }
 
@@ -925,6 +953,7 @@ export default {
     passive: () => PASS_ICONS.map(([, ramp, g]) => riteButton(19, g, RITE_INK[ramp] ? ramp : 'gold', 0.6)),
     talent: () => TAL_ICONS.map(([, ramp, g]) => riteButton(21, g, ramp, 0.6)),
     talnode: () => TAL_NODE_ICONS.map(([, ramp, g]) => riteButton(19, g, ramp, 0.6)),
+    ...Object.fromEntries(Object.entries({ bag: 'choir', map: 'road', wounds: 'gaol', story: 'hud', codex: 'crimson', shop: 'violet', news: 'gold', settings: 'iron', auto: 'bell', dev: 'thorn', layout: 'iron', resume: 'gold' }).map(([k, r]) => [`tile_${k}`, () => [riteButton(28, TILE_G[k], RITE_INK[r] ? r : 'confessor')]])), auto_play: () => [riteButton(20, TILE_G.resume, 'iron', 0.6), riteButton(20, TILE_G.resume, 'alms', 0.6)], auto_wounds: () => [riteButton(20, TILE_G.wounds, 'iron', 0.6), riteButton(20, TILE_G.wounds, 'alms', 0.6)], tile_rites: () => [riteButton(28, GLYPH.storm, 'nails')], tile_ritesm: () => [riteButton(28, GLYPH.smite, 'alms')], tile_ritesa: () => [riteButton(28, GLYPH.svolley, 'reliquary')], tile_sound: () => [riteButton(28, TILE_G.sound, 'hud')], tile_muted: () => [riteButton(28, TILE_G.muted, 'gaol')], sound: () => [riteButton(24, TILE_G.sound, 'hud')], muted: () => [riteButton(24, TILE_G.muted, 'gaol')],
     ring: () => [ring()], knob: () => [button(32, GLYPH.knob)], bag: () => [hudButton(32, GLYPH.bag)], close: () => [button(22, GLYPH.close)],
     // Round 115: HUD buttons as reliefs in a gold bezel (override the flat ones above), and bezels for the rite icons.
     dash: () => [hudButton(50, GLYPH.dash)], pause: () => [hudButton(32, GLYPH.pause)], talk: () => [hudButton(50, GLYPH.talk)], descend: () => [hudButton(50, GLYPH.descend)], use: () => [hudButton(50, GLYPH.use)], lock: () => [hudButton(50, BADGE_GLYPH.lock)],

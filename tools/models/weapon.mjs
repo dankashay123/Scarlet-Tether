@@ -1,192 +1,71 @@
-// The Nail Crossbow, floating: a gilded reliquary crossbow that hovers beside
-// the Saint and turns to aim. Rendered at 16 angles (22.5 degrees apart) so
-// it stays crisp pixel art at every heading; frames aiming left are modelled
-// mirrored so the stock never hangs upside down.
-import { Scene, sphere, ellipsoid, capsule, box, rotZ, render, dot } from '../sdf.mjs';
-import { MATS, torus, SKINS, PSY } from './base.mjs';
+// The Saint's floating crossbow (16 headings, 22.5 degrees apart), his quiver, and the Vesper's crossed daggers.
+// Round 193: drawn in inked pieces (ink.mjs, kit.mjs). A part is written in the bow's own frame (x along the aim, y
+// across it, my mirrors it so the stock never hangs upside down) and turned as points, so every heading is drawn fresh and
+// stays crisp. Each set and each premium skin has its own build (BOW).
+import { Fig, chain, ell, poly, ring, mat, glow, bands, C, sin, cos, PI } from './kit.mjs';
 
-const S0 = 48, C = S0 / 2, K = 1.3; // frame size, pivot at the centre, model scale
-const M = {
-  ...MATS,
-  stock: { ramp: 'wood', spec: 0.2, bias: -0.08 },
-  limb: { ramp: 'gold', spec: 0.7, bias: -0.04 },
-  steel: { ramp: 'iron', spec: 0.9 },
-  gem: { ramp: 'holy', spec: 1, bias: 0.1, min: 0 },
-  rune: { ramp: 'holy', glow: 1 },
-  runeHot: { ramp: 'holy', glow: 0 },
+const S0 = 48, O = S0 / 2;
+const PSY = ['crimson', 'ember', 'gold', 'flame', 'teal', 'holy', 'violet'];
+const DW = mat('wood', 3, 4, 6, 7), VO = mat('ink', 3, 5, 6, 7), CH = mat('shroud', 4, 5, 7, 8), HORN = mat('bone', 1, 2, 5, 7);
+// J: { F, T(x, y): a point turned and placed, pc(shape points), my }. Shared parts first.
+const stock = (J, M, B) => { J.p([[-18, -2.4], [-18.6, 1], [-17, 4.6], [-12.6, 4.2], [-9, 2], [8, 1.9], [9, -1.6], [-9, -1.9], [-13, -2.8]], M, { bev: 2 }); J.l([[-14, 0.6], [-9, -0.2], [6, -0.2]], 1); J.p([[-19.4, -2.8], [-19.8, 1.2], [-17.6, 5.2], [-16, 4.6], [-17.2, 1], [-16.8, -2.8]], B); };
+const trigger = (J, M) => { J.c([[-6.4, 2, 0.6], [-7.4, 5, 0.6], [-3, 5.4, 0.6], [-1.6, 2, 0.6]], M, { cast: 0 }); J.c([[-4.6, 2, 0.5], [-5, 4, 0.4]], C.steel, { cast: 0 }); };
+const prod = (J, M, pts, r, tip, wrap) => { for (const s of [1, -1]) { const q = pts.map(([x, y], i) => [x, y * s, r[i]]); J.c(q, M, { bev: 1.6 }); const e = q[q.length - 1]; if (tip) J.e([e[0], e[1]], 1.7, 1.5, tip); if (wrap) for (const k of [0.3, 0.55]) { const i = Math.min(q.length - 2, Math.floor(k * (q.length - 1))), u = k * (q.length - 1) - i, x = q[i][0] + (q[i + 1][0] - q[i][0]) * u, y = q[i][1] + (q[i + 1][1] - q[i][1]) * u; J.c([[x - 1.9, y - 0.5 * s, 0.7], [x + 1.9, y + 0.5 * s, 0.7]], wrap, { cast: 0 }); } } };
+const string = (J, x, y, M) => { for (const s of [1, -1]) J.c([[x, y * s, 0.56], [-3.4, -0.6, 0.56]], M, { cast: 0, line: false }); };
+const nail = (J, S, H) => { J.c([[-3.6, -0.6, 0.9], [14, -0.6, 0.8]], S, { cast: 1 }); J.p([[12.6, -2.8], [19.6, -0.6], [12.6, 1.6], [13.8, -0.6]], H || S); J.p([[-5, -2.2], [-2, -0.6], [-5, 1]], C.gold); };
+const lug = (J, M) => J.p([[6.6, -3.4], [10.8, -3.2], [11.4, 0], [10.8, 3.2], [6.6, 3.4], [7.4, 0]], M);
+const gem = (J, B, G, x = -8.6) => { J.e([x, -0.2], 2.8, 2.5, B, { cast: 0 }); J.e([x, -0.2], 1.5, 1.4, G, { cast: 0, line: false }); };
+const CURVE = [[9, 1.6], [9.6, 6], [7, 11], [2.6, 14.6]], CR = [2, 1.8, 1.5, 1];
+const std = (o) => (J) => { prod(J, o.limb, CURVE, CR, o.tip || C.steel, o.wrap || C.leatherD); string(J, 2.6, 14.6, o.str || C.linen); stock(J, o.stock, o.butt || o.limb); trigger(J, o.butt || o.limb); nail(J, o.nail || C.steel, o.head); lug(J, o.lug || o.limb); gem(J, o.butt || o.limb, o.gem); if (o.extra) o.extra(J); };
+const flameAt = (J, x, y, k = 1) => { const [a, b] = J.T(x, y); J.F.piece(poly([[a - 1.8 * k, b + 1], [a - 1.6 * k, b - 2 * k], [a + 0.2, b - 5.4 * k], [a + 1.8 * k, b - 1.6 * k], [a + 1.6 * k, b + 1]]), C.ember, { cast: 0 }); };
+const BOW = {
+  null: std({ stock: DW, limb: C.gold, gem: C.spirit, head: C.steel }),
+  nails: std({ stock: C.crimsonD, limb: C.gold, gem: glow('blood', 0, 2, 4), lug: C.iron, extra: (J) => { for (const y of [-3.8, 3.4]) { J.c([[1, y, 0.8], [13, y, 0.7]], C.iron); J.p([[12, y - 1.6], [16.6, y], [12, y + 1.6]], C.steel); } } }),
+  stride: std({ stock: CH, limb: mat('ember', 2, 3, 5, 7), butt: C.bronze, gem: C.hot, tip: C.char, str: C.ember, extra: (J) => { flameAt(J, 2.6, 15.4); flameAt(J, 2.6, -15.4); } }),
+  font: std({ stock: C.iron, limb: mat('holy', 2, 3, 5, 7), butt: C.steel, gem: C.spirit, tip: C.steel, str: C.white, extra: (J) => { J.e([-13, -4.6], 3, 2.6, C.flame); J.c([[-13, -7, 1], [-13, -8.6, 1]], C.steel); } }),
+  confessor: std({ stock: C.slateD, limb: C.steel, butt: C.iron, gem: C.bone, extra: (J) => { for (let i = 0; i < 5; i++) J.F.piece(ring(J.T(-15 + i * 3, 5.4 + sin(i / 4 * PI) * 2.6), i % 2 ? 1.9 : 1.2, i % 2 ? 1.2 : 1.9, 0.9), i % 2 ? C.iron : C.ironD, { cast: 0 }); } }),
+  choir: std({ stock: C.cream, limb: C.gold, gem: C.hot, str: C.ember, extra: (J) => { for (const s of [1, -1]) { J.c([[4.6, 13.6 * s, 1.4], [0.4, 15 * s, 1.4]], C.wax); flameAt(J, 0, 15.6 * s, 0.8); } } }),
+  // The premium skins: each its own shape.
+  enlightened: (J) => { for (const s of [1, -1]) for (let k = 3; k >= 0; k--) J.c([[8 - k * 0.8, 2 * s, 1.6], [7 - k * 2.4, (7 + k * 1.6) * s, 1.9 - k * 0.15], [2.4 - k * 3, (12 + k * 1.5) * s, 0.7]], mat('violet', 1 + k % 2, 2 + k % 2, 4, 6)); string(J, 0, 13.4, glow('violet', 0, 1, 3)); J.p([[-18, -1.6], [-17, 3], [-10, 1.6], [9, 1.4], [10, -1.4], [-10, -1.6]], VO); J.F.piece(ring(J.T(-7, 0), 5, 5, 1.5), C.gold); nail(J, glow('violet', 0, 1, 3), C.spirit); },
+  void: (J) => { for (const s of [1, -1]) { J.c([[9, 1.6 * s, 1.2], [6, 15 * s, 1]], C.gold); J.c([[6, 15 * s, 1], [-1, 8 * s, 0.9]], C.gold); J.c([[-1, 8 * s, 0.9], [9, 1.6 * s, 1]], C.gold); J.F.piece(ring(J.T(5, 8.6 * s), 2.8, 2.8, 1.2), glow('rose', 0, 2, 4)); } string(J, 6, 15, glow('rose', 0, 1, 3)); J.p([[-19, -3], [-19, 4], [-14, 4.6], [-11, 2], [10, 2], [10, -2], [-13, -2]], VO, { bev: 2 }); J.l([[-15, 1], [8, 0]], -1); for (const y of [-2.6, 0, 2.6]) J.p([[9, y - 1.2], [y ? 14 : 17, y * 1.5], [9, y + 1.2]], C.gold); nail(J, glow('rose', 0, 1, 3)); },
+  psychedelic: (J) => { const n = 15; for (let k = 0; k < n; k++) { const a = -1.36 + k / (n - 1) * 2.72; J.e([0 + cos(a) * 12, sin(a) * 15], 2.3, 2.3, mat(PSY[k % 7], 0, 1, 3, 5, 6, { bright: true })); } string(J, 2.4, 14.6, C.rose); for (let k = 0; k < 8; k++) J.e([-16 + k * 3.4, 0.6], 2.3, 2.6, mat(PSY[(k + 2) % 7], 0, 1, 3, 5, 6, { bright: true })); for (let k = 0; k < 5; k++) { const a = k / 5 * 2 * PI; J.p([[-18, -1], [-18 + cos(a) * 6, 0.6 + sin(a) * 6], [-18, 2]], C.gold); } nail(J, C.steel, C.rose); },
+  dread: (J) => { for (const s of [1, -1]) for (let k = 2; k >= 0; k--) J.c([[9 - k * 3, 1.6 * s, 1.2], [8 - k * 3, (8 + k) * s, 1.1], [2 - k * 3, (13.6 + k * 0.6) * s, 0.5]], k % 2 ? C.boneD : C.bone); string(J, 2, 13.6, glow('flame', 0, 1, 3)); J.c([[-14, 1, 1.8], [-4, 0.4, 1.5], [9, 0, 1.7]], C.bone, { tex: bands(3, 0.6) }); J.e([-17, 1], 4, 3.8, C.bone); J.e([-17.4, 1], 2.4, 2.6, C.inkD, { line: false }); { const [a, b] = J.T(-17.4, 1); J.F.dot(a - 1, b, 'flame1'); J.F.dot(a + 1, b, 'flame1'); } J.p([[-8, -3], [2, -6.6], [12, -9.6], [20, -8], [12, -7], [3, -3.4], [-6, -1]], C.steel); nail(J, glow('flame', 0, 1, 3)); },
+  radiant: (J) => { for (let k = 0; k < 14; k++) { const a = k / 14 * 2 * PI, l = k % 2 ? 9.4 : 13, w = 0.2; J.p([[7 + cos(a - w) * 4, sin(a - w) * 4], [7 + cos(a) * l, sin(a) * l], [7 + cos(a + w) * 4, sin(a + w) * 4]], C.gold, { cast: 0 }); } for (const s of [1, -1]) J.c([[8, 1.6 * s, 1.8], [6, 16 * s, 1]], C.gold); string(J, 6, 16, C.gold); J.e([7, 0], 4.4, 4.4, glow('gold', 0, 0, 2)); stock(J, C.violet, C.gold); trigger(J, C.gold); nail(J, C.gold); },
+  divine: (J) => { J.F.piece(ring(J.T(6, 0), 14, 14, 2), C.gold); for (let k = 0; k < 4; k++) J.e([6 + cos(k * PI / 2) * 14, sin(k * PI / 2) * 14], 2.2, 2.2, glow('holy', 0, 1, 3)); string(J, 6, 14, glow('holy', 0, 1, 3)); stock(J, C.white, C.gold); trigger(J, C.gold); gem(J, C.gold, glow('holy', 0, 0, 2)); nail(J, glow('holy', 0, 1, 3)); },
+  demonic: (J) => { for (const s of [1, -1]) J.c([[9, 1.6 * s, 2.4], [9.4, 6 * s, 2.3], [6, 11 * s, 2], [0, 13.6 * s, 1.4], [-5, 11.6 * s, 0.6]], HORN, { tex: bands(2.6, 0.8) }); string(J, -2, 13, C.ember); stock(J, CH, C.crimsonD); J.e([-6, 0], 4, 2.2, C.hot); { const [a, b] = J.T(-6, 0); J.F.stamp(a, b - 1, ['k', 'k', 'k'], { k: 'ink0' }); } nail(J, glow('ember', 0, 1, 3), C.hot); lug(J, C.crimsonD); },
 };
-// Each vestment set skin has its own crossbow: materials swapped (stock,
-// limb, gem, rune, runeHot, steel) and one detail added.
-const XSKIN = {
-  nails: { mats: { stock: 'crimsonDark', gem: 'blood', rune: 'ember', runeHot: 'emberHot' }, extra: 'nails' },
-  stride: { mats: { stock: 'charred', limb: 'emberLit', rune: 'ember', runeHot: 'emberHot', gem: 'emberLit' }, extra: 'flames' },
-  font: { mats: { stock: 'silver', limb: 'blueRobe', gem: 'gem', rune: 'rune', steel: 'silver' }, extra: 'vial' },
-  confessor: { mats: { stock: 'slateDark', limb: 'steel', gem: 'bone', rune: 'violetGlow', runeHot: 'violetGlow' }, extra: 'chain' },
-  choir: { mats: { stock: 'cream', limb: 'limb', gem: 'emberLit', rune: 'ember', runeHot: 'emberHot' }, extra: 'candles' },
-};
-// Round 117: the premium skins' crossbows. `orb` puts a glowing bead on each limb tip; `rainbow` bands the whole bow.
-Object.assign(XSKIN, {
-  enlightened: { mats: { stock: 'void', limb: 'wing', gem: 'shardGlow', rune: 'violetGlow', runeHot: 'violetGlow', steel: 'wingDark' }, orb: 'shardGlow' },
-  void: { mats: { stock: 'void', limb: 'limb', gem: 'roseGlow', rune: 'roseGlow', runeHot: 'roseGlow', steel: 'void' }, orb: 'roseGlow' },
-  psychedelic: { mats: { stock: 'psyViolet', limb: 'psyGold', gem: 'psyBlue', rune: 'roseGlow', runeHot: 'roseGlow', steel: 'psyRose' }, rainbow: true },
-  dread: { mats: { stock: 'void', limb: 'silver', gem: 'vial', rune: 'vial', runeHot: 'vial', steel: 'steel' }, orb: 'vial' },
-  radiant: { mats: { stock: 'violetRobe', limb: 'limb', gem: 'roseGlow', rune: 'tealGlow', runeHot: 'gem', steel: 'limb' }, orb: 'roseGlow' },
-  divine: { mats: { stock: 'white', limb: 'limb', gem: 'tealGlow', rune: 'tealGlow', runeHot: 'gem', steel: 'silver' }, orb: 'tealGlow' },
-  demonic: { mats: { stock: 'charredBow', limb: 'crimsonDark', gem: 'emberHot', rune: 'ember', runeHot: 'emberHot', steel: 'horn' }, extra: 'flames' },
-});
-Object.assign(M, { charredBow: { ramp: 'shroud', bias: -0.3, spec: 0.12, min: 3 }, charred: { ramp: 'shroud', bias: -0.15, spec: 0.15 }, emberHot: { ramp: 'ember', glow: 0 }, violetGlow: { ramp: 'violet', glow: 1 } });
-
-// Round 123: each premium skin's crossbow is its own build, not a recolour. A builder adds its parts with
-// add(shape) in the crossbow's own frame (P(x, y, z): x along the aim, y across) and returns the limb tips the
-// string runs from, and the string's colour.
-Object.assign(M, { sunGlow: { ramp: 'gold', glow: 1 }, lime: { ramp: 'flame', glow: 1 }, boneW: { ramp: 'bone', spec: 0.35 } });
-const ring = (add, P, c, R, r, mat, n = 16) => { for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; add(capsule(P(c[0] + Math.cos(a0) * R, c[1] + Math.sin(a0) * R, c[2] || 0), P(c[0] + Math.cos(a1) * R, c[1] + Math.sin(a1) * R, c[2] || 0), r * K, r * K, mat), 0.2); } };
-const PXBOW = {
-  // Enlightened: a slim black stock through a gold halo, wings of lilac feathers for limbs.
-  enlightened: (add, P) => {
-    add(capsule(P(-13, 0.8), P(7, 0.4), 1.4 * K, 1.1 * K, 'void'), 0); ring(add, P, [-4, 0.5, 0.5], 3.2, 0.7, 'halo');
-    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) add(capsule(P(7 - k * 0.6, s * 1.6), P(5 - k * 2.4, s * (5.5 + k * 1.9)), (1.5 - k * 0.15) * K, 0.6 * K, k % 2 ? 'wingDark' : 'wing'), 0.5);
-    add(capsule(P(-2, -1.4, 0.6), P(15, -1.4, 0.6), 0.75 * K, 0.4 * K, 'shardGlow'), 0);
-    return { tips: [[-2.2, -11.2], [-2.2, 11.2]], str: 'violet1' };
-  },
-  // The Void: an angular black stock, the prod a gold lattice, rose rings round it, a crown of spikes at the front.
-  void: (add, P) => {
-    add(box(P(-3, 0.5), [10 * K, 1.8 * K, 1.4 * K], 0.2, 'void'), 0); add(box(P(-12.5, 1.8), [2.4 * K, 2.8 * K, 1.6 * K], 0.2, 'void'), 0.5);
-    for (const s of [-1, 1]) { add(capsule(P(7, s * 1.5), P(4, s * 11), 0.8 * K, 0.6 * K, 'limb'), 0.2); add(capsule(P(4, s * 11), P(-0.5, s * 5.5), 0.7 * K, 0.6 * K, 'limb'), 0.2); add(capsule(P(-0.5, s * 5.5), P(7, s * 1.5), 0.7 * K, 0.7 * K, 'limb'), 0.2); ring(add, P, [3.5, s * 7, 1.2], 1.8, 0.5, 'roseGlow', 10); }
-    for (const dy of [-1.8, 0, 1.8]) add(capsule(P(8, dy), P(11 + (dy ? 0 : 1.5), dy * 1.4), 0.7 * K, 0.2 * K, 'limb'), 0.2);
-    add(capsule(P(-2, -1.4, 0.6), P(14, -1.4, 0.6), 0.7 * K, 0.4 * K, 'roseGlow'), 0);
-    return { tips: [[4, -11], [4, 11]], str: 'rose1' };
-  },
-  // Psychedelic: a rainbow for a prod, beads of every colour down the stock, a star at the butt.
-  psychedelic: (add, P) => {
-    for (let k = 0; k < 7; k++) add(capsule(P(-13 + k * 2.8, 0.6), P(-10.2 + k * 2.8, 0.6), 1.9 * K, 1.9 * K, PSY[k]), 0.3);
-    for (let k = 0; k < 14; k++) { const a0 = -1.35 + k / 14 * 2.7, a1 = -1.35 + (k + 1) / 14 * 2.7; add(capsule(P(1.5 + Math.cos(a0) * 9.5, Math.sin(a0) * 11), P(1.5 + Math.cos(a1) * 9.5, Math.sin(a1) * 11), 1.8 * K, 1.8 * K, PSY[k % 7]), 0.2); }
-    for (const [x, y] of [[-15.5, 0.6], [-14, -1.8], [-14, 3], [-17, 0.6]]) add(sphere(P(x, y), 1.3 * K, 'psyGold'), 0.4);
-    add(capsule(P(-2, -1.4, 0.6), P(14, -1.4, 0.6), 0.7 * K, 0.4 * K, 'psyRose'), 0);
-    return { tips: [[3.4, -10.7], [3.4, 10.7]], str: 'rose1' };
-  },
-  // The Dread: a bone stock ending in a skull, ribs for limbs, a scythe blade along the top, green lights.
-  dread: (add, P) => {
-    add(capsule(P(-11, 0.8), P(7, 0.4), 1.3 * K, 1.1 * K, 'boneW'), 0); add(sphere(P(-12.8, 0.8), 2.6 * K, 'boneW'), 0.5);
-    for (const dy of [-0.4, 1.9]) add(sphere(P(-13.6, dy, 1.6), 0.7 * K, 'lime'), 0);
-    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const x0 = 7 - k * 2.2; add(capsule(P(x0, s * 1.4), P(x0 - 1.5, s * (6 + k)), 0.8 * K, 0.6 * K, 'boneW'), 0.3); add(capsule(P(x0 - 1.5, s * (6 + k)), P(x0 - 4.5, s * (9.5 + k * 0.6)), 0.6 * K, 0.4 * K, 'boneW'), 0.3); }
-    const sc = [0, 1, 2, 3, 4].map((k) => P(-6 + k * 4.2, -3 - k * k * 0.42, 1.4)); for (let k = 0; k < 4; k++) add(capsule(sc[k], sc[k + 1], (1.2 - k * 0.2) * K, (1 - k * 0.2) * K, 'steel'), 0.3);
-    add(capsule(P(-2, -1.4, 0.6), P(14, -1.4, 0.6), 0.7 * K, 0.4 * K, 'lime'), 0);
-    return { tips: [[-2.5, -10.7], [-2.5, 10.7]], str: 'flame1' };
-  },
-  // The Radiant: a violet stock, straight gold limbs, a sunburst blazing behind the prod.
-  radiant: (add, P) => {
-    add(box(P(-3, 0.5), [9 * K, 1.5 * K, 1.4 * K], 0.7, 'violetRobe'), 0); add(box(P(-11.5, 1.6), [2.2 * K, 2.4 * K, 1.6 * K], 0.8, 'violetRobe'), 1);
-    add(sphere(P(6, 0, -1.5), 3.6 * K, 'sunGlow'), 0); for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; add(capsule(P(6 + Math.cos(a) * 3, Math.sin(a) * 3, -2), P(6 + Math.cos(a) * (k % 2 ? 8 : 10.5), Math.sin(a) * (k % 2 ? 8 : 10.5), -2), 0.7 * K, 0.3 * K, 'sunGlow'), 0.2); }
-    for (const s of [-1, 1]) add(capsule(P(7, s * 1.4), P(4.5, s * 11.5), 1.2 * K, 0.8 * K, 'limb'), 0.4);
-    add(capsule(P(-2, -1.4, 0.6), P(15, -1.4, 0.6), 0.7 * K, 0.4 * K, 'limb'), 0);
-    return { tips: [[4.5, -11.5], [4.5, 11.5]], str: 'gold1' };
-  },
-  // The Divine: a white stock, and for a prod a great gold ring set with teal stones.
-  divine: (add, P) => {
-    add(box(P(-3, 0.5), [9 * K, 1.5 * K, 1.4 * K], 0.7, 'white'), 0); add(box(P(-11.5, 1.6), [2.2 * K, 2.4 * K, 1.6 * K], 0.8, 'white'), 1); add(box(P(-13.6, 1.6), [0.8 * K, 2.8 * K, 1.8 * K], 0.3, 'limb'), 0);
-    ring(add, P, [4.5, 0, 0.5], 10, 1.1, 'limb', 20); for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) add(sphere(P(4.5 + Math.cos(a) * 10, Math.sin(a) * 10, 1.6), 1.5 * K, 'tealGlow'), 0);
-    add(capsule(P(-2, -1.4, 0.6), P(15, -1.4, 0.6), 0.7 * K, 0.4 * K, 'tealGlow'), 0);
-    return { tips: [[4.5, -10], [4.5, 10]], str: 'teal1' };
-  },
-  // Demonic: a charred stock with a molten eye, horns curling back for limbs.
-  demonic: (add, P) => {
-    add(box(P(-3, 0.5), [9.5 * K, 1.7 * K, 1.4 * K], 0.4, 'charredBow'), 0); add(box(P(-11.8, 1.8), [2.4 * K, 2.8 * K, 1.6 * K], 0.4, 'charredBow'), 0.6); add(ellipsoid(P(-4.5, 0.4, 1.6), [1.8 * K, 1.2 * K, 1 * K], 'emberHot'), 0);
-    for (const s of [-1, 1]) { const h = [[7, 1.4], [6, 5.5], [3, 9], [-1, 10.5], [-3.5, 9]].map(([x, y]) => P(x, s * y)); for (let k = 0; k < 4; k++) add(capsule(h[k], h[k + 1], (1.7 - k * 0.32) * K, (1.4 - k * 0.32) * K, 'horn'), 0.5); }
-    add(capsule(P(-2, -1.4, 0.6), P(14, -1.4, 0.6), 0.7 * K, 0.4 * K, 'emberHot'), 0);
-    return { tips: [[-1, -10.5], [-1, 10.5]], str: 'ember1' };
-  },
-};
-// Build the crossbow pointing right, centred on (C, C); my = 1 or -1 mirrors it.
 function crossbow(ang, my, skin = null) {
-  if (skin && PXBOW[skin]) return pcrossbow(ang, my, skin);
-  const S = new Scene(), X = skin ? XSKIN[skin] : null;
-  const mt = (m) => (X && X.mats[m]) || m;
-  const P = (x, y, z = 0) => [C + x * K, C + y * K * my, z * K];
-  const add = (p, k = 0) => S.add(rotZ(p, [C, C], ang), k * K);
-  // Stock: dark wood with a gilt butt and a holy gem set in a gold bezel.
-  add(box(P(-3, 0.5), [9 * K, 1.5 * K, 1.4 * K], 0.7, mt('stock')), 0);
-  add(box(P(-11.5, 1.6), [2.2 * K, 2.4 * K, 1.6 * K], 0.8, mt('stock')), 1);
-  add(box(P(-13.6, 1.6), [0.8 * K, 2.8 * K, 1.8 * K], 0.3, mt('limb')), 0);
-  add(ellipsoid(P(-4.5, 0.4, 1.4), [2.4 * K, 1.8 * K, 1.2 * K], mt('limb')), 0.4);
-  add(ellipsoid(P(-4.5, 0.4, 2.2), [1.6 * K, 1.2 * K, 0.9 * K], mt('gem')), 0);
-  // A gilt crosspiece where the prod meets the stock.
-  add(box(P(6.6, 0), [1.2 * K, 2.6 * K, 1.8 * K], 0.4, mt('limb')), 0.5);
-  // The recurved prod: gilded limbs sweeping back to iron tips, runes glowing.
-  for (const s of [-1, 1]) {
-    add(capsule(P(7, s * 1.5), P(6.2, s * 6.5), 1.5 * K, 1.2 * K, mt('limb')), 0.8);
-    add(capsule(P(6.2, s * 6.5), P(3, s * 11), 1.2 * K, 0.8 * K, mt('limb')), 0.6);
-    add(sphere(P(2.8, s * 11.2), 1.1 * K, mt('steel')), 0.3);
-    add(ellipsoid(P(6.8, s * 5, 1.1), [0.55 * K, 1.6 * K, 0.4 * K], mt('rune')), 0);
-  }
-  // The loaded nail with a white-hot point.
-  add(capsule(P(-2, -1.4, 0.6), P(12, -1.4, 0.6), 0.7 * K, 0.7 * K, mt('steel')), 0);
-  add(capsule(P(12, -1.4, 0.6), P(15.5, -1.4, 0.6), 0.7 * K, 0.15 * K, mt('steel')), 0.3);
-  add(sphere(P(15.6, -1.4, 0.6), 1 * K, mt('runeHot')), 0);
-  add(box(P(-1.5, -1.4, 0.6), [0.6 * K, 1.2 * K, 0.8 * K], 0.2, mt('limb')), 0);
-  // The set's detail.
-  if (X && X.extra === 'nails') for (const dy of [-3.4, 1.2]) { add(capsule(P(-1, dy, 2), P(12, dy, 2), 0.8 * K, 0.8 * K, 'steel'), 0); add(sphere(P(13, dy, 2), 1 * K, 'emberHot'), 0); }
-  if (X && X.extra === 'flames') for (const s of [-1, 1]) add(ellipsoid(P(2.2, s * 13), [1.8 * K, 2.2 * K, 1.6 * K], 'emberHot'), 0);
-  if (X && X.extra === 'vial') { add(sphere(P(-8, -1.6, 1.4), 1.9 * K, 'vial'), 0); add(capsule(P(-8, -3.4, 1.4), P(-8, -4.6, 1.4), 0.7 * K, 0.7 * K, 'silver'), 0); }
-  if (X && X.extra === 'chain') for (let i = 0; i < 4; i++) add(torus(P(-10 + i * 2.8, 3 + (i % 2) * 1.2, 2), 1.5 * K, 0.7 * K, i % 2 ? 1.5 : 0.2, 'iron'), 0);
-  if (X && X.extra === 'candles') for (const s of [-1, 1]) { add(capsule(P(4, s * 11.4, 1), P(0.6, s * 11.4, 1), 1.1 * K, 1.1 * K, 'wax'), 0); add(ellipsoid(P(-1.2, s * 11.4, 1), [1.6 * K, 1.2 * K, 1.2 * K], 'emberHot'), 0); }
-  if (X && X.orb) for (const s of [-1, 1]) add(sphere(P(2.4, s * 12.4, 0.6), 1.7 * K, X.orb), 0);
-  if (X && X.rainbow) { const c = Math.cos(ang), sn = Math.sin(ang); PSY.forEach((m, i) => S.paint({ f: (x, y) => { const u = (x - C) * c + (y - C) * sn, v = (((u / (2.6 * K)) % 7) + 7) % 7; return Math.abs(v - i - 0.5) - 0.5; }, mat: m })); }
-  const f = render(S, S0, S0, M, { contrast: 1.35 });
-  const rot = ([x, y]) => { const dx = x - C, dy = y - C, c = Math.cos(ang), sn = Math.sin(ang); return [C + dx * c - dy * sn, C + dx * sn + dy * c]; };
-  // The string, from each limb tip back to the nock.
-  for (const s of [-1, 1]) {
-    const [ax, ay] = rot(P(2.8, s * 11.2)), [bx, by] = rot(P(-1.5, -1.4));
-    const n = Math.ceil(Math.hypot(bx - ax, by - ay));
-    for (let i = 1; i < n; i++) dot(f, ax + (bx - ax) * i / n, ay + (by - ay) * i / n, skin === 'stride' || skin === 'choir' ? 'ember1' : skin === 'font' ? 'holy1' : 'bone1');
-  }
-  // A glint on the gem.
-  const g = rot(P(-5.2, -0.4)); dot(f, g[0], g[1], 'white');
-  return f;
+  const F = new Fig(S0, S0), c = cos(ang), n = sin(ang), T = (x, y) => [O + x * c - y * my * n, O + x * n + y * my * c]; F.light = false;
+  const J = { F, T, my, p: (q, M, o) => F.piece(poly(q.map(([x, y]) => T(x, y))), M, o), c: (q, M, o) => F.piece(chain(q.map(([x, y, r]) => [...T(x, y), r])), M, o), e: ([x, y], a, b, M, o) => F.piece(ell(T(x, y), a, b, ang), M, o), l: (q, k) => F.fold(q.map(([x, y]) => T(x, y)), k) };
+  BOW[skin](J);
+  return F.frame(O, O);
 }
 
-function pcrossbow(ang, my, skin) {
-  // rotZ bounds a part by its own size round the pivot; these parts sit far out, so give each the whole frame.
-  const S = new Scene(), P = (x, y, z = 0) => [C + x * K, C + y * K * my, z * K], add = (p, k = 0) => { const q = rotZ(p, [C, C], ang); q.bb = [0, 0, q.bb[2], S0, S0, q.bb[5]]; S.add(q, k * K); };
-  const { tips, str } = PXBOW[skin](add, P);
-  const f = render(S, S0, S0, M, { contrast: 1.35 });
-  const rot = ([x, y]) => { const dx = x - C, dy = y - C, c = Math.cos(ang), sn = Math.sin(ang); return [C + dx * c - dy * sn, C + dx * sn + dy * c]; };
-  for (const [tx, ty] of tips) { const [ax, ay] = rot(P(tx, ty)), [bx, by] = rot(P(-1.5, -1.4)), n = Math.ceil(Math.hypot(bx - ax, by - ay)); for (let i = 1; i < n; i++) dot(f, ax + (bx - ax) * i / n, ay + (by - ay) * i / n, str); }
-  return f;
-}
-
-// The quiver worn on the Saint's back (drawn behind the Saint, facing right):
-// a leather case with nail heads, banded in its set's colours.
-const QUIVER = { null: ['leather', 'gold'], nails: ['crimsonDark', 'gold'], stride: ['charred', 'emberHot'], font: ['silver', 'blueRobe'], confessor: ['slateDark', 'steel'], choir: ['cream', 'limb'] };
+// The quiver on the Saint's back (drawn behind him, facing right): a case in its set's colours, nail heads showing.
+const QUIVER = { null: [C.leather, C.gold], nails: [C.crimsonD, C.gold], stride: [CH, C.ember], font: [C.iron, mat('holy', 2, 3, 5, 7)], confessor: [C.slateD, C.steel], choir: [C.creamD, C.gold] };
 function quiver(skin) {
-  const [body, band] = QUIVER[skin], S = new Scene();
-  S.add(capsule([9, 6, 0], [6, 20, 0], 2.6, 2.4, body), 0);
-  for (const y of [9, 17]) S.paint({ f: (x, yy) => Math.abs(yy - y + (x - 7.5) * 0.2) - 0.9, mat: band });
-  for (const dx of [-1.6, 0.6, 2.6]) S.add(capsule([9 + dx, 6, 0.5], [10.6 + dx, 1.6, 0.5], 0.8, 0.8, 'steel'), 0.3);
-  return Object.assign(render(S, 18, 24, M, { contrast: 1.35 }), { ax: 9, ay: 23 });
+  const F = new Fig(18, 24), [B, G] = QUIVER[skin]; F.light = false;
+  for (const [x, l] of [[7.4, 3], [10, 1.6], [12.4, 3.6]]) { F.piece(chain([[x - 0.6, 9, 0.7], [x + 0.8, l + 1, 0.7]]), C.iron); F.piece(poly([[x - 0.8, l + 2], [x + 1.2, l - 1.4], [x + 2.6, l + 2]]), C.steel); }
+  F.piece(poly([[6, 6], [14, 7.4], [10.6, 21], [7, 22], [4, 19.6]], { r: 0.6 }), B, { bev: 2.4 }); F.piece(chain([[6, 7, 1.2], [13.6, 8.4, 1.2]]), G); F.piece(chain([[4.8, 16.6, 1.1], [11, 17.8, 1.1]]), G); F.fold([[8.6, 10], [7.4, 15]], 1);
+  return Object.assign(F.frame(9, 23), { ax: 9, ay: 23 });
 }
 
-// The Vesper's two daggers, crossed points up (round 118; the Mendicant's mace
-// until then, and the anim keeps the name 'mace'): the icon for the class's
-// weapon Wounds, where the Saint's show the crossbow.
+// The Vesper's two daggers, crossed points up (the anim keeps its old name 'mace').
 function mace() {
-  const S = new Scene();
-  const P = (x, y, z = 0) => [C + x * K, C + y * K, z * K];
-  for (const [ang, z] of [[-0.8, 0], [-Math.PI + 0.8, 1.2]]) {
-    const add = (p, k = 0) => S.add(rotZ(p, [C, C], ang), k * K);
-    add(sphere(P(-12.5, 0, z), 1.7 * K, 'limb'), 0.3);                          // pommel
-    add(capsule(P(-11.5, 0, z), P(-6.5, 0, z), 1.4 * K, 1.4 * K, 'stock'), 0.3); // grip
-    add(box(P(-5.5, 0, z), [0.9 * K, 3.2 * K, 1.3 * K], 0.4, 'limb'), 0.3);      // guard
-    add(capsule(P(-5, 0, z), P(12, 0, z), 2 * K, 0.5 * K, 'steel'), 0.2);         // blade
+  const F = new Fig(S0, S0); F.light = false;
+  for (const s of [1, -1]) {
+    const P = (l, w) => { const a = -PI / 2 + s * 0.62; return [O - s * 5 + cos(a) * (l - 5) - sin(a) * w * s, O + 7 + sin(a) * (l - 5) + cos(a) * w * s]; }; const pl = (q, M, o) => F.piece(poly(q.map(([l, w]) => P(l, w))), M, o);
+    F.piece(chain([[...P(-8, 0), 1.7], [...P(1, 0), 1.6]]), C.leather, { tex: bands(2.4, 0.8) }); F.piece(ell(P(-9.6, 0), 2.1), C.gold); F.piece(ell(P(-9.6, 0), 0.9), C.crimson, { cast: 0, line: false });
+    pl([[3, -2.6], [16, -3], [25, -0.6], [29, 2.6], [20, 2.8], [10, 2.2], [3, 2.6]], C.steel, { bev: 1.8 }); F.fold([P(4, 0), P(16, -0.2), P(25, 1)], 1); F.piece(chain([[...P(2, -6), 0.9], [...P(1.6, 0), 1.6], [...P(3.4, 6), 0.9]]), C.gold); F.piece(ell(P(1.8, 0), 1.3), C.crimson, { cast: 0 });
   }
-  return render(S, S0, S0, M, { contrast: 1.35 });
+  return F.frame(O, O);
 }
 
+const turn = (k) => () => Array.from({ length: 16 }, (_, i) => { const a = i * PI / 8; return crossbow(a, cos(a) < -0.01 ? -1 : 1, k); });
 export default {
   weapon: {
     mace: () => [mace()],
     ...Object.fromEntries(Object.keys(QUIVER).map((k) => [k === 'null' ? 'quiver' : `quiver_${k}`, () => [quiver(k)]])),
-    xbow: () => Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; return crossbow(a, Math.cos(a) < -0.01 ? -1 : 1); }),
-    ...Object.fromEntries(Object.keys(XSKIN).map((k) => [`xbow_${k}`, () => Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; return crossbow(a, Math.cos(a) < -0.01 ? -1 : 1, k); })])),
+    ...Object.fromEntries(Object.keys(BOW).map((k) => [k === 'null' ? 'xbow' : `xbow_${k}`, turn(k === 'null' ? null : k)])),
   },
 };

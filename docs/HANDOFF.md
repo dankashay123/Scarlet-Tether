@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-23, after round 192 (build 192, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-23, after round 193 (build 193, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -359,6 +359,11 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 - **After every completed prompt, reply with (1) a short list of what was
   done and (2) 5 suggestions for what to do next, at least 2 of which go
   back over things already built (polish, fixes, tuning).**
+- **Nobody has a face (round 193, the owner's words: "never have any of the saints faces be visible. I don't want to
+  see actual eyes, or anything. Just darkness with faint glowing eyes ... Use variations of shapes for the lighted eyes
+  for enemies, not just dots. Make things unsettling").** The rule and its story reason are in `docs/STORY.md`.
+- **Not cartoony, not "a bunch of pieces slapped together at the joints" (round 193):** coherent figures in a cold,
+  dirty palette with fine real detail (straps, seams, wire, rust), closest to the dark pixel screenshots they sent.
 - Graphics matter most. The target is Otherworld Legends: chunky, crisp
   pixel art, nothing that looks AI-made. They check text layout on a phone
   closely: no overlapping or clipped text. Game text must be plain and
@@ -393,6 +398,11 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 193 (everything redrawn, nobody has a face):** (1) the premium skins' bolts, daggers, shards and
+  censers are still from the old sculpted renderer. (2) The dead old code in `tools/sprites.mjs` (hand-drawn anims every
+  model set now overrides) could go. (3) Watch the Saint and the three classes for frames that need more weight (dash, hit).
+  (4) Region props that are still from `sdf.mjs` (street decals, some floor bits). (5) A second look at darkness: Stratum
+  IV and the night regions on a real phone at low brightness. `AUTO_CUT` is still off (the owner's request): remind them.
 - **After round 192 (the new look):** (1) the interface (`ui`, buttons, icons, panels) still has the softer finish: try it
   inked. (2) Run-time effects (blood, sparks, rain) are still 2x2 pixels over fine art: try finer ones. (3) The simpler
   common monsters (the Risen, the flagellant, the gravedigger) could get a second pass to match the Wardens. (4) Buildings
@@ -856,6 +866,20 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 193:** the owner: more and finer detail on everything, no blob monsters, nothing cartoony; then: no faces on
+  anyone, ever, only darkness or light with faint glowing shapes, a story reason for it, and better gore. (A) A new piece
+  renderer (`tools/ink.mjs`, `kit.mjs`) and every figure redrawn with it: heroes and skins, 30 monsters, twelve Wardens,
+  the Hollow Below's bodies, townsfolk, pets, busts, weapons. The sculpted bodies and `ossuary.mjs` are gone. (B)
+  `faces.mjs`: heads are shells on darkness, each foe with its own glow shape; skulls are broken shells with one hollow.
+  (C) The story: at the Fall every face went dark (a new card in the opening with the townsfolk's lights, the Vestry, the
+  townsfolk's lines, lore, and chapter 10, where the Hollow Saint took them all looking for the Saint's). Text that showed
+  faces, smiles or eyes was rewritten. (D) Gore: gibs, splats and pools redrawn, bodies tear into uneven wet pieces, blood
+  falls in fine drops, Warden deaths on the full grid. (E) Places: a building kit (`build.mjs`); huts, houses, boats, rocks
+  and trees in all five regions, all of Vael with its wall, dungeon furniture and street props redrawn; salt pans, fen fog,
+  broken floor and the Nave's flood (smooth shores instead of tile squares). (F) Menus in stone and iron, every button icon, the
+  level-up cards, the app icon, and all 370 gear pictures (`icons.mjs`: worn pieces, each set's emblem worked in).
+  Rite effects (`energy.mjs`): blood, smoke, crystals, the Reckoning circle, a Warden's light. (G) The Hollow Below: a brighter floor, seams that branch and glow, violet light drifting
+  over the floor. Test: `round193.cjs`.
 - **Round 192:** the owner: massively improve the graphics of the entire game, close to the sprites they sent (their own
   Vesper sheet and two reference shots; the art stays original, nothing is copied). (A) Renderer: every sheet but `ui` on
   the fine 1 px grid with an ink finish (`setInk`), three new ramps, a build on worker threads and `ONLY=`. (B) Heroes and

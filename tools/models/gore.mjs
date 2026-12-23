@@ -1,155 +1,142 @@
-// Gore (round 180, sheet 'gore'): gibs by material, floor splats and burst animations for the eleven deaths in
-// index.html (GORE_KINDS). Everything is drawn at half size ("lo") as lit metaball forms (blobs from vfx.mjs) and
-// doubled, so it sits on the 2x2 chunky grid exactly. Gibs come in four quarter turns so they tumble in flight.
-// Splats are flat and wet: a dark core, a lit rim on the top-left and a glint, never dithered.
-import { blobs } from './vfx.mjs';
+// Gore (sheet 'gore'): gibs by material, floor stains and burst animations for the eleven deaths in index.html
+// (GORE_KINDS). Round 193: drawn on the fine 1 px grid. Gibs are small inked pieces (kit.mjs), redrawn at four
+// quarter turns so the light stays top-left as they tumble. Stains come from a field of drops with a torn edge:
+// a flat dark body, clots, a wet broken light along the top-left rim, and spatter thrown outward as tapering drops.
+import { Fig, chain, ell, poly, ring, mat, bands, C, sin, cos, PI } from './kit.mjs';
+import { tone } from '../ink.mjs';
 import { IDX, FINE } from '../palette.mjs';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 function hash(x, y, s = 0) { let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-const frame = (w, h) => ({ w, h, px: new Int16Array(w * h).fill(-1) });
+const frame = (w, h) => ({ w, h, px: new Int16Array(w * h).fill(-1), ax: w >> 1, ay: h >> 1 });
 const put = (f, x, y, name) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < f.w && y < f.h && IDX[name] !== undefined) f.px[y * f.w + x] = IDX[name]; };
-const get = (f, x, y) => (x >= 0 && y >= 0 && x < f.w && y < f.h ? f.px[y * f.w + x] : -1);
 const sh = (ramp, s) => FINE[ramp][clamp(Math.round(s), 0, 8)];
-// Double a lo frame onto the chunky grid, centred anchor.
-const up = (f) => { const w = f.w * 2, h = f.h * 2, px = new Int16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = f.px[(y >> 1) * f.w + (x >> 1)]; return { w, h, px, ax: f.w, ay: f.h }; };
-// A quarter turn of a lo frame (square frames keep their size).
-const rot = (f, k) => { let g = f; for (let i = 0; i < k; i++) { const n = frame(g.h, g.w); for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) n.px[x * n.w + (g.h - 1 - y)] = g.px[y * g.w + x]; g = n; } return g; };
-const outline = (f, name = 'outline') => { const add = []; for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { if (get(f, x, y) >= 0) continue; if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => get(f, x + a, y + b) >= 0)) add.push([x, y]); } for (const [x, y] of add) put(f, x, y, name); return f; };
+const turn90 = (f) => { const n = frame(f.h, f.w); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) n.px[x * n.w + (f.h - 1 - y)] = f.px[y * f.w + x]; return n; };
+// Smooth noise, for torn edges.
+const noise = (x, y, s) => { const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, k = (t) => t * t * (3 - 2 * t), a = hash(X, Y, s), b = hash(X + 1, Y, s), c = hash(X, Y + 1, s), d = hash(X + 1, Y + 1, s); return a + (b - a) * k(u) + (c - a) * k(v) + (a - b - c + d) * k(u) * k(v); };
 
 // ------------------------------------------------------------------ gibs ---
-// Each gib is a small lit form on a 9x9 lo grid; four turns each.
-function gibLo(mat, k) {
-  const f = frame(9, 9), B = (balls, ramp, o = {}) => blobs(9, 9, balls, { ramp, outline: null, f, ...o });
-  if (mat === 'flesh') {
-    if (k === 0) { B([[4.5, 4.6, 2.8], [3, 3.6, 1.8], [6, 5.4, 1.7]], 'blood', { min: 1, max: 6, bias: 0.05 }); put(f, 3, 3, 'blood0'); put(f, 5, 6, 'blood4'); }
-    if (k === 1) { B([[4.5, 4.8, 3.1], [2.4, 5, 1.5]], 'blood', { min: 2, max: 6 }); for (const x of [2, 4, 6]) { put(f, x, 3, 'bone1'); put(f, x, 4, 'bone2'); put(f, x, 5, 'bone3'); } }
-    if (k === 2) { B([[2.2, 6, 1.7], [4, 4.5, 1.6], [5.6, 3.2, 1.5]], 'rot', { min: 1, max: 6 }); put(f, 7, 2, 'bone1'); put(f, 7, 1, 'bone0'); put(f, 6, 2, 'blood1'); put(f, 1, 7, 'blood2'); }
-    if (k === 3) { B([[3, 3, 1.7], [5.2, 3.6, 1.6], [6, 5.6, 1.6], [3.6, 6, 1.6]], 'blood', { min: 2, max: 7, bias: -0.05 }); put(f, 4, 4, 'ink2'); put(f, 3, 2, 'rose2'); put(f, 5, 3, 'rose3'); }
-    if (k === 4) { B([[3.4, 4, 2.4], [5.8, 5, 2.2]], 'shroud', { min: 1, max: 6 }); put(f, 4, 4, 'blood1'); put(f, 5, 4, 'blood2'); put(f, 5, 5, 'blood3'); put(f, 2, 3, 'shroud0'); }
-    if (k === 5) { B([[4.5, 4.5, 2], [5.8, 5.6, 1.2]], 'blood', { min: 1, max: 6 }); put(f, 4, 3, 'blood0'); }
-  } else if (mat === 'bone') {
-    if (k === 0) { B([[4.5, 3.8, 3.1], [4.5, 6, 2]], 'bone', { min: 0, max: 6, bias: 0.05 }); put(f, 3, 4, 'ink1'); put(f, 6, 4, 'ink1'); put(f, 3, 5, 'ink2'); put(f, 6, 5, 'ink2'); put(f, 4, 6, 'ink2'); put(f, 4, 7, 'bone3'); put(f, 5, 7, 'bone3'); }
-    if (k === 1) { B([[1.8, 2, 1.3], [7.2, 7, 1.3], [2.8, 2.8, 0.9], [3.8, 3.8, 0.9], [4.8, 4.8, 0.9], [5.8, 5.8, 0.9], [6.4, 6.4, 0.9]], 'bone', { min: 0, max: 6, k: 2.4 }); }
-    if (k === 2) { for (let a = 0; a < 7; a++) { const t = 0.4 + a * 0.38, x = 4.5 + Math.cos(t + 1.4) * 3.4, y = 5.5 - Math.sin(t + 1.4) * 3.2; B([[x, y, 1]], 'bone', { min: 0, max: 5 }); } }
-    if (k === 3) { B([[4.5, 4.5, 2.2], [2, 4.5, 1], [7, 4.5, 1], [4.5, 2, 1]], 'bone', { min: 0, max: 6 }); put(f, 4, 5, 'bone4'); }
-    if (k === 4) { B([[2, 3, 1.3], [3.2, 5, 1.2], [5, 5.8, 1.2], [6.8, 5, 1.2], [7.4, 3, 1.1]], 'bone', { min: 0, max: 6 }); for (const x of [3, 4, 5, 6]) put(f, x, 4, 'bone0'); }
-    if (k === 5) { B([[3.5, 5, 1.6], [5.4, 3.6, 1.4]], 'bone', { min: 1, max: 6 }); put(f, 6, 2, 'bone0'); }
-  } else if (mat === 'bile') {
-    if (k === 0) { B([[4.5, 4.5, 2.8], [3, 3.4, 1.6]], 'moss', { min: 1, max: 6, bias: 0.05 }); put(f, 3, 3, 'moss0'); put(f, 5, 6, 'sand2'); }
-    if (k === 1) { B([[3.4, 4.6, 2.2], [5.8, 4, 2]], 'sand', { min: 2, max: 7 }); put(f, 3, 4, 'moss2'); put(f, 6, 3, 'moss3'); }
-    if (k === 2) { B([[4.5, 4.5, 2.2], [6.4, 6, 1.3]], 'moss', { min: 2, max: 7 }); put(f, 4, 3, 'moss0'); }
-  } else if (mat === 'iron') {
-    if (k === 0) { B([[4.5, 4.8, 3.2]], 'iron', { min: 0, max: 6, bias: 0.05 }); for (let x = 2; x < 8; x++) put(f, x, 6, 'iron4'); put(f, 3, 4, 'ink1'); put(f, 6, 4, 'ink1'); }
-    if (k === 1) { for (let y = 2; y < 8; y++) for (let x = 2; x < 7; x++) put(f, x, y, sh('iron', 1 + (x - 2) * 0.6 + (y - 2) * 0.4)); put(f, 2, 2, 'iron0'); put(f, 4, 4, 'gold1'); }
-    if (k === 2) { for (let a = 0; a < 3; a++) B([[2.5 + a * 2, 3 + a * 1.4, 1.2]], 'iron', { min: 1, max: 5 }); put(f, 7, 7, 'blood1'); }
-  }
-  outline(f);
-  return f;
+const MEAT = mat('blood', 2, 4, 5, 7, 8, { bright: true }), MEATD = mat('blood', 3, 4, 6, 7), FAT = mat('sand', 1, 2, 4, 6), GUT = tone('skin', 'skin2', 'skin2h', 'skin3', 'skin3h', 'blood4'), HIDE = C.skin, VOID = mat('ink', 1, 0, 0, 0, 0);
+// Each takes g: { p: polygon, c: chain, e: ellipse, d: dot, l: fold } in its own turned frame, centred on 0, 0.
+const GIBS = {
+  flesh: [
+    // a torn lump, a vessel hanging from it
+    (g) => { g.c([[2, 3, 1.2], [5, 6, 0.9], [7, 5, 0.6]], MEATD); g.p([[-6, -2], [-3, -6], [2, -5], [6, -2], [5, 3], [1, 6], [-4, 5], [-7, 2]], MEAT, { smooth: 1 }); g.p([[-4, -3], [0, -4], [1, -1], [-3, 0]], FAT, { cast: 0 }); g.l([[-1, 2], [3, 1]], 2); g.d(-3, -4, 'blood0'); },
+    // a slab of ribs
+    (g) => { g.p([[-7, -4], [6, -5], [7, 4], [-5, 6]], MEATD); for (const x of [-4, 0, 4]) g.c([[x - 0.6, -7, 0.9], [x + 0.8, 0, 1], [x - 0.4, 5.4, 0.9]], C.bone, { cast: 1 }); },
+    // a hand and what is left of the wrist
+    (g) => { g.c([[-7, 1, 1], [-3, 0.4, 1]], C.bone); g.c([[-4, 0.4, 2.4], [1, 0, 2.6]], HIDE); for (const [x, y] of [[7, -3], [8, -0.4], [7, 2.2]]) g.c([[2, y * 0.5, 1.2], [x, y, 0.8]], HIDE, { cast: 0 }); g.c([[1, 2, 1.1], [3, 5, 0.8]], HIDE, { cast: 0 }); g.d(-5, -1, 'blood2'); g.d(-5, 0, 'blood1'); g.d(-5, 2, 'blood3'); },
+    // a loop of gut
+    (g) => { g.c([[-6, 4, 1.8], [-6, -2, 2], [-1, -5, 2], [3, -2, 2], [0, 2, 1.9], [4, 5, 1.7], [7, 2, 1]], GUT, { tex: bands(3, 0.7) }); g.d(-6, -3, 'skin1'); g.d(0, -6, 'skin1'); },
+    // a rag, soaked
+    (g) => { g.p([[-6, -5], [1, -6], [6, -2], [4, 1], [7, 5], [1, 4], [-2, 7], [-4, 2], [-7, 1]], C.brownD, { bev: 2 }); g.p([[-1, -2], [3, -1], [3, 4], [0, 3]], MEATD, { cast: 0, line: false }); g.l([[-3, -4], [-1, 3]], 1); },
+    // a long sinew, frayed at both ends, a splinter of bone through it
+    (g) => { g.c([[-8, 4, 0.7], [-4, 1, 1.6], [0, -1, 2.2], [4, -1, 1.5], [8, -5, 0.6]], MEAT); g.c([[-7, 6, 0.5], [-3, 2, 0.8]], MEATD, { cast: 0 }); g.c([[4, 0, 0.8], [8, 2, 0.5]], MEATD, { cast: 0 }); g.c([[1, 5, 0.5], [3, -6, 0.8]], C.bone); g.l([[-3, 1], [1, -1], [4, -2]], 2); },
+  ],
+  bone: [
+    // the shell of a skull, nothing in it but the last of the light
+    (g) => { g.p([[-6, 3], [-7, -2], [-4, -6], [1, -7], [5, -5], [6, 0], [4, 5], [0, 7], [-4, 6]], C.bone, { smooth: 1, bev: 3 }); g.p([[-1, -3], [4, -3], [5, 1], [2, 5], [-2, 3]], VOID, { flat: true, cast: 0 }); g.d(0, -1, 'flame2'); g.d(3, -1, 'flame2'); g.l([[-3, -6], [-2, -4], [-4, -2]], 3); },
+    (g) => { g.c([[-6, -1, 1.3], [6, 1, 1.3]], C.bone); for (const [x, y] of [[-7, -3], [-8, 0.4], [7, -0.6], [6.6, 2.8]]) g.e([x, y], 1.8, 1.7, C.bone, { cast: 0 }); },
+    (g) => { g.c([[-6, 5, 0.9], [-5, -1, 1.2], [0, -5, 1.3], [5, -4, 1.1], [7, -1, 0.7]], C.bone); },
+    (g) => { g.c([[-7, 0, 1], [7, 0, 1]], C.boneD); g.c([[0, -7, 0.9], [0, 0, 1.2]], C.boneD); g.e([0, 1], 3.8, 3.4, C.bone); g.e([0, 1], 1.5, 1.4, VOID, { cast: 0, line: false }); },
+    // a pelvis half
+    (g) => { g.p([[-7, -5], [-2, -6], [2, -2], [6, -3], [7, 2], [2, 5], [-1, 3], [-5, 2]], C.bone, { smooth: 1, bev: 2 }); g.e([2, 1.4], 1.6, 1.6, VOID, { cast: 0 }); },
+    (g) => { g.p([[-4, 3], [-1, -3], [4, -5], [2, 1], [-1, 4]], C.bone); g.d(-3, 3, 'blood2'); },
+  ],
+  bile: [
+    (g) => { g.p([[-6, -2], [-2, -6], [3, -5], [6, 0], [3, 5], [-3, 5], [-7, 2]], C.moss, { smooth: 1 }); g.e([-2, -2], 1.8, 1.6, C.flame, { cast: 0 }); g.e([3, 2], 1.3, 1.2, C.flame, { cast: 0 }); },
+    (g) => { g.c([[-6, 3, 1.8], [-3, -3, 2], [2, -2, 2.1], [6, 2, 1.4]], C.rot, { tex: bands(3, 0.6) }); g.d(-3, -4, 'flame1'); },
+    (g) => { g.p([[-4, -2], [0, -4], [4, -1], [2, 4], [-3, 3]], C.mossD, { smooth: 1 }); g.d(-1, -2, 'moss0'); },
+  ],
+  iron: [
+    // a helm rolling, empty
+    (g) => { g.p([[-6, 5], [-7, -1], [-4, -6], [2, -7], [6, -3], [6, 4], [1, 6]], C.iron, { bev: 3 }); g.c([[-1, -1, 1], [6, -1.4, 1]], VOID, { cast: 0, line: false }); g.c([[2.6, 0, 0.7], [2.8, 5, 0.6]], VOID, { cast: 0, line: false }); g.d(-4, 3, 'iron0'); },
+    (g) => { g.p([[-5, -5], [4, -6], [6, 2], [0, 6], [-6, 3]], C.steel, { bev: 2.4 }); g.d(-3, -3, 'iron4'); g.d(3, -4, 'iron4'); g.d(0, 4, 'iron4'); g.p([[0, 0], [5, 1], [1, 4]], MEATD, { cast: 0, line: false }); },
+    (g) => { for (let i = 0; i < 4; i++) g.F.piece(ring(g.T(-6 + i * 4, i % 2 ? 1 : -1), i % 2 ? 2.6 : 1.8, i % 2 ? 1.8 : 2.6, 1), i % 2 ? C.iron : C.ironD, { cast: 0 }); },
+  ],
+};
+function gib(draw, r) {
+  const F = new Fig(20, 20), a = r * PI / 2 + 0.16, c = cos(a), n = sin(a), T = (x, y) => [10 + x * c - y * n, 10 + x * n + y * c]; F.light = false;
+  draw({ F, T, p: (q, M, o = {}) => F.piece(poly(q.map(([x, y]) => T(x, y)), { smooth: !!o.smooth, r: 0.4 }), M, { ...o, smooth: undefined }), c: (q, M, o) => F.piece(chain(q.map(([x, y, w]) => [...T(x, y), w])), M, o), e: ([x, y], u, v, M, o) => F.piece(ell(T(x, y), u, v, a), M, o), d: (x, y, k) => F.dot(...T(x, y), k), l: (q, k) => F.fold(q.map(([x, y]) => T(x, y)), k) });
+  return F.frame(10, 10);
 }
-const GIB_N = { flesh: 6, bone: 6, bile: 3, iron: 3 };
-const gibs = (mat) => { const out = []; for (let k = 0; k < GIB_N[mat]; k++) { const g = gibLo(mat, k); for (let r = 0; r < 4; r++) out.push(up(rot(g, r))); } return out; };
+const gibs = (m) => GIBS[m].flatMap((d) => [0, 1, 2, 3].map((r) => gib(d, r)));
 
-// ----------------------------------------------------------------- splats ---
-// A flat wet stain from a metaball field: depth 0 at the rim to 1 at the core. Lit on its top-left rim and given a
-// glint, dark at the core; one ramp (blood, moss, violet...).
-function stain(w, h, balls, { ramp = 'blood', core = 6, rim = 3, glint = true, dry = false, seed = 0 } = {}) {
-  const f = frame(w, h), F = (x, y) => { let s = 0; for (const [bx, by, r] of balls) { const d2 = ((x - bx) ** 2 + (y - by) ** 2) / (r * r); if (d2 < 1.6) s += Math.exp(-d2 * 2.2); } return s; };
-  const T = 0.32;
+// ----------------------------------------------------------------- stains ---
+// drops: [x, y, r] or [x, y, r, angle, length] (a thrown drop: round at the far end, its tail pointing home).
+function field(drops, x, y) {
+  let m = -9;
+  for (const [bx, by, r, a, l] of drops) {
+    let dx = x - bx, dy = (y - by) * 1.0, d;
+    if (l) { const c = cos(a), n = sin(a), u = dx * c + dy * n, v = -dx * n + dy * c, t = clamp(-u / l, 0, 1), w = r * (1 - t * 0.85); d = w - Math.hypot(u + t * l, v); } else d = r - Math.hypot(dx, dy * 1.5);
+    m = Math.max(m, d) + (d > -1.6 && m > -1.6 ? Math.max(0, 0.5 - Math.abs(d - m) * 0.25) : 0);
+  }
+  return m;
+}
+function stain(w, h, drops, { ramp = 'blood', core = 7, rim = 4, glint = true, dry = false, seed = 0, torn = 1.5 } = {}) {
+  const f = frame(w, h), F = (x, y) => field(drops, x, y) + (noise(x * 0.42, y * 0.6, seed) - 0.5) * torn;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const v = F(x + 0.5, y + 0.5); if (v < T) continue;
-    const dl = F(x - 0.5, y - 0.5), lit = dl < T; // the edge facing the light
-    const deep = clamp((v - T) / 1.1, 0, 1);
-    let s = dry ? core - deep * 1.5 : lit ? rim : core + 1 - deep * 1.6;
-    if (!lit && F(x + 1.5, y + 1.5) < T) s = core + 2; // the shadowed far rim
+    const v = F(x + 0.5, y + 0.5); if (v < 0) continue;
+    const up = F(x - 0.4, y - 0.6) < 0, dn = F(x + 1.5, y + 1.7) < 0, n = noise(x * 0.3, y * 0.44, seed + 9);
+    let s = core - (n > 0.62 && v > 1.2 ? 1 : 0) + (n < 0.24 && v > 2 ? 1 : 0);
+    if (dn && v < 2) s = core + 2; else if (up && !dry) s = n > 0.45 ? rim : core - 1;
     put(f, x, y, sh(ramp, s));
   }
-  if (glint && !dry) { let best = null, bv = 0; for (const [bx, by, r] of balls) if (r > bv) { bv = r; best = [bx, by]; } if (best && bv > 1.6) { put(f, best[0] - bv * 0.35, best[1] - bv * 0.4, sh(ramp, 0)); put(f, best[0] - bv * 0.35 + 1, best[1] - bv * 0.4, sh(ramp, 1)); } }
+  // Wet light: short broken strokes inside the lit edge of the larger drops.
+  if (glint && !dry) for (const [bx, by, r, , l] of drops) if (!l && r > 3) { const k = Math.round(r * 0.6); for (let i = 0; i < k; i++) if (hash(i, Math.round(bx), seed) > 0.25) put(f, bx - r * 0.45 + i, by - r * 0.36 + (i > k * 0.6 ? -1 : 0), sh(ramp, i === 1 ? 0 : 1)); }
   return f;
 }
-const drops = (cx, cy, n, R, seed, k = 0.6, rmin = 0.6, rmax = 1.3) => Array.from({ length: n }, (_, i) => { const a = hash(i, seed, 1) * Math.PI * 2, d = R * (0.75 + hash(i, seed, 2) * 0.6); return [cx + Math.cos(a) * d, cy + Math.sin(a) * d * k, rmin + hash(i, seed, 3) * (rmax - rmin)]; });
-function splatLo(v, ramp = 'blood', o = {}) {
-  const w = 20, h = 13, cx = 10, cy = 6.5, R = 3 + hash(v, 1) * 1.6;
-  const balls = [[cx, cy, R], [cx + (hash(v, 2) - 0.5) * 4, cy + (hash(v, 3) - 0.5) * 2, R * 0.75], ...drops(cx, cy, 5 + (v % 3), R + 3, v + 11), ...drops(cx, cy, 3, R + 1.4, v + 31, 0.6, 1, 1.6)];
-  return stain(w, h, balls, { ramp, ...o });
-}
-// A streak thrown to the right: a tapering smear with drops flung past its end.
-function streakLo(v, ramp = 'blood') {
-  const w = 28, h = 11, cy = 5.5, balls = [];
-  for (let i = 0; i < 10; i++) { const t = i / 9, x = 3 + t * 17, r = 2.6 * (1 - t * 0.7) + 0.4; balls.push([x, cy + Math.sin(t * 3 + v) * 0.8, r]); }
-  for (let i = 0; i < 5; i++) balls.push([21 + i * 1.5 + hash(i, v) * 2, cy + (hash(i, v, 2) - 0.5) * 5, 0.5 + hash(i, v, 3) * 0.6]);
-  balls.push([4, cy + 2.5, 1.2], [6, cy - 2.4, 0.9]);
-  return stain(w, h, balls, { ramp });
-}
-// A body flattened: spokes thrown out all round a pool.
-function radialLo(v, ramp = 'blood') {
-  const w = 30, h = 20, cx = 15, cy = 10, balls = [[cx, cy, 4.2], [cx + 1.5, cy + 0.6, 3.4]];
-  const n = 9 + (v % 3);
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + hash(i, v) * 0.4, L = 7 + hash(i, v, 2) * 6; for (let s = 0; s <= 4; s++) { const d = 3 + (L - 3) * s / 4; balls.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.62, 1.3 * (1 - s / 5) + 0.35]); } balls.push([cx + Math.cos(a) * (L + 2), cy + Math.sin(a) * (L + 2) * 0.62, 0.7]); }
-  return stain(w, h, balls, { ramp });
-}
-// A pool spreading under a body, in six sizes.
-function poolLo(i) { const w = 24, h = 12, k = (i + 1) / 6; return stain(w, h, [[12, 6.5, 2 + 5.5 * k], [9 - k * 2, 6, 1.5 + 3.5 * k], [15 + k * 2, 7, 1.5 + 3 * k], [12, 5, 1 + 2 * k]], { ramp: 'blood', core: 5, rim: 3 }); }
-function scorchLo(v) {
-  const f = stain(20, 13, [[10, 6.5, 4.4], [7, 6, 3], [13, 7, 3], ...drops(10, 6.5, 6, 6, v + 50, 0.6, 0.6, 1.1)], { ramp: 'ink', core: 3, rim: 5, glint: false, dry: true });
-  for (let i = 0; i < 5; i++) { const x = 6 + hash(i, v, 7) * 8, y = 4 + hash(i, v, 8) * 5; if (get(f, Math.round(x), Math.round(y)) >= 0) put(f, x, y, i % 2 ? 'ember2' : 'ember3'); }
-  for (let i = 0; i < 4; i++) { const x = 5 + hash(i, v, 9) * 10, y = 3 + hash(i, v, 10) * 7; if (get(f, Math.round(x), Math.round(y)) >= 0) put(f, x, y, 'stone4'); }
-  return f;
-}
-const dustLo = (v) => stain(20, 13, [[10, 6.5, 3.6], ...drops(10, 6.5, 7, 5, v + 70, 0.6, 0.6, 1.4)], { ramp: 'bone', core: 3, rim: 2, dry: true, glint: false });
+// Thrown spatter: n drops round (cx, cy), R away, long ones trailing.
+const spat = (cx, cy, n, R, seed, k = 0.62, big = 1.6) => Array.from({ length: n }, (_, i) => { const a = (i + hash(i, seed, 1) * 0.9) / n * PI * 2, d = R * (0.7 + hash(i, seed, 2) * 0.6), r = 0.7 + hash(i, seed, 3) * big, x = cx + cos(a) * d, y = cy + sin(a) * d * k; return hash(i, seed, 4) > 0.45 ? [x, y, r * 0.8, Math.atan2(sin(a) * k, cos(a)), 2 + hash(i, seed, 5) * 5] : [x, y, r * 0.8]; });
+const splat = (v, ramp = 'blood', o = {}) => { const R = 5.4 + hash(v, 1) * 3; return stain(48, 32, [[24, 16, R], [24 + (hash(v, 2) - 0.5) * 10, 16 + (hash(v, 3) - 0.5) * 4, R * 0.8], [24 + (hash(v, 6) - 0.5) * 14, 16 + (hash(v, 7) - 0.5) * 6, R * 0.55], ...spat(24, 16, 9 + v % 4, R + 6, v + 11), ...spat(24, 16, 7, R + 11, v + 31, 0.6, 0.6)], { ramp, seed: v, ...o }); };
+// A streak thrown to the right: a dragged smear, fingers at its end, drops flung past it.
+const streak = (v, ramp = 'blood') => { const q = [[9, 13, 4.6]]; for (let i = 0; i < 5; i++) { const y = 13 + (i - 2) * 2.1 + (hash(i, v) - 0.5) * 2, l = 14 + hash(i, v, 2) * 18; q.push([10 + l, y + (hash(i, v, 5) - 0.5) * 2, 1.7 + hash(i, v, 3), 0.03 * (i - 2), l]); } for (let i = 0; i < 8; i++) q.push([36 + hash(i, v, 6) * 22, 13 + (hash(i, v, 7) - 0.5) * 15, 0.6 + hash(i, v, 8) * 0.8, 0, 1 + hash(i, v, 9) * 5]); return stain(64, 27, q, { ramp, seed: v + 5, torn: 1 }); };
+// A body burst flat: spokes thrown out all round a pool.
+const radial = (v, ramp = 'blood') => { const cx = 42, cy = 28, q = [[cx, cy, 9], [cx + 4, cy + 1, 7], [cx - 5, cy - 1, 6]], n = 15 + v % 3; for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + hash(i, v) * 0.36, L = 14 + hash(i, v, 2) * 18, x = cos(a) * L, y = sin(a) * L * 0.64; q.push([cx + x, cy + y, 1 + hash(i, v, 3) * 1.3, Math.atan2(y, x), L * 0.75]); if (i % 2) q.push([cx + x * 1.22, cy + y * 1.22, 0.9, Math.atan2(y, x), 2]); } return stain(84, 56, q, { ramp, seed: v + 40 }); };
+// A pool spreading under a body, in six sizes; a dark skin forms on it.
+const pool = (i) => { const k = (i + 1) / 6; return stain(56, 30, [[28, 15, 4 + 9 * k], [28 - 12 * k, 14, 2 + 6 * k], [28 + 13 * k, 16, 2 + 5.4 * k], [30, 11 - k * 2, 2 + 4 * k], ...(k > 0.4 ? [[28 - 20 * k, 17, 1.4 + k], [28 + 21 * k, 12, 1 + k]] : [])], { core: 6, rim: 4, seed: 3, torn: 1.8 }); };
+function scorch(v) { const f = stain(48, 32, [[24, 16, 8], [17, 15, 5], [31, 17, 5.4], ...spat(24, 16, 12, 14, v + 50)], { ramp: 'ink', core: 4, rim: 5, dry: true, glint: false, seed: v, torn: 2.6 }); for (let i = 0; i < 12; i++) { const x = Math.round(12 + hash(i, v, 7) * 24), y = Math.round(9 + hash(i, v, 8) * 14); if (f.px[y * f.w + x] >= 0) { put(f, x, y, i % 3 ? 'ember3' : 'ember1'); if (i % 2) put(f, x + 1, y, 'ember4'); } } return f; }
+const dust = (v) => stain(48, 32, [[24, 16, 6], [19, 17, 4], ...spat(24, 16, 15, 12, v + 70)], { ramp: 'bone', core: 4, rim: 2, dry: true, glint: false, seed: v, torn: 3 });
 
 // ------------------------------------------------------------ bursts ---
-// Six frames: a wet core that throws lobes and droplets, then breaks into flying drops.
-function burstLo(i, ramp, { n = 10, seed = 0, R = 11, max = 6 } = {}) {
-  const w = 30, h = 24, cx = 15, cy = 13, k = (i + 1) / 6, balls = [];
-  if (i < 3) balls.push([cx, cy, 4.6 - i * 0.9], [cx - 2, cy - 1.5, 3 - i * 0.6], [cx + 2.4, cy + 0.6, 3 - i * 0.6]);
-  for (let j = 0; j < n; j++) {
-    const a = j * (Math.PI * 2 / n) + hash(j, seed) * 0.6, d = R * k * (0.55 + hash(j, seed, 2) * 0.6), r = (2.2 - k * 1.5) * (0.7 + hash(j, seed, 3) * 0.6);
-    if (r < 0.45) continue;
-    balls.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.78 - (i > 2 ? (i - 2) * -0.8 : 0), r]);
-    if (i >= 1 && i <= 3) balls.push([cx + Math.cos(a) * d * 0.6, cy + Math.sin(a) * d * 0.47, r * 0.7]); // the lobe's neck back to the core
+// Wet stuff in the air: ropes and drops from a field, lit from the top-left, a dark line round it.
+function wet(w, h, drops, ramp, { lo = 1, hi = 7, seed = 0 } = {}) {
+  const f = frame(w, h), F = (x, y) => field(drops, x, y) + (noise(x * 0.5, y * 0.5, seed) - 0.5) * 0.9;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = F(x + 0.5, y + 0.5);
+    if (v < 0) { if (v > -1.7 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => F(x + 0.5 + a, y + 0.5 + b) >= 0)) put(f, x, y, sh(ramp, 8)); continue; }
+    const g = F(x + 1.5, y + 1.5) - F(x - 0.5, y - 0.5); // + : the light side
+    put(f, x, y, sh(ramp, clamp(g > 1.1 ? lo : g > 0.3 ? lo + 1.6 : g > -0.7 ? lo + 3 : hi - 1, 0, hi)));
   }
-  const f = frame(w, h); blobs(w, h, balls, { ramp, min: 0, max, outline: 'ramp', bias: 0.06, f });
-  if (i < 2) { put(f, cx - 2, cy - 3, sh(ramp, 0)); put(f, cx - 1, cy - 3, sh(ramp, 1)); }
   return f;
 }
-// Ectoplasm: a pale wet core that lifts and frays into wisps.
-function ectoLo(i) {
-  const w = 30, h = 26, cx = 15, cy = 16, k = i / 5, balls = [];
-  balls.push([cx, cy - k * 4, 4.5 - k * 3]);
-  for (let j = 0; j < 7; j++) { const a = j * 0.9 + 0.3, d = 3 + k * 8; balls.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.5 - k * (6 + j % 3 * 2), 2.2 - k * 1.5]); }
-  return blobs(w, h, balls.filter((b) => b[2] > 0.4), { ramp: 'violet', min: 0, max: 5, outline: 'ramp', bias: 0.12 });
+function burst(i, ramp, { n = 22, seed = 0, R = 27, lo = 1 } = {}) {
+  const cx = 32, cy = 28, k = (i + 1) / 6, q = [];
+  if (i < 3) q.push([cx, cy, 6.4 - i * 1.7], [cx - 5 - i, cy - 3, 4.6 - i * 1.3], [cx + 5 + i, cy + 2, 4 - i * 1.1], [cx + 1, cy - 6 - i * 2, 3 - i * 0.8]);
+  // Ropes and drops of every size, thrown unevenly: a few big and slow, many small and far.
+  for (let j = 0; j < n; j++) {
+    const a = (j + hash(j, seed) * 2.6) / n * PI * 2, z = hash(j, seed, 3) ** 3, far = 0.45 + hash(j, seed, 2) * 0.8 - z * 0.25, d = (4 + R * k) * far, r = (1.5 + z * 3.6) * (1.12 - k * 0.72); if (r < 0.55) continue;
+    const fall = i > 2 ? (i - 2) ** 2 * (0.7 + z * 1.4) : 0, x = cos(a) * d, y = sin(a) * d * 0.8 + fall; q.push([cx + x, cy + y, r, Math.atan2(y, x), i < 4 ? d * (0.85 - k * 0.6) : 1.6 + z * 3]);
+    if (i > 1 && j % 2) q.push([cx + x * 1.24, cy + y * 1.24 - 1, 0.7]);
+  }
+  return wet(64, 58, q, ramp, { seed: seed + i, lo });
 }
-// Dust and bone grit: a grey puff that swells and thins.
-function dustBurstLo(i) {
-  const w = 30, h = 22, cx = 15, cy = 14, k = (i + 1) / 5, balls = [];
-  for (let j = 0; j < 8; j++) { const a = j * 0.785 + 0.2, d = 3 + k * 8; balls.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.55 - k * 2, (3.2 - k * 1.6) * (0.8 + hash(j, 4) * 0.4)]); }
-  balls.push([cx, cy - 1, 4 - k * 2.4]);
-  const f = blobs(w, h, balls.filter((b) => b[2] > 0.4), { ramp: 'stone', min: 0, max: 5, outline: i < 3 ? 'ramp' : null, bias: 0.15, k: 1 });
-  for (let j = 0; j < 6; j++) put(f, cx + Math.cos(j * 1.1) * (4 + k * 10), cy + Math.sin(j * 1.1) * (3 + k * 5), j % 2 ? 'bone1' : 'bone2');
-  return f;
-}
-// Ash: a black heap that lifts as flakes with live embers in it.
-function ashLo(i) {
-  const w = 24, h = 22, cx = 12, cy = 16, k = i / 4, balls = [];
-  for (let j = 0; j < 9; j++) { const a = j * 0.7, d = 2 + k * 7; balls.push([cx + Math.cos(a) * d * 0.8, cy - Math.abs(Math.sin(a)) * d * 0.4 - k * (4 + j % 4 * 2), 2.4 - k * 1.7]); }
-  balls.push([cx, cy, 3.4 - k * 1.5]);
-  const f = blobs(w, h, balls.filter((b) => b[2] > 0.4), { ramp: 'ink', min: 1, max: 6, outline: null, bias: 0.25 });
-  for (let j = 0; j < 7; j++) { const x = cx + (hash(j, i, 3) - 0.5) * (6 + k * 12), y = cy - hash(j, i, 4) * (4 + k * 12); put(f, x, y, j % 3 ? 'ember1' : 'gold1'); }
-  return f;
-}
+// Ectoplasm: a pale core that lifts and frays into wisps. Two lights look back out of it before it goes.
+function ecto(i) { const cx = 32, cy = 36, k = i / 5, q = [[cx, cy - k * 9, 9 - k * 6]]; for (let j = 0; j < 9; j++) { const a = j * 0.7 + 0.3, d = (5 + k * 17) * (0.4 + hash(j, 9) * 0.8); q.push([cx + cos(a) * d, cy + sin(a) * d * 0.45 - k * (12 + j % 3 * 6), (3.4 - k * 2.4) * (0.6 + hash(j, 10) * 0.8), -PI / 2 - cos(a) * 0.7, 4 + k * 9 * hash(j, 11)]); } const f = wet(64, 58, q, 'violet', { lo: 0, hi: 6, seed: i }); if (i < 4) for (const d of [-3, 2]) for (let y = 0; y < 3; y++) put(f, cx + d, cy - k * 9 - 2 + y, 'violet8'); return f; }
+function dustBurst(i) { const cx = 32, cy = 30, k = (i + 1) / 5, q = i < 4 ? [[cx, cy - 2, 8 - k * 5]] : []; for (let j = 0; j < 11; j++) { const a = j * 0.571 + 0.2, d = (6 + k * 18) * (0.55 + hash(j, 8) * 0.7); q.push([cx + cos(a) * d, cy + sin(a) * d * 0.5 - k * 5, (5.4 - k * 3.8) * (0.4 + hash(j, 4) * 0.9)]); } const f = wet(64, 48, q, 'stone', { lo: 1, hi: 6, seed: i + 60 }); for (let j = 0; j < 14; j++) { const x = cx + cos(j * 0.9) * (6 + k * 24 * hash(j, 5)), y = cy + sin(j * 0.9) * (4 + k * 14 * hash(j, 6)) - 2; put(f, x, y, j % 2 ? 'bone1' : 'bone3'); if (j % 3 === 0) put(f, x + 1, y, 'bone2'); } return f; }
+function ash(i) { const cx = 26, cy = 36, k = i / 4, q = [[cx, cy, 7 - k * 3.6]]; for (let j = 0; j < 13; j++) { const a = j * 0.52, d = 4 + k * 15; q.push([cx + cos(a) * d * 0.85, cy - Math.abs(sin(a)) * d * 0.45 - k * (8 + j % 4 * 5), 3.6 - k * 2.7]); } const f = wet(52, 48, q, 'ink', { lo: 3, hi: 7, seed: i + 80 }); for (let j = 0; j < 16; j++) put(f, cx + (hash(j, i, 3) - 0.5) * (12 + k * 26), cy - hash(j, i, 4) * (8 + k * 26), j % 3 ? 'ember2' : 'gold1'); return f; }
 
-const many = (n, fn) => Array.from({ length: n }, (_, i) => up(fn(i)));
+const many = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
 export default {
   gore: {
     g_flesh: () => gibs('flesh'), g_bone: () => gibs('bone'), g_bile: () => gibs('bile'), g_iron: () => gibs('iron'),
-    s_blood: () => many(8, (v) => splatLo(v)), s_streak: () => many(4, (v) => streakLo(v)), s_streakv: () => many(4, (v) => rot(streakLo(v), 1)),
-    s_radial: () => many(3, (v) => radialLo(v)), s_pool: () => many(6, poolLo),
-    s_bile: () => many(4, (v) => splatLo(v + 20, 'moss', { core: 4, rim: 1 })), s_ecto: () => many(4, (v) => splatLo(v + 40, 'violet', { core: 3, rim: 1 })),
-    s_rust: () => many(3, (v) => splatLo(v + 100, 'brick', { core: 6, rim: 4 })), s_iron: () => many(3, (v) => splatLo(v + 120, 'iron', { core: 4, rim: 2, dry: true, glint: false })), // round 184: the Bellwright's rust, the Lady of Nails' filings
-    s_wax: () => many(3, (v) => splatLo(v + 60, 'bone', { core: 3, rim: 1 })), s_gold: () => many(3, (v) => splatLo(v + 80, 'gold', { core: 4, rim: 1 })), // round 183: Candlemass's wax, the Cardinal's ichor
-    s_scorch: () => many(3, scorchLo), s_dust: () => many(3, dustLo),
-    b_blood: () => many(6, (i) => burstLo(i, 'blood', { seed: 1 })), b_bile: () => many(6, (i) => burstLo(i, 'moss', { seed: 7, n: 8, max: 5 })),
-    b_ecto: () => many(6, ectoLo), b_dust: () => many(5, dustBurstLo), b_ash: () => many(5, ashLo),
+    s_blood: () => many(8, (v) => splat(v)), s_streak: () => many(4, (v) => streak(v)), s_streakv: () => many(4, (v) => turn90(streak(v))),
+    s_radial: () => many(3, (v) => radial(v)), s_pool: () => many(6, pool),
+    s_bile: () => many(4, (v) => splat(v + 20, 'moss', { core: 5, rim: 2 })), s_ecto: () => many(4, (v) => splat(v + 40, 'violet', { core: 5, rim: 1 })),
+    s_rust: () => many(3, (v) => splat(v + 100, 'brick', { core: 6, rim: 4 })), s_iron: () => many(3, (v) => splat(v + 120, 'iron', { core: 5, rim: 2, dry: true, glint: false })), // the Bellwright's rust, the Lady of Nails' filings
+    s_wax: () => many(3, (v) => splat(v + 60, 'bone', { core: 3, rim: 1 })), s_gold: () => many(3, (v) => splat(v + 80, 'gold', { core: 5, rim: 2 })), // Candlemass's wax, the Cardinal's ichor
+    s_scorch: () => many(3, scorch), s_dust: () => many(3, dust),
+    b_blood: () => many(6, (i) => burst(i, 'blood', { seed: 1, lo: 2.6 })), b_bile: () => many(6, (i) => burst(i, 'moss', { seed: 7, n: 18 })),
+    b_ecto: () => many(6, ecto), b_dust: () => many(5, dustBurst), b_ash: () => many(5, ash),
   },
 };

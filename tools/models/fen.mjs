@@ -7,6 +7,7 @@
 import { Scene, sphere, ellipsoid, capsule, box, bumpy, render, clip, noise3, dot, pline } from '../sdf.mjs';
 import { MATS } from './base.mjs';
 import { IDX, FINE } from '../palette.mjs';
+import { Art, rect, pg, oval, arch, but, and, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max } from './build.mjs';
 
 const TILT = 0.38;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -89,93 +90,78 @@ function weeds(fr, seed, k = 0.2) {
 // Old Tobe's hut on stilts: a plank platform over the water, a board hut with a reed-thatched roof, a ladder down
 // to the water and a lantern by the door.
 function stilthouse() {
-  const W = 132, H = 136, S = new View(), G = groundY(H, 14), cx = 64, P = G - 30;
-  for (const [x, z] of [[cx - 44, 10], [cx + 44, 10], [cx - 44, -14], [cx + 44, -14], [cx, 12]]) S.add(rod([x, P, z], [x + (z > 0 ? 1 : -1), G + 2, z], 2.2, 'woodW'), 0.5);
-  for (const z of [10, -14]) S.add(rod([cx - 44, P + 6, z], [cx + 44, G - 6, z], 1.1, 'woodB'), 0.2);
-  S.add(box([cx, P, -2], [50, 2, 16], 0.6, 'wood'), 0);
-  for (let k = -5; k <= 5; k++) S.add(box([cx + k * 9.5, P - 1.8, 14.5], [0.4, 0.4, 0.4], 0, 'hole'), 0, 'sub');
-  // The hut: plank walls with a door and a window.
-  const hut = box([cx - 2, P - 22, -4], [34, 20, 12], 0.8, 'woodB');
-  S.add({ ...hut, f: (x, y, z) => hut.f(x, y, z) + 0.25 * Math.abs(Math.sin(x * 0.85)) }, 0);
-  S.sub(box([cx + 14, P - 15, 8], [6, 14, 3], 0.5, 'hole'), 0);
-  S.sub(box([cx - 16, P - 26, 8], [6, 5, 3], 0.5, 'hole'), 0);
-  S.add(roof(cx - 40, cx + 36, -22, 13, P - 38, P - 64, 'thatch'), 0.6);
-  S.paint({ mat: 'thatchD', f: (x, y, z) => (noise3(x * 0.2, y * 0.5, z * 0.2) > 0.25 ? -1 : 1) });
-  // Ladder down to the water at the front, a lantern post by the door, a coil of rope.
-  for (const x of [cx - 28, cx - 20]) S.add(rod([x, P, 15], [x - 2, G, 22], 0.8, 'wood'), 0.2);
-  for (let k = 1; k < 5; k++) S.add(rod([cx - 28 - k * 0.4, P + k * 6, 15 + k * 1.4], [cx - 20 - k * 0.4, P + k * 6, 15 + k * 1.4], 0.6, 'wood'), 0.1);
-  S.add(rod([cx + 30, P, 12], [cx + 30, P - 26, 12], 0.9, 'wood'), 0.2);
-  S.add(ellipsoid([cx - 10, P - 2.6, 12], [4, 1.4, 3], 'thatch'), 0.6);
-  const fr = waterline(R(S, W, H), 10, 3);
-  // Warm light in the window and doorway, the lantern on its post.
-  for (let y = 0; y < fr.h; y++) for (let x = 0; x < fr.w; x++) if (/^ink[34]/.test(NAME[fr.px[y * fr.w + x]] || '')) { if (y < P - 20 && x < cx) fr.px[y * fr.w + x] = IDX[y < P - 28 ? 'ember2' : 'ember3']; }
-  dot(fr, cx + 30, P - 27, 'ember1'); dot(fr, cx + 30, P - 25, 'gold1'); dot(fr, cx + 31, P - 26, 'ember2');
-  return fr;
+  const A = new Art(132, 136), g = 133, P = 104;
+  // far legs and braces first, then the deck
+  for (const x of [24, 108, 66]) A.beam([x, P], [x + 2, g - 8], 5, { ramp: 'wood', base: 7, seed: x });
+  A.beam([20, P + 5], [66, g - 12], 2.6, { base: 6.4 }); A.beam([112, P + 5], [66, g - 12], 2.6, { base: 6.8 });
+  for (const x of [16, 62, 114]) A.beam([x, P], [x - 1, g], 7, { base: 5, seed: x + 3 });
+  const deck = rect(6, P - 2, 125, P + 3); A.planks(deck, { level: false, w: 8, base: 4.4, seed: 5, nails: false }); A.rim(deck); A.fill(rect(6, P + 1, 125, P + 3), 'wood', 6.4); A.fill(rect(6, P + 3, 125, P + 3), 'ink', 1); for (let x = 9; x < 124; x += 8) A.dot(x, P - 1, 'ink1');
+  // the house: upright boards gone grey, patched
+  const wall = pg([[24, 52], [104, 52], [102, P - 2], [26, P - 2]]); A.planks(wall, { ramp: 'shroud', w: 7, base: 4.6, seed: 8, k: (x, y) => (y < 62 ? (62 - y) * 0.3 : 0) + (x > 88 ? 1.2 : 0) }); A.rim(wall); for (const y of [66, 92]) A.beam([25, y], [103, y], 3, { ramp: 'wood', base: 6, seed: y });
+  for (const [x, y, w] of [[62, 72, 14], [30, 84, 12]]) { const q = rect(x, y, x + w, y + 6); A.planks(q, { level: true, w: 7, base: 5, seed: x }); A.rim(q); }
+  const D = rect(76, 64, 91, P - 3); A.hole(D, { eyes: [81, 76, 'ember1', 4] }); A.beam([74, 62], [94, 62], 4, { base: 5 }); A.beam([75, 63], [75, P - 2], 3, { base: 5.4 }); A.beam([92, 63], [92, P - 2], 3, { base: 6 }); A.beam([95, 66], [100, P - 3], 7, { base: 5, seed: 3 });
+  const W = rect(38, 67, 51, 78); A.hole(W, { fire: 0.95 }); A.bars(W, { w: 7, ramp: 'wood', s: 7 }); A.beam([35, 65], [54, 65], 3, { base: 5 }); A.beam([35, 81], [54, 81], 3, { base: 4.6 }); A.stain(39, 83, 9, 1); A.stain(48, 83, 12, 2);
+  const R0 = pg([[13, 58], [24, 32], [32, 22], [58, 19], [78, 22], [98, 20], [106, 33], [116, 58]]); A.thatch(R0, { ramp: 'sand', base: 6.2, row: 10, seed: 3, slant: (x, y) => (x - 65) * (y - 20) * 0.009, k: (x, y) => (x > 92 ? 0.8 : 0) - (y < 30 ? 0.8 : 0) + (nz(x * 0.1, y * 0.15, 4) > 0.62 ? 1.4 : 0) }); A.rim(R0); for (let x = 30; x < 102; x += 9) { A.beam([x, 25], [x + 5, 18], 1.6, { base: 6 }); A.beam([x + 5, 25], [x, 18], 1.6, { base: 5 }); } A.moss(R0, { h: 26, seed: 6, amt: 0.44 });
+  // ladder, lantern on its hook, rope and a hanging net
+  A.beam([32, P], [28, g], 2, { base: 4.6 }); A.beam([42, P], [38, g], 2, { base: 5.2 }); for (let k = 0; k < 5; k++) A.beam([31 - k * 0.7, P + 5 + k * 5.4], [42 - k * 0.7, P + 5 + k * 5.4], 2, { base: 5 });
+  A.beam([110, P], [110, 72], 3, { base: 5 }); A.beam([110, 74], [119, 74], 2, { base: 5 }); A.beam([118, 74], [118, 79], 1, { ramp: 'iron', base: 6, rim: false }); const L = rect(115, 80, 121, 87); A.fill(L, 'gold', 1); A.rim(L); A.fill(rect(117, 82, 119, 85), 'gold', 0); A.fill(rect(115, 80, 121, 80), 'iron', 6); A.fill(rect(115, 87, 121, 87), 'iron', 7); A.fill(rect(118, 81, 118, 86), 'ember', 3);
+  A.moss(rect(0, P + 3, 131, g + 1), { h: 26, seed: 2, amt: 0.62 }); for (const x of [16, 62, 114, 25, 109, 67]) for (let k = 0; k < 4; k++) A.stain(x - 3 + k * 2, g - 14, 15, k, 1.6);
+  return A.frame();
 }
 
 // ======================================================= drowned house ===
 // A cottage standing in the flood: the water at its upper windows, the thatch rotten. v 1 has lost half its roof.
 function sunkhouse(v) {
-  const W = 118, H = 96, S = new View(), G = groundY(H, 16), cx = 58;
-  S.add(bumpy(box([cx, G - 18, 0], [42, 20, 14], 0.8, 'stone'), 0.7, 0.35, v + 2), 0);
-  S.sub(box([cx - 18, G - 20, 14], [6, 7, 3], 0.6, 'hole'), 0);
-  S.sub(box([cx + 18, G - 20, 14], [6, 7, 3], 0.6, 'hole'), 0);
-  if (!v) S.add(roof(cx - 48, cx + 48, -18, 18, G - 36, G - 70, 'thatch'), 0.6);
-  else { S.add(clip(roof(cx - 48, cx + 48, -18, 18, G - 36, G - 70, 'thatch'), (x) => x - cx - 4), 0.6); for (let k = 0; k < 4; k++) S.add(rod([cx + 6 + k * 9, G - 38, 14], [cx + 2 + k * 9, G - 62, -6], 1.1, 'woodB'), 0.3); }
-  S.paint({ mat: 'thatchD', f: (x, y, z) => (noise3(x * 0.18 + v, y * 0.4, z * 0.18) > 0.15 ? -1 : 1) });
-  S.add(box([cx + 30, G - 62, -8], [5, 10, 5], 0.6, 'stoneD'), 0.4);
-  const fr = waterline(weeds(R(S, W, H), v + 5, 0.16), 16, v);
-  for (const wx of [cx - 18, cx + 18]) for (let k = 0; k < 3; k++) px2(fr, wx - 4 + k * 4, Math.round(G - 14 + 14 * TILT), 'sea3');
-  return fr;
+  const A = new Art(118, 96), g = 92, wall = rect(15, 54, 103, g), R0 = v ? pg([[5, 58], [15, 28], [28, 20], [50, 21], [58, 34], [55, 46], [64, 58]]) : pg([[5, 58], [16, 27], [30, 19], [62, 24], [92, 18], [102, 30], [113, 58]]);
+  if (v) { A.hole(pg([[52, 54], [58, 30], [100, 40], [103, 56]]), { depth: 0 }); for (let k = 0; k < 5; k++) A.beam([60 + k * 10, 56], [57 + k * 9, 24 + (k * 7) % 13], 3.6, { base: 6 + (k % 2) * 0.6, seed: k }); A.beam([50, 26], [92, 32], 3.6, { base: 5, seed: 7 }); }
+  A.stones(wall, { base: 4.8, seed: v + 5, bw: 12, bh: 7, vary: 2, gone: 0.05, worn: 0.14, k: (x, y) => (y < 66 ? (66 - y) * 0.26 : 0) + (x > 88 ? 1 : 0) + max(0, y - 76) * 0.07 }); A.rim(wall);
+  for (const x of [39, 78]) { const W = rect(x - 7, 62, x + 7, 77); A.beam([x - 10, 60], [x + 10, 60], 4, { base: 5.4, seed: x }); A.hole(W, x === 39 || v ? { eyes: [x - 3, 69, v ? 'sea0' : 'flame1', 4] } : {}); if (!v) A.bars(W, { w: 7, ramp: 'wood', s: 7 }); if (x === 78) { A.beam([x - 9, 65], [x + 9, 72], 3.4, { base: 5.6 }); if (v) A.beam([x - 9, 74], [x + 9, 68], 3.4, { base: 5 }); } for (let k = 0; k < 4; k++) A.stain(x - 6 + k * 4, 78, 8 + k * 2, k + x); }
+  A.thatch(R0, { ramp: 'sand', base: 6.4, row: 10, seed: v + 6, slant: (x, y) => (x - 58) * (y - 20) * 0.008, k: (x, y) => (nz(x * 0.09, y * 0.14, v + 4) > 0.55 ? 1.4 : 0) - (y < 28 ? 0.6 : 0) + (x > 92 ? 0.7 : 0) }); A.rim(R0); A.moss(R0, { h: 38, seed: v + 8, amt: 0.5 });
+  if (!v) { const c = rect(82, 8, 92, 28); A.stones(c, { base: 4.6, bw: 6, bh: 5, seed: 4 }); A.rim(c); const t = rect(80, 6, 94, 10); A.stones(t, { base: 3.8, bw: 7, bh: 5, seed: 2 }); A.rim(t); const h = pg([[46, 34], [58, 32], [62, 42], [52, 47], [44, 43]]); A.hole(h, { depth: 0 }); A.beam([50, 33], [54, 47], 2.4, { base: 6 }); }
+  // the flood: slime to a clear line, weed hanging off the sills, the water itself
+  A.each(rect(0, 78, 117, g), (x, y, i) => { if (A.r[i] == null) return; A.s[i] += (y - 78) * 0.09; if (A.r[i] !== 'ink') A.r[i] = nz(x * 0.2, y * 0.3, 3) > 0.42 ? 'pine' : A.r[i]; }); A.moss(rect(0, 70, 117, g), { h: 16, seed: v + 1, amt: 0.6, ramp: 'pine', base: 5 });
+  A.each(rect(10, g - 3, 108, g + 1), (x, y) => { const w = sin(x * 0.35 + y) + nz(x * 0.2, y, 5) * 1.4; if (abs(x - 59) > 49 - (g + 1 - y)) return; A.set(x, y, 'sea', w > 1.3 ? 4 : w > 0.5 ? 6 : 7.6); });
+  return A.frame();
 }
 
 // ========================================================== bell tower ===
 // The drowned parish's bell tower, standing up out of the water: stone with a belfry of four arches, a bronze bell,
 // a slate spire, a lit window halfway up where Sister Marl lives.
 function belltower() {
-  const W = 92, H = 200, S = new View(), G = groundY(H, 14), cx = 46, top = G - 128;
-  S.add(bumpy(box([cx, G - 60, 0], [22, 62, 14], 0.8, 'stone'), 0.6, 0.35, 4), 0);
-  S.add(box([cx, top + 2, 0], [24, 3, 16], 0.8, 'stoneD'), 0.4);
-  // The belfry: four posts and the bell between them.
-  for (const [dx, dz] of [[-19, 12], [19, 12], [-19, -12], [19, -12]]) S.add(box([cx + dx, top - 15, dz], [3.4, 15, 3], 0.6, 'stone'), 0.4);
-  S.add(box([cx, top - 31, 0], [24, 3, 16], 0.8, 'stoneD'), 0.4);
-  S.add({ mat: 'bronze', bb: [cx - 11, top - 28, -11, cx + 11, top - 2, 11], f: (x, y, z) => { const t = clamp((y - (top - 26)) / 22, 0, 1), r = 4 + t * t * 6.5; return Math.max(Math.hypot(x - cx, z) - r, top - 26 - y, y - (top - 5)); } }, 1);
-  // The spire.
-  S.add({ mat: 'slate', bb: [cx - 26, top - 76, -18, cx + 26, top - 32, 18], f: (x, y, z) => { const t = clamp((top - 33 - y) / 42, 0, 1), hw = 25 * (1 - t); return Math.max(Math.abs(x - cx) - hw, Math.abs(z) - hw * 0.66, y - (top - 33), top - 76 - y) * 0.7; } }, 0);
-  S.add(rod([cx, top - 76, 0], [cx, top - 88, 0], 0.8, 'iron'), 0.2);
-  S.add(rod([cx - 4, top - 84, 0], [cx + 4, top - 84, 0], 0.7, 'iron'), 0.2);
-  // A window halfway up and a door half under the water.
-  S.sub(box([cx, G - 82, 14], [4.5, 8, 3], 1, 'hole'), 0);
-  S.sub(box([cx, G - 8, 14], [8, 14, 3], 1, 'hole'), 0);
-  const fr = waterline(weeds(R(S, W, H), 7, 0.14), 26, 2);
-  const wy = Math.round(G - 82 + 14 * TILT);
-  for (let y = wy - 6; y < wy + 6; y++) for (let x = cx - 4; x < cx + 4; x++) if (fr.px[y * fr.w + x] >= 0 && /^ink/.test(NAME[fr.px[y * fr.w + x]] || '')) px2(fr, x, y, y < wy - 2 ? 'ember2' : 'ember3');
-  return fr;
+  const A = new Art(92, 200), g = 197, cx = 46, body = rect(23, 76, 69, g), top = 70;
+  A.stones(body, { base: 4.2, seed: 4, bw: 12, bh: 7, worn: 0.12, gone: 0.02, vary: 1.8, k: (x, y) => (x - 23) / 46 * 2 - 0.5 + (y < 86 ? (86 - y) * 0.3 : 0) + max(0, y - 170) * 0.05 });
+  for (let y = 80, j = 0; y < g; y += 9, j++) for (const sd of [0, 1]) { const w = j % 2 ? 9 : 6, q = sd ? rect(69 - w, y, 69, y + 7) : rect(23, y, 23 + w, y + 7); A.each(q, (X, Y) => A.set(X, Y, 'stone', (sd ? 5 : 2.8) + (hh(j, sd) - 0.5) + (Y === y ? -0.9 : Y === y + 7 ? 2.4 : 0))); } A.rim(body);
+  // belfry: open arches, the bell hanging in the dark
+  const bel = rect(24, 36, 68, top); A.hole(bel, { depth: 0 }); A.turned(cx, 42, 64, (y) => { const t = (y - 42) / 22; return 3.6 + t * 2.4 + max(0, t - 0.6) ** 2 * 26; }, { ramp: 'gold', base: 5.4, spec: 0.9 }); A.each(rect(30, 42, 62, 64), (x, y, i) => { if (A.r[i] === 'gold' && nz(x * 0.3, y * 0.2, 7) > 0.56) { A.r[i] = 'teal'; A.s[i] = A.s[i] * 0.7 + 1; } }); A.turned(cx, 62, 68, () => 1.4, { ramp: 'iron', base: 5 }); A.beam([28, 40], [64, 40], 3, { base: 6.4 });
+  for (const x of [24, 63]) { const q = rect(x - 1, 36, x + 6, top); A.stones(q, { base: x < 40 ? 3.4 : 5, bw: 9, bh: 6, seed: x }); A.rim(q); }
+  for (const [y, w, h] of [[70, 26, 7], [31, 26, 6]]) { const b = rect(cx - w, y, cx + w, y + h); A.stones(b, { base: 3.4, bw: 10, bh: 7, seed: y, k: (x) => (x - 20) / 52 * 1.4 }); A.rim(b); }
+  const cap = pg([[19, 31], [28, 23], [44, 1], [48, 1], [64, 23], [73, 31]]); A.shingles(cap, { base: 4.8, seed: 7, row: 5, w: 6, gone: 0.06, k: (x, y) => (x - cx) / (8 + y * 0.6) * 1.5 }); A.rim(cap);
+  const W = arch(cx, 122, 5, 20), Wi = arch(cx, 121, 4, 18); A.surround(W, { w: 4, base: 3.2, seed: 2 }); A.hole(W); A.hole(Wi, { fire: 0.85 }); A.bars(Wi, { w: 4 }); A.stain(43, 126, 18, 3); A.stain(49, 126, 26, 4); A.stain(30, 80, 34, 5); A.stain(62, 80, 26, 6);
+  const D = arch(cx, g, 10, 32); A.surround(D, { w: 5, base: 3.6, seed: 6 }); A.hole(D, { eyes: [44, 180, 'sea0', 4] });
+  const iv = (x, y) => body(x, y) && nz(x * 0.12, y * 0.07, 9) > 0.44 + abs(x - 66) * 0.018 && y > 96; iv.bb = body.bb; A.ivy(iv, { seed: 2 });
+  A.each(rect(0, 164, 91, g), (x, y, i) => { if (A.r[i] == null || A.r[i] === 'ink') return; A.s[i] += (y - 164) * 0.05; if (nz(x * 0.2, y * 0.26, 3) > 0.48) A.r[i] = 'pine'; }); A.moss(body, { h: 44, seed: 5, amt: 0.44 }); A.each(rect(18, g - 3, 74, g + 1), (x, y) => { const w = sin(x * 0.35 + y) + nz(x * 0.2, y, 5) * 1.4; A.set(x, y, 'sea', w > 1.3 ? 4 : w > 0.5 ? 6 : 7.6); });
+  return A.frame();
 }
 
 // ============================================================== sluice ===
 // The Choir's sluice: a stone dam wall with a timber gate in the middle, a winding wheel above it, iron bands, and
 // water leaking under the gate. Its gate is the way down into the Drowned Way.
 function sluice() {
-  const W = 168, H = 112, S = new View(), G = groundY(H, 12), cx = 84;
-  for (const s0 of [-1, 1]) S.add(bumpy(box([cx + s0 * 52, G - 30, 0], [30, 32, 12], 0.8, 'stone'), 0.7, 0.35, s0 + 3), 0);
-  for (const s0 of [-1, 1]) S.add(box([cx + s0 * 24, G - 38, 2], [5, 40, 13], 0.8, 'stoneD'), 0.4);
-  // The gate: vertical planks with iron bands.
-  const gate = box([cx, G - 26, 6], [19, 26, 3], 0.4, 'woodB');
-  S.add({ ...gate, f: (x, y, z) => gate.f(x, y, z) + 0.3 * Math.abs(Math.sin((x - cx) * 0.62)) }, 0);
-  for (const y of [G - 44, G - 26, G - 8]) S.add(box([cx, y, 9.2], [19.5, 1.4, 0.6], 0.3, 'iron'), 0.2);
-  // The beam across the top and the winding wheel on it.
-  S.add(box([cx, G - 80, 4], [32, 3, 4], 0.6, 'wood'), 0.4);
-  for (const s0 of [-1, 1]) S.add(rod([cx + s0 * 24, G - 78, 4], [cx + s0 * 24, G - 64, 4], 1.6, 'wood'), 0.3);
-  S.add({ mat: 'iron', bb: [cx - 12, G - 104, 0, cx + 12, G - 80, 10], f: (x, y, z) => Math.hypot(Math.hypot(x - cx, y - (G - 92)) - 10, z - 6) - 1.2 }, 0);
-  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; S.add(rod([cx, G - 92, 6], [cx + Math.cos(a) * 10, G - 92 + Math.sin(a) * 10, 6], 0.6, 'iron'), 0.2); }
-  S.add(rod([cx, G - 82, 6], [cx, G - 54, 6], 1.1, 'iron'), 0.2);
-  // A Choir plaque on the left wall.
-  S.add(box([cx - 52, G - 40, 12.6], [9, 6, 0.6], 0.3, 'bronze'), 0.2);
-  const fr = waterline(weeds(R(S, W, H), 9, 0.15), 16, 5);
-  // Water leaking under the gate.
-  for (let x = cx - 18; x < cx + 18; x += 2) for (let k = 0; k < 4; k++) if (hash(x, k, 3) < 0.7) px2(fr, x, H - 4 - k * 2, k < 2 ? 'sea2' : 'sea3');
-  return fr;
+  const A = new Art(168, 112), g = 108, cx = 84;
+  for (const s of [-1, 1]) { const q = s < 0 ? rect(2, 42, cx - 24, g) : rect(cx + 24, 42, 166, g); A.stones(q, { base: 4.6, seed: s + 4, bw: 15, bh: 9, worn: 0.14, gone: 0.03, vary: 1.8, k: (x, y) => max(0, y - 86) * 0.08 }); A.rim(q); const c = s < 0 ? rect(0, 38, cx - 26, 44) : rect(cx + 26, 38, 167, 44); A.stones(c, { base: 3, seed: s + 9, bw: 18, bh: 8 }); A.rim(c); for (let k = 0; k < 5; k++) A.stain(cx + s * (34 + k * 10), 46, 14 + hh(k, s + 2) * 30, k); }
+  // the gate between its piers
+  const G0 = rect(cx - 19, 46, cx + 19, g); A.planks(G0, { base: 5.4, w: 6, seed: 3, k: (x, y) => (y < 56 ? (56 - y) * 0.3 : 0) + max(0, y - 88) * 0.09 }); for (const y of [58, 76, 94]) { A.fill(rect(cx - 19, y, cx + 19, y + 3), 'iron', 6, (x, Y) => (Y === y ? -1.4 : Y === y + 3 ? 1.6 : 0)); for (let x = cx - 16; x < cx + 18; x += 6) A.dot(x, y + 1, 'iron1'); }
+  for (const s of [-1, 1]) { const q = rect(cx + s * 25 - 6, 30, cx + s * 25 + 6, g); A.stones(q, { base: s < 0 ? 3.4 : 4.8, seed: s + 7, bw: 12, bh: 8 }); A.rim(q); A.fill(rect(cx + s * 25 - 8, 26, cx + s * 25 + 8, 31), 'stone', 2.6, (x, y) => (y === 31 ? 3 : 0)); A.rim(rect(cx + s * 25 - 8, 26, cx + s * 25 + 8, 31)); }
+  A.beam([cx - 36, 24], [cx + 36, 24], 8, { base: 4.8, seed: 4 }); for (const x of [cx - 25, cx + 25]) A.fill(rect(x - 2, 20, x + 2, 27), 'iron', 5.4);
+  // chain and winding wheel
+  for (let y = 26; y < 47; y += 4) { A.fill(rect(cx - 1, y, cx + 1, y + 2), 'iron', 5); A.dot(cx, y + 1, 'ink1'); A.fill(rect(cx, y + 3, cx, y + 3), 'iron', 7); }
+  const ring = (x, y) => { const d = Math.hypot(x - cx, y - 12); return d <= 11.5 && d >= 8.6; }; ring.bb = [cx - 12, 0, cx + 12, 24]; for (let k = 0; k < 4; k++) { const a = k * PI / 4 + 0.2; A.beam([cx - cos(a) * 11, 12 - sin(a) * 11], [cx + cos(a) * 11, 12 + sin(a) * 11], 2, { ramp: 'iron', base: 5.4, seed: k }); } A.rim(ring); A.fill(ring, 'iron', 5, (x, y) => ((x - cx) + (y - 12)) * 0.13); A.fill(oval(cx, 12, 2.6, 2.6), 'iron', 3);
+  // the Choir's plate
+  const pl = rect(22, 58, 41, 71); A.fill(pl, 'gold', 5, (x, y) => (y === 58 || x === 22 ? -2 : y === 71 || x === 41 ? 2 : nz(x * 0.4, y * 0.4, 2) > 0.6 ? 1.4 : 0)); A.rim(pl); for (const y of [62, 65, 68]) for (let x = 25; x < 39; x++) if (hh(x >> 1, y, 2) > 0.25) A.set(x, y, 'gold', 8); for (const [x, y] of [[23, 59], [40, 59], [23, 70], [40, 70]]) A.dot(x, y, 'ink2'); A.stain(26, 73, 16, 2); A.stain(36, 73, 22, 3);
+  A.moss(rect(0, 38, 167, g), { h: 34, seed: 6, amt: 0.5 }); A.each(rect(0, 92, 167, g), (x, y, i) => { if (A.r[i] == null || /^ink|gold/.test(A.r[i])) return; if (nz(x * 0.2, y * 0.3, 8) > 0.5) A.r[i] = 'pine'; });
+  // water forced out under the gate
+  for (let x = cx - 18; x <= cx + 18; x++) { const l = 3 + floor(hh(x >> 1, 4) * 8); for (let y = g - l; y <= g + 2; y++) A.set(x, y, 'sea', y > g ? 3 + hh(x, y) * 3 : hh(x >> 1, y, 3) > 0.7 ? 3 : 6.4); }
+  return A.frame();
 }
 
 // =============================================================== reeds ===
@@ -193,32 +179,17 @@ function reeds(v) {
 // ======================================================= drowned willow ===
 // A dead willow up to its knees in the flood, with grey strands of weed hanging from its branches.
 function willow(v) {
-  const W = 120, H = 140, S = new View(), G = groundY(H, 6), cx = 54;
-  const tips = [];
-  const grow = (a, ang, len, r, depth, seed) => {
-    const b = [a[0] + Math.sin(ang) * len, a[1] - Math.cos(ang) * len, a[2] + (hash(seed, 1, v) - 0.5) * 6];
-    S.add(capsule(a, b, r, r * 0.66, 'bark'), r > 2 ? 1.4 : 0.6);
-    if (depth <= 0 || r < 0.8) { tips.push(b); return; }
-    for (let k = 0; k < 2; k++) grow(b, ang + (k ? 0.55 : -0.55) + (hash(seed, k, v) - 0.5) * 0.4, len * 0.7, r * 0.62, depth - 1, seed * 3 + k + 1);
-  };
-  for (const [dx, dz] of [[-10, 3], [9, 2], [0, -5]]) S.add(capsule([cx, G - 8, 0], [cx + dx, G, dz], 3.6, 1.4, 'bark'), 1.4);
-  S.add(capsule([cx, G, 0], [cx + 3, G - 52, 0], 7, 5, 'bark'), 2);
-  grow([cx + 3, G - 52, 0], -0.55, 26, 4.4, 3, 3 + v); grow([cx + 3, G - 52, 0], 0.6, 28, 4.4, 3, 9 + v);
-  const fr = waterline(R(S, W, H), 8, v);
-  // Hanging weed from each twig tip, swaying a little.
-  tips.forEach(([x, y, z], k) => { const sy = Math.round(y + z * TILT), len = 14 + Math.floor(hash(k, 5, v) * 20); for (let d = 0; d < len; d++) dot(fr, Math.round(x + Math.sin(d * 0.25 + k) * 1.2), sy + d, d % 5 === 4 ? 'moss3h' : hash(k, 6) < 0.5 ? 'moss2h' : 'stone2h'); });
-  return fr;
+  const A = new Art(120, 140), g = 136, tips = A.tree(58, g, 118, 8, { seed: v * 9 + 3, base: 5.4, ramp: 'shroud', lean: v ? 0.12 : -0.1, spread: 0.62, depth: 4, fork: 0.44, droop: 1.4 });
+  tips.forEach(([x, y], k) => { for (let q = 0; q < 2; q++) { const l = 16 + hh(k, q, v) * 34; let X = x + q * 3 - 1; for (let i = 0; i < l; i++) { X += sin(i * 0.12 + k) * 0.18; if (hh(k, i, q) > 0.12) A.set(X, y + i, 'grass', 5 + (i / l) * 2 - (i % 5 === 0 ? 1.4 : 0)); if (i % 4 === 1) A.set(X + (i % 8 === 1 ? 1 : -1), y + i, 'grass', 6); } } });
+  A.moss(rect(40, 80, 80, g), { h: 44, seed: v + 2, amt: 0.62 }); return A.frame();
 }
 
 // ================================================================ punt ===
 function punt() {
-  const W = 84, H = 30, S = new View(), G = groundY(H, 12), cx = 40;
-  const hull = box([cx, G - 4, 0], [32, 3.5, 10], 1.5, 'wood');
-  S.add({ ...hull, f: (x, y, z) => hull.f(x, y, z) + clamp((Math.abs(x - cx) - 26) * 0.4, 0, 4) * (y < G - 4 ? 0 : 1) }, 0);
-  S.sub(box([cx, G - 6.5, 0], [29, 3, 8], 1, 'woodB'), 1);
-  S.add(box([cx + 8, G - 5, 0], [2, 1, 8], 0.4, 'wood'), 0.3);
-  S.add(rod([cx - 34, G - 3, 4], [cx + 40, G - 8, -6], 0.8, 'wood'), 0.2);
-  return waterline(R(S, W, H), 4, 1);
+  const A = new Art(84, 30), g = 26, rim0 = pg([[3, 11], [12, 7], [72, 7], [80, 11], [72, 16], [12, 16]]), side = pg([[3, 12], [12, 16], [72, 16], [80, 12], [74, g], [10, g]]);
+  A.planks(side, { level: true, w: 5, base: 5, seed: 2, len: 30, k: (x, y) => max(0, y - 20) * 0.25 }); A.rim(side); A.fill(rim0, 'wood', 7); A.rim(rim0); A.planks(pg([[8, 11], [14, 9], [70, 9], [75, 11], [70, 15], [14, 15]]), { level: true, w: 3, base: 6.6, seed: 5, nails: false });
+  for (const y of [7, 15.6]) A.beam([12, y], [72, y], 2, { base: y < 10 ? 4 : 3.6, rim: false }); A.beam([3, 11], [12, 7], 2, { base: 4, rim: false }); A.beam([3, 12], [12, 16], 2, { base: 3.6, rim: false }); A.beam([80, 11], [72, 7], 2, { base: 5, rim: false }); A.beam([80, 12], [72, 16], 2, { base: 5, rim: false });
+  A.beam([28, 8], [28, 16], 4, { base: 4.4 }); A.beam([56, 8], [56, 16], 4, { base: 4.8 }); A.beam([16, 14], [83, 5], 2, { base: 5 }); for (let k = 0; k < 9; k++) A.set(38 + k, 12 + round(sin(k) * 1.2), 'sand', 4 + (k % 2)); A.moss(side, { h: 10, seed: 3, amt: 0.5 }); return A.frame();
 }
 
 // ======================================================= mooring post ===

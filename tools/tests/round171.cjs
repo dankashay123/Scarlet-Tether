@@ -25,7 +25,7 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
   await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(500);
   await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(2500);
   out.narr = await p.evaluate(() => HS.game.dialog && HS.game.dialog.who && HS.game.dialog.who[0]);
-  for (let i = 0; i < 7 && (await p.evaluate(() => HS.game.dialog && HS.game.dialog.who && HS.game.dialog.who[HS.game.dialog.i] === 'narr')); i++) { await p.waitForTimeout(1200); await p.evaluate(() => { HS.game.dialog.t = 99; }); await p.waitForTimeout(60); await scan('narr'); await shot(`narr${i}`); await tap(200, 150); await p.waitForTimeout(80); }
+  for (let i = 0; i < 9 && (await p.evaluate(() => HS.game.dialog && HS.game.dialog.who && HS.game.dialog.who[HS.game.dialog.i] === 'narr')); i++) { await p.waitForTimeout(1200); await p.evaluate(() => { HS.game.dialog.t = 99; }); await p.waitForTimeout(60); await scan('narr'); await shot(`narr${i}`); await tap(200, 150); await p.waitForTimeout(80); }
   out.vestry = await closeDialog('vestry');
   out.walk = await p.evaluate(() => HS.qOf('walk_vael') && HS.qOf('walk_vael').st);
   out.story0Held = await p.evaluate(() => !HS.qOf('story0'));

@@ -1,23 +1,24 @@
 // The Vesper's animation set (round 118; arms posed by hand targets since round 122; the sheet keeps
 // the id 'mendicant'): the assassin, built on the Saint's body (saintModel with hero 'mendicant'), a
 // blade in each hand. swing cuts with the front blade, then the back one.
-import { saintModel, posedFrame, SKINS } from './base.mjs';
+import { saintModel, SKINS } from './hero.mjs';
+import { posedFrame } from './base.mjs';
 
 const H = 'mendicant';
-const A = (f) => Object.assign(f, { ax: 42, ay: 62 });
+const A = (f) => f;
 // Round 122: hands are placed with fh / bh (relative to each shoulder: forward, down, toward the camera) and
 // the elbows bend to reach them, so every cut moves the whole arm. The stance: the front blade low and
 // forward, the back hand low behind him with its blade trailing (round 192: the ready pose of the owner's sheet).
 const STANCE = { fh: [8.5, 6, 3], swing: -0.95, bh: [-4.5, 9.5, 1], swing2: 2.75 };
 const anims = (skin) => { const M = (o) => saintModel({ hero: H, skin, ...STANCE, ...o }); return {
   // An 8-frame idle: knees a little bent, breath, the blades shifting in the hands.
-  idle: () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const k = Math.sin(i / 8 * Math.PI * 2); return A(M({ bob: [0, 0, 1, 1, 1, 1, 0, 0][i], bend: [0.6, 0.6], legs: [-2, 2], halo: [0, -1, -1, -2, -2, -1, -1, 0][i], cape: k * 1.2 - 0.4, fh: [8.5 + k * 0.6, 6 - k * 0.6, 3], swing: -0.95 + k * 0.08, bh: [-4.5 - k * 0.4, 9.5 + k * 0.4, 1], swing2: 2.75 + k * 0.06 })); }),
+  idle: () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const k = Math.sin(i / 8 * Math.PI * 2); return A(M({ ph: i / 2, bob: [0, 0, 1, 1, 1, 1, 0, 0][i], bend: [0.6, 0.6], legs: [-2, 2], halo: [0, -1, -1, -2, -2, -1, -1, 0][i], cape: k * 1.2 - 0.4, fh: [8.5 + k * 0.6, 6 - k * 0.6, 3], swing: -0.95 + k * 0.08, bh: [-4.5 - k * 0.4, 9.5 + k * 0.4, 1], swing2: 2.75 + k * 0.06 })); }),
   // The 8-frame walk with the arms pumping against the legs, blades held low and trailing.
   run: () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
     const t = i / 8, AMP = 6.5, HT = 3.6, w = Math.sin(t * Math.PI * 2);
     const leg = (p) => { p = ((p % 1) + 1) % 1; if (p < 0.5) return { x: AMP - 4 * AMP * p, up: 0, bend: 0 }; const u = (p - 0.5) * 2, e = u * u * (3 - 2 * u); return { x: -AMP + 2 * AMP * e, up: HT * Math.sin(Math.PI * u), bend: 1.6 * Math.sin(Math.PI * u) }; };
     const b = leg(t + 0.5), f = leg(t);
-    return A(M({ bob: i % 4 < 2 ? 2 : 0, legs: [b.x, f.x], lift: [b.up, f.up], bend: [b.bend, f.bend], cape: -4, lean: 1.6, fh: [3 + w * 5, 9 - Math.abs(w) * 1.5, 2.5], swing: 2.3 + w * 0.2, bh: [3 - w * 5, 8 - Math.abs(w) * 1.5, -1 - w * 2], swing2: 2.5 - w * 0.2 }));
+    return A(M({ bob: i % 4 < 2 ? 2 : 0, ph: i / 2, legs: [b.x, f.x], lift: [b.up, f.up], bend: [b.bend, f.bend], cape: -4, lean: 1.6, fh: [3 + w * 5, 9 - Math.abs(w) * 1.5, 2.5], swing: 2.3 + w * 0.2, bh: [3 - w * 5, 8 - Math.abs(w) * 1.5, -1 - w * 2], swing2: 2.5 - w * 0.2 }));
   }),
   // Two cuts per attack (eight frames): the front blade raised behind the head, its cut across, its
   // follow-through low while the back hand cocks; the back blade's backhand cut across the chest,

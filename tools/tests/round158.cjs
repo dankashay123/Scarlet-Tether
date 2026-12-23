@@ -12,7 +12,7 @@ const S = process.argv[2]; fs.mkdirSync(`${S}/shots`, { recursive: true });
   const ids = await p.evaluate(() => Object.keys(HS.MON).filter((k) => HS.MON[k].warden));
   const out = {};
   for (const id of ids) {
-    await p.evaluate((id) => { HS.newRun(); HS.tut.on = false; HS.game.stigAt = 1e9; HS.player.hp = HS.player.maxHp = 1e6; for (const e of HS.enemies) e.dead = true; HS.spawnWarden(id); }, id);
+    await p.evaluate((id) => { HS.newRun(); window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.stigAt = 1e9; HS.player.hp = HS.player.maxHp = 1e6; for (const e of HS.enemies) e.dead = true; HS.spawnWarden(id); }, id);
     await p.waitForTimeout(1800);
     await p.evaluate(() => { const e = HS.game.warden; e.cds = e.cds.map(() => 99); HS.player.x = e.x - 70; HS.player.y = e.y; HS.game.banner = null; HS.game.toast = null; });
     await p.waitForTimeout(300);

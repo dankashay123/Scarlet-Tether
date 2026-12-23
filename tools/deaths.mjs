@@ -1,40 +1,48 @@
 // Round 158: each Warden's own death, played on its standing sprite. The frame is snapped to the chunky grid,
-// read as 2x2 cells, and a small simulation moves those cells: a melt into a pool, a collapse into a heap,
+// read as 2x2 cells (round 193: each keeps its own four pixels, so the body stays as finely drawn as it stood), and a
+// small simulation moves those cells: a melt into a pool, a collapse into a heap,
 // ash blown away, a fire burning upward, a statue shattering, a sinking into black water, an empty robe falling.
 // Output frames are already blocky (f.fine skips the chunky pass) and use palette indices only.
-import { chunkify } from './chunky.mjs';
 import { RGB, IDX, ramp } from './palette.mjs';
 
 const OUT = IDX.outline, N = 16, PADX = 24, PADT = 6, PADB = 2;
 const lum = (i) => { const c = RGB[i]; return c ? (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255 : 0; };
 const RAMPS = Object.fromEntries(['bone', 'sea', 'stone', 'ember', 'ink', 'holy', 'shroud', 'iron', 'crimson'].map((r) => [r, ramp(r)]));
 // A colour moved onto another ramp at about the same lightness (index 0 = light).
-const onto = (i, r, shift = 0) => { const R = RAMPS[r]; return R[Math.max(0, Math.min(R.length - 1, Math.round((1 - lum(i)) * (R.length - 1) + shift)))]; };
-const isOf = (names) => { const s = new Set(); for (const n of names) for (const i of ramp(n)) s.add(i); return (i) => s.has(i); };
+// A cell's value is its main colour, plus 1000 x (its block + 1), plus 1e8 x (a recolour code): see frame().
+const RN = Object.keys(RAMPS), base = (v) => v % 1000;
+const onto = (v, r, shift = 0) => (v < 1000 ? onto1(v, r, shift) : (v % 1e8) - base(v) + onto1(base(v), r, shift) + 1e8 * (1 + RN.indexOf(r) * 32 + shift + 16));
+const onto1 = (i, r, shift = 0) => { const R = RAMPS[r]; return R[Math.max(0, Math.min(R.length - 1, Math.round((1 - lum(i)) * (R.length - 1) + shift)))]; };
+const isOf = (names) => { const s = new Set(); for (const n of names) for (const i of ramp(n)) s.add(i); return (i) => s.has(base(i)); };
 const ease = (t) => t * t * (3 - 2 * t);
 function rnd(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const hash = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 2246822519) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return (h & 0xffff) / 65536; };
 
 // The standing frame as cells on a padded canvas, with its ground row.
 function cells(ref) {
-  const c = { w: ref.w, h: ref.h, px: Int16Array.from(ref.px), ax: ref.ax, ay: ref.ay };
-  chunkify(c);
-  const W = Math.ceil(c.w / 2), H = Math.ceil(c.h / 2), OW = W + PADX * 2, OH = H + PADT + PADB, list = [];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = c.px[2 * y * c.w + 2 * x]; if (i >= 0) list.push({ x: x + PADX, y: y + PADT, c: i, ox: x + PADX, oy: y + PADT }); }
+  const c = ref, W = Math.ceil(c.w / 2), H = Math.ceil(c.h / 2), OW = W + PADX * 2, OH = H + PADT + PADB, list = [], blocks = [];
+  const at = (x, y) => (x < c.w && y < c.h ? c.px[y * c.w + x] : -1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const b = [at(2 * x, 2 * y), at(2 * x + 1, 2 * y), at(2 * x, 2 * y + 1), at(2 * x + 1, 2 * y + 1)], on = b.filter((i) => i >= 0); if (!on.length) continue;
+    const fill = on.filter((i) => i !== OUT), m = fill.length ? fill.sort((p, q) => fill.filter((i) => i === q).length - fill.filter((i) => i === p).length)[0] : OUT, v = m + 1000 * (blocks.length + 1); blocks.push(b);
+    list.push({ x: x + PADX, y: y + PADT, c: v, ox: x + PADX, oy: y + PADT });
+  }
   const ground = Math.floor((c.ay - 1) / 2) + PADT, cx = Math.floor(c.ax / 2) + PADX;
   let top = ground; for (const p of list) top = Math.min(top, p.y);
-  return { list, OW, OH, ground, cx, top, Hgt: ground - top + 1, ax: c.ax + PADX * 2, ay: c.ay + PADT * 2 };
+  return { list, blocks, OW, OH, ground, cx, top, Hgt: ground - top + 1, ax: c.ax + PADX * 2, ay: c.ay + PADT * 2 };
 }
 // Cells to a 2x drawn frame, with a fresh outline round whatever is left.
 function frame(G, grid, outline = true) {
-  const { OW, OH } = G, at = (x, y) => (x < 0 || y < 0 || x >= OW || y >= OH ? -1 : grid[y * OW + x]);
-  const g2 = Int16Array.from(grid);
-  if (outline) for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) if (at(x, y) < 0 && (at(x - 1, y) >= 0 && at(x - 1, y) !== OUT || at(x + 1, y) >= 0 && at(x + 1, y) !== OUT || at(x, y - 1) >= 0 && at(x, y - 1) !== OUT || at(x, y + 1) >= 0 && at(x, y + 1) !== OUT)) g2[y * OW + x] = -2;
-  const w = OW * 2, h = OH * 2, px = new Int16Array(w * h).fill(-1);
-  for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) { let v = g2[y * OW + x]; if (v === -1) continue; if (v === -2) v = OUT; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) px[(2 * y + b) * w + 2 * x + a] = v; }
+  const { OW, OH } = G, at = (x, y) => (x < 0 || y < 0 || x >= OW || y >= OH ? -1 : grid[y * OW + x]), blk = (v) => G.blocks[Math.floor((v % 1e8) / 1000) - 1];
+  const w = OW * 2, h = OH * 2, px = new Int16Array(w * h).fill(-1), P = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? -1 : px[y * w + x]);
+  for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) {
+    const v = at(x, y); if (v < 0) continue; const B = v >= 1000 ? blk(v) : null, rc = Math.floor(v / 1e8) - 1;
+    for (let k = 0; k < 4; k++) { let i = B ? B[k] : v; if (B && i < 0) continue; if (B && rc >= 0 && i !== OUT) i = onto1(i, RN[rc >> 5], (rc & 31) - 16); px[(2 * y + (k >> 1)) * w + 2 * x + (k & 1)] = i; }
+  }
+  if (outline) { const add = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (P(x, y) < 0 && [P(x - 1, y), P(x + 1, y), P(x, y - 1), P(x, y + 1)].some((i) => i >= 0 && i !== OUT)) add.push(y * w + x); for (const i of add) px[i] = OUT; }
   return { w, h, px, ax: G.ax, ay: G.ay, fine: true };
 }
-const blank = (G) => new Int16Array(G.OW * G.OH).fill(-1);
+const blank = (G) => new Float64Array(G.OW * G.OH).fill(-1);
 const put = (G, g, x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < G.OW && y < G.OH && y <= G.ground) g[y * G.OW + x] = c; };
 const putAny = (G, g, x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < G.OW && y < G.OH) g[y * G.OW + x] = c; };
 // A flat pool on the ground, half width hw, in a ramp, lit along its top edge.

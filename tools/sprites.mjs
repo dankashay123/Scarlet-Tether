@@ -18,15 +18,10 @@ import { setModelK } from './sdf.mjs';
 // Round 171: person-sized commons rendered bigger so they stand in proportion to the Saint (about 52 px head to
 // feet). Keys are monster ids (a monster's own sheet, or its anims' prefix on a mon_ sheet); keep MON_K in index.html
 // in step.
-// Props too: 'sheet/anim' keys (the moor's stones, barrows and gibbet; the dungeon's organ, coffins and pews).
-const PROP_K = { 'moor/menhir': 1.6, 'moor/barrow': 1.7, 'moor/cairn': 1.4, 'moor/gorse': 1.3, 'moor/boulder': 1.3, 'moor/drywall': 4 / 3, 'moor/gibbet': 1.45, 'moor/tent': 1.4, 'moor/wagon': 1.4, 'moor/thorn': 1.45,
-  'props/organ': 1.5, 'props/sunkpew': 1.25, 'props/bonepew': 1.25, 'props/skullpillar': 1.3, 'props/sarcophagus': 1.2, 'loot/coffin': 1.35, 'loot/pew': 1.25, 'loot/maiden': 1.2 };
-// Round 172: Vael's buildings and trees at twice their old size (doors now about the Saint's height). Their models
-// render 'lo' frames (one pixel a 2x2 block, see R in models/town.mjs) that upFrame blows back up.
-for (const a of ['house', 'tavern', 'forge', 'fountain']) PROP_K[`town/${a}`] = 2;
-for (const a of ['tall', 'cathedral', 'gate', 'mausoleum', 'tree', 'oak']) PROP_K[`town2/${a}`] = 2;
+// Props too: 'sheet/anim' keys. Round 193: every prop and building draws at its final size (tools/models/build.mjs).
+const PROP_K = {};
 const upFrame = (f) => { if (!f || !f.lo) return f; const k = f.lo, w = f.w * k, h = f.h * k, px = new Int16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = Math.floor(y / k) * f.w + Math.floor(x / k), t = f.px[j]; px[y * w + x] = f.hi && f.px0 && f.px0.length === f.px.length && t === f.px0[j] ? f.hi.px[Math.min(f.hi.h - 1, y) * f.hi.w + Math.min(f.hi.w - 1, x)] : t; } const o = { ...f, w, h, px, lo: 0, hi: null, px0: null }; if (f.ax != null) o.ax = f.ax * k; if (f.ay != null) o.ay = f.ay * k; return o; };
-const MODEL_K = { risen: 1.5, crawler: 1.4, mourner: 1.1, acolyte: 1.2, gravewarden: 1.25, rat: 1.25, votary: 1.3, flagellant: 1.1, siltWretch: 1.4, naveEel: 1.3, gleaner: 1.4, dummy: 1.15, hollowSaint: 2 };
+const MODEL_K = {};
 // Chunky pixels: every model renders on a 2x2 grid (see tools/chunky.mjs).
 // The HUD sheet stays fine so buttons and icons read crisply.
 // Round 192: everything is drawn on the fine 1 px grid with the ink finish (setInk in sdf.mjs), to match the pixel size
@@ -35,7 +30,7 @@ const SOFT_SHEETS = new Set(['ui']);
 setRes(1);
 // v5: sculpted models (tools/sdf.mjs) replace hand-drawn animations by name.
 const OVR = {};
-for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'ossuary', 'town', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'weapon', 'street', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild']) {
+for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'street', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild']) {
   let set;
   try { set = (await import(`./models/${m}.mjs`)).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') console.warn(`models/${m}.mjs failed to load: ${e.message}`); continue; }
   for (const [sh, anims] of Object.entries(set)) OVR[sh] = { ...OVR[sh], ...anims };
@@ -2147,22 +2142,21 @@ for (const name of ['hall', 'floor', 'walldecor', 'props', 'loot', 'tiles']) {
 // Round 185, Stratum IV, the Hollow Below: violet stone and ink-black timber under cold gold light. Loot keeps its own
 // colours, as in the Ossuary.
 const HOLLOW = { flag: ['violet', 4], stone: ['slate', 2], sand: ['slate', 1], pot: ['violet', 3], teal: ['violet', 2], slate: ['ink', 1], brick: ['ink', 2], wood: ['ink', 1], ember: ['gold', 0], moss: ['violet', 3], crimson: ['violet', 3], gold: ['gold', 0], bone: ['cloth', 2] };
-const HOL_SHEET = { floor: { flag: ['slate', 3] }, tiles: { crimson: ['violet', 4], gold: ['gold', 2] } };
+const HOL_SHEET = { floor: { flag: ['slate', 2] }, tiles: { crimson: ['violet', 4], gold: ['gold', 2] } };
 for (const name of ['hall', 'floor', 'walldecor', 'props', 'loot', 'tiles']) {
   const src = sheets.find((q) => q.name === name); if (!src) continue;
   const m = new Map(); for (const [from, [to, k]] of Object.entries({ ...HOLLOW, ...(HOL_SHEET[name] || {}) })) if (!(name === 'loot' && OSS_LOOT_KEEP.has(from))) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]]));
   const f = new Frame(src.frame.w, src.frame.h);
   for (let i = 0; i < f.px.length; i++) { const v = src.frame.px[i]; f.px[i] = m.has(v) ? m.get(v) : v; }
-  // Round 188: the Hollow Below's own touch on top of the recolour: its floor tiles crack like dark glass (a jagged
-  // 2 px line in ink with violet light along one side), and the back wall's cap carries a violet trim.
+  // Round 188: the Hollow Below's own touch on top of the recolour: the back wall's cap carries a violet trim. Round 193:
+  // a few floor tiles have a long fine crack with a lit lip (the glowing seams are drawn by the game, `seamCells`).
   if (name === 'floor' || name === 'hall') {
-    const W0 = f.w, put2 = (x, y, c) => { x &= ~1; y &= ~1; for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = (y + dy) * W0 + x + dx; if (f.px[i] >= 0) f.px[i] = c; } };
-    const INK = IDX[FINE.ink[0]], LIT = IDX[FINE.violet[2]], TRIM = IDX[FINE.violet[3]], TRIM2 = IDX[FINE.violet[1]];
+    const W0 = f.w, put1 = (x, y, c) => { const i = y * W0 + x; if (f.px[i] >= 0) f.px[i] = c; }, put2 = (x, y, c) => { x &= ~1; y &= ~1; put1(x, y, c); put1(x + 1, y, c); put1(x, y + 1, c); put1(x + 1, y + 1, c); };
+    const INK = IDX[FINE.ink[1]], LIP = IDX[FINE.violet[6]], TRIM = IDX[FINE.violet[6]], TRIM2 = IDX[FINE.violet[3]];
     const tiles = name === 'floor' ? Object.entries(src.json.anims).filter(([k]) => k !== 'water').flatMap(([, fr]) => fr) : (src.json.anims.slab || []);
-    tiles.forEach((t, k) => { const hh = (i) => (((k * 2654435761) ^ (i * 40503)) >>> 0) % 1000 / 1000; if (hh(0) > 0.16) return;
-      // A short jagged crack (3 to 5 cells) that wanders both ways, with one or two lit cells beside it.
-      let x = t.x + 2 + Math.floor(hh(1) * (t.w - 6) / 2) * 2, y = t.y + 2 + Math.floor(hh(2) * (t.h - 10) / 2) * 2; const n = 3 + Math.floor(hh(3) * 3);
-      for (let j = 0; j < n; j++) { if (x < t.x + 1 || x > t.x + t.w - 3 || y > t.y + t.h - 3) break; put2(x, y, INK); if (j === 1 || (j === 3 && hh(4) < 0.5)) put2(x + 2, y, LIT); const r0 = hh(5 + j); if (r0 < 0.45) y += 2; else if (r0 < 0.75) { x += 2; y += 2; } else { x -= 2; y += 2; } } });
+    tiles.forEach((t, k) => { const hh = (i) => { let h = Math.imul((k * 374761393 + i * 668265263) | 0, 1274126177); h ^= h >>> 15; return (h >>> 0) / 4294967296; }; if (hh(0) > 0.12) return;
+      let x = t.x + 3 + Math.floor(hh(1) * (t.w - 6)), y = t.y + 1; const d = hh(2) > 0.5 ? 1 : -1;
+      for (let j = 0; j < t.h - 2 && y < t.y + t.h - 1; j++) { if (x < t.x + 1 || x > t.x + t.w - 3) break; put1(x, y, INK); if (hh(20 + j) > 0.5) put1(x + 1, y, LIP); if (hh(60 + j) > 0.3) y++; if (hh(100 + j) > 0.42) x += d; } });
     if (name === 'hall') for (const t of (src.json.anims.wall || []).slice(1, 2)) for (let x = t.x; x < t.x + t.w; x += 2) { put2(x, t.y + t.h - 4, TRIM); if ((x >> 1) % 4 === 0) put2(x, t.y + t.h - 2, TRIM2); }
   }
   sheets.push({ name: `${name}_h`, frame: f, json: { ...src.json, image: `${name}_h.png` } });

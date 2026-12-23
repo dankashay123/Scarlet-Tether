@@ -1,80 +1,66 @@
-// Round 186: Stratum IV, the Hollow Below. Everything here is built on the Saint's own body (saintModel in
-// base.mjs): the Wound sent the same child down again and again, and what is left of those Saints walks here.
-//   mon_common: husk (the Husk: an earlier Saint's empty robe, faded to grey, clawing)
-//   mon_rare:   lostSaint (a Lost Saint: dull crimson, a guttering light in the palm it throws)
-//   mon_warden: hollowSaint (the Hollow Saint: the part of the Saint that stayed below; ink-black cloth with violet
-//               cracks and a dark halo; rendered at model scale 2 through MODEL_K in tools/sprites.mjs)
-// Same conventions as the other sets: facing right, ax/ay at the feet, eyes hand-placed (saintModel does that).
+// Round 186: Stratum IV, the Hollow Below: the Wound sent the same child down again and again, and what is left of those
+// Saints walks here. The Husk and the Lost Saint stand on the Saint's own body (HEROES in hero.mjs); the Hollow Saint
+// (the part of the Saint that stayed below) is a Warden's height, drawn on its own since round 193.
+//   mon_common: husk; mon_rare: lostSaint; mon_warden: hollowSaint. Facing right, ax/ay at the feet.
 import { deathFrames } from '../deaths.mjs';
-import { capsule, dot, mk } from '../sdf.mjs';
-import { MATS, HEROES, saintModel, reactions, rear } from './base.mjs';
+import { HALF, reactions, rear } from './base.mjs';
+import { saintModel } from './hero.mjs';
+import { chain, ell, poly, rect, ring, mat, C, robe, cape, belt, hand, links, sag, stage, joint, leg, bands, pleats, face, sin, cos, PI, lerp } from './kit.mjs';
 
-Object.assign(MATS, {
-  husk: { ramp: 'stone', bias: -0.08, spec: 0.03 }, huskDark: { ramp: 'stone', bias: -0.3, min: 3 }, huskTrim: { ramp: 'bone', bias: -0.3, spec: 0.05, min: 2 },
-  lostRobe: { ramp: 'brick', bias: -0.25, spec: 0.04, min: 2 }, lostDark: { ramp: 'roof', bias: -0.3, min: 3 }, lostTrim: { ramp: 'gold', bias: -0.35, spec: 0.2, min: 2 },
-  hollowRobe: { ramp: 'ink', bias: 0.1, spec: 0.12, min: 1 }, hollowDark: { ramp: 'ink', bias: -0.25, min: 3 }, hollowTrim: { ramp: 'violet', bias: -0.15, spec: 0.3 },
-  hollowCrack: { ramp: 'violet', glow: 1 },
-});
-// Body set-ups for saintModel: materials, eye colours and a few sculpted touches.
-HEROES.husk = {
-  w: 48, ox: 0, noSkin: true, point: true, noHalo: true, eyes: ['stone1', 'stone2', 'stone3'],
-  mats: { robe: 'husk', robeDark: 'huskDark', hood: 'huskDark', cowl: 'husk', cape: 'huskDark', capeHem: 'huskTrim', tabard: 'huskDark', trim: 'huskTrim', cross: 'huskDark', hose: 'huskDark', boot: 'huskDark' },
-  // Torn strips hanging from the sleeves and the hem.
-  add: (S, { cx, B, X }) => { for (const [dx, y0, l] of [[-5, 44, 9], [-1, 46, 8], [4, 45, 10], [7, 40, 7]]) S.add(capsule([cx + dx + X, y0 + B, 2.6], [cx + dx + X + 0.8, y0 + l + B, 2.8], 0.9, 0.5, 'huskDark'), 0.4); },
-};
-HEROES.lostSaint = {
-  w: 48, ox: 0, noSkin: true, point: true, halo: 'lostTrim', eyes: ['ember0', 'ember1', 'ember3'],
-  mats: { robe: 'lostRobe', robeDark: 'lostDark', hood: 'lostRobe', cowl: 'lostRobe', cape: 'lostDark', capeHem: 'lostTrim', tabard: 'huskDark', trim: 'lostTrim', cross: 'lostDark', hose: 'lostDark', boot: 'leather' },
-  add: () => {},
-  // A guttering ember light in the palm, where the Saint holds a holy one.
-  dots: (f, { hand }) => { dot2(f, hand[0] + 1.4, hand[1] - 1.4, 'ember1'); dot2(f, hand[0] + 2, hand[1] - 2.6, 'ember0'); },
-};
-HEROES.hollowSaint = {
-  w: 56, ox: 4, noSkin: true, point: true, halo: 'hollowTrim', eyes: ['violet0', 'violet1', 'violet3'],
-  mats: { robe: 'hollowRobe', robeDark: 'hollowDark', hood: 'hollowDark', cowl: 'hollowRobe', cape: 'hollowDark', capeHem: 'hollowTrim', tabard: 'hollowDark', trim: 'hollowTrim', cross: 'hollowCrack', hose: 'hollowDark', boot: 'hollowDark' },
-  // Violet cracks running down the robe and the cape, as if the cloth were glass with light behind it.
-  add: (S, { cx, B, X, bh }) => {
-    for (const [x0, y0, x1, y1] of [[1.5, 31, -0.5, 38], [-0.5, 38, 1.8, 44], [-2.4, 44, -1, 50], [3.2, 46, 4.4, 51]]) S.paint({ mat: 'hollowCrack', f: (x, y, z) => { const ax = cx + x0 + X, ay = y0 + B, bx = cx + x1 + X, by = y1 + B, vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy))); return Math.max(Math.hypot(x - ax - vx * t, y - ay - vy * t) - 0.55, -z + 1.5); } });
-    // A shard of dark light in the back hand.
-    S.add(capsule([bh[0], bh[1] + 0.5, bh[2] - 0.5], [bh[0] - 1.2, bh[1] + 6, bh[2] - 0.5], 0.9, 0.3, 'hollowCrack'), 0.3);
-  },
-  dots: (f, { hand }) => { dot2(f, hand[0] + 1.4, hand[1] - 1, 'violet1'); dot2(f, hand[0] + 2.2, hand[1] - 2, 'violet0'); dot2(f, hand[0] + 1.6, hand[1] - 2.6, 'violet2'); },
-};
-const dot2 = (f, x, y, c) => dot(f, x, y, c);
-
-const A = (f) => Object.assign(f, { ax: mk(34) + mk(HEROES[f._h]?.ox || 0), ay: mk(62) });
-const body = (h, o) => { const f = saintModel({ hero: h, ...o }); f._h = h; return A(f); };
+const body = (h, o) => saintModel({ hero: h, ...o });
 // The Saint's walk (saint.mjs), on another body.
 function walk(h, extra = {}) {
   return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
     const t = i / 8, AMP = extra.amp ?? 6.5, H = extra.lift ?? 3.6;
-    const leg = (p) => { p = ((p % 1) + 1) % 1; if (p < 0.5) return { x: AMP - 4 * AMP * p, up: 0, bend: 0 }; const u = (p - 0.5) * 2, e = u * u * (3 - 2 * u); return { x: -AMP + 2 * AMP * e, up: H * Math.sin(Math.PI * u), bend: 1.6 * Math.sin(Math.PI * u) }; };
-    const b = leg(t + 0.5), f = leg(t);
-    return body(h, { bob: (i % 4 < 2 ? 2 : 0) + (extra.bob || 0), legs: [b.x, f.x], lift: [b.up, f.up], bend: [b.bend, f.bend], cape: -3, lean: extra.lean ?? 1, aim: extra.aim || 0, halo: extra.halo || 0 });
+    const lg = (p) => { p = ((p % 1) + 1) % 1; if (p < 0.5) return { x: AMP - 4 * AMP * p, up: 0, bend: 0 }; const u = (p - 0.5) * 2, e = u * u * (3 - 2 * u); return { x: -AMP + 2 * AMP * e, up: H * Math.sin(Math.PI * u), bend: 1.6 * Math.sin(Math.PI * u) }; };
+    const b = lg(t + 0.5), f = lg(t);
+    return body(h, { ph: i / 2, bob: (i % 4 < 2 ? 2 : 0) + (extra.bob || 0), legs: [b.x, f.x], lift: [b.up, f.up], bend: [b.bend, f.bend], cape: -3, lean: extra.lean ?? 1, aim: extra.aim || 0, halo: extra.halo || 0 });
   });
 }
-// The Husk walks bent and slow, the halo long gone dark; it claws down with the front hand.
+// The Husk walks bent and slow; it claws down with the front hand.
 const husk = (o) => body('husk', { lean: 2.4, bob: 2, aim: 4, halo: 4, ...o });
-// The Lost Saint and the Hollow Saint cast like the Saint (a gathered hand, then a thrust).
+// The Lost Saint casts like the Saint (a gathered hand, then a thrust).
 const caster = (h) => [body(h, { lean: -1, reach: -0.6, aim: 2, cape: -1, halo: -1 }), body(h, { lean: -1.6, reach: -0.3, aim: -5, legs: [-1, 1], halo: -2 }), body(h, { lean: 1.5, reach: 1, legs: [-3, 2], cape: -4, halo: 1 })];
 
-const mon_common = {}, mon_rare = {}, mon_warden = {};
-{
-  const r = reactions(() => husk({}), 0);
-  mon_common.husk_walk = () => walk('husk', { amp: 4.5, lift: 2.2, lean: 2.4, aim: 4, halo: 4 });
-  mon_common.husk_attack = () => [husk({ aim: -6, reach: -0.4 }), rear(() => husk({ aim: -6, reach: -0.4 })), husk({ aim: 8, reach: 1, lean: 3.4, legs: [-3, 3] })];
-  mon_common.husk_hit = r.hit; mon_common.husk_die = r.die;
+// ======================================================== the hollow saint ===
+// The Saint's own outline, twice the height and hollowed out: ink cloth split by violet cracks, a halo snapped and hung
+// upside down, the hood torn open on a skull with the Saint's eyes, a blade of its own dark in one hand.
+const start = stage(210, 190, 180, 95), INK = mat('ink', 8, 7, 5, 3), INKD = mat('ink', 7, 5, 3, 1), VT = mat('violet', 0, 1, 3, 5);
+function hollowSaint(t = 0, atk = -1) {
+  const { F, G, X, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 8, 3, 13, 48, 36);
+  const crack = (pts, id) => { F.line(pts, 'violet1', id); F.line(pts.map(([x, y]) => [x + 1, y]), 'violet3', id); };
+  cape(F, [bx - 6, sh - 3], 76, 15, t, INKD, { q: k ? 0.8 : 0.5, hem: VT, teeth: 7, rag: 9 });
+  const h2 = w ? [bx - 26, sh - 6] : k ? [bx - 25, sh + 22] : [bx - 21 - s * 1.4, sh + 32];
+  { const S = [bx - 13, sh + 5], e = joint(S, h2, 18, 18, w ? -1 : 1); F.piece(chain([[...lerp(e, h2, 0.1), 4], [...h2, 3]]), C.boneD, { shift: 1 }); F.piece(chain([[...S, 6], [...e, 5.4]]), INK, { shift: 1 }); F.piece(poly([[e[0] - 5, e[1] - 4], [e[0] + 5, e[1] - 3], [e[0] + 6, e[1] + 8], [e[0] + 2, e[1] + 5], [e[0] - 1, e[1] + 11], [e[0] - 4, e[1] + 6], [e[0] - 7, e[1] + 9]]), INK, { shift: 1 }); hand(F, h2, C.boneD, 'claw', w ? -2 : 1.8, { k: 2, shift: 1 }); }
+  // coat tails and legs
+  robe(F, cx - 2, hip - 10, hip + 32, 12, 21, INKD, { n: 8, jag: 11, sway: -s * 2 - X * 0.5 });
+  for (const [hx, d, sf] of [[-5, G.b, 1], [6, G.f, 0]]) leg(F, [cx + hx, hip], [cx + hx + d.x, gy - 4 - d.up], { thigh: INKD, shin: INKD, boot: C.inkD, cuff: VT, r: [6.6, 5.2, 4], len: [22, 22], shift: sf, toe: 10, top: 0.1 });
+  const pan = (x0, x1, dy, sf) => { const id = F.piece(poly([[cx + x0, hip - 12], [cx + x1, hip - 12], [cx + x1 * 1.75 - s, hip + 22 + dy], [cx + x1 * 1.3 - s, hip + 17 + dy], [cx + (x0 + x1) * 0.85 - s, hip + 27 + dy], [cx + x0 * 1.4 - s, hip + 19 + dy], [cx + x0 * 1.75 - s, hip + 25 + dy]]), INK, { shift: sf, tex: pleats(cx + (x0 + x1) * 0.65, hip - 12, hip + 27, Math.abs(x1 - x0) / 2, Math.abs(x1 - x0) * 0.9, 4, 0.2) }); return id; };
+  pan(5, 12, 0, 1); const L = pan(-12, 1, 2, 0); crack([[cx - 8, hip - 6], [cx - 12, hip + 2], [cx - 9, hip + 8], [cx - 14, hip + 17]], L);
+  // chest: open on dark ribs with violet light behind them
+  const B = F.piece(poly([[bx - 16, sh + 6], [bx - 9, sh - 4], [bx + 10, sh - 4], [bx + 16, sh + 6], [bx + 13, sh + 18], [cx + 11, hip - 8], [cx - 11, hip - 8], [bx - 14, sh + 18]], { r: 1 }), INK, { bev: 7 }); F.piece(ell([bx + 3, sh + 13], 6.6, 9), C.spirit, { cast: 0 }); for (const y of [6, 10, 14, 18]) F.piece(chain([[bx - 3, sh + y + 1, 1.2], [bx + 3, sh + y - 0.6, 1.3], [bx + 9, sh + y + 1, 1.1]]), C.boneD, { cast: 0 }); crack([[bx - 7, sh + 4], [bx - 10, sh + 11], [bx - 7, sh + 17], [bx - 11, sh + 24]], B);
+  // tabard, torn, the Saint's cross turned over
+  const T = F.piece(poly([[cx - 5, hip - 10], [cx + 9, hip - 10], [cx + 11 - s * 2, hip + 22], [cx + 6 - s * 2, hip + 17], [cx + 2 - s * 2, hip + 30], [cx - 2 - s * 2, hip + 20], [cx - 6 - s * 2, hip + 25]]), C.stoneD, { bev: 3 }); F.stamp(cx - 1 - s, hip + 1, ['..vv..', '..vv..', '..vv..', '..vv..', 'vvvvvv', 'vvvvvv', '..vv..', '..vv..'], { v: 'violet2' }, { on: T });
+  F.piece(chain([[cx - 13, hip - 10, 2.4], [cx, hip - 8, 2.6], [cx + 13, hip - 10, 2.4]]), C.leatherD); F.piece(rect(cx - 1, hip - 13, 7, 7), VT); F.piece(rect(cx + 1, hip - 11, 3, 3), INKD, { cast: 0 }); links(F, sag([cx - 12, hip - 8], [cx + 9, hip - 8], 9, 9), C.ironD, 1.8);
+  // mantle in tatters
+  const N = F.piece(poly([[bx - 21, sh + 13], [bx - 19, sh - 1], [bx - 9, sh - 9], [bx + 10, sh - 9], [bx + 19, sh - 1], [bx + 20, sh + 10], [bx + 14, sh + 5], [bx + 11, sh + 12], [bx + 5, sh + 4], [bx - 1, sh + 8], [bx - 6, sh + 4], [bx - 10, sh + 14], [bx - 15, sh + 6]]), INK, { bev: 6 }); F.fold([[bx - 9, sh - 6], [bx - 14, sh + 5]], 1, N); crack([[bx + 9, sh - 5], [bx + 13, sh + 1], [bx + 11, sh + 6]], N);
+  // the head
+  const hx = bx + 4 + (k ? 3 : w ? -2 : 0), hy = sh - 17 + (k ? 3 : 0);
+  { const c = [hx - 2, hy - 27 + s * 0.6]; F.piece(ring(c, 15, 6, 3.4, -0.16), VT, { bev: 3 }); F.piece(poly([[c[0] + 5, c[1] - 9], [c[0] + 12, c[1] - 7], [c[0] + 8, c[1] + 1]]), INKD, { cast: 0, line: false }); for (const [p, q] of [[16, -10], [11, -13], [19, -3]]) F.piece(poly([[c[0] + p - 1.6, c[1] + q], [c[0] + p, c[1] + q - 3], [c[0] + p + 2, c[1] + q + 1]]), VT, { cast: 0 }); for (const d of [-9, -2, 5]) F.piece(poly([[c[0] + d - 1.4, c[1] + 5], [c[0] + d, c[1] + 11], [c[0] + d + 1.4, c[1] + 5]]), VT, { cast: 0 }); }
+  const H = F.piece(poly([[hx - 23, hy - 14], [hx - 11, hy - 17], [hx + 2, hy - 18], [hx + 12, hy - 11], [hx + 16, hy], [hx + 14, hy + 10], [hx + 7, hy + 17], [hx - 4, hy + 18], [hx - 13, hy + 14], [hx - 16, hy + 4], [hx - 15, hy - 5]], { r: 1.4 }), INK, { bev: 8 }); F.fold([[hx - 7, hy - 14], [hx - 11, hy - 1], [hx - 9, hy + 13]], 1, H); F.fold([[hx - 20, hy - 12], [hx - 11, hy - 8]], 1, H); crack([[hx - 3, hy - 17], [hx - 6, hy - 11], [hx - 3, hy - 7]], H);
+  F.piece(poly([[hx - 8, hy + 11], [hx - 9, hy - 3], [hx - 3, hy - 12], [hx + 7, hy - 12], [hx + 14, hy - 5], [hx + 14, hy + 6], [hx + 8, hy + 15], [hx - 2, hy + 16]], { r: 1 }), VT, { dull: true }); F.piece(poly([[hx - 6, hy + 11], [hx - 7, hy - 3], [hx - 2, hy - 10], [hx + 7, hy - 10], [hx + 12, hy - 4], [hx + 12, hy + 6], [hx + 7, hy + 13], [hx - 1, hy + 14]], { r: 1 }), INKD, { flat: true, line: false, shift: 1 });
+  face(F, 'skull', hx - 5, hy - 9, mat('stone', 0, 1, 3, 5, 7), { eye: 'violet0', glow: 'violet1', shape: 'slash', shade: 7, open: k ? 4 : w ? 2 : 0 });
+  // the front arm: a blade of the same dark, held as the Saint holds the light
+  const h1 = w ? [bx + 18, sh - 20] : k ? [bx + 42, sh + 12] : [bx + 29, sh + 14 + s], a = w ? -1.9 : k ? 0.35 : -0.75, P = (l, q = 0) => [h1[0] + cos(a) * l - sin(a) * q, h1[1] + sin(a) * l + cos(a) * q];
+  F.piece(poly([P(4, -3), P(18, -5), P(30, -3), P(46, 0), P(32, 2), P(28, 5), P(22, 3), P(16, 6), P(4, 3)]), INK, { bev: 4 }); F.line([P(6, 0), P(18, -1), P(30, 0), P(42, 0)], 'violet0'); F.line([P(6, 1), P(18, 0), P(30, 1), P(38, 1)], 'violet2'); F.piece(chain([[...P(3, -6), 1.6], [...P(4, 0), 2], [...P(3, 6), 1.6]]), VT); F.piece(chain([[...P(-7), 1.7], [...P(2), 1.7]]), C.leatherD);
+  { const S = [bx + 14, sh + 5], e = joint(S, h1, 18, 18, w ? 1 : 1); F.piece(chain([[...lerp(e, h1, 0.05), 4.4], [...h1, 3.2]]), C.boneD); F.piece(chain([[...lerp(e, h1, 0.3), 4.6], [...lerp(e, h1, 0.8), 3.8]]), C.leatherD); F.piece(chain([[...S, 6.6], [...e, 5.8]]), INK); F.piece(poly([[e[0] - 6, e[1] - 4], [e[0] + 6, e[1] - 4], [e[0] + 7, e[1] + 7], [e[0] + 3, e[1] + 4], [e[0], e[1] + 11], [e[0] - 4, e[1] + 5], [e[0] - 8, e[1] + 9]]), INK); hand(F, h1, C.bone, 'fist', a, { k: 1.9 }); }
+  if (w || k) for (const [p, q] of [[20, -8], [33, 7], [40, -6], [12, 9]]) { const u = P(p, q); F.dot(u[0], u[1], 'violet0'); F.dot(u[0] + 1, u[1], 'violet2'); }
+  return F.frame(cx, gy);
 }
-{
-  const r = reactions(() => body('lostSaint', {}), 0.2);
-  mon_rare.lostSaint_walk = () => walk('lostSaint', { lean: 0.5 });
-  mon_rare.lostSaint_attack = () => caster('lostSaint');
-  mon_rare.lostSaint_hit = r.hit; mon_rare.lostSaint_die = r.die;
-}
-{
-  const r = reactions(() => body('hollowSaint', {}), 0.8);
-  mon_warden.hollowSaint_walk = () => walk('hollowSaint', { lean: 1.4 });
-  mon_warden.hollowSaint_attack = () => caster('hollowSaint');
-  mon_warden.hollowSaint_hit = r.hit; mon_warden.hollowSaint_die = () => deathFrames('hollowSaint', body('hollowSaint', {}));
-}
-export default { mon_common, mon_rare, mon_warden };
+
+const r1 = reactions(() => husk({}), 0), r2 = reactions(() => body('lostSaint', {}), 0.2), r3 = reactions(() => hollowSaint(0), 0.8);
+export default {
+  mon_common: { husk_walk: () => walk('husk', { amp: 4.5, lift: 2.2, lean: 2.4, aim: 4, halo: 4 }), husk_attack: () => [husk({ aim: -6, reach: -0.4 }), rear(() => husk({ aim: -6, reach: -0.4 })), husk({ aim: 8, reach: 1, lean: 3.4, legs: [-3, 3] })], husk_hit: r1.hit, husk_die: r1.die },
+  mon_rare: { lostSaint_walk: () => walk('lostSaint', { lean: 0.5 }), lostSaint_attack: () => caster('lostSaint'), lostSaint_hit: r2.hit, lostSaint_die: r2.die },
+  mon_warden: { hollowSaint_walk: () => HALF.map((t) => hollowSaint(t)), hollowSaint_attack: () => [0, 1, 2].map((a) => hollowSaint(0, a)), hollowSaint_hit: r3.hit, hollowSaint_die: () => deathFrames('hollowSaint', hollowSaint(0)) },
+};

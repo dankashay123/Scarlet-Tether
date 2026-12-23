@@ -5,6 +5,7 @@
 import { Scene, sphere, ellipsoid, capsule, box, bumpy, folds, render, clip, noise3, dot, pline } from '../sdf.mjs';
 import { MATS } from './base.mjs';
 import { IDX, FINE } from '../palette.mjs';
+import { Art, rect, pg, oval, arch, but, and, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max } from './build.mjs';
 
 const TILT = 0.38;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -95,99 +96,89 @@ FM.cloth = { ramp: 'shroud', spec: 0.03, bias: -0.08, min: 2 }; FM.straw = { ram
 // ========================================================= burnt farm ===
 // A farmhouse after the fire: stone walls standing, the roof gone to black rafters, a chimney; v 1 a long barn.
 function farm(v) {
-  const W = v ? 150 : 124, H = 110, S = new View(), G = groundY(H, 16), cx = W / 2, hw = v ? 62 : 48;
-  S.add(bumpy(box([cx, G - 24, 0], [hw, 26, 14], 0.8, 'stone'), 0.7, 0.35, v + 7), 0);
-  S.sub(clip(box([cx, G - 44, 0], [hw + 2, 10, 16], 0.5, 'stone'), (x, y) => (G - 50 + Math.abs(Math.sin(x * 0.21 + v)) * 12) - y), 0); // broken wall tops
-  S.sub(box([cx - hw * 0.45, G - 22, 14], [7, 10, 3], 0.6, 'hole'), 0); S.sub(box([cx + hw * 0.45, G - 22, 14], [7, 10, 3], 0.6, 'hole'), 0);
-  S.sub(box([cx + (v ? 0 : 8), G - 14, 14], [v ? 14 : 8, 15, 3], 0.6, 'hole'), 0);
-  for (let k = 0; k < (v ? 7 : 5); k++) { const x = cx - hw + 10 + k * ((hw * 2 - 20) / ((v ? 7 : 5) - 1)); S.add(rod([x, G - 46, 13], [x + (k % 2 ? 3 : -2), G - 74 + (k % 3) * 6, -2], 1.4, 'char'), 0.3); }
-  S.add(rod([cx - hw + 6, G - 72, 0], [cx + hw - 20, G - 66, 0], 1.6, 'char'), 0.3);
-  S.add(bumpy(box([cx + hw - 12, G - 58, -6], [6, 30, 6], 0.6, 'stone'), 0.5, 0.4, 3), 0.4);
-  for (const [x, z, r] of [[cx - 20, 18, 5], [cx + 26, 17, 4], [cx - 40, 16, 4]]) S.add(lump([x, G - 2, z], [r, r * 0.5, r * 0.7], 'char', x, 0.6), 1);
-  const fr = soot(weeds(R(S, W, H), v + 9, 0.08), v + 2, 0.32);
-  for (let k = 0; k < 10; k++) { const x = Math.floor(hash(k, 3, v) * fr.w), y = fr.h - 2 - Math.floor(hash(k, 4, v) * 8); if (solidAt(fr, x, y)) px2(fr, x, y, hash(k, 5) < 0.5 ? 'ember1' : 'ember2'); }
-  return fr;
+  const W = v ? 150 : 124, A = new Art(W, 110), g = 106, cx = W / 2, x0 = v ? 12 : 13, x1 = v ? 138 : 110, brk = (x) => { const X = floor(x / 6) * 6; return floor((58 + sin(X * 0.21 + v) * 9 + (hh(X, v, 2) - 0.5) * 10 + (X > x1 - 34 ? -4 : 0)) / 6) * 6; };
+  const wall = (x, y) => x >= x0 && x <= x1 && y >= brk(x) && y <= g; wall.bb = [x0, 40, x1, g];
+  // black rafters behind the broken wall, one ridge beam still up
+  const n = v ? 7 : 5; for (let k = 0; k < n; k++) { const x = x0 + 8 + k * (x1 - x0 - 16) / (n - 1); A.beam([x, 78], [x + (k % 2 ? 7 : 3), 22 + (k * 11) % 17], 4, { ramp: 'ink', base: 5, seed: k }); } A.beam([x0 + 4, 32], [x1 - 26, 26], 5, { ramp: 'ink', base: 5, seed: 9 }); A.beam([x0 + 20, 48], [x0 + 52, 40], 3, { ramp: 'ink', base: 6 });
+  A.stones(wall, { base: 4.6, seed: v + 7, bw: 12, bh: 6, vary: 2, gone: 0.05, worn: 0.16, k: (x) => (x > x1 - 14 ? 1.2 : 0) }); A.rim(wall);
+  const ch = (x, y) => abs(x - (x1 - 15)) <= 8 && y >= 10 + (floor(x / 4) % 3) * 3 && y <= g; ch.bb = [x1 - 23, 10, x1 - 7, g]; A.stones(ch, { base: 4, seed: 5, bw: 8, bh: 5, k: (x) => (x - x1 + 15) * 0.09 }); A.rim(ch);
+  const D = v ? rect(cx - 18, 66, cx + 12, g) : rect(62, 68, 78, g), Ws = v ? [32, 106] : [36]; A.beam([D.bb[0] - 5, D.bb[1] - 3], [D.bb[2] + 5, D.bb[1] - 3], 5, { ramp: 'ink', base: 5 }); A.hole(D, { eyes: [D.bb[0] + 7, 82, 'ember1', 5] }); for (const x of Ws) { const q = rect(x - 7, 74, x + 7, 88); A.beam([x - 10, 72], [x + 10, 72], 4, { ramp: 'ink', base: 5 }); A.hole(q); A.beam([x - 7, 76], [x + 5, 87], 2.6, { ramp: 'ink', base: 5 }); }
+  // soot licked up from every opening, and the red cross on the wall
+  for (const [x, y, r] of [[(D.bb[0] + D.bb[2]) / 2, D.bb[1], 20], ...Ws.map((x) => [x, 73, 14])]) A.each(rect(x - r, y - r * 2, x + r, y + 2), (X, Y, i) => { if (A.r[i] !== 'stone') return; const t = (y + 2 - Y) / (r * 2), w = r * (0.55 + 0.4 * sin(t * 3)) * (1 - t * 0.6); if (abs(X - x + sin(Y * 0.2) * 3) < w + nz(X * 0.4, Y * 0.3, 4) * 4) { A.r[i] = 'ink'; A.s[i] = 3.4 + A.s[i] * 0.42 - t * 1.2; } });
+  const rx = v ? 122 : 92; for (const [a, b] of [[[rx, 78], [rx, 96]], [[rx - 5, 84], [rx + 5, 84]]]) A.each(rect(a[0] - 1, a[1], b[0] + 1, b[1] + 1), (x, y, i) => { if (A.r[i] === 'stone' && hh(x, y, 3) > 0.14) { A.r[i] = 'blood'; A.s[i] = 4 + hh(x >> 1, y, 1) * 2; } });
+  A.beam([x0 - 4, g - 1], [x0 + 26, g - 13], 5, { ramp: 'ink', base: 5 }); A.beam([x0 + 8, g], [x0 + 38, g - 4], 4, { ramp: 'ink', base: 6 }); for (let k = 0; k < 9; k++) { const x = x0 + 4 + hh(k, v, 3) * (x1 - x0 - 8); if (x > D.bb[0] - 3 && x < D.bb[2] + 3) continue; A.rock(x, g, 5 + hh(k, 5) * 3, 4, { ramp: k % 3 ? 'stone' : 'ink', base: 5, seed: k + v }); }
+  for (let k = 0; k < 14; k++) { const x = floor(x0 + hh(k, v, 6) * (x1 - x0)), y = g - floor(hh(k, v, 7) * 12); if (A.has(x, y)) { A.dot(x, y, k % 3 ? 'ember2' : 'ember1'); if (A.has(x + 1, y)) A.dot(x + 1, y, 'ember3'); } } return A.frame();
 }
 
 // ================================================================ mill ===
 // Ide's mill: a stone tower with a cap of boards and four sails (two frames turn them), a door and a lit window.
 function mill(f) {
-  const W = 150, H = 190, S = new View(), G = groundY(H, 14), cx = 70;
-  S.add(bumpy({ mat: 'stone', bb: [cx - 30, G - 112, -24, cx + 30, G + 1, 24], f: (x, y, z) => { const t = clamp((G - y) / 110, 0, 1), r = 26 - t * 8; return Math.max(Math.hypot(x - cx, z) - r, G - 110 - y, y - G); } }, 0.5, 0.3, 2), 0);
-  S.add({ mat: 'wood', bb: [cx - 24, G - 140, -20, cx + 24, G - 104, 20], f: (x, y, z) => { const t = clamp((G - 106 - y) / 32, 0, 1), r = 21 * (1 - t * 0.85); return Math.max(Math.hypot(x - cx, z) - r, G - 140 - y, y - (G - 106)) * 0.8; } }, 0.6);
-  S.sub(box([cx, G - 14, 22], [8, 15, 4], 1, 'hole'), 0); S.sub(box([cx + 4, G - 64, 20], [4, 6, 4], 1, 'hole'), 0);
-  const hub = [cx + 4, G - 118, 24]; S.add(sphere(hub, 3.4, 'iron'), 0.4);
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + f * Math.PI / 4 + 0.35, e = [hub[0] + Math.cos(a) * 60, hub[1] + Math.sin(a) * 60, hub[2] + 2];
-    S.add(rod(hub, e, 1.4, 'woodB'), 0.2);
-    const m = [hub[0] + Math.cos(a) * 36, hub[1] + Math.sin(a) * 36, hub[2] + 2.6], px = -Math.sin(a), py = Math.cos(a);
-    S.add({ mat: 'straw', bb: [m[0] - 28, m[1] - 28, m[2] - 2, m[0] + 28, m[1] + 28, m[2] + 2], f: (x, y, z) => { const dx = x - m[0], dy = y - m[1], u = dx * Math.cos(a) + dy * Math.sin(a), w = dx * px + dy * py; return Math.max(Math.abs(u) - 22, Math.abs(w - 5) - 5, Math.abs(z - m[2]) - 0.8); } }, 0); }
-  const fr = weeds(R(S, W, H), 4, 0.1);
-  const wy = Math.round(G - 64 + 20 * TILT); for (let y = wy - 5; y < wy + 5; y++) for (let x = cx + 1; x < cx + 8; x++) if (/^ink[34]/.test(NAME[fr.px[y * fr.w + x]] || '')) px2(fr, x, y, y < wy - 1 ? 'ember2' : 'ember3');
-  return fr;
+  const A = new Art(150, 190), g = 186, cx = 70, r = (y) => 22 + (y - 76) / 110 * 10, body = (x, y) => y >= 76 && y <= g && abs(x - cx) <= r(y); body.bb = [cx - 33, 76, cx + 33, g];
+  A.stones(body, { base: 4.2, seed: 6, bw: 11, bh: 7, vary: 1.9, worn: 0.14, gone: 0.02, k: (x, y) => { const u = (x - cx) / r(y); return u * 1.6 + (u > 0.5 ? 0.8 : 0) + (y < 90 ? (90 - y) * 0.24 : 0); } }); A.rim(body);
+  const cap = pg([[42, 80], [44, 66], [54, 48], [70, 41], [86, 48], [96, 66], [98, 80]]); A.shingles(cap, { ramp: 'wood', base: 5, seed: 4, row: 6, w: 7, gone: 0.05, k: (x) => (x - cx) / 28 * 1.3 }); A.rim(cap); A.beam([40, 80], [100, 80], 4, { base: 5.6 });
+  const D = arch(cx, g, 9, 32, true); A.surround(D, { w: 4, base: 3.4, seed: 2 }); A.door(D, { seed: 3 }); A.stones(rect(cx - 13, g - 1, cx + 13, g), { base: 3 }); const W = rect(cx + 1, 116, cx + 10, 130); A.beam([cx - 2, 114], [cx + 13, 114], 3, { base: 5 }); A.hole(W, { fire: 0.95 }); A.bars(W, { w: 5, ramp: 'wood', s: 7 }); A.beam([cx - 2, 133], [cx + 13, 133], 3, { base: 4.6 }); for (const [x, y, l] of [[60, 84, 30], [84, 84, 24], [74, 136, 16]]) A.stain(x, y, l, x); A.moss(body, { h: 34, seed: 4, amt: 0.44 });
+  // the sails: lattice frames, the canvas torn off most of them
+  const hub = [74, 66]; for (let k = 0; k < 4; k++) {
+    const a = k * PI / 2 + f * PI / 4 + 0.35, ux = cos(a), uy = sin(a), px = -uy, py = ux, at = (u, w) => [hub[0] + ux * u + px * w, hub[1] + uy * u + py * w];
+    const cl = pg([at(16, 1), at(17, 11), at(k === 1 ? 34 : k === 3 ? 26 : 46, 11), at(k === 2 ? 42 : 54, k === 2 ? 5 : 8), at(k === 1 ? 30 : 58, 1)]); A.each(cl, (x, y) => { const u = (x - hub[0]) * ux + (y - hub[1]) * uy, w = (x - hub[0]) * px + (y - hub[1]) * py; A.set(x, y, 'sand', 4.4 + sin(u * 0.35) * 0.7 + (floor(u) % 8 === 0 ? 1.4 : 0) + (nz(x * 0.2, y * 0.2, k) > 0.62 ? 1.6 : 0) + (w > 8 ? 0.8 : 0)); }); A.rim(cl);
+    for (let u = 16; u <= 60; u += 7) A.beam(at(u, 0), at(u, 12), 1.2, { base: 6, rim: false }); A.beam(at(16, 12), at(60, 12), 1.8, { base: 5.4 }); A.beam(at(0, 0), at(62, 0), 3.4, { base: 4.8, seed: k });
+  } A.fill(oval(hub[0], hub[1], 5, 5), 'iron', 5, (x, y) => (x - hub[0] + y - hub[1]) * 0.3); A.rim(oval(hub[0], hub[1], 5, 5)); A.dot(hub[0] - 1, hub[1] - 1, 'iron0');
+  A.grass(38, cx - 14, g + 2, { ramp: 'sand', base: 6, seed: 4 }); A.grass(cx + 14, 104, g + 2, { ramp: 'sand', base: 6, seed: 5 }); return A.frame();
 }
 
 // ======================================================== charred tree ===
 function chartree(v) {
-  const W = 104, H = 132, S = new View(), G = groundY(H, 5), cx = 50;
-  const grow = (a, ang, len, r, depth, seed) => { const b = [a[0] + Math.sin(ang) * len, a[1] - Math.cos(ang) * len, a[2] + (hash(seed, 1, v) - 0.5) * 6]; S.add(capsule(a, b, r, r * 0.62, 'char'), r > 2 ? 1.2 : 0.5); if (depth <= 0 || r < 0.8) return; for (let k = 0; k < 2; k++) grow(b, ang + (k ? 0.6 : -0.5) + (hash(seed, k + 2, v) - 0.5) * 0.5, len * 0.66, r * 0.6, depth - 1, seed * 3 + k + 1); };
-  for (const [dx, dz] of [[-9, 3], [8, 2]]) S.add(capsule([cx, G - 8, 0], [cx + dx, G, dz], 3.4, 1.2, 'char'), 1.2);
-  S.add(capsule([cx, G, 0], [cx - 2 + v * 3, G - 50, 0], 6.4, 4.4, 'char'), 2);
-  grow([cx - 2 + v * 3, G - 50, 0], -0.4, 24, 4, 3, 5 + v); grow([cx - 2 + v * 3, G - 50, 0], 0.55, 22, 3.6, 3, 8 + v);
-  const fr = R(S, W, H);
-  for (let k = 0; k < 6; k++) { const x = Math.floor(fr.w * (0.35 + hash(k, 1, v) * 0.3)), y = Math.floor(fr.h * (0.45 + hash(k, 2, v) * 0.5)); if (solidAt(fr, x, y)) px2(fr, x, y, k % 2 ? 'ember2' : 'ember3'); }
-  return fr;
+  const A = new Art(104, 132), g = 128; A.tree(50, g, 118, 8, { ramp: 'ink', base: 5.4, seed: v * 5 + 21, lean: v ? 0.1 : -0.08, spread: 0.7, depth: 4, fork: 0.4 });
+  for (let k = 0; k < 16; k++) { const x = floor(36 + hh(k, 1, v) * 30), y = floor(62 + hh(k, 2, v) * 64); if (A.r[y * 104 + x] === 'ink' && A.s[y * 104 + x] > 3) { A.dot(x, y, k % 2 ? 'ember2' : 'ember3'); if (k % 3 === 0 && A.has(x, y + 1)) A.dot(x, y + 1, 'ember4'); } } return A.frame();
 }
 
 // ============================================================ scarecrow ===
 // A scarecrow on its pole: sacking head with stitched eyes, a ragged coat, straw at the cuffs. As tall as the Saint.
+// Round 193: the hat's shadow hides whatever the sack has for a head. Something in there looks back.
 function scarecrow(v) {
-  const W = 56, H = 70, S = new View(), G = groundY(H, 4), cx = 28;
-  S.add(rod([cx, G, 0], [cx, G - 62, 0], 1.6, 'woodB'), 0.2);
-  S.add(rod([cx - 18, G - 44, 0], [cx + 18, G - 44 + (v ? 3 : -2), 0], 1.4, 'woodB'), 0.2);
-  S.add(bumpy(box([cx, G - 36, 0], [10, 12, 5], 2, 'cloth'), 0.6, 0.4, 2), 1.2);
-  for (const s0 of [-1, 1]) S.add(capsule([cx + s0 * 6, G - 44, 0], [cx + s0 * 17, G - 43 + (v ? s0 * 2 : 0), 0], 3.4, 3, 'cloth'), 1.2);
-  S.add(lump([cx, G - 53, 1], [6, 6.4, 5.4], 'sack', 3, 0.5), 1.4);
-  S.add(box([cx, G - 61, 0], [8.5, 1.6, 7], 1, 'straw'), 0.6); S.add(box([cx, G - 64, 0], [5, 3, 4.6], 1.2, 'char'), 0.6);
-  for (const s0 of [-1, 1]) S.add(lump([cx + s0 * 19, G - 43, 0], [2.6, 2.4, 2.4], 'straw', s0, 0.4), 0.8);
-  S.add(lump([cx, G - 23, 0], [6, 3, 4], 'straw', 5, 0.5), 0.8);
-  const fr = R(S, W, H);
-  dot(fr, cx - 2, G - 55, 'ink2'); dot(fr, cx + 2, G - 55, 'ink2'); pline(fr, cx - 2, G - 50, cx + 3, G - 50, 'ink3');
-  return fr;
+  const A = new Art(56, 70), g = 68, cx = 28, ty = v ? 3 : -2;
+  A.beam([cx, 12], [cx, g], 4, { base: 5.4 }); A.beam([5, 27 - ty], [51, 27 + ty], 3.4, { base: 5 });
+  for (const s of [-1, 1]) { const sl = pg([[cx + s * 6, 21], [cx + s * 20, 23 + ty * s * 0.8], [cx + s * 21, 34 + ty * s * 0.8], [cx + s * 17, 31], [cx + s * 15, 38], [cx + s * 12, 33], [cx + s * 7, 36]]); A.each(sl, (x, y) => A.set(x, y, 'shroud', 5 + (s > 0 ? 1 : 0) - (y < 25 ? 1.2 : 0) + sin(x * 1.1) * 0.7)); A.rim(sl); for (let k = 0; k < 6; k++) A.beam([cx + s * 20, 28 + ty * s * 0.8 + k * 0.6], [cx + s * (24 + hh(k, s + 2) * 4), 25 + k * 2.4 + ty * s], 1, { ramp: 'sand', base: 3 + (k % 3), rim: false }); }
+  const coat = pg([[cx - 9, 20], [cx + 9, 20], [cx + 11, 34], [cx + 10, 48], [cx + 7, 45], [cx + 5, 55], [cx + 1, 48], [cx - 3, 57], [cx - 6, 47], [cx - 10, 52], [cx - 11, 34]]); A.each(coat, (x, y) => { const f = sin((x - cx) * 0.75 + (x > cx ? 0.8 : 0)); A.set(x, y, 'shroud', 5 - f * 1.2 + (x - cx) * 0.09 + (y > 44 ? 0.8 : 0)); }); A.rim(coat); A.beam([cx - 10, 37], [cx + 10, 38], 2, { ramp: 'sand', base: 5 }); A.beam([cx - 5, 38], [cx - 6, 47], 1.4, { ramp: 'sand', base: 5, rim: false });
+  const patch = rect(cx + 2, 27, cx + 7, 33); A.fill(patch, 'sand', 6, (x, y) => (x === cx + 2 || y === 27 ? -1.4 : 0)); for (let k = 0; k < 7; k++) A.beam([cx - 3 + k, 48], [cx - 5 + k * 1.6, 56 + (k % 3) * 2], 1, { ramp: 'sand', base: 4 + (k % 3), rim: false });
+  const sack = pg([[cx - 7, 8], [cx + 7, 8], [cx + 8, 15], [cx + 4, 21], [cx - 4, 21], [cx - 8, 15]]); A.fill(sack, 'sand', 5, (x, y) => (x - cx) * 0.16 + (hh(x, y >> 1) > 0.8 ? 1 : 0)); A.rim(sack); const dk = pg([[cx - 5, 9], [cx + 7, 9], [cx + 6, 15], [cx + 1, 18], [cx - 4, 15]]); A.fill(dk, 'ink', 1); if (v) { A.dot(cx - 1, 13, 'ember1'); A.dot(cx - 1, 12, 'ember3'); A.dot(cx + 3, 13, 'ember1'); A.dot(cx + 3, 12, 'ember3'); } else { A.fill(rect(cx - 2, 12, cx, 12), 'ember', 3); A.fill(rect(cx + 3, 13, cx + 4, 13), 'ember', 3); } A.beam([cx - 5, 21], [cx + 5, 21], 2, { ramp: 'sand', base: 4 });
+  A.beam([cx - 13, 9], [cx + 13, 8], 3, { ramp: 'ink', base: 5 }); const hat = pg([[cx - 7, 8], [cx - 5, -1], [cx + 1, 2], [cx + 6, 0], [cx + 7, 8]]); A.fill(hat, 'ink', 5.4, (x) => (x - cx) * 0.16 - 0.4); A.rim(hat); A.fill(rect(cx - 6, 5, cx + 6, 6), 'blood', 5); return A.frame();
 }
 
 // ============================================================== stooks ===
 function stook(v) {
-  const W = 40, H = 40, S = new View(), G = groundY(H, 6), cx = 20;
-  S.add(bumpy({ mat: 'straw', bb: [cx - 14, G - 30, -12, cx + 14, G + 1, 12], f: (x, y, z) => { const t = clamp((G - y) / 28, 0, 1), r = 13 * (1 - t * 0.8); return Math.max(Math.hypot(x - cx, z) - r, G - 28 - y, y - G) * 0.8; } }, 0.7, 0.6, v), 0);
-  S.add(box([cx, G - 14, 0], [12, 1.2, 12], 0.6, 'woodB'), 0.4);
-  const fr = R(S, W, H); return v ? soot(fr, v + 4, 0.55) : fr;
+  const A = new Art(40, 40), g = 37, cx = 20, q = v ? 1 : 0;
+  for (const [x, l, b] of [[9, -0.34, 1], [31, 0.34, 1], [14, -0.16, 0], [26, 0.16, 0], [20, 0, 0]]) { // sheaves leaned together, tied at the waist
+    const f = (X, y) => { const t = (g - y) / 32, m = x + (cx - x) * t * 0.8, w = 5.6 - sin(min(1, t * 1.5) * PI) * 2.2 + max(0, t - 0.66) * 8; return y <= g && y >= g - 32 + hh(X, x, 2) * 5 && abs(X - m) <= w; }; f.bb = [0, 2, 39, g];
+    A.rim(f); A.each(f, (X, y) => { const t = (g - y) / 32, m = x + (cx - x) * t * 0.8, c = floor((X - m) * 1.0 + 20), n = hh(c, x, 4); A.set(X, y, v && nz(X * 0.16, y * 0.12, 4) > 0.3 ? 'ink' : 'sand', (v ? 5.4 : 4) + b * 1.4 + (n - 0.5) * 2.6 + (X - m) * 0.2 + (t < 0.1 ? 1.4 : 0) - (t > 0.75 ? 0.9 : 0)); }); A.fill(and(f, rect(0, g - 19, 39, g - 18)), 'wood', 5); }
+  for (let k = 0; k < 9; k++) A.beam([cx - 8 + k * 2, 8], [cx - 13 + k * 3.2, 1 + (k % 3) * 2], 1, { ramp: v ? 'ink' : 'sand', base: 3 + (k % 3), rim: false }); if (v) for (let k = 0; k < 7; k++) A.dot(8 + hh(k, 2) * 24, 12 + hh(k, 3) * 22, k % 2 ? 'ember2' : 'ember1'); return A.frame();
 }
 
 // ============================================================= furnace ===
 // The bell foundry's casting furnace: a brick dome with a glowing mouth, a chimney, a cracked bell mould beside it.
 function furnace() {
-  const W = 120, H = 120, S = new View(), G = groundY(H, 14), cx = 54;
-  S.add(bumpy(ellipsoid([cx, G - 8, 0], [34, 40, 26], 'brick'), 0.6, 0.3, 2), 0);
-  S.sub(box([cx, G - 10, 26], [12, 12, 8], 3, 'hole'), 0);
-  S.add(bumpy(box([cx + 8, G - 66, -8], [7, 26, 7], 0.6, 'brick'), 0.4, 0.4, 4), 0.6);
-  S.add({ mat: 'iron', bb: [cx + 30, G - 30, -4, cx + 58, G, 20], f: (x, y, z) => { const c = [cx + 44, G - 2, 8], t = clamp((G - 2 - y) / 24, 0, 1), r = 13 - t * t * 7; return Math.max(Math.hypot(x - c[0], z - c[2]) - r, G - 26 - y, y - G) * 0.8; } }, 0);
-  const fr = soot(R(S, W, H), 3, 0.25);
-  const my = Math.round(G - 10 + 26 * TILT); for (let y = my - 9; y < my + 10; y++) for (let x = cx - 10; x < cx + 11; x++) if (/^ink[34]/.test(NAME[fr.px[y * fr.w + x]] || '')) px2(fr, x, y, y > my + 3 ? 'ember1' : y > my - 3 ? 'ember2' : 'ember3');
-  return fr;
+  const A = new Art(120, 120), g = 116, cx = 52, dome = (x, y) => y <= g && ((x - cx) / 40) ** 2 + max(0, (g - 10 - y) / 52) ** 2 <= 1; dome.bb = [cx - 40, 54, cx + 40, g]; const ch = pg([[cx + 8, 4], [cx + 26, 4], [cx + 28, 76], [cx + 6, 70]]);
+  A.stones(ch, { ramp: 'brick', base: 5, seed: 4, bw: 8, bh: 5, vary: 2, gone: 0.04, k: (x, y) => (x - cx - 17) * 0.08 + max(0, 24 - y) * 0.09 }); A.rim(ch); const cp = rect(cx + 5, 2, cx + 29, 7); A.stones(cp, { ramp: 'brick', base: 4.4, bw: 8, bh: 5 }); A.rim(cp);
+  A.stones(dome, { ramp: 'brick', base: 4.8, seed: 2, bw: 10, bh: 5, vary: 2, gone: 0.03, worn: 0.1, k: (x, y) => { const u = (x - cx) / 40; return u * 1.6 + (u > 0.55 ? 1 : 0) - (y < 70 ? 0.7 : 0) + (nz(x * 0.09, y * 0.09, 5) > 0.6 ? 1.6 : 0); } }); A.rim(dome); for (const y of [84, 68]) A.each(and(dome, rect(0, y, 119, y + 2)), (x, Y) => A.set(x, Y, 'iron', 5.6 + (x - cx) * 0.03 + (Y === y ? -1 : Y === y + 2 ? 1.4 : 0)));
+  const M = arch(cx, g, 17, 34, true), Mi = arch(cx, g, 15, 31, true); A.surround(M, { w: 6, ramp: 'stone', base: 4, seed: 3, seg: 6 }); A.fill(M, 'ink', 1); A.each(Mi, (x, y) => { const u = (g - y) / 31, n = nz(x * 0.35, y * 0.22, 3), d = u + abs(x - cx) / 40 + (n - 0.5) * 0.5; A.set(x, y, d < 0.18 ? 'gold' : 'ember', d < 0.18 ? 0.6 : 1 + d * 7); }); for (let x = cx - 12; x <= cx + 12; x += 6) A.beam([x, g - 16], [x, g], 1.6, { ramp: 'ink', base: 3, rim: false }); A.beam([cx - 15, g - 12], [cx + 15, g - 12], 1.6, { ramp: 'ink', base: 3, rim: false });
+  A.shade(rect(cx - 30, g - 40, cx + 30, g), (x, y) => (M(x, y) ? 0 : -1.5 * max(0, 1 - Math.hypot(x - cx, (y - g + 14) * 1.1) / 30)));
+  A.turned(102, g - 30, g, (y) => { const t = (y - g + 30) / 30; return t < 0.12 ? 3 + t * 40 : 8 + t * 2 + max(0, t - 0.7) ** 2 * 50; }, { ramp: 'gold', base: 5.4, spec: 0.8 }); const cr = [[103, g], [101, g - 7], [104, g - 13], [102, g - 20]]; for (let i = 0; i < 3; i++) A.beam(cr[i], cr[i + 1], 1.6, { ramp: 'ink', base: 1, rim: false }); for (const [x, y] of [[8, g - 1], [84, g], [92, g + 1], [14, g + 1]]) A.rock(x, y, 5, 3.6, { ramp: 'ink', base: 5, seed: x }); return A.frame();
 }
 
 // ============================================================ crypt door ===
 // Under the burnt abbey: a sunken stair down into the ground, framed by two buttresses and a pointed arch with a
 // lantern carved on the keystone.
 function cryptdoor() {
-  const W = 132, H = 104, S = new View(), G = groundY(H, 16), cx = 66;
-  for (const s0 of [-1, 1]) S.add(bumpy(box([cx + s0 * 34, G - 30, 4], [10, 32, 10], 0.8, 'stone'), 0.6, 0.35, s0 + 2), 0);
-  S.add({ mat: 'stone', bb: [cx - 30, G - 82, -2, cx + 30, G - 40, 12], f: (x, y, z) => { const r = Math.hypot(Math.abs(x - cx) + 14, y - (G - 46)) - 40; return Math.max(-(Math.hypot(Math.abs(x - cx) + 14, y - (G - 46)) - 32), r, Math.abs(z - 5) - 6, y - (G - 44)); } }, 0.6);
-  S.add(box([cx, G - 26, -2], [24, 28, 4], 0.4, 'hole'), 0);
-  for (let k = 0; k < 5; k++) S.add(box([cx, G - 4 - k * 4, 14 - k * 3.5], [22, 1.6, 2], 0.4, k % 2 ? 'stone' : 'stoneD'), 0.3);
-  S.add(box([cx, G - 78, 11], [4, 5, 1.2], 0.6, 'bronze'), 0.3);
-  const fr = soot(weeds(R(S, W, H), 6, 0.1), 7, 0.2);
-  return fr;
+  const A = new Art(132, 104), g = 100, cx = 66, back = pg([[18, g], [18, 48], [30, 40], [48, 22], [66, 8], [84, 22], [102, 40], [114, 48], [114, g]]);
+  A.stones(back, { base: 5, seed: 6, bw: 13, bh: 7, vary: 1.8, worn: 0.14, gone: 0.03 }); A.rim(back);
+  for (const s of [-1, 1]) { const x = cx + s * 47, b = pg([[x - 11, g + 1], [x - 10, 44], [x - 6, 36], [x, 27], [x + 6, 36], [x + 10, 44], [x + 11, g + 1]]); A.stones(b, { base: s < 0 ? 3.6 : 5, seed: s + 8, bw: 11, bh: 8, worn: 0.12 }); A.rim(b); A.fill(rect(x - 11, 58, x + 11, 60), 'stone', 2.6, (X, y) => (y === 60 ? 3 : 0)); }
+  const O = arch(cx, g, 27, 78), I = arch(cx, g, 21, 68); A.surround(O, { w: 6, base: 3, seed: 3, seg: 8 }); A.fill(O, 'stone', 6.4); A.surround(I, { w: 4, base: 5, seed: 5, seg: 6 }); A.fill(I, 'ink', 0);
+  // steps going down into nothing, and what stands at the bottom of them
+  for (let k = 0; k < 6; k++) { const y = g - 2 - k * 6, w = 21 - k * 1.2, q = and(rect(cx - w, y - 4, cx + w, y + 1), I); A.each(q, (x, Y) => A.set(x, Y, k < 5 ? 'stone' : 'ink', (Y < y - 2 ? 3 : 5.6) + k * 0.95 + (hh(floor(x / 9), k) > 0.7 ? 0.6 : 0))); }
+  A.dot(cx - 3, g - 48, 'gold1'); A.dot(cx + 2, g - 48, 'gold1'); A.dot(cx - 3, g - 47, 'gold3'); A.dot(cx + 2, g - 47, 'gold3');
+  // the lantern on the keystone
+  const ks = pg([[cx - 8, 9], [cx + 8, 9], [cx + 6, 25], [cx - 6, 25]]); A.fill(ks, 'stone', 3, (x, y) => (x - cx) * 0.1 + (y > 22 ? 1 : 0)); A.rim(ks); const ln = rect(cx - 3, 13, cx + 3, 21); A.fill(ln, 'gold', 5); A.rim(ln); A.fill(rect(cx - 1, 15, cx + 1, 19), 'gold', 1); A.fill(rect(cx - 2, 11, cx + 2, 11), 'gold', 4);
+  for (let k = 0; k < 6; k++) A.stain(24 + k * 17, 50 + (k % 3) * 6, 18 + hh(k, 2) * 20, k); A.moss(back, { h: 40, seed: 6, amt: 0.44 }); for (const x of [10, 24, 106, 120]) A.rock(x, g, 6 + (x % 3), 4.6, { seed: x, base: 4.6 }); return A.frame();
 }
 
 // ================================================ flat bits for the ground ===

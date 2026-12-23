@@ -1,0 +1,375 @@
+// Round 193: the pictures of gear: every vestment and weapon slot, the set pieces, the Hallowed pieces, the mythic
+// Wounds and the Enchanter's ingredients. Drawn in inked pieces (ink.mjs, kit.mjs) at 24 x 24 (ingredients 18 x 18).
+// A slot is drawn from a palette P (materials by role) and leaves one spot, its MARK, where a set's emblem or a Hallowed
+// piece's own detail goes, so the emblem is part of the piece: sewn on a hood, set in a ring, hung from the beads.
+import { Fig, join, tone, chain, ell, poly, smooth, rect, ring, cut, C, mat, glow, sin, cos, PI, hyp, SKULL, SKULLK } from './kit.mjs';
+
+const crop = (f, w, h) => { if (f.w === w && f.h === h) return { w, h, px: f.px }; const px = new Int16Array(w * h).fill(-1); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = f.px[y * f.w + x]; return { w, h, px }; };
+export const ic = (fn, w = 24, h = w) => { const F = new Fig(w, h); fn(F); return crop(F.frame(0, 0), w, h); };
+const lerp2 = ([a, b], [c, d], t) => [a + (c - a) * t, b + (d - b) * t];
+const L = (F, a, b, r, M, o) => F.piece(chain([[...a, r], [...b, r]]), M, o); // a rod
+const dark = mat('ink', 2, 2, 1, 0);
+const cream = C.creamD, G = (r) => glow(r, 0, 2, 5);
+
+// The plain look of each slot: cl cloth, cd its dark side, tr trim, le leather, ld dark leather, me metal, ge the stone or
+// beads, gl a light, bo bone, wo wood.
+const BASE = { cl: C.crimson, cd: C.crimsonD, tr: C.gold, le: C.leather, ld: C.leatherD, me: C.iron, ge: mat('blood', 1, 3, 5, 7, 8, { shiny: 1 }), gl: G('ember'), bo: C.boneD, wo: C.wood };
+const knife = (F, g, a, len, P, o = {}) => { // a curved dagger: grip at g, point toward a
+  const d = [cos(a), sin(a)], Q = (l, n = 0) => [g[0] + d[0] * l - d[1] * n, g[1] + d[1] * l + d[0] * n], cu = (t) => -t * t * (o.cu ?? 2.2), w = o.w || 1;
+  L(F, Q(-3.6), Q(0.8), 1, P.ld, { cast: 0 }); F.piece(ell(Q(-4.2), 1.3), P.tr, { cast: 0 }); F.dot(...Q(-2.4), 'ink1'); F.dot(...Q(-0.8), 'ink1');
+  F.piece(poly([Q(1.4, -1.3 * w), Q(len * 0.45, cu(0.45) - 1.6 * w), Q(len * 0.8, cu(0.8) - 1.2 * w), Q(len, cu(1)), Q(len * 0.75, cu(0.75) + 1.3 * w), Q(len * 0.4, cu(0.4) + 1.6 * w), Q(1.4, 1.3 * w)]), P.me, { bev: 1.4 });
+  F.line([Q(3, 0.1), Q(len * 0.7, cu(0.7) + 0.2)], P.blood || 'iron4'); L(F, Q(1, -2.5), Q(1, 2.5), 0.85, P.tr, { cast: 0 });
+};
+
+// ---------------------------------------------------------------- slots ---
+export const MARK = { hood: [7.2, 14.4], mantle: [12, 11.6], gloves: [11.4, 12.4], girdle: [12, 17.4], greaves: [12.6, 9.8], rosary: [12, 19], seal: [12, 6.6], relic: [14.6, 17.6], bow: [6.6, 17.4], quiver: [9.4, 14.4], mace: [12, 12], satchel: [12, 14] };
+export const SLOT = {
+  // An empty hood, the cowl hanging in folds, its hem torn. Nothing inside.
+  hood(F, P) {
+    const id = F.piece(poly([[5.4, 9], [1.6, 6.4], [6, 3.2], [11, 1.4], [16, 2.4], [19.6, 7], [20.2, 13], [18.8, 16.6], [21.8, 20.4], [18.6, 22.4], [16.4, 20.8], [13.8, 22.8], [10.8, 21.2], [8, 22.8], [5.8, 21], [2.6, 21.8], [5, 15.6]]), P.cl);
+    F.fold([[4.4, 6.6], [8.6, 7.8], [9.4, 12]], 1, id); F.fold([[8.6, 4], [10.4, 8]], 1, id); F.fold([[7, 16.4], [6, 21]], 1, id); F.fold([[10.4, 17], [10.8, 21]], 1, id); F.fold([[17, 18], [18.4, 21]], 1, id); F.fold([[5.8, 10.4], [6.4, 15]], -1, id);
+    F.piece(ell([14, 10.2], 5, 6.2), P.tr); F.piece(ell([14.5, 10.6], 3.7, 4.9), dark, { flat: true, line: false, cast: 0 });
+    F.piece(poly([[9, 16.4], [13, 17.6], [18.6, 15.8], [18.4, 17.8], [13.4, 19.6], [8.8, 18.2]]), P.cd); F.piece(ell([14.4, 18.2], 1.5), P.tr); F.dot(14, 17, 'ink1');
+    for (const [x, y] of [[4, 18], [6, 19], [8, 19]]) F.dot(x, y, 'ink1', id);
+  },
+  // A sleeveless coat with wide shoulders, a stole, a belt and a ragged skirt.
+  mantle(F, P) {
+    const id = F.piece(poly([[6.4, 3.8], [9.5, 2], [14.5, 2], [17.6, 3.8], [22.4, 7], [21, 12.2], [18, 10.8], [18.2, 16], [20.2, 22], [17.4, 21], [15.6, 22.8], [12.4, 21.4], [9.4, 22.8], [7.6, 21.2], [4, 22.2], [5.8, 16], [6, 10.8], [3, 12.2], [1.6, 7]]), P.cl);
+    for (const [x, x2] of [[8, 7], [11, 10.6], [14.6, 15.2], [17, 18]]) F.fold([[x, 17.4], [x2, 21.4]], 1, id); F.fold([[6.4, 5.4], [6.4, 10.6]], 1, id); F.fold([[17.6, 5.4], [17.6, 10.6]], 1, id); F.fold([[9.2, 11], [9, 15]], 1, id);
+    F.piece(ell([12, 3.8], 2.8, 1.9), dark, { flat: true, line: 'ink0' });
+    for (const s of [-1, 1]) F.piece(poly([[12 + s * 4.6, 2.8], [12 + s * 2.6, 3], [12 + s * 0.2, 9.6], [12 + s * 0.4, 15], [12 + s * 2.6, 15], [12 + s * 2.6, 9.4]]), P.cd);
+    F.piece(rect(5.4, 15, 13.2, 2.3), P.ld); F.piece(rect(10.4, 14.4, 3.2, 3.4, 0.6), P.tr); F.dot(11, 15, 'ink1'); F.dot(12, 16, 'ink1');
+    for (const s of [-1, 1]) { F.piece(poly([[12 + s * 6.6, 3.6], [12 + s * 10.8, 6.8], [12 + s * 9.8, 10.2], [12 + s * 6.4, 8]]), P.me); F.dot(12 + s * 8.4, 6.4, 'iron0'); }
+  },
+  // A gauntlet, fingers up and half closed: plated knuckles, a buckled wrist, a flared cuff.
+  gloves(F, P) {
+    F.piece(poly([[6, 22.4], [7.4, 16], [15.8, 16], [18, 22], [12, 23.2]]), P.cl); F.line([[8, 21.4], [12, 22], [16.4, 21]], 'ink1');
+    F.piece(chain([[15.6, 14, 1.7], [18.8, 11.4, 1.5], [20, 8.4, 1.2]]), P.le);
+    for (const [x, y, x0] of [[16.4, 4.6, 15.6], [13.5, 2.2, 13.2], [10.4, 1.6, 10.4], [7.4, 3, 7.8]]) { F.piece(chain([[x, y, 1.05], [x, y + 3, 1.2], [x0, 9, 1.25]]), P.le, { cast: 0 }); F.dot(x, y + 3, 'ink1'); }
+    const id = F.piece(poly([[6.8, 8], [16, 8], [16.8, 12], [15.8, 16.6], [7.4, 16.6], [6.4, 12]]), P.le); F.fold([[9.6, 9.6], [9.8, 14.6]], 1, id); F.fold([[13, 9.6], [12.8, 14.6]], 1, id);
+    F.piece(poly([[6.4, 7.6], [16.8, 7.6], [16.8, 10.2], [6.4, 10.2]]), P.me); for (const x of [8.9, 11.9, 14.8]) F.line([[x, 7.8], [x, 10]], 'iron4'); for (const x of [7.4, 10.4, 13.4]) F.dot(x, 8, 'iron0');
+    F.piece(rect(6.4, 15.4, 10.6, 2.2), P.ld); F.piece(rect(13, 14.8, 2.8, 3.2, 0.5), P.tr); F.dot(14, 16, 'ink1');
+  },
+  // A heavy belt lying in a loop, studded, a pouch on it, the tongue hanging through the buckle.
+  girdle(F, P) {
+    F.piece(cut(ell([12, 9.4], 9.8, 5.8), ell([12, 11.2], 7.8, 4.8)), P.ld);
+    const arc = (dy, sx = 9.8) => Array.from({ length: 13 }, (_, i) => { const a = PI - i / 12 * PI; return [12 + cos(a) * sx, 9.6 + dy + sin(a) * 5.8]; });
+    const id = F.piece(poly([...arc(-0.6), ...arc(4.4).reverse()]), P.le); F.fold(arc(0.9).slice(1, 12), -1, id); F.fold(arc(3.2).slice(1, 12), 1, id);
+    for (const i of [1, 2.4, 9.6, 11]) { const a = PI - i / 12 * PI; F.piece(ell([12 + cos(a) * 9.6, 11.6 + sin(a) * 5.8], 0.95), P.me, { cast: 0 }); }
+    F.piece(poly([[14.6, 15.6], [17.4, 14.8], [18.8, 21.6], [17.4, 23], [15.6, 22.2]]), P.ld); F.dot(17, 19, 'ink0'); F.dot(17, 21, 'ink0');
+    F.piece(cut(rect(8.8, 14, 6.6, 6.8, 1), rect(10.8, 15.8, 2.6, 3)), P.tr); L(F, [9.4, 17.4], [14.6, 17.2], 0.6, P.me, { cast: 0 });
+  },
+  // A pair of worn boots, plated at the knee and shin, strapped, mud on the soles.
+  greaves(F, P) {
+    const id = F.piece(poly([[6, 2.6], [15, 2.6], [15.6, 9], [14.6, 14], [16, 16.6], [21.6, 18.6], [22.4, 21.6], [5, 21.6], [4.8, 16], [6.2, 10]]), P.le); F.fold([[6.4, 13.6], [10, 15], [14.6, 14.4]], 1, id); F.fold([[6, 17], [11, 18], [15, 17.2]], 1, id); F.fold([[7.4, 4], [7.2, 12]], -1, id);
+    F.piece(rect(4.4, 20.8, 18.2, 1.9, 0.5), P.ld, { shift: 1 }); F.piece(poly([[17, 16.6], [21.4, 18.2], [22.6, 20.6], [17.6, 20.6]]), P.me);
+    F.piece(poly([[9.2, 3], [15.4, 3], [16.4, 9], [15, 14.4], [12, 15], [9.6, 9.6]]), P.me); F.line([[12.8, 6], [13.2, 13]], 'iron1'); F.piece(poly([[8, 3.4], [9.4, 1.2], [15, 1], [16.8, 3], [15.6, 5.4], [9.6, 5.6]]), P.me);
+    for (const y of [7.6, 11.4]) { F.piece(rect(5.6, y, 9.8, 1.2), P.ld, { cast: 0, line: false }); F.dot(7, y, 'gold1'); F.dot(8, y, 'gold2'); }
+  },
+  // Prayer beads on a knotted cord, some of them cracked, a pendant below.
+  rosary(F, P) {
+    const n = 14, at = (i) => { const a = PI / 2 + i / n * PI * 2; return [12 + cos(a) * 8.2, 8 + sin(a) * 6.4]; };
+    F.piece(ring([12, 8], 8.4, 6.6, 0.9), P.ld, { cast: 0 });
+    for (let k = 1; k < n; k++) { const i = k % 2 ? (k + 1) / 2 : n - k / 2, p = at(i); F.piece(ell(p, i % 4 === 0 ? 1.9 : 1.6), i % 4 === 0 ? P.tr : P.ge, { cast: 0 }); F.dot(p[0] - 0.8, p[1] - 0.8, i % 4 === 0 ? 'gold0' : P.gd || 'blood0'); }
+    L(F, [12, 14.8], [12, 17], 0.9, P.tr, { cast: 0 });
+  },
+  // A heavy ring, its band cut with letters, claws round the stone.
+  seal(F, P) {
+    F.piece(ring([12, 14.6], 7.6, 7.4, 2.7), P.tr); F.piece(ring([12, 14.6], 5.2, 5, 0.8), P.tr, { shift: 2, line: false });
+    for (const a of [0.5, 0.95, 1.4, 1.85, 2.3, 2.7]) F.dot(12 + cos(a) * 6.3, 14.6 + sin(a) * 6.1, 'ink1');
+    F.piece(poly([[6, 8], [7.6, 3.6], [16.4, 3.6], [18, 8], [14.6, 11], [9.4, 11]]), P.tr);
+  },
+  // A bone bound in wire and gilt, a written strip tied to it with a wax seal.
+  relic(F, P) {
+    const id = F.limb(() => { for (const [x, y] of [[3.4, 17], [6.8, 20.8], [16.8, 3.2], [20.6, 6.8]]) F.piece(ell([x, y], 2.1), P.bo); return F.piece(chain([[5.4, 18.6, 2], [9, 14.6, 1.5], [14.6, 8.8, 1.5], [18.4, 5.2, 2]]), P.bo); });
+    F.line([[8, 13.8], [9.8, 14]], 'bone4', id); F.line([[13, 9], [14, 10.4], [15.4, 10]], 'bone4', id);
+    for (const t of [0.16, 0.8]) { const [x, y] = lerp2([6, 18], [18, 6], t); L(F, [x - 1.6, y - 1.6], [x + 1.6, y + 1.6], 1.05, P.tr, { cast: 0 }); }
+    for (const t of [0.44, 0.54]) { const [x, y] = lerp2([6, 18], [18, 6], t); L(F, [x - 1.5, y - 1.3], [x + 1.3, y + 1.5], 0.5, P.ld, { cast: 0 }); }
+    F.piece(poly([[11.6, 12.4], [18.4, 13.2], [18, 17.4], [18.6, 22], [15, 21.2], [11.4, 22.4], [11.8, 17]]), cream); for (const y of [15, 17, 19]) F.line([[13.2, y - 0.2], [16.6 - (y === 19 ? 1.6 : 0), y]], 'shroud3');
+  },
+  // The crossbow, aimed up and to the right: a banded stock, a steel prod, the string drawn, a bolt laid in.
+  bow(F, P) {
+    F.line([[7, 2.4], [11, 13], [21.8, 17]], 'bone1');
+    F.piece(chain(smooth([[7, 2.4], [12, 3], [17, 7], [21, 12], [21.8, 17]]).map((p, i, a) => ([p[0], p[1], 0.35 + sin(i / (a.length - 1) * PI) * 0.45]))), P.me);
+    const id = F.piece(chain([[4, 20, 1.9], [8, 16, 1.6], [16.6, 7.4, 1.4]]), P.wo); F.piece(poly([[1.6, 19.4], [4.4, 17.4], [7, 20], [4.8, 22.8], [2.6, 22.2]]), P.wo); F.fold([[5, 18.4], [14, 9.4]], -1, id);
+    L(F, [7, 19], [9.4, 20.8], 0.7, P.ld, { cast: 0 }); for (const [x, y] of [[9.8, 14.2], [15.4, 8.6]]) L(F, [x - 1.7, y - 1.7], [x + 1.7, y + 1.7], 0.95, P.tr, { cast: 0 });
+    L(F, [11.4, 12.6], [20, 4], 0.55, P.wo, { cast: 0 }); F.piece(poly([[19, 3.6], [22.8, 1.2], [20.6, 5.2]]), P.me, { cast: 0 });
+  },
+  // A stitched leather case of bolts on a shoulder strap.
+  quiver(F, P) {
+    F.piece(chain(smooth([[16.6, 7.6], [21.6, 12], [18.4, 19.4], [9, 21.8]]).map(([x, y]) => [x, y, 0.95])), P.ld);
+    for (const [a, b, c, d] of [[11.8, 7, 12.6, 0.8], [13.8, 7.6, 16, 1.4], [15.6, 8.6, 19.2, 3.2]]) { L(F, [a, b], [c, d], 0.6, P.wo, { cast: 0 }); const [x, y] = [c, d], u = Math.atan2(d - b, c - a), n = [-sin(u), cos(u)]; F.piece(poly([[x + n[0] * 1.7, y + n[1] * 1.7], [x - n[0] * 1.7, y - n[1] * 1.7], [x - n[0] * 1.5 - cos(u) * 3.4, y - n[1] * 1.5 - sin(u) * 3.4], [x + n[0] * 1.5 - cos(u) * 3.4, y + n[1] * 1.5 - sin(u) * 3.4]]), P.bo, { cast: 0 }); F.line([[x, y], [x - cos(u) * 3, y - sin(u) * 3]], 'ink2'); }
+    const id = F.piece(poly([[9.6, 5.2], [17.6, 8.6], [11, 21.6], [7.4, 23], [3.4, 21.2], [3.2, 18.2]]), P.le); for (let k = 0; k < 6; k++) F.dot(10.4 - k * 1.1 + 4, 9.6 + k * 2, 'ink1', id); F.fold([[9.6, 8], [5, 18]], -1, id);
+    for (const [x, y] of [[13.4, 7.4], [6, 18.6]]) { const w = y < 10 ? 4.2 : 3.4; L(F, [x - w * 0.92, y - w * 0.42], [x + w * 0.92, y + w * 0.42], 1.05, P.tr); }
+  },
+  // The Vesper's two curved blades, crossed.
+  mace(F, P) { knife(F, [5.2, 19], -0.86, 20, P); knife(F, [18.8, 19], PI + 0.86, 20, { ...P }, { cu: -2.2 }); },
+  // A flat satchel of throwing knives.
+  satchel(F, P) {
+    F.piece(chain(smooth([[4.6, 9.6], [7, 3.4], [12, 1.6], [17, 3.4], [19.4, 9.6]]).map(([x, y]) => [x, y, 1])), P.ld);
+    for (const [x, a] of [[8, -0.25], [12, 0], [16, 0.25]]) { L(F, [x, 10], [x + sin(a) * 5, 5.4], 0.95, P.ld, { cast: 0 }); F.piece(ell([x + sin(a) * 5.4, 4.8], 1.2), P.tr, { cast: 0 }); }
+    const id = F.piece(poly([[3.8, 9], [20.2, 9], [21.4, 19], [18.6, 22.8], [5.4, 22.8], [2.6, 19]]), P.le); F.fold([[4.8, 17], [5.4, 21.4]], 1, id); F.fold([[19, 17], [18.4, 21.4]], 1, id); F.line([[6, 21.4], [18, 21.4]], 'ink1');
+    const f = F.piece(poly([[3.2, 8.4], [20.8, 8.4], [21, 13.4], [16, 16.8], [12, 18.6], [8, 16.8], [3, 13.4]]), P.cl); for (const [x, y] of [[4.6, 12.8], [7, 14.8], [9.4, 16.2], [14.4, 16.2], [17, 14.8], [19.2, 12.8]]) F.dot(x, y, 'ink1', f);
+    F.piece(rect(10.8, 16, 2.6, 5), P.ld, { cast: 0 }); F.piece(rect(10.2, 18, 3.8, 2.8, 0.5), P.tr, { cast: 0 }); F.dot(12, 19, 'ink1');
+  },
+};
+// What sits at the mark on a plain piece.
+const PLAIN = {
+  rosary: (F, m, P) => { F.piece(join(rect(11, 15.4, 2, 8), rect(9, 17.4, 6, 2)), P.tr, { flat: true }); F.dot(11, 15.4, 'gold0'); F.dot(9, 17.4, 'gold0'); F.dot(11, 18, 'gold0'); F.line([[12.4, 16], [12.4, 22]], 'gold3'); F.dot(12, 18, 'blood1'); },
+  seal: (F, m, P) => { F.piece(ell([12, 6.8], 3.4, 2.7), P.ge); F.dot(10, 5, 'white'); for (const [x, y] of [[8.4, 5.2], [15.4, 5.2], [9.4, 9], [14.4, 9]]) F.dot(x, y, 'gold0'); },
+  relic: (F) => { F.piece(ell([13.4, 21], 1.7), C.gore); },
+  mantle: (F) => { F.dot(12, 10, 'gold1'); F.dot(12, 12, 'gold1'); },
+};
+export function slotIcon(slot, look = {}, mark, over) {
+  const P = { ...BASE, ...look }; return ic((F) => { if (look.under) look.under(F, P, slot); SLOT[slot](F, P); if (mark) mark(F, MARK[slot], P, slot); else if (PLAIN[slot]) PLAIN[slot](F, MARK[slot], P); if (over) over(F, P); });
+}
+
+// --------------------------------------------------------- plain pieces ---
+const steelB = { me: C.steel };
+const PLAINLOOK = { hood: {}, mantle: { cl: C.violetD, cd: C.night }, gloves: { cl: C.brownD }, girdle: {}, greaves: {}, rosary: { ge: mat('blood', 2, 3, 5, 7, 8, { shiny: 1 }) }, seal: { tr: C.goldD }, relic: {}, bow: {}, quiver: {}, mace: steelB, satchel: { cl: C.crimsonD } };
+export const plain = (slot) => slotIcon(slot, PLAINLOOK[slot]);
+export const SLOTS = ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver'];
+
+// ----------------------------------------------------------- set pieces ---
+// Each set's own materials and its emblem, drawn in hand-placed pixels at the slot's mark. Sets in index.html's SET_ICONS
+// order. An emblem: rows of characters, a key of palette names.
+const EM = {
+  cross: [['.aa.', '.ab.', 'aabb', 'abbc', '.bc.', '.bc.', '.cc.'], { a: 'bone0', b: 'bone2', c: 'bone4' }],
+  nail: [['aabb.', 'abbc.', '.bc..', '.bc..', '.ac..', '..c..', '..c..'], { a: 'gold0', b: 'gold2', c: 'gold3' }],
+  flame: [['..a..', '.ba..', '.bab.', 'cbabc', 'cbaab', 'dcbbd', '.dcd.'], { a: 'ember0', b: 'ember1', c: 'ember2', d: 'ember3' }],
+  drop: [['..a..', '..b..', '.abb.', '.abc.', 'abbcc', 'abbcd', '.ccd.'], { a: 'holy0', b: 'holy1', c: 'holy2', d: 'holy3' }],
+  link: [['.aab..', 'a..b..', 'a.cdd.', '.bc..d', '..c..d', '...dd.'], { a: 'bone0', b: 'bone2', c: 'iron0', d: 'iron2' }],
+  candle: [['..e..', '..f..', '.aab.', '.aab.', '.abc.', '.abc.', 'gggh.'], { a: 'bone0', b: 'bone1', c: 'bone3', e: 'ember0', f: 'ember1', g: 'gold1', h: 'gold3' }],
+  shard: [['...a.', '..ab.', '.aab.', '.abc.', 'abbc.', 'abc..', '.c...'], { a: 'violet0', b: 'violet1', c: 'violet3' }],
+  patch: [['sasasa', 'abbbbs', 'sbccba', 'abcbbs', 'sbbbba', 'asasas'], { a: 'wood1', b: 'wood2', c: 'wood3', s: 'bone1' }],
+  blades: [['a...b', 'aa.bb', '.aab.', '..b..', '.gag.', 'g...g'], { a: 'iron0', b: 'iron2', g: 'gold2' }],
+  moon: [['..aab', '.ab..', 'ab...', 'ab...', 'abb.b', '.bbc.'], { a: 'gold0', b: 'gold1', c: 'gold3' }],
+  vial: [['.ww.', '.ss.', '.aa.', 'gbbg', 'abbc', 'abbc', '.cc.'], { w: 'wood2', s: 'iron1', a: 'flame0', b: 'flame1', c: 'flame3', g: 'iron0' }],
+  hook: [['..aaa.', '.abbba', '.ab..b', '.ab...', '.ab.r.', 'ggg.r.', '.w....', '.w....'], { a: 'iron0', b: 'iron2', w: 'wood2', r: 'blood2', g: 'iron3' }],
+  whirl: [['.aab..', 'a...bc', '..ga.c', 'c.ag..', 'cb...a', '..baa.'], { a: 'iron0', b: 'iron1', c: 'iron3', g: 'gold1' }],
+  plank: [['..ab..', '..ab..', 'aabbbb', 'bbbccc', '..bc..', '..bc..', '..cc..'], { a: 'wood0', b: 'wood1', c: 'wood3' }],
+  splint: [['a..b..', 'ab.b.a', '.b.ba.', '.babb.', '..bbc.', '..bc..'], { a: 'white', b: 'holy0', c: 'holy2' }],
+  book: [['rrrgr', 'rggGr', 'rrgrr', 'rrgrr', 'rrrgr', 'ppppp'], { r: 'crimson2', g: 'gold1', G: 'gold0', p: 'bone1' }],
+  lamp: [['..k..', '.kkk.', 'kbabk', 'kaaak', 'kbabk', 'kckck', '.kkk.'], { k: 'gold3', a: 'ember0', b: 'ember1', c: 'ember2' }],
+  briar: [['.t..t.', 'tbbbb.', '.b..bt', '.br.b.', 'tbbbbt', '..t...'], { b: 'wood2', t: 'wood0', r: 'blood1' }],
+};
+const em = (name) => (F, [x, y]) => { const [rows, key] = EM[name], w = Math.max(...rows.map((r) => r.length)); F.stamp(x - w / 2, y - rows.length / 2, rows, key, { line: true }); };
+const jewel = (r, a = 1) => mat(r, a, a + 2, a + 4, a + 6, 8, { shiny: 1 });
+const deepB = tone('holy', 'holy3', 'holy3h', 'holy4', 'violet4', 'stone4h');
+export const SET_LOOKS = {
+  habit: { em: 'cross', cl: C.brown, cd: C.brownD, tr: C.creamD, le: C.brownD, me: C.leather, ge: jewel('wood', 0), gd: 'wood0', bo: C.boneD, wo: C.wood },
+  nails: { em: 'nail', cl: C.steel, cd: C.slateD, tr: C.gold, le: C.slateD, me: C.steel, ge: jewel('iron', 0), gd: 'white', bo: C.scale, wo: C.slateD },
+  stride: { em: 'flame', cl: C.creamD, cd: C.char, tr: C.bronze, le: C.char, ld: C.night, me: mat('roof', 1, 2, 4, 6, 8, { shiny: 1 }), ge: jewel('ember', 1), gd: 'ember0', bo: C.boneD, wo: C.char },
+  font: { em: 'drop', cl: deepB, cd: C.night, tr: C.steel, le: deepB, ld: C.night, me: C.steel, ge: jewel('holy', 2), gd: 'holy0', bo: C.scale, wo: C.slateD },
+  confessor: { em: 'link', cl: C.slateD, cd: C.night, tr: C.creamD, le: C.slateD, ld: C.night, me: C.iron, ge: jewel('slate', 1), gd: 'slate0', bo: C.boneD, wo: C.night },
+  choir: { em: 'candle', cl: C.whiteD, cd: C.crimsonD, tr: C.gold, le: C.crimsonD, me: C.gold, ge: jewel('crimson', 1), gd: 'crimson0', bo: C.wax, wo: C.crimsonD },
+  reliquary: { em: 'shard', cl: C.violetD, cd: C.night, tr: C.gold, le: C.violetD, ld: C.night, me: C.steel, ge: jewel('violet', 1), gd: 'violet0', bo: C.scale, wo: C.night },
+  rags: { em: 'patch', cl: C.stoneD, cd: C.brownD, tr: C.leather, le: C.stoneD, ld: C.brownD, me: C.leather, ge: jewel('wood', 1), gd: 'wood0', bo: C.boneD, wo: C.woodD },
+  iron: { em: 'blades', cl: C.night, cd: C.inkD, tr: C.steel, le: C.slateD, ld: C.night, me: C.ironD, ge: jewel('slate', 2), gd: 'iron0', bo: C.scale, wo: C.night },
+  road: { em: 'moon', cl: C.sand, cd: C.leather, tr: C.bronze, le: C.leather, me: C.tan, ge: jewel('crimson', 1), gd: 'crimson0', bo: C.boneD, wo: C.leather },
+  alms: { em: 'vial', cl: C.mossD, cd: C.pine, tr: C.leather, le: C.mossD, me: C.leather, ge: jewel('moss', 1), gd: 'flame0', bo: C.boneD, wo: C.wood },
+  gaol: { em: 'hook', cl: C.brick, cd: C.char, tr: C.iron, le: C.brick, ld: C.char, me: C.steel, ge: jewel('roof', 1), gd: 'blood1', bo: C.scale, wo: C.char, blood: 'blood2' },
+  bell: { em: 'whirl', cl: C.tealD, cd: C.night, tr: C.bronze, le: C.tealD, ld: C.night, me: C.bronze, ge: jewel('teal', 1), gd: 'teal0', bo: C.boneD, wo: C.tealD },
+  shroud: { em: 'plank', cl: C.creamD, cd: C.brownD, tr: C.wood, le: C.brown, ld: C.brownD, me: C.tan, ge: jewel('bone', 1), gd: 'bone0', bo: C.boneD, wo: C.wood },
+  glass: { em: 'splint', cl: mat('slate', 0, 1, 3, 5), cd: deepB, tr: C.steel, le: deepB, ld: C.night, me: mat('holy', 0, 1, 3, 5, 7, { shiny: 1 }), ge: jewel('holy', 0), gd: 'white', bo: C.scale, wo: C.blue },
+  psalter: { em: 'book', cl: C.crimson, cd: C.crimsonD, tr: C.gold, le: C.crimsonD, me: C.gold, ge: jewel('crimson', 1), gd: 'crimson0', bo: C.boneD, wo: C.crimsonD },
+  lantern: { em: 'lamp', cl: C.night, cd: C.inkD, tr: C.bronze, le: C.night, ld: C.inkD, me: C.bronze, ge: jewel('gold', 1), gd: 'gold0', bo: C.slate, wo: C.night },
+  thorn: { em: 'briar', cl: C.pine, cd: C.mossD, tr: C.wood, le: C.mossD, ld: C.woodD, me: C.wood, ge: jewel('crimson', 1), gd: 'crimson0', bo: C.boneD, wo: C.woodD },
+};
+const setLook = (id) => { const L0 = SET_LOOKS[id]; return { ...L0, ld: L0.ld || C.leatherD }; };
+export const setIcon = (id, slot) => slotIcon(slot, setLook(id), em(SET_LOOKS[id].em));
+export const setitem = () => Object.keys(SET_LOOKS).flatMap((k) => SLOTS.map((s) => setIcon(k, s)));
+export const marms = () => [plain('mace'), plain('satchel'), ...Object.keys(SET_LOOKS).flatMap((k) => [setIcon(k, 'mace'), setIcon(k, 'satchel')]), slotIcon('mace', { ld: C.crimsonD, tr: C.iron, me: C.steel, blood: 'blood2' }, (F) => { for (const [x, y] of [[8, 10], [16, 10], [12, 5]]) F.dot(x, y, 'blood1'); })];
+
+// ------------------------------------------------------- Hallowed pieces ---
+// In LEGENDS order: a slot, its materials, then what makes the piece itself, drawn at the mark (m) or over all of it.
+const star = (F, x, y, c = 'white') => { F.dot(x, y, c); };
+const fire = (F, pts, r = 1.3, M = C.ember) => { for (const [x, y] of pts) F.piece(poly([[x - r, y + r], [x - r * 0.9, y - r * 0.4], [x + r * 0.2, y - r * 2.4], [x + r, y - r * 0.3], [x + r, y + r]]), M, { cast: 0 }); };
+const drop = (F, x, y, M, r = 1.2) => F.piece(poly([[x, y - r * 2], [x + r, y], [x + r * 0.7, y + r], [x - r * 0.7, y + r], [x - r, y]]), M, { cast: 0 });
+const sliver = (F, x, y, a, l, M = C.spirit, w = 1.2) => { const c = cos(a), q = sin(a); F.piece(poly([[x + c * l, y + q * l], [x - q * w, y + c * w], [x - c * l * 0.7, y - q * l * 0.7], [x + q * w, y - c * w]]), M, { cast: 0 }); };
+const chainl = (F, pts, M = C.iron) => { pts.forEach(([x, y], i) => F.piece(i % 2 ? ell([x, y], 0.8, 1.4) : ring([x, y], 1.9, 1.7, 0.8), M, { cast: 0 })); };
+const none = () => {};
+const H = (slot, look, m, over) => () => slotIcon(slot, look, m === undefined ? none : m, over);
+const at = (fn) => (F, [x, y], P) => fn(F, x, y, P);
+const D = C.night;
+export const LEGENDS = [
+  // Hood of the Ash-Choir: ash grey, coals where the head should be.
+  H('hood', { cl: C.stoneD, cd: D, tr: C.ironD }, at((F) => { F.dot(13, 11, 'ember1'); F.dot(15, 12, 'ember0'); F.dot(14, 13, 'ember2'); F.dot(16, 9, 'ember3'); }), (F) => { for (const [x, y] of [[8, 4], [4, 8], [18, 20]]) F.dot(x, y, 'ember2'); }),
+  // Mantle of the Ninth Wound: crimson, cut open and still wet.
+  H('mantle', { cl: C.crimson, cd: C.crimsonD }, at((F) => { F.line([[7, 7], [16, 14]], 'ink0'); F.line([[7, 8], [16, 15]], 'blood1'); F.line([[8, 10], [15, 15]], 'blood2'); F.line([[11, 13], [11, 19]], 'blood1'); F.line([[14, 15], [14, 21]], 'blood2'); })),
+  // Hands That Counted Coins: gilded, coins stacked beside them.
+  H('gloves', { le: C.goldD, ld: C.leatherD, me: C.gold, cl: C.leatherD }, none, (F) => { for (let k = 0; k < 4; k++) F.piece(ell([20.4, 21.6 - k * 2], 2.6, 1.1), C.gold, { cast: 0 }); }),
+  // Girdle of the Unfed: a cord of bone with ribs hanging.
+  H('girdle', { le: C.boneD, ld: C.brownD, tr: C.iron, me: C.bone }, none, (F) => { for (const x of [5.4, 8.6]) F.piece(chain([[x, 17, 0.9], [x - 1.4, 20, 0.8], [x - 0.6, 22.6, 0.6]]), C.bone, { cast: 0 }); }),
+  // The Long Descent: tall slate boots worn through.
+  H('greaves', { le: C.slateD, ld: D, me: C.slate }, none, (F) => { F.dot(15, 19, 'ink0'); F.dot(16, 19, 'skin4'); F.dot(11, 17, 'ink0'); }),
+  // Locket of Unsaid Words: a shut violet locket on silver.
+  H('rosary', { ge: jewel('iron', 0), gd: 'white', tr: C.steel }, at((F, x, y) => { F.piece(poly([[x, y + 3.8], [x - 3.6, y], [x - 3.2, y - 2.6], [x - 1.2, y - 2.8], [x, y - 1.6], [x + 1.2, y - 2.8], [x + 3.2, y - 2.6], [x + 3.6, y]]), C.violet); F.line([[x, y - 1], [x, y + 3]], 'violet4'); F.dot(x, y, 'gold0'); })),
+  // Seal of the First Tithe: a coin set in a ring.
+  H('seal', { tr: C.goldD }, at((F, x, y) => { F.piece(ell([x, y - 0.6], 4.4, 4), C.gold); F.line([[x, y - 3], [x, y + 1.6]], 'gold4'); F.line([[x - 1.4, y - 1.4], [x + 1.4, y - 1.4]], 'gold4'); })),
+  // The Weeping Knuckle: pale water running from the bone.
+  H('relic', { tr: C.steel }, none, (F) => { for (const [x, y] of [[4, 22], [9, 19], [20, 11]]) drop(F, x, y, C.holy, 1.1); }),
+  // The Silent Arbalest: black, its string a thread of violet.
+  H('bow', { wo: D, me: C.ironD, tr: C.violetD }, none, (F) => F.line([[7, 2.4], [11, 13], [21.8, 17]], 'violet0')),
+  // The Bottomless Case: its mouth opens on nothing.
+  H('quiver', { le: C.violetD, tr: C.ironD, bo: C.ironD }, none, (F) => { F.piece(ell([13.6, 6.6], 4, 2, 0.45), dark, { flat: true }); star(F, 13, 6, 'violet0'); star(F, 15, 7, 'violet1'); }),
+  // The Lesser Vow: plain iron, a green stone.
+  H('seal', { tr: C.iron }, at((F, x, y) => { F.piece(ell([x, y], 2.8, 2.2), jewel('flame', 1)); F.dot(x - 1, y - 1, 'white'); })),
+  // The Crown of Thorns.
+  () => ic((F) => { const rg = (sf) => F.piece(ring([12, 13], 9, 5.6, 2, 0), C.woodD, { shift: sf }); rg(0); for (let k = 0; k < 16; k++) { const a = k / 16 * PI * 2, x = 12 + cos(a) * 8, y = 13 + sin(a) * 4.8; F.fold([[x, y - 1], [x + 1, y + 1]], k % 2 ? 1 : -1); } for (let k = 0; k < 11; k++) { const a = k / 11 * PI * 2 + 0.2, x = 12 + cos(a) * 8.4, y = 13 + sin(a) * 5; F.piece(poly([[x - 1, y + 0.4], [x + cos(a) * 3 + 0.6, y - 4.2 + (k % 3)], [x + 1, y]]), C.leather, { cast: 0 }); } for (const [x, y] of [[6, 18], [16, 19]]) { F.dot(x, y, 'blood1'); F.dot(x, y + 1, 'blood2'); F.dot(x, y + 2, 'blood1'); } }),
+  // Veil of the Still Water: deep blue, one drop falling.
+  H('hood', { cl: deepB, cd: D, tr: C.steel }, none, (F) => { F.dot(14, 11, 'holy0'); F.dot(14, 12, 'holy1'); drop(F, 14.5, 15, C.holy, 1.1); }),
+  // Mantle of Falling Ash.
+  H('mantle', { cl: C.char, cd: D, tr: C.ironD, me: C.ironD }, none, (F) => { fire(F, [[6, 21], [12, 21.4], [18, 21]], 1.2); for (const [x, y] of [[7, 13], [16, 8], [17, 18]]) F.dot(x, y, 'ember2'); }),
+  // The Pall of Seven Wards: white, a gilt cross sewn on.
+  H('mantle', { cl: C.whiteD, cd: C.creamD }, at((F) => { F.piece(join(rect(11, 6.6, 2, 13), rect(8, 9.6, 8, 2)), C.gold, { flat: true }); F.dot(11, 7, 'gold0'); })),
+  // Hands of the Jailer: iron, dragging a chain.
+  H('gloves', { le: C.ironD, me: C.steel, cl: D, ld: D }, none, (F) => chainl(F, [[17, 16], [18.6, 17.8], [20, 19.8], [20.8, 22]])),
+  // The Stormwright's Gloves: nails for fingers.
+  H('gloves', { le: C.leatherD }, none, (F) => { for (const [x, y] of [[7.4, 4], [10.4, 3], [13.5, 3.4], [16.4, 5]]) F.piece(poly([[x - 1, y + 1], [x, y - 4], [x + 1, y + 1]]), C.steel, { cast: 0 }); }),
+  // Cincture of Embers: a belt of live coals.
+  H('girdle', { le: C.char, ld: D, tr: C.ironD }, none, (F) => { for (const [x, y] of [[4, 13], [6, 15], [8, 17], [17, 16], [19, 14], [20, 12]]) { F.dot(x, y, 'ember0'); F.dot(x + 1, y, 'ember2'); } fire(F, [[4.4, 8], [19.6, 8]], 1.2); }),
+  // The Tithe-Belt: a fat purse on it.
+  H('girdle', {}, none, (F) => { F.piece(poly([[14.6, 15.4], [18.6, 15.4], [18, 17], [21, 20], [20, 23], [13.4, 23], [12.6, 20], [15.2, 17]]), C.tan); F.line([[15, 17], [18.4, 17]], 'ink1'); F.dot(16, 20, 'gold0'); F.dot(17, 20, 'gold1'); F.dot(16, 21, 'gold2'); }),
+  // Sabatons of the Ember Step.
+  H('greaves', { me: C.ironD, le: C.char, ld: D }, none, (F) => { fire(F, [[4.6, 19.4], [8.6, 20.4], [13, 20.6]], 1.4); }),
+  // The Pilgrim's Sandals.
+  () => ic((F) => { F.piece(chain([[4, 6, 1], [3.6, 10, 1], [5.6, 14.6, 1]]), C.leatherD, { shift: 1 }); F.piece(poly([[1.6, 15], [6, 14], [12, 15.4], [18, 14.6], [22.6, 16.4], [22, 19], [13, 19.6], [10.6, 21.4], [2, 21.4]]), C.wood); F.line([[2, 19], [9, 19], [12, 18], [22, 17]], 'wood4'); F.piece(poly([[2.4, 14.6], [6, 13], [12, 14], [18, 13.4], [22, 15.6], [12, 16.8], [3, 16.4]]), C.tan);
+    F.piece(chain([[3.6, 6, 1.2], [6, 4.4, 1.2], [9.4, 5.6, 1.2]]), C.leather); F.piece(chain([[9.4, 5.6, 1.1], [9.8, 10, 1.1], [7.6, 15, 1.1]]), C.leather); F.piece(chain([[9.4, 6.4, 1], [13.4, 10, 1], [18.4, 14.6, 1]]), C.leather); F.piece(chain([[11, 15.6, 1.1], [14, 11.4, 1.1], [18.6, 11.4, 1.1], [20.4, 15.4, 1.1]]), C.leather); F.piece(rect(5, 3.4, 3, 2.6, 0.5), C.gold); }),
+  // Locket of the Last Hymn: a white flame behind glass.
+  H('rosary', { ge: jewel('gold', 1), gd: 'gold0' }, at((F, x, y) => { F.piece(ell([x, y], 3.4, 4.2), C.gold); F.piece(ell([x, y], 2.2, 3), dark, { flat: true, line: false }); fire(F, [[x + 0.4, y + 1]], 1, C.holy); })),
+  // The Censer-Bearer's Chain.
+  H('rosary', { ge: C.iron, gd: 'iron0', tr: C.steel }, at((F, x, y) => { F.piece(ell([x, y + 0.6], 3.8, 3.6), C.gold); F.line([[x - 3, y], [x + 3, y]], 'gold4'); for (const q of [-2, 0, 2]) F.dot(x + q, y + 2, 'ember1'); F.dot(x, y - 5, 'bone2'); F.dot(x + 2, y - 6, 'bone3'); })),
+  // Seal of Judgement: a blade of light for a stone.
+  H('seal', {}, at((F, x, y) => { F.piece(poly([[x - 1.6, y + 3], [x - 1.6, y - 3], [x, y - 6.4], [x + 1.6, y - 3], [x + 1.6, y + 3]]), C.holy); F.line([[x - 3.6, y - 1], [x + 3.6, y - 1]], 'holy1'); })),
+  // The Gambler's Knucklebone: a die cut from bone.
+  () => ic((F) => { F.piece(poly([[3.4, 8.4], [12, 4], [20.6, 8.4], [12, 12.8]]), C.bone, { flat: true, shift: -1 }); F.piece(poly([[3.4, 8.8], [11.8, 13], [11.8, 22], [3.8, 17.6]]), C.bone, { flat: true }); F.piece(poly([[12.2, 13], [20.6, 8.8], [20.2, 17.6], [12.2, 22]]), C.bone, { flat: true, shift: 1 }); for (const [x, y] of [[12, 8], [6, 12], [9, 18], [14, 18], [16, 15], [18, 12]]) { F.dot(x, y, 'blood4'); F.dot(x + 1, y, 'blood3'); } F.line([[5, 16], [7, 15], [8, 17]], 'bone4'); }),
+  // The Saint's Molar.
+  () => ic((F) => { F.piece(ring([12, 4.4], 6.4, 2.8, 1.5), C.gold); F.piece(poly([[5, 10], [7.6, 8], [12, 9.4], [16.4, 8], [19, 10], [18.6, 15], [17.6, 21.8], [15.6, 22], [13.6, 17.4], [10.4, 17.4], [8.6, 22.2], [6.4, 21.8], [5.4, 15]]), C.boneD); F.line([[9, 10], [12, 12], [15, 10]], 'bone4'); F.dot(12, 13, 'ink1'); F.dot(12, 14, 'ink1'); F.dot(7, 20, 'blood3'); F.dot(16, 20, 'blood3'); }),
+  // The Longway Arbalest: pale wood, a bolt too long for it.
+  H('bow', { wo: C.sand, me: C.bronze }, none, (F) => { L(F, [6, 18.4], [21, 3], 0.6, C.gold, { cast: 0 }); F.piece(poly([[19.6, 2.8], [23.4, 0.4], [21.4, 4.6]]), C.gold, { cast: 0 }); }),
+  // The Penitent's Prod: crimson, spiked.
+  H('bow', { wo: C.crimsonD, tr: C.iron }, none, (F) => { for (const [x, y] of [[9, 3], [14, 5.4], [18.6, 10], [20.8, 14.6]]) F.piece(poly([[x - 0.9, y + 0.6], [x + 1.8, y - 2.6], [x + 1, y + 1]]), C.steel, { cast: 0 }); F.dot(6, 19, 'blood1'); F.dot(6, 20, 'blood2'); }),
+  // The Brazier Quiver.
+  H('quiver', { le: C.ironD, tr: C.iron, bo: C.char }, none, (F) => { fire(F, [[11.4, 5], [15, 5], [18, 7.4]], 1.7); for (const [x, y] of [[9, 14], [7, 18]]) F.dot(x, y, 'ember1'); }),
+  // The Quiver of No Mercy: black, bound in chain, fletched red.
+  H('quiver', { le: D, tr: C.iron, bo: C.goreD, ld: D }, none, (F) => chainl(F, [[6.4, 12.4], [8.2, 13.6], [10.2, 14.6], [12, 15.8], [13.6, 17]])),
+  // The Venom-Stained Gloves.
+  H('gloves', { le: C.slateD, cl: D, ld: D, me: C.leather }, none, (F) => { for (const [x, y] of [[7, 5], [10, 3], [13, 5]]) { F.dot(x, y, 'flame0'); F.dot(x, y + 1, 'flame1'); F.dot(x, y + 2, 'flame2'); } drop(F, 18.8, 15.4, C.flame, 1); }),
+  // The Whirler's Sash: a knife tucked across it.
+  H('mantle', { cl: C.tealD, cd: D, tr: C.bronze, me: C.leather }, none, (F) => knife(F, [7.4, 19.4], -0.9, 14, { ...BASE, me: C.steel })),
+  // Boots of the Shadow Rush: the dark comes off them.
+  H('greaves', { le: D, ld: C.inkD, me: C.slateD }, none, (F) => { for (const [x, y, l] of [[1, 8, 5], [2, 13, 3], [0, 18, 5]]) F.line([[x, y], [x + l, y]], 'slate3'); for (const [x, y] of [[2, 10], [4, 15], [1, 20]]) F.dot(x, y, 'violet3'); }),
+  // The Knife-Maker's Beads.
+  H('rosary', { ge: C.ironD, gd: 'iron1', tr: C.iron }, at((F, x, y) => { for (const [dx, l] of [[-4, 0], [0, 1.6], [4, 0]]) { F.piece(poly([[x + dx - 1, y - 2 + l], [x + dx + 1, y - 2 + l], [x + dx + 0.8, y + 1 + l], [x + dx, y + 4 + l], [x + dx - 0.8, y + 1 + l]]), C.steel, { cast: 0 }); F.dot(x + dx, y - 3 + l, 'wood2'); } })),
+  // Seal of the Shadow Cloak.
+  H('seal', { tr: C.slateD }, at((F, x, y) => { F.piece(ell([x, y], 3.4, 2.8), jewel('violet', 2)); F.piece(ell([x + 0.6, y], 1.3, 2), dark, { flat: true, line: false }); F.dot(x - 2, y - 1, 'violet0'); })),
+  // The Serpent's Cord: scaled green, dripping.
+  H('girdle', { le: C.pine, ld: C.mossD, tr: C.bronze, me: C.mossD }, none, (F) => { for (let i = 0; i < 6; i++) F.dot(4 + i * 1.5, 12.6 + i * 0.9, 'moss1'); for (let i = 0; i < 4; i++) F.dot(20 - i * 1.4, 13 + i * 0.8, 'moss1'); drop(F, 7, 21, C.flame, 1.1); drop(F, 11.6, 22.4, C.flame, 1); }),
+  // The Seventh Falling Blade: a knife driven into the bone.
+  H('relic', { tr: C.iron }, none, (F) => { knife(F, [15.6, 5], PI / 2 + 0.12, 13, { ...BASE, me: C.steel, blood: 'blood2' }, { cu: 0 }); }),
+  // The Crown of Splinters.
+  H('hood', { cl: C.violetD, cd: D, tr: C.steel }, none, (F) => { for (const [x, y, a] of [[4, 3.6, -2.2], [10, 2, -1.7], [16.4, 2.4, -1.3], [21.4, 6, -0.8]]) sliver(F, x, y, a, 2.8); }),
+  // Mantle of the Walled Cell: a barred window in its chest.
+  H('mantle', { cl: C.stoneD, cd: C.night, tr: C.iron }, at((F, x, y) => { F.piece(rect(x - 3.4, y - 4, 6.8, 8, 0.6), C.stone); F.piece(rect(x - 2.2, y - 2.8, 4.4, 5.6), C.spirit, { line: false, cast: 0 }); for (const q of [-1, 1]) F.line([[x + q, y - 3], [x + q, y + 3]], 'ink0'); })),
+  // Seal of the Anchorhold: a shard where the stone was.
+  H('seal', { tr: C.steel }, at((F, x, y) => sliver(F, x, y - 0.6, -PI / 2, 5.4, C.spirit, 2))),
+  // The Splintered Finger.
+  H('relic', { tr: C.violetD }, none, (F) => { for (const [x, y, a] of [[8, 11.4, -2.3], [12, 8, -2.1], [19.4, 10, 0.3]]) sliver(F, x, y, a, 3.2); }),
+  null, null, // the Anchorhold Reliquary and the Votive Phylactery: vfx.mjs draws them from ARMS_A's parts
+  // The Feasting Cord: red, and still dripping.
+  H('girdle', { le: C.crimsonD, ld: C.goreD }, none, (F) => { for (const [x, y] of [[5.4, 19.4], [8.6, 21.6], [12, 23]]) drop(F, x, y - 1, C.gore, 1.1); }),
+  // The Still Cloak: a ring of light at its clasp.
+  H('mantle', { cl: deepB, cd: C.slateD, tr: C.steel, me: C.scale }, at((F, x, y) => F.piece(ring([x, y - 2.4], 3.8, 3.4, 1.2), C.holy))),
+  // Beads of Fervour: burning.
+  H('rosary', { ge: jewel('ember', 1), gd: 'ember0' }, PLAIN.rosary, (F) => fire(F, [[6.4, 4.6], [12, 3.4], [17.6, 4.6]], 1.4)),
+  // The Ricochet Arbalest: its bolt bent back on itself.
+  H('bow', { wo: C.slateD, me: C.iron }, none, (F) => { const z = [[3, 4], [8.4, 9.4], [13, 2.4], [18, 9], [22, 3]]; F.piece(chain(z.map((q) => [...q, 0.55])), C.gold, { cast: 0 }); }),
+  // The Quiver of the Long Hunt.
+  H('quiver', { le: C.pine, ld: C.mossD, bo: C.moss, tr: C.bronze }, none, (F) => { F.piece(chain([[6, 13, 0.7], [9, 17, 0.7]]), C.bone, { cast: 0 }); F.dot(8, 13, 'bone0'); F.dot(9, 14, 'bone1'); }),
+  // The Baptist's Hood.
+  H('hood', { cl: deepB, cd: C.slateD, tr: C.steel }, em('drop')),
+  // The Mantle of Answers: nails standing out of it.
+  H('mantle', { cl: C.creamD, cd: C.brownD, tr: C.iron }, none, (F) => { for (const [x, y, u, v] of [[8, 9, 4, 5.4], [15, 8.4, 20, 4.6], [9, 13.6, 4, 14.6], [15.4, 12.6, 21, 14]]) { L(F, [x, y], [u, v], 0.55, C.steel, { cast: 0 }); F.piece(ell([u, v], 1.1), C.steel, { cast: 0 }); F.dot(x, y + 1, 'blood2'); } }),
+  // The Third Hand: blades fanned over black gloves.
+  H('gloves', { le: D, cl: C.slateD, ld: C.inkD, me: C.steel }, none, (F) => { for (const a of [-0.55, 0, 0.55]) sliver(F, 19 + sin(a) * 2, 5.4 - cos(a) * 1, a - PI / 2, 4.6, C.steel, 1); }),
+  // Boots of the Long Leap.
+  H('greaves', { le: D, me: C.crimsonD, ld: C.inkD }, none, (F) => { for (const [x, y, l] of [[0, 7, 5], [1, 11, 3], [0, 15, 4], [0, 19, 4]]) F.line([[x, y], [x + l, y]], 'slate2'); }),
+  // The Storm-Glass: knives turning in a bottle.
+  () => ic((F) => { F.piece(rect(5, 1.6, 14, 3, 0.6), C.bronze); F.piece(rect(5, 19.6, 14, 3, 0.6), C.bronze); F.piece(poly([[7, 4.8], [17, 4.8], [19.4, 10], [18.6, 16], [16.4, 19.4], [7.6, 19.4], [5.4, 16], [4.6, 10]]), mat('holy', 5, 6, 7, 8)); for (const a of [0.3, 2.4, 4.5]) sliver(F, 12 + cos(a) * 3.2, 12 + sin(a) * 3.2, a + 1.4, 3.6, C.steel, 1.1); F.line([[7, 8], [6.4, 12]], 'holy0'); F.dot(8, 6, 'white'); }),
+  // Beads of the Vesper Hour: a small dagger.
+  H('rosary', { ge: jewel('crimson', 1), gd: 'crimson0' }, at((F, x, y) => { F.piece(poly([[x - 1.2, y - 1], [x + 1.2, y - 1], [x + 1, y + 2], [x, y + 4.8], [x - 1, y + 2]]), C.steel, { cast: 0 }); L(F, [x - 2.6, y - 1.6], [x + 2.6, y - 1.6], 0.8, C.gold, { cast: 0 }); })),
+  // The Echoing Hands.
+  H('gloves', { le: C.violetD, cl: D, ld: D, me: C.steel }, none, (F) => { sliver(F, 20.4, 4.4, -1.2, 3.6); sliver(F, 3.4, 5, -1.9, 2.8); }),
+  // The Glass Steps.
+  H('greaves', { le: C.blue, ld: C.slateD, me: mat('holy', 0, 1, 3, 5, 7, { shiny: 1 }) }, none, (F) => { sliver(F, 4.4, 18.6, -2.4, 3.2); sliver(F, 8.4, 21, -2, 2.6); }),
+  // The Reliquary Girdle.
+  H('girdle', { le: C.violetD, ld: D, tr: C.steel }, at((F, x, y) => sliver(F, x, y, -PI / 2, 4.6, C.spirit, 1.9))),
+  // The Pulsing Heart: caught in a silver cage.
+  () => ic((F) => { F.piece(poly([[12, 20.6], [4.6, 13], [4.8, 7.6], [8.6, 5.6], [12, 8], [15.4, 5.6], [19.2, 7.6], [19.4, 13]]), C.violet); F.fold([[8, 9], [10, 13], [9, 16]], 1); F.fold([[15, 8], [14, 12], [15.6, 14]], 1); F.piece(ell([12, 12], 2, 2.6), C.spirit, { line: false }); L(F, [10, 6.4], [9, 2.6], 1.1, C.violetD); L(F, [14, 6.4], [15.6, 3], 1.1, C.violetD); for (const x of [6, 12, 18]) F.piece(chain([[12, 22, 0.6], [x + (x - 12) * 0.6, 14, 0.6], [x, 7, 0.6], [12, 3.4, 0.6]].map((q) => q)), C.steel, { cast: 0 }); }),
+];
+
+// -------------------------------------------------------- mythic Wounds ---
+// In MYTHIC_ICONS order: halo, fury, zeal, the Nailstorm Heart, the Eye of Heaven (a rent in the dark with light behind it, not an eye), the
+// Giant's Blades, Earthbreaker, the Choir of Glass, the Prism Heart.
+const heartS = (x, y, r) => poly([[x, y + r * 1.15], [x - r, y + r * 0.1], [x - r * 0.95, y - r * 0.6], [x - r * 0.5, y - r * 0.9], [x, y - r * 0.5], [x + r * 0.5, y - r * 0.9], [x + r * 0.95, y - r * 0.6], [x + r, y + r * 0.1]]);
+const vein = (F, x, y, r) => { F.fold([[x - r * 0.5, y - r * 0.5], [x - r * 0.1, y], [x - r * 0.4, y + r * 0.5]], 1); F.fold([[x + r * 0.5, y - r * 0.4], [x + r * 0.3, y + r * 0.2]], 1); F.dot(x - r * 0.55, y - r * 0.45, 'blood0'); };
+export const MYTHIC = [
+  () => ic((F) => { for (let k = 0; k < 12; k++) { const a = k / 12 * PI * 2; F.piece(poly([[12 + cos(a - 0.14) * 7, 12 + sin(a - 0.14) * 7], [12 + cos(a) * 11.6, 12 + sin(a) * 11.6], [12 + cos(a + 0.14) * 7, 12 + sin(a + 0.14) * 7]]), k % 2 ? C.goldD : C.gold, { cast: 0 }); } F.piece(ring([12, 12], 8.4, 8.4, 2.6), C.gold); F.piece(ell([12, 12], 5, 5), dark, { flat: true }); F.piece(ell([12, 12], 2.2, 2.2), G('blood'), { line: false, cast: 0 }); }),
+  () => ic((F) => { fire(F, [[6.6, 9], [10.4, 7.4], [14.2, 7.8], [17.8, 9]], 2.1); F.piece(heartS(12, 14, 7.6), C.gore); vein(F, 12, 14, 7.6); F.line([[8, 13], [16, 17]], 'ink0'); F.line([[9, 14], [16, 18]], 'blood0'); F.dot(12, 22, 'blood1'); }),
+  () => ic((F) => { for (let k = 0; k < 8; k++) { const a = k * PI / 4 + PI / 8, w = 0.3; F.piece(poly([[12 + cos(a - w) * 5, 12 + sin(a - w) * 5], [12 + cos(a + 0.12) * 11.4, 12 + sin(a + 0.12) * 11.4], [12 + cos(a + w) * 5, 12 + sin(a + w) * 5]]), k % 2 ? C.crimson : C.goldD, { cast: 0 }); } F.piece(ell([12, 12], 5.6, 5.6), C.gold); F.piece(ell([12, 12], 3.6, 3.6), C.ember, { cast: 0 }); }),
+  () => ic((F) => { for (const a of [-0.85, 0, 0.85]) { const dx = sin(a), dy = -cos(a); L(F, [12 + dx * 4, 17 + dy * 4], [12 + dx * 13, 17 + dy * 13], 0.9, C.steel, { cast: 0 }); F.piece(ell([12 + dx * 13, 17 + dy * 13], 2, 1.6, a), C.steel, { cast: 0 }); } F.piece(heartS(12, 16.4, 5.8), C.gore); vein(F, 12, 16.4, 5.8); F.dot(12, 13, 'ink0'); F.dot(8, 14, 'ink0'); F.dot(15, 14, 'ink0'); }),
+  () => ic((F) => { for (let k = 0; k < 10; k++) { const a = k / 10 * PI * 2 + 0.3; F.piece(poly([[12 + cos(a - 0.16) * 5, 12 + sin(a - 0.16) * 7], [12 + cos(a) * 11, 12 + sin(a) * 11.4], [12 + cos(a + 0.16) * 5, 12 + sin(a + 0.16) * 7]]), k % 2 ? C.goldD : C.gold, { cast: 0 }); } F.piece(poly([[12, 1.6], [16, 6], [17.6, 12], [16, 18], [12, 22.4], [8, 18], [6.4, 12], [8, 6]]), C.stoneD); F.piece(poly([[12, 4], [14.6, 9], [15, 13], [12, 20], [9, 14], [9.4, 9]]), dark, { flat: true }); F.piece(poly([[12, 5.4], [13.4, 11], [12, 18.6], [10.6, 11]]), C.holy, { line: false, cast: 0 }); }),
+  () => ic((F) => { const P = { ...BASE, me: mat('holy', 0, 1, 3, 5, 7, { shiny: 1 }), ld: C.goreD }; knife(F, [5.2, 19], -0.86, 21, P, { w: 1.6 }); knife(F, [18.8, 19], PI + 0.86, 21, P, { cu: -2.2, w: 1.6 }); }),
+  () => ic((F) => { F.piece(poly([[1.6, 13], [6, 7.6], [11, 8.4], [9.4, 12], [12, 15], [9.4, 21.4], [4, 21], [1.4, 18]]), C.rock); F.piece(poly([[14.6, 7], [19, 8], [22.6, 13], [22.4, 19], [18, 22], [12.6, 21.4], [14.8, 15.4], [12.4, 12]]), C.rockD); F.line([[12.6, 7], [11, 11.6], [13.4, 15], [11, 21]], 'ember0'); F.line([[11.8, 8], [10.4, 12], [12.6, 15], [10.4, 20]], 'ember1'); for (const [x, y] of [[10, 4], [14, 3], [16, 5], [7, 5]]) F.piece(ell([x, y], 1), C.rock, { cast: 0 }); }),
+  () => ic((F) => { for (let k = 0; k < 5; k++) { const a = k * PI * 2 / 5 - PI / 2; sliver(F, 12 + cos(a) * 6.8, 12 + sin(a) * 6.8, a, 5, mat('holy', 0, 1, 3, 5, 7, { shiny: 1 }), 2.2); } F.piece(ell([12, 12], 2.6, 2.6), G('blood')); }),
+  () => ic((F) => { const g = mat('holy', 0, 1, 3, 5, 7); F.piece(poly([[12, 1.4], [20.6, 9], [12, 22.6], [3.4, 9]]), g, { flat: true }); F.piece(poly([[12, 1.8], [12, 9], [4, 9]]), g, { flat: true, shift: -1, line: false, cast: 0 }); F.piece(poly([[12, 9], [20.2, 9], [12, 22]]), g, { flat: true, shift: 1, line: false, cast: 0 }); F.line([[4, 9], [20, 9]], 'holy0'); F.piece(heartS(12, 10.6, 3.6), C.gore); F.dot(10, 9, 'blood0'); }),
+];
+
+// ---------------------------------------------------------- ingredients ---
+// 18 x 18, one shape per reagent, tinted by ramp r.
+const M1 = (r) => mat(r, 1, 2, 4, 6, 8), M0 = (r) => mat(r, 0, 1, 3, 5, 7, { shiny: 1 });
+export const INGR_SHAPES = {
+  // A tied sack split at the side, dust running out.
+  dust: (r) => ic((F) => { F.piece(poly([[6, 5], [3, 9], [2.4, 14], [5, 16.4], [10, 16.4], [12, 13], [11, 8.6], [9, 5]]), C.sack); F.piece(poly([[5, 1], [7.4, 2.4], [10.4, 0.8], [9.4, 5], [5.8, 5]]), C.sack); F.line([[5.4, 5], [9.6, 5]], 'gold2'); F.piece(poly([[8, 11], [11, 10.6], [14, 13.6], [17, 16.6], [6.4, 16.8]]), M1(r), { cast: 0 }); for (const [x, y, c] of [[11, 12, 0], [13, 14, 0], [9, 14, 1], [15, 12, 1], [10, 16, 3]]) F.dot(x, y, r + c); F.fold([[5, 8], [4.6, 13]], 1); }, 18),
+  // A burnt-down candle in a dish.
+  wax: (r) => ic((F) => { F.piece(ell([9, 15], 7.6, 2.2), C.ironD); F.piece(poly([[5.6, 9], [12.4, 8.4], [12.8, 14.6], [5.2, 14.8]]), M1(r)); F.piece(poly([[11, 9], [13.6, 10], [13.4, 15.6], [11.6, 14]]), M1(r), { cast: 0 }); F.fold([[6.6, 10], [6.6, 14]], -1); F.dot(9, 7, 'ink1'); fire(F, [[9.4, 5.6]], 1.2); }, 18),
+  // A cut stone, chipped.
+  stone: (r) => ic((F) => { const g = M0(r); F.piece(poly([[4.6, 2.6], [13.4, 2.6], [17, 7.4], [9, 16.8], [1, 7.4]]), g, { flat: true }); F.piece(poly([[4.8, 3], [8, 7.4], [1.6, 7.4]]), g, { flat: true, shift: -2, line: false, cast: 0 }); F.piece(poly([[5.4, 7.8], [9, 16], [1.8, 7.8]]), g, { flat: true, shift: -1, line: false, cast: 0 }); F.piece(poly([[12, 7.8], [16.4, 7.8], [9.4, 16]]), g, { flat: true, shift: 1, line: false, cast: 0 }); F.line([[2, 7], [16, 7]], r + '1'); F.line([[5, 7], [8, 15]], r + '3'); F.dot(6, 4, 'white'); F.dot(14, 10, 'ink1'); }, 18),
+  // A stoppered vial, a label tied on.
+  vial: (r) => ic((F) => { F.piece(rect(7, 0.8, 4, 3.4, 0.4), C.wood); F.piece(poly([[7, 4], [11, 4], [11.2, 6.4], [13.6, 9], [13.6, 15], [12, 17], [6, 17], [4.4, 15], [4.4, 9], [6.8, 6.4]]), mat('slate', 1, 3, 5, 7)); F.piece(poly([[5.2, 10], [12.8, 10], [12.8, 15], [11.6, 16.2], [6.4, 16.2], [5.2, 15]]), M0(r), { line: false, cast: 0 }); F.line([[6, 9], [6, 14]], 'white'); F.line([[7, 5], [10, 5]], 'gold2'); F.dot(9, 12, r + '0'); F.dot(10, 14, r + '0'); }, 18),
+  // Thread on a wooden spool.
+  thread: (r) => ic((F) => { F.piece(rect(3, 1.6, 12, 3, 0.6), C.wood); F.piece(rect(3, 13.4, 12, 3, 0.6), C.wood); F.piece(rect(4.4, 4.8, 9.2, 8.4), M1(r)); for (const y of [6, 8, 10, 12]) F.fold([[4.6, y], [13.4, y - 0.8]], 1); F.piece(chain([[12.6, 11, 0.5], [15.4, 12.4, 0.5], [16.4, 15, 0.5], [15.8, 17, 0.5]]), M1(r), { cast: 0 }); }, 18),
+  // A gnawed bone, stained.
+  bone: (r) => ic((F) => { F.limb(() => { for (const [x, y] of [[2.8, 12.4], [5.4, 15.4], [12.4, 2.8], [15.4, 5.4]]) F.piece(ell([x, y], 1.9), M1(r)); F.piece(chain([[4.6, 13.4, 1.6], [9, 9, 1.2], [13.4, 4.6, 1.6]]), M1(r)); }); F.line([[7, 9], [9, 10]], r + '4'); F.line([[10, 6], [11, 8]], r + '4'); F.dot(12, 3, r + '0'); }, 18),
+};
+
+// ----------------------------------------------------------- small loot ---
+const blood = jewel('blood', 1);
+// Shots in flight (16 x 16), heads to the right, a tail behind.
+const comet = (M, core, pts, o = {}) => ic((F) => { F.piece(poly([[0.8, 11.4], [4, 7.4], [8, 4.4], [12, 4.4], [14.4, 8], [12.4, 11.6], [8, 12.4], [5, 11.6], [3.4, 13]]), M, o); for (const [x, y, c] of pts) F.dot(x, y, c); if (core) F.piece(ell([10.4, 8], 1.9), core, { line: false, cast: 0 }); }, 16);
+export const SHOTS = {
+  wax: () => comet(C.wax, null, [[4, 12, 'bone3'], [10, 6, 'white'], [8, 13, 'bone2'], [8, 14, 'bone3']]),
+  bone: () => ic((F) => { F.limb(() => { for (const [x, y] of [[3.4, 9.4], [4.4, 12.4], [12, 3.6], [13.2, 6.6]]) F.piece(ell([x, y], 1.8), C.boneD); F.piece(chain([[4.4, 10.8, 1.3], [12.4, 5.2, 1.3]]), C.boneD); }); F.line([[8, 7], [9, 9]], 'bone4'); F.dot(12, 3, 'bone0'); }, 16),
+  tear: () => comet(C.holy, null, [[11, 6, 'white'], [2, 12, 'holy0']]),
+  feather: () => ic((F) => { const id = F.piece(poly([[1.6, 11.6], [6, 6.4], [12, 3.4], [15, 4], [13, 8], [8, 11.4], [4.4, 12]]), C.slate); F.line([[1, 13], [6, 9.6], [13.4, 4.6]], 'slate0'); for (const [x, y] of [[6, 11], [9, 9], [8, 6], [11, 5]]) F.dot(x, y, 'slate4', id); }, 16),
+  spit: () => comet(mat('rot', 0, 1, 3, 5), null, [[6, 8, 'moss3'], [9, 10, 'moss3'], [11, 6, 'white'], [5, 13, 'rot1'], [2, 10, 'rot2']]),
+  ember: () => comet(mat('ember', 1, 2, 4, 6), C.hot, [[3, 8, 'ember1'], [6, 13, 'ember2']]),
+  violet: () => ic((F) => { F.piece(ell([8, 8], 5), C.violetD); F.piece(ring([8, 8], 4.2, 4.2, 1), C.violet, { line: false, cast: 0 }); F.piece(ell([8.4, 8], 1.7), C.spirit, { line: false, cast: 0 }); F.dot(3, 3, 'violet1'); F.dot(13, 12, 'violet1'); }, 16),
+  blood: () => comet(mat('blood', 1, 3, 5, 7), null, [[11, 6, 'blood0'], [2, 13, 'blood2'], [6, 13, 'blood3']]),
+  frost: () => ic((F) => { for (let k = 0; k < 6; k++) { const a = k * PI / 3 + 0.3; sliver(F, 8 + cos(a) * 3.2, 8 + sin(a) * 3.2, a, 3.6, mat('holy', 0, 1, 3, 5), 1.3); } F.piece(ell([8, 8], 2), C.holy, { line: false, cast: 0 }); }, 16),
+  bomb: () => ic((F) => { F.piece(ell([7.6, 9.4], 5.6), C.ironD); F.piece(chain([[3, 11.4, 0.7], [7.6, 13, 0.7], [12.4, 10.6, 0.7]]), C.iron, { cast: 0 }); F.piece(rect(6.4, 2.6, 3.4, 2.4), C.iron); F.piece(chain([[9, 2.4, 0.5], [11.4, 1.6, 0.5], [13, 3, 0.5]]), C.rope, { cast: 0 }); F.dot(13, 3, 'ember0'); F.dot(14, 2, 'ember1'); F.dot(13, 5, 'ember2'); F.dot(5, 7, 'iron0'); }, 16),
+};
+export const coin = (i) => ic((F) => { F.piece(ell([5.5, 5.5], i ? 1.9 : 4.4, 4.4), C.gold); if (!i) { F.line([[5, 3], [5, 7]], 'gold4'); F.line([[4, 4], [6, 4]], 'gold4'); F.dot(3, 3, 'white'); F.dot(8, 8, 'gold3'); } else F.line([[5, 3], [5, 7]], 'gold1'); }, 11);
+export const goldPile = (n) => ic((F) => { const P = [[11, 13.6], [5.6, 14], [16.4, 14], [8.4, 11.6], [13.8, 11.6], [11, 9.4], [3.6, 12.4], [18.6, 12.2], [12.4, 7.2]].slice(0, [3, 6, 9][n]); [...P].sort((a, b) => a[1] - b[1]).forEach(([x, y], k) => { F.piece(ell([x, y], 3.3, 1.8), k % 3 === 2 ? C.goldD : C.gold, { cast: 1 }); F.dot(x - 1, y - 1, 'gold0'); F.dot(x + 1, y, 'gold3'); }); if (n) F.dot(9, 8, 'white'); }, 22, 17);
+// A health orb: a clot of blood lit from inside.
+export const globe = (i) => ic((F) => { F.piece(ell([9, 9.2], 6.8 + i * 0.4, 6.8 + i * 0.4), blood); F.fold([[5, 11], [8, 13], [12, 12.4]], 1); F.fold([[12, 5], [13.6, 8.4]], 1); F.piece(ell([8.4, 8.4], 2.2 + i * 0.5), G('blood'), { line: false, cast: 0 }); F.dot(5, 5, 'white'); F.dot(6, 5, 'blood0'); F.dot(5, 6, 'blood0'); }, 18);
+// The Bloodrose Key: thorned iron, a rose of dried blood in its ring.
+export const roseKey = () => ic((F) => { F.piece(ring([10, 7.4], 6.8, 6.4, 1.8), C.gold); F.piece(chain([[10, 14, 1.4], [10, 26, 1.3]]), C.goldD); F.piece(poly([[11, 19.4], [15.6, 19.4], [15.6, 22], [13.6, 22], [13.6, 21.4], [11, 21.4]]), C.goldD); F.piece(poly([[11, 23.4], [17, 23.4], [17, 27], [14.6, 27], [14.6, 25.4], [11, 25.4]]), C.goldD); F.piece(ell([10, 7.4], 3.6, 3.4), mat('rose', 2, 4, 6, 8)); F.line([[8, 7], [10, 5], [12, 7], [10, 9]], 'rose0'); F.dot(10, 7, 'rose4'); for (const [x, y] of [[7, 16], [12, 17], [7, 21]]) { F.dot(x, y, 'gold2'); } F.dot(5, 4, 'gold0'); }, 20, 29);
+// Chrism and holy water: a round flask sealed with wax, a cord at its neck.
+export const flask = (r = 'holy') => ic((F) => { F.piece(rect(6, 0.6, 4, 3, 0.6), C.wood); F.piece(poly([[6.2, 3.4], [9.8, 3.4], [10, 6], [13.4, 8.6], [14, 12], [11.8, 15.4], [4.2, 15.4], [2, 12], [2.6, 8.6], [6, 6]]), mat('slate', 1, 3, 5, 7)); F.piece(poly([[3, 9.8], [13, 9.6], [13, 12.4], [11.2, 14.8], [4.8, 14.8], [3, 12.4]]), M0(r), { line: false, cast: 0 }); F.line([[4, 8], [4, 11]], 'white'); F.line([[6, 4], [9, 4]], 'gold1'); F.dot(9, 12, r + '0'); F.dot(10, 10, r + '0'); }, 16, 17);
+export const emberstone = () => ic((F) => { F.piece(poly([[2, 12], [3.4, 6], [8, 2.4], [13.4, 3.6], [16.6, 9], [15.4, 14.6], [9.4, 16.8], [4, 15.6]]), C.char); for (const q of [[[3, 8], [6, 9], [9, 10]], [[9, 10], [11, 6], [13, 5]], [[9, 10], [8, 13], [9, 16]], [[9, 10], [13, 12], [15, 12]]]) { F.line(q.map(([x, y]) => [x, y + 1]), 'ember3'); F.line(q, 'ember1'); } F.piece(ell([9, 10], 1.6), C.hot, { line: false, cast: 0 }); F.dot(5, 5, 'shroud1'); F.dot(6, 4, 'shroud1'); }, 18);
+// A Reliquary Tear: a drop of rose glass in a gilt claw.
+export const relTear = () => ic((F) => { F.piece(poly([[9, 0.8], [11, 5], [14, 9.4], [13.6, 13.6], [9, 16], [4.4, 13.6], [4, 9.4], [7, 5]]), jewel('rose', 1)); F.piece(ell([9.4, 11], 1.9, 2.4), glow('rose', 0, 1, 3), { line: false, cast: 0 }); F.piece(poly([[3.4, 12], [6, 14], [9, 14.8], [12, 14], [14.6, 12], [13.4, 16.4], [9, 17.6], [4.6, 16.4]]), C.gold); F.dot(6, 8, 'white'); F.dot(6, 9, 'white'); }, 18);
+export const smallAll = () => [...Object.values(SHOTS).map((f) => f()), coin(0), coin(1), globe(0), globe(1), flask('cloth'), flask('holy'), flask('gold'), flask('ember'), emberstone(), relTear(), goldPile(0), goldPile(2)].map((f) => { const px = new Int16Array(24 * 24).fill(-1); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) px[y * 24 + x] = f.px[y * f.w + x]; return { w: 24, h: 24, px }; });
+export const ingrAll = () => ['ember', 'holy', 'blood', 'iron', 'bone', 'moss', 'gold', 'violet'].flatMap((r) => Object.values(INGR_SHAPES).map((f) => f(r)));

@@ -38,6 +38,21 @@ return so the Saint forgets the call.
 The campaign is the Saint working all of this out, mostly outside the city walls,
 and choosing to go down for real.
 
+## Why nobody has a face (round 193)
+
+The night the dead first rose, forty-four years ago, every face in the country went dark: the living, the dead,
+paintings, statues, carvings, coins. Under every hood there is only black and two small lights. The lights are what is
+left of a person; when the shape of them is wrong, something else is looking out.
+
+The reason is found in chapter 10. The Saint came up out of the Wound and left a shadow behind the door (the Hollow
+Saint). It reached up after the Saint and took every face it could find, looking for the right one. None of them was.
+They hang on the walls past the door, thin as cloth. They do not come back after the shadow is gone. The town learns to
+know each other by a cough, a laugh, the way someone stands.
+
+Rules for new text: nobody sees a face, an expression, a smile or a glance. People are known by voice, hands, posture and
+the lights under the hood. The Choir's sign is an empty hood in a gold ring. Vane's portraits are known by his hands
+and his ring.
+
 ## How it plays
 
 - **Vael** stays the hub. The **Pilgrims' Gate** (shut for forty-four years) opens after the
@@ -71,7 +86,7 @@ and choosing to go down for real.
 | 0 | Prologue | Vael | The Waking (the cathedral Undercroft, Mother Candlemass) | The Choir's version. A message in your own hand: COUNT THE BELLS. |
 | 1 | Region I | The Hollow Moor (moors and barrows) | The Gibbet Barrow (the Hollow Cardinal) | The barrows were dug open from the inside, centuries ago. A carving of a woman from the sea with a lantern. A Choir ledger of the Descents and their takings. |
 | 2 | Region II | The Sallow Fen (drowned marsh) | The Drowned Way (the Tide-Bishop) | The Choir flooded the fen to drown its risen dead. A runaway nun saw the first Saint walk out of the Wound, forty-four years ago. A drowned body with your scars: you have died before, and come back new. |
-| 3 | Region III | The Ashfields (burnt farmland) | The Wall of Names (the Ossuarch) | The Choir burned villages that hid the old lantern faith. The bells were cast from Osanne's own lantern bell. Portraits across four hundred years show Vane's same face. Your name, cut forty-four times. |
+| 3 | Region III | The Ashfields (burnt farmland) | The Wall of Names (the Ossuarch) | The Choir burned villages that hid the old lantern faith. The bells were cast from Osanne's own lantern bell. Portraits across four hundred years, every face gone black, show Vane's same hands and ring. Your name, cut forty-four times. |
 | 4 | Back in Vael | The cathedral belfry | Count the Bells (the Bellwright) | The bells wipe your memory. You silence them and remember. Vane admits the loop. The coast road opens. |
 | 5 | Region IV | The Saltreach (salt cliffs and coast) | The Lantern Chapel (Our Lady of Nails) | Where Osanne came ashore. Her followers still hide here. Her own book tells why the dead rise and what you are. |
 | - | After | The cathedral | Stations I-XXX | The road down to her. The endings come later. |

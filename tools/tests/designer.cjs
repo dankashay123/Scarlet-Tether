@@ -18,7 +18,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   const tap = async (gx, gy) => { const r = await p.evaluate(([gx, gy]) => { const c = document.getElementById('screen').getBoundingClientRect(); return [c.left + gx / HS.W * c.width, c.top + gy / HS.H * c.height]; }, [gx, gy]); await p.mouse.click(r[0], r[1]); await p.waitForTimeout(60); };
   const drag = async (pts) => { const c = await p.evaluate(() => { const r = document.getElementById('screen').getBoundingClientRect(); return { l: r.left, t: r.top, kx: r.width / HS.W, ky: r.height / HS.H }; }); await p.mouse.move(c.l + pts[0][0] * c.kx, c.t + pts[0][1] * c.ky); await p.mouse.down(); for (const [x, y] of pts.slice(1)) await p.mouse.move(c.l + x * c.kx, c.t + y * c.ky, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(60); };
   const H = await p.evaluate(() => HS.H);
-  await tap(100, H - 20);
+  { const at = await p.evaluate(() => { const L = HS.pauseLayout(), t = (L.tiles || L.list || []).find((q) => q.id === 'layout'); return t ? [t.x + t.w / 2, t.y + t.h / 2] : null; }); if (at) await tap(at[0], at[1]); else await tap(100, H - 20); }
   console.log('opened', await p.evaluate(() => HS.game.state));
   await p.screenshot({ path: `${S}/shots/d1-blank.png` });
   // Fill with grass, paint a dirt road, then place things by tapping the map.

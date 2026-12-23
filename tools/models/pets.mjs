@@ -1,111 +1,75 @@
-// Round 103: the twenty pets and the Indulgence (the premium currency's writ).
-// One builder makes every pet from a few parts (body, head, ears, wings, tail, legs), so they share a size and a
-// look: small, round, facing right, feet at (12, 22) on a 24x24 frame. Four frames: fliers bob in whole 2 px steps and
-// beat their wings; walkers swap their legs. The game draws the pet that follows the hero from the `pets` sheet.
-import { Scene, sphere, ellipsoid, capsule, box, render, dot } from '../sdf.mjs';
-import { MATS, torus } from './base.mjs';
+// The twenty pets and the Indulgence (the premium currency's writ). Round 193: each drawn as its own small animal in
+// inked pieces (kit.mjs); the shared sculpted builder is gone. 36x36, feet at (18, 33), four frames, facing right:
+// fliers bob in whole 2 px steps and beat their wings, walkers swap their legs.
+import { Fig, chain, ell, poly, rect, ring, mat, glow, bands, C, sin, cos, PI, eyes } from './kit.mjs';
 
-const PM = { ...MATS, glassWing: { ramp: 'holy', spec: 0.8, bias: 0.1 }, roseWing: { ramp: 'rose', spec: 0.5, bias: 0.05 }, coal: { ramp: 'ink', bias: 0.05, min: 2 }, fur: { ramp: 'wood', bias: 0.08 }, grey: { ramp: 'slate', bias: 0.05 },
-  shell: { ramp: 'sand', spec: 0.3 }, wart: { ramp: 'moss', bias: 0.05, spec: 0.2 }, page: { ramp: 'cloth', max: 6 }, wisp: { ramp: 'violet', glow: 1 }, seal: { ramp: 'blood', spec: 0.5 } };
-// Round 105: every pet is modelled on the old 24 px grid (feet at 12, 22) and drawn half as big again: K scales each
-// shape about the feet onto a 36 px frame (feet at 18, 33), so ears, wings and tails get whole chunky pixels.
-const K = 1.5, FW = 36, AX = 18, AY = 33;
-const A = (f) => Object.assign(f, { ax: AX, ay: AY });
-const up = (p) => ({ ...p, bb: [(p.bb[0] - 12) * K + AX, (p.bb[1] - 22) * K + AY, p.bb[2] * K, (p.bb[3] - 12) * K + AX, (p.bb[4] - 22) * K + AY, p.bb[5] * K], f: (x, y, z) => p.f((x - AX) / K + 12, (y - AY) / K + 22, z / K) * K });
-class Big extends Scene { add(p, k = 0, op = 'add') { return super.add(up(p), k * K, op); } }
-const bx = (x) => Math.round((x - 12) * K + AX), by = (y) => Math.round((y - 22) * K + AY);
-// An eye: two chunky pixels wide so it survives the 2x2 grid.
-const eye = (f, x, y, c) => { dot(f, bx(x), by(y), c); dot(f, bx(x) + 1, by(y), c); dot(f, bx(x), by(y) + 1, c); dot(f, bx(x) + 1, by(y) + 1, c); };
-function pet(o, i) {
-  const S = new Big(), fly = !!o.fly, bob = fly && (i === 1 || i === 2) ? 2 : 0, cy = (fly ? 12 : 22 - (o.leg ?? 3) - (o.bh ?? 3.5)) - bob, bw = o.bw ?? 4.5, bh = o.bh ?? 3.5, hx = 12 + (o.hx ?? 3.5), hy = cy - (o.hy ?? 2.5), hr = o.hr ?? 3;
-  const hm = o.head || o.mat, step = i % 2;
-  if (o.tail === 'long') S.add(capsule([12 - bw + 1, cy + 1, 0], [12 - bw - 4, cy - 2 + step, 0], 1, 0.6, o.tailMat || o.mat), 0);
-  if (o.tail === 'up') S.add(capsule([12 - bw + 1, cy, 0], [12 - bw - 1, cy - 6 + step, 0], 1.1, 0.8, o.tailMat || o.mat), 0.6);
-  if (o.tail === 'bushy') { S.add(capsule([12 - bw + 1, cy, 0], [12 - bw - 3, cy - 2, 0], 1.6, 2.4, o.mat), 0.8); S.add(sphere([12 - bw - 4, cy - 3, 0], 1.6, o.tip || 'cloth'), 0.6); }
-  if (o.tail === 'fan') S.add(capsule([12 - bw + 1, cy, 0], [12 - bw - 4, cy + 1, 0], 1.4, 1.8, o.tailMat || o.mat), 0.5);
-  if (!fly && o.leg !== 0) for (const [lx, fwd] of [[-2, step ? 1 : -1], [2.5, step ? -1 : 1]]) S.add(capsule([12 + lx, cy + bh - 1, 1], [12 + lx + fwd, 21.2, 1], 1.1, 0.9, o.legMat || o.mat), 0.4);
-  S.add(ellipsoid([12, cy, 0], [bw, bh, 3.2], o.mat), 0);
-  if (o.belly) S.add(ellipsoid([12.5, cy + 1.2, 1.6], [bw - 1.4, bh - 1.4, 2.2], o.belly), 1);
-  if (o.shell) { S.add(sphere([11, cy - 2.5, 0.5], 4, 'shell'), 0.6); S.add(torus([11, cy - 2.5, 2.6], 1.8, 0.7, Math.PI / 2, 'fur'), 0); }
-  if (o.hr !== 0) S.add(sphere([hx, hy, 0.6], hr, hm), o.neck ?? 1.4);
-  if (o.ears === 'point') for (const ex of [-1.6, 1.4]) S.add(capsule([hx + ex, hy - hr + 1, 0.4], [hx + ex * 1.3, hy - hr - 2.2, 0.4], 1.2, 0.4, hm), 0.5);
-  if (o.ears === 'long') for (const ex of [-1.2, 1]) S.add(capsule([hx + ex, hy - hr + 1, 0.4], [hx + ex - 1.5, hy - hr - 5 + step, 0.4], 1.1, 0.8, hm), 0.5);
-  if (o.ears === 'round') for (const ex of [-2, 1.6]) S.add(sphere([hx + ex, hy - hr + 0.4, 0.2], 1.7, o.earMat || hm), 0.4);
-  if (o.ears === 'flop') S.add(capsule([hx - 1.5, hy - 1, 2], [hx - 2.5, hy + 3, 2], 1.3, 1.1, o.earMat || hm), 0.4);
-  if (o.ears === 'horn') for (const ex of [-1.6, 1.4]) S.add(capsule([hx + ex, hy - hr + 1, 0.4], [hx + ex * 1.6, hy - hr - 2, 0.4], 0.9, 0.3, 'bone'), 0);
-  if (o.beak) S.add(capsule([hx + hr - 0.6, hy + 0.4, 0.8], [hx + hr + 2, hy + 1, 0.8], 1, 0.3, o.beak), 0);
-  if (o.snout) S.add(capsule([hx + hr - 1, hy + 0.8, 0.8], [hx + hr + 1.6, hy + 1.2, 0.8], 1.4, 0.9, o.snoutMat || hm), 0.6);
-  if (o.wing) { const up = step ? -1 : 1, w = o.wingW ?? 4; S.add(ellipsoid([10.5, cy - 2 - up * 2, -1], [w, 2 + (up > 0 ? 1.5 : 0), 1.2], o.wing), 0.4); if (o.wing2) S.add(ellipsoid([9.5, cy + 1 + up, -1.2], [w - 1, 1.6, 1], o.wing), 0.4); }
-  if (o.fold) S.add(ellipsoid([10.5, cy + 0.2, 2.4], [3.4, 2.4, 1.2], o.fold), 0.5);
-  if (o.halo) S.add(torus([hx, hy - hr - 1.6, 0.6], 2.2, 0.8, 1.15, 'halo'), 0);
-  if (o.extra) o.extra(S, { cy, hx, hy, hr, bw, bh, step, i });
-  const f = render(S, FW, FW, PM, { contrast: 1.4 });
-  if (o.eye !== null && o.hr !== 0) eye(f, hx + (o.ex ?? 1.2), hy - 0.4, o.eye || 'ink2');
-  if (o.after) o.after(f, { cy, hx, hy, hr, step });
-  return A(f);
-}
-const anim = (o) => () => [0, 1, 2, 3].map((i) => pet(o, i));
-// Wisp: a core of light with a trailing tail, no body parts.
-const wisp = () => [0, 1, 2, 3].map((i) => { const S = new Big(), b = i === 1 || i === 2 ? 2 : 0; S.add(sphere([13, 11 - b, 0], 3.6, 'wisp'), 0); S.add(sphere([9.5, 13 - b + (i % 2), 0], 2.2, 'wisp'), 1.6); S.add(sphere([7, 15.5 - b, 0], 1.3, 'wisp'), 1.2);
-  const f = render(S, FW, FW, PM, { contrast: 1.3 }); eye(f, 14.4, 10 - b, 'white'); eye(f, 12, 10 - b, 'white'); return A(f); });
-// Bookworm: a fat segmented grub on an open book.
-const bookworm = () => [0, 1, 2, 3].map((i) => { const S = new Big(), s = i % 2; S.add(box([12, 20, 0], [7, 1.2, 3], 0.4, 'violet'), 0); S.add(box([12, 18.6, 0.6], [6.2, 0.6, 2.6], 0.3, 'page'), 0);
-  [[8, 16.5], [10.5, 15.6 - s], [13, 16.2 + s * 0.4]].forEach(([x, y]) => S.add(sphere([x, y, 1], 2.2, 'flame'), 1.2)); S.add(sphere([15.6, 14.6 - s, 1.2], 2.5, 'flame'), 1.2);
-  const f = render(S, FW, FW, PM, { contrast: 1.4 }); eye(f, 16.6, 14 - s, 'ink2'); return A(f); });
-// Round 142: the moths and the Stone Cherub face the viewer (the shared side-on builder made lumpy boots and a grey
-// sock). A moth: a segmented body down the middle, two pairs of wings spread to both sides with an eye-spot, feathered
-// antennae; the wings open and close between frames.
-const moth = (body, wing, spot, eyeC) => () => [0, 1, 2, 3].map((i) => {
-  const S = new Big(), b = i === 1 || i === 2 ? 2 : 0, cy = 13 - b, open = i % 2 === 0, w = open ? 1 : 0.62;
-  for (const sd of [-1, 1]) { // an upper wing like a rounded triangle (wide at the tip), a gap, then a smaller lower wing
-    S.add(ellipsoid([12 + sd * 5 * w, cy - 3.6 - (open ? 0 : 1), -1], [2.8 * w + 0.6, 2.8, 0.8], wing), 0);
-    S.add(ellipsoid([12 + sd * 2.4 * w, cy - 1.4, -1], [1.8 * w + 0.4, 1.8, 0.8], wing), 0.9);
-    S.add(ellipsoid([12 + sd * 2.8 * w, cy + 3, -1.2], [2.2 * w + 0.4, 1.8, 0.7], wing), 0);
-  }
-  S.add(capsule([12, cy - 2.4, 1], [12, cy + 4.2, 1], 1.5, 1, body), 0);
-  S.add(sphere([12, cy - 4, 1.2], 1.6, body), 0.8);
-  for (const sd of [-1, 1]) S.add(capsule([12 + sd * 0.8, cy - 5.2, 1], [12 + sd * 2.8, cy - 8, 1], 0.7, 0.6, body), 0.3);
-  const f = render(S, FW, FW, PM, { contrast: 1.45 });
-  for (const sd of [-1, 1]) { const sx = 12 + sd * 5 * w, sy = cy - 3.8 - (open ? 0 : 1); dot(f, bx(sx), by(sy), spot); dot(f, bx(sx) + 1, by(sy), spot); dot(f, bx(sx), by(sy) + 1, spot); dot(f, bx(sx) + 1, by(sy) + 1, spot); }
-  eye(f, 11.2, cy - 4.2, eyeC); eye(f, 12.8, cy - 4.2, eyeC); return A(f); });
-// The Stone Cherub: a little winged statue: a round head with two eyes and rosy cheeks, a chubby body with small arms
-// and feet, feathered wings to both sides that flap, and a gold halo.
-const cherub = () => [0, 1, 2, 3].map((i) => {
-  const S = new Big(), b = i === 1 || i === 2 ? 2 : 0, cy = 14 - b, up = i % 2 === 0;
-  for (const sd of [-1, 1]) S.add(ellipsoid([12 + sd * 4.4, cy - (up ? 2.6 : 0.6), -1.6], [2.4, up ? 3.4 : 2.2, 0.8], 'bone'), 0.6);
-  S.add(ellipsoid([12, cy + 1.6, 0], [2.8, 3, 2.4], 'stone'), 0);
-  for (const sd of [-1, 1]) { S.add(capsule([12 + sd * 2.2, cy + 0.4, 1], [12 + sd * 3, cy + 2.4, 1.4], 0.9, 0.8, 'stone'), 0.6); S.add(sphere([12 + sd * 1.3, cy + 4.6, 0.6], 1.3, 'stone'), 0.6); }
-  S.add(sphere([12, cy - 3.6, 0.6], 3.3, 'stone'), 0.6);
-  S.add(torus([12, cy - 7.8, 0.4], 2.4, 0.8, 1.2, 'halo'), 0);
-  const f = render(S, FW, FW, PM, { contrast: 1.4 });
-  eye(f, 10.9, cy - 3.8, 'ink2'); eye(f, 13.1, cy - 3.8, 'ink2'); dot(f, bx(10.2), by(cy - 2.2), 'rose1'); dot(f, bx(13.8) + 1, by(cy - 2.2), 'rose1'); return A(f); });
-// The Indulgence: a rolled writ with a red wax seal (16x16, the currency icon).
-const indul = () => { const S = new Scene(); S.add(box([8, 8, 0], [5, 3.6, 1.2], 0.6, 'page'), 0); S.add(capsule([3, 4.4, 0.4], [13, 4.4, 0.4], 1.3, 1.3, 'page'), 0.6); S.add(capsule([3, 11.6, 0.4], [13, 11.6, 0.4], 1.3, 1.3, 'page'), 0.6); S.add(sphere([10.5, 9.4, 1.6], 2.4, 'seal'), 0);
-  const f = render(S, 16, 16, PM, { contrast: 1.4 }); dot(f, 5, 7, 'stone2'); dot(f, 6, 7, 'stone2'); dot(f, 7, 7, 'stone2'); dot(f, 5, 9, 'stone2'); dot(f, 6, 9, 'stone2'); return Object.assign(f, { ax: 8, ay: 8 }); };
+const four = (draw) => () => [0, 1, 2, 3].map((i) => { const F = new Fig(36, 36); draw(F, i % 2, i === 1 || i === 2 ? -2 : 0, i); return F.frame(18, 33); });
+const COAL = mat('ink', 2, 4, 6, 7), GREY = mat('slate', 1, 2, 4, 6), FUR = mat('wood', 1, 2, 4, 6), SAND = mat('sand', 0, 1, 3, 5), FOX = mat('ember', 2, 3, 4, 6), RED = mat('crimson', 2, 3, 5, 7), WOOL = C.white, TOAD = mat('moss', 1, 2, 4, 6), SNAIL = mat('skin', 1, 2, 3, 5);
+// The dark in a head, with something looking out of it (nobody here has a face: see faces.mjs).
+const DARK = mat('ink', 1, 0, 0, 0, 0);
+const hole = (F, S, x, y, o) => { const on = F.piece(S, DARK, { flat: true, cast: 0 }); eyes(F, x, y, { ...o, on }); };
+// Two pixels tall with a lit corner: dark eye e, light l.
+const eye = (F, x, y, e = 'ink0', l = 'cloth0') => { F.stamp(x, y, ['le', 'ee'], { e, l }); };
+const glare = (F, x, y, c, d) => F.stamp(x, y, ['kk.', 'cdk'], { k: 'ink0', c, d });
+// Four thin legs under a body: xs are the hips, s the step, o the paw length.
+const legs = (F, xs, y, s, M, r = 1.5, M2 = M) => xs.forEach((x, k) => { const d = (k % 2 ? -1 : 1) * (s ? 1.6 : -1.6), far = k < xs.length / 2; F.piece(chain([[x, y, r + 0.5], [x + d * 0.4 - 0.4, (y + 32) / 2, r], [x + d, 31.4, r]]), M, { shift: far ? 1 : 0 }); F.piece(poly([[x + d - 1.4, 31], [x + d + 1.6, 31], [x + d + 2.6, 33], [x + d - 1.4, 33]]), M2, { shift: far ? 1 : 0 }); });
+// A beating wing of n feathers from r; up lifts it.
+const feathers = (F, r, up, len, n, M, M2, sf = 0) => { for (let k = n - 1; k >= 0; k--) { const a = up ? -2.0 - k * 0.24 : 2.7 - k * 0.2, l = len * (1 - k * 0.09); F.piece(chain([[r[0], r[1], 1.6], [r[0] + cos(a) * l * 0.6, r[1] + sin(a) * l * 0.6, 1.8], [r[0] + cos(a) * l, r[1] + sin(a) * l, 0.7]]), k % 2 ? M2 : M, { shift: sf }); } };
+const bird = (F, s, b, o) => { const y = 18 + b; feathers(F, [18, y - 1], s, o.len ?? 12, 4, o.wing, o.wing2, 1); for (const [k, d] of [[0, 3], [1, 1], [2, -1]]) F.piece(chain([[11, y + 1, 1.6], [3 + k, y + 1 + d, 1.3]]), k === 1 ? o.wing2 : o.wing);
+  F.piece(poly([[9, y], [14, y - 4.6], [22, y - 5], [26, y - 1], [24, y + 4], [17, y + 5.6], [11, y + 3.4]], { smooth: true }), o.mat, { bev: 4 }); F.piece(poly([[15, y + 2], [22, y], [25, y + 1], [22.6, y + 4.4], [16.6, y + 5]], { r: 0.8 }), o.belly, { cast: 0 });
+  F.piece(ell([25, y - 5], o.hr ?? 4.4, (o.hr ?? 4.4) - 0.3), o.mat, { bev: 3 }); if (o.cap) F.piece(poly([[21, y - 6], [23, y - 9.6], [28, y - 9], [29, y - 6.6]], { r: 0.6 }), o.cap, { cast: 0 }); F.piece(poly([[28.4, y - 5.6], [33.4, y - 3.4], [28.6, y - 2.6]]), o.beak); F.dot(29, y - 4, 'outline');
+  if (o.glare) glare(F, 25, y - 7, o.glare, o.glare2); else eye(F, 26, y - 6); for (const x of [17, 20]) F.line([[x, y + 6], [x - 1, y + 8]], 'gold3'); feathers(F, [17, y - 1], s, o.len ?? 12, 4, o.wing, o.wing2, 0); if (o.extra) o.extra(F, y, s); };
+// ------------------------------------------------------------- battle pets ---
+const P = {
+  nailfinch: four((F, s, b) => bird(F, s, b, { mat: C.gold, belly: C.cream, wing: C.rust, wing2: C.iron, beak: C.steel, cap: C.crimson, len: 11 })),
+  censermouse: four((F, s) => { F.piece(chain([[10, 28, 1.1], [5, 29, 1], [2, 25 - s, 0.8], [3, 21, 0.6]]), C.rose); legs(F, [13, 21], 28, s, GREY, 1.2, C.rose);
+    F.piece(poly([[8, 28], [10, 22], [16, 20], [22, 22], [24, 27], [20, 31], [11, 31]], { smooth: true }), GREY, { bev: 4 }); F.piece(poly([[12, 29], [19, 28], [21, 30], [13, 31]]), C.cream, { cast: 0 });
+    F.piece(ell([21, 17.4], 3.4, 3.6), GREY, { shift: 1 }); F.piece(poly([[19, 23], [20, 19], [25, 18.4], [29, 21], [32.6, 24], [31, 26], [24, 27], [20, 26]], { r: 0.8 }), GREY, { bev: 3 }); F.piece(ell([19.4, 18], 4, 4.2), GREY); F.piece(ell([19.4, 18.4], 2.2, 2.5), C.rose, { cast: 0 }); eye(F, 26, 21); F.stamp(31, 23, ['rr', '.r'], { r: 'rose2' }, { line: true }); F.line([[29, 26], [32, 28]], 'cloth1'); F.fold([[14, 23], [16, 29]], 1);
+    F.line([[13, 20], [11, 12 - s]], 'gold1'); F.line([[10, 20], [9, 12 - s]], 'gold3'); F.piece(poly([[6, 14 - s], [13, 14 - s], [12, 19 - s], [9.6, 20.4 - s], [7, 19 - s]], { r: 0.8 }), C.gold); F.piece(poly([[7, 14 - s], [9.6, 9.6 - s], [12.4, 14 - s]]), C.gold); F.dot(8, 16 - s, 'ember0'); F.dot(10, 17 - s, 'ember1'); F.dot(11, 6 - s, 'cloth2'); F.dot(9, 4 + s, 'cloth3'); }),
+  // The Vesper's Shadow Hound and Night Raven (ids kept).
+  almshound: four((F, s) => { const H = mat('slate', 3, 5, 6, 8); F.piece(chain([[8, 21, 1.6], [4, 17, 1.4], [2, 12 - s, 0.7]]), H); legs(F, [22, 11, 20, 8.6], 24, s, H, 1.4);
+    F.piece(poly([[6, 22], [8, 18.6], [16, 19], [22, 16], [26, 19], [24, 26], [17, 25], [11, 26.4], [7, 25]], { smooth: true }), H, { bev: 4 }); for (const x of [15, 17, 19]) F.line([[x, 20], [x - 1, 24]], 'slate8'); F.piece(chain([[21, 19, 3.4], [25, 13, 2.8]]), H); F.piece(chain([[21.4, 14.6, 1.2], [26, 18.6, 1.2]]), RED); F.dot(25, 20, 'gold1'); F.dot(25, 21, 'gold2');
+    F.piece(poly([[23, 9], [22, 2.6], [26, 7]]), H, { shift: 1 }); F.piece(poly([[21.6, 13], [22.6, 8], [27, 7.4], [30, 10], [34.4, 11.6], [34, 14], [29, 14.6], [25, 15.8]], { r: 0.6 }), H, { bev: 3 }); F.piece(poly([[21, 10.6], [18.6, 3.6], [24.6, 7.8]]), H); F.dot(34, 11, 'ink0'); glare(F, 26, 9, 'crimson0', 'crimson2'); F.line([[29, 14], [33, 14]], 'outline'); F.dot(31, 14, 'cloth0'); F.dot(33, 14, 'cloth0'); }),
+  bellcrow: four((F, s, b) => bird(F, s, b, { mat: COAL, belly: mat('ink', 4, 6, 7, 8), wing: mat('slate', 3, 5, 6, 8), wing2: COAL, beak: C.boneD, glare: 'crimson0', glare2: 'crimson2', len: 14, hr: 4.2 })),
+  glassmoth: null, votivewisp: null, rosemoth: null, cherub: null,
+  lamb: four((F, s) => { legs(F, [22, 13, 20, 11], 26, s, COAL, 1.2); F.piece(ell([5.6, 21], 2.4), WOOL); let pts = []; for (let k = 0; k < 9; k++) { const a = k / 9 * PI * 2; pts.push([15.4 + cos(a) * 7.2, 21.4 + sin(a) * 4.8]); } for (const p of pts) F.piece(ell(p, 3.2), WOOL, { cast: 0 }); F.piece(ell([15.4, 21.4], 7.6, 5), WOOL, { line: false, cast: 0 });
+    for (const [x, y] of [[10, 20], [15, 18], [19, 21], [14, 23], [9, 24]]) F.stamp(x, y, ['cc.', '..c'], { c: 'cloth3' });
+    F.piece(poly([[22, 13], [27, 12], [31, 16], [31.4, 20], [28, 21.4], [23.6, 19]], { r: 1 }), COAL, { bev: 3 }); F.piece(poly([[24, 13.6], [19, 14], [18, 17], [22, 17]], { r: 0.6 }), COAL); for (const [x, y] of [[22, 11.6], [25.4, 10.6], [28, 12]]) F.piece(ell([x, y], 2.2), WOOL, { cast: 0 }); eye(F, 27, 15, 'cloth0', 'gold0'); F.dot(31, 19, 'rose3'); F.piece(chain([[21, 20, 1], [25, 22, 1]]), RED); F.piece(ell([25, 24], 1.5), C.gold); }),
+  emberimp: four((F, s) => { F.piece(chain([[13, 27, 1.2], [7, 28, 1], [4, 23 - s, 0.8]]), RED); F.piece(poly([[1, 22 - s], [4, 18 - s], [7, 22 - s], [4, 23.4 - s]]), RED); feathers(F, [15, 20], s, 9, 3, RED, C.crimsonD, 1); legs(F, [20, 15], 26, s, RED, 1.5, COAL);
+    F.piece(poly([[12, 26], [13, 19], [20, 18], [23, 21], [22, 27], [17, 29]], { r: 1 }), RED, { bev: 4 }); F.piece(ell([19, 24], 2.6, 3), FOX, { cast: 0 }); F.piece(chain([[14, 20, 1.6], [11, 24, 1.4], [13, 27 - s, 1.2]]), RED); F.piece(chain([[21, 20, 1.6], [25, 23, 1.4], [28, 20 - s, 1.2]]), RED); F.piece(poly([[27, 19 - s], [28, 13 - s], [30, 16 - s], [32, 14 - s], [31, 19.6 - s]]), C.hot);
+    F.piece(poly([[14, 8], [10, 5], [10, 1], [14, 3], [17, 7]]), C.horn || C.boneD); F.piece(poly([[22, 6], [25, 1], [28, 1.6], [27, 7]]), C.boneD); F.piece(poly([[12, 12], [14, 7], [20, 5.6], [26, 7.4], [27.6, 12], [25, 17], [20, 19], [15, 17]], { r: 1 }), RED, { bev: 4 }); F.piece(poly([[12, 11], [7, 9.6], [12.6, 15]]), RED); hole(F, poly([[17, 10], [21, 8], [26, 9.6], [25.6, 13.6], [22.6, 16.6], [18, 15]], { r: 0.8 }), 21.6, 12, { eye: 'gold0', glow: 'ember2', shape: 'slash' }); }),
+  hare: four((F, s) => { F.piece(ell([7, 25], 2.8), WOOL); legs(F, [23], 25, s, SAND, 1.4); F.piece(poly([[9, 27], [10, 21], [16, 18.6], [23, 19], [26, 23], [23, 28], [14, 30]], { smooth: true }), SAND, { bev: 5 }); F.piece(ell([13, 26], 4.6, 4), SAND); F.piece(poly([[11, 31], [18 + s * 1.4, 31], [19.6 + s * 1.4, 33], [10.6, 33]]), SAND); legs(F, [21], 26, 1 - s, SAND, 1.4); F.piece(poly([[21, 22], [26, 20], [26, 24], [22.6, 27]]), WOOL, { cast: 0 });
+    F.piece(poly([[23, 11], [20, 4], [19, -0.6 + s], [22.4, 1], [25.6, 9]], { r: 0.4 }), SAND, { shift: 1 }); F.piece(poly([[20.4, 17], [22, 12], [26, 10.6], [30, 13], [32, 16.6], [29.4, 19.4], [24, 20]], { r: 0.8 }), SAND, { bev: 3 }); F.piece(poly([[22, 13], [16.6, 6], [14, 1 + s], [18, 2], [24.6, 10]], { r: 0.4 }), SAND); F.line([[22, 11], [17, 4 + s]], 'rose2'); eye(F, 26, 13); F.dot(31, 16, 'rose3'); F.dot(30, 18, 'cloth0'); F.line([[28, 18], [25, 19]], 'sand6'); F.piece(chain([[20, 19, 1], [26, 21, 1]]), C.brown); F.piece(ell([22, 22.4], 1.7), C.gold); }),
+  // ------------------------------------------------------------- drop pets ---
+  magpie: four((F, s, b) => bird(F, s, b, { mat: COAL, belly: WOOL, wing: C.teal, wing2: WOOL, beak: C.gold, len: 12, extra: (G, y) => { G.piece(ring([33, y - 0.6], 2.2, 2.2, 1.1), C.gold); G.dot(33, y - 3, 'holy0'); } })),
+  relicrat: four((F, s) => { F.piece(chain([[8, 27, 1.2], [4, 30, 1], [0.6, 27 - s, 0.7]]), C.skinD); legs(F, [22, 11], 28, s, GREY, 1.2, C.skin); F.piece(poly([[6, 28], [8, 22], [14, 19], [21, 20.6], [25, 25], [22, 30], [10, 31]], { smooth: true }), GREY, { bev: 4 }); F.fold([[10, 23], [13, 29]], 1); F.fold([[15, 21], [18, 28]], 1); F.piece(rect(10, 13, 8, 7), C.gold); F.piece(poly([[9, 13.6], [14, 9.4], [19, 13.6]]), C.gold); F.stamp(12, 15, ['.r.', 'rRr', '.r.'], { r: 'crimson2', R: 'crimson0' }); F.piece(chain([[11, 20, 0.9], [15, 25, 0.9], [19, 20, 0.9]]), C.leather);
+    F.piece(ell([22, 19], 2.8, 3), C.skin, { shift: 1 }); F.piece(poly([[20, 25], [21, 21], [26, 20.4], [30, 23], [34, 25.6], [32.6, 27.4], [25, 28.4]], { r: 0.7 }), GREY, { bev: 3 }); F.piece(ell([20.6, 20], 2.9, 3.1), GREY); F.piece(ell([20.6, 20.4], 1.4, 1.6), C.rose, { cast: 0 }); glare(F, 26, 22, 'blood0', 'blood2'); F.dot(33, 25, 'rose3'); F.stamp(29, 28, ['TT', 'T.'], { T: 'bone0' }, { line: true }); }),
+  emberfox: four((F, s) => { F.piece(poly([[10, 24], [4, 24], [0.6, 18 - s], [2, 11 - s], [6, 13 - s], [9, 18], [12, 22]], { smooth: true }), FOX, { bev: 4 }); F.piece(poly([[1, 16 - s], [2, 10.4 - s], [6.4, 13.4 - s], [5, 15 - s], [3.6, 14.6 - s], [3, 17 - s]]), WOOL, { cast: 0 }); legs(F, [22, 13, 20, 11], 26, s, FOX, 1.3, COAL);
+    F.piece(poly([[9, 24], [11, 20], [18, 20], [23, 18], [26, 21], [24, 27], [18, 26], [12, 27.6]], { smooth: true }), FOX, { bev: 4 }); F.piece(poly([[20, 21], [26, 19], [26, 24], [23, 27]]), WOOL, { cast: 0 });
+    F.piece(poly([[25, 11], [27, 4.4], [29.4, 11]]), FOX, { shift: 1 }); F.piece(poly([[19.4, 15], [21, 11], [26, 10], [30, 13], [35, 16.6], [33.6, 18.4], [28, 19.6], [22, 20]], { r: 0.5 }), FOX, { bev: 3 }); F.piece(poly([[21, 18], [27, 17], [33, 17.6], [28, 20], [23, 20.6]]), WOOL, { cast: 0 }); F.piece(poly([[20, 12.6], [19, 4], [25, 10.4]]), FOX); F.line([[21, 10], [21, 7]], 'ink1'); F.dot(34, 16, 'ink0'); F.stamp(26, 13, ['ggk', '.kk'], { k: 'ink0', g: 'gold0' }); }),
+  herbmole: four((F, s) => { F.piece(poly([[4, 32], [4, 25], [9, 19.6], [17, 18], [24, 21], [28, 26], [27, 32], [16, 33]], { r: 1.4 }), COAL, { bev: 6 }); for (const p of [[[9, 22], [8, 28]], [[14, 20], [14, 26]], [[19, 21], [20, 26]]]) F.fold(p, -1); F.piece(poly([[24, 24], [29, 24.4], [34, 27.4], [32, 29.6], [25, 30]], { r: 0.8 }), C.skin); F.piece(ell([33.6, 27.4], 1.7), C.rose); F.stamp(24, 23, ['kk', 'wk'], { k: 'ink0', w: 'cloth0' }); F.line([[26, 29], [30, 30]], 'skin6');
+    for (const [x, d] of [[10, s ? 1 : -1], [23, s ? -1 : 1]]) { F.piece(poly([[x - 3, 29], [x + 2, 28.6], [x + 5 + d, 31], [x + 5 + d, 33], [x - 2, 33]], { r: 0.4 }), C.skin); for (let k = 0; k < 3; k++) F.dot(x + 2 + d + k * 1.6, 33, 'bone0'); }
+    for (const [x, y, a] of [[12, 18, -2.2], [15, 17, -1.5], [18, 18, -0.9]]) { F.piece(chain([[x, y + 1, 0.5], [x + cos(a) * 5, y + sin(a) * 6, 0.5]]), C.mossD, { cast: 0 }); F.piece(ell([x + cos(a) * 6, y + sin(a) * 7], 2.6, 1.5, a), C.moss); } F.piece(chain([[15, 18, 0.5], [15, 9, 0.5]]), C.mossD, { cast: 0 }); F.piece(ell([15, 8.6], 2), C.rose); F.dot(15, 8, 'gold0'); }),
+  rubricowl: four((F, s, b) => { const y = 18 + b, O = FUR; feathers(F, [13, y - 2], s, 11, 4, C.leather, O, 1); F.piece(poly([[23, y - 4], [32, y - (s ? 12 : -6)], [33, y - (s ? 7 : -10)], [28, y + 2]]), C.leather, { shift: 1 }); F.piece(poly([[13, y + 7], [10, y + 12], [17, y + 10]]), C.leatherD); F.piece(poly([[11, y - 2], [14, y - 7], [23, y - 7], [27, y - 1], [25, y + 7], [18, y + 10], [12.6, y + 6]], { smooth: true }), O, { bev: 4 }); F.piece(poly([[15, y], [23, y], [24, y + 5], [18.4, y + 9], [15, y + 5]], { r: 0.8 }), SAND, { cast: 0 }); for (const [a, c] of [[17, 1], [20, 1], [22, 3], [18, 4], [20, 6]]) F.stamp(a, y + c, ['k.k', '.k.'], { k: 'wood5' });
+    F.piece(poly([[11, y - 9], [9.6, y - 16], [15, y - 13], [22, y - 13], [28, y - 16], [27, y - 9], [24.6, y - 3], [19, y - 1.4], [13.6, y - 3]], { r: 0.5 }), O, { bev: 4 }); F.piece(ell([19.2, y - 7.6], 6.6, 4.6), SAND, { cast: 0 }); hole(F, ell([19.2, y - 7.6], 5.4, 3.6), 19.4, y - 7.4, { eye: 'gold0', glow: 'gold2', shape: 'ring' }); for (const x of [16, 21]) F.stamp(x, y + 9, ['g.g', 'ggg'], { g: 'gold2' }, { line: true }); feathers(F, [12.4, y - 1], s, 10, 3, C.leather, O); }),
+  chrismsnail: four((F, s) => { F.piece(poly([[3, 33], [6, 29], [16, 27], [23, 28], [26, 21], [30, 20], [32, 24], [29 + s, 33]], { r: 1 }), SNAIL, { bev: 4 }); for (let x = 7; x < 27; x += 3) F.line([[x, 31], [x + 1, 33]], 'skin6'); for (const [x, d] of [[28, 0], [31, 2]]) { F.piece(chain([[x, 22, 0.9], [x + d + 1, 14 - s, 0.7]]), SNAIL, { cast: 0 }); F.piece(ell([x + d + 1, 13 - s], 1.5), C.flame, { cast: 0 }); } F.line([[29, 27], [31, 26]], 'skin7');
+    F.piece(ell([14.4, 20], 9.6, 8.8), SAND, { bev: 6 }); for (const [a, r] of [[0, 6.6], [0.4, 3.6]]) F.piece(ring([14 + a * 2, 20.4], r, r * 0.92, 1), C.leather, { cast: 0, line: false }); F.dot(15, 20, 'wood6'); F.dot(14, 20, 'wood6'); for (let k = 0; k < 7; k++) { const a = -2.8 + k * 0.42; F.line([[14.4 + cos(a) * 7.6, 20 + sin(a) * 6.8], [14.4 + cos(a) * 9, 20 + sin(a) * 8.2]], 'sand5'); } F.piece(rect(12, 6.6, 5, 5, 0.6), C.holy); F.piece(rect(13, 4.6, 3, 2.4), C.leather); F.dot(13, 8, 'white'); }),
+  orbtoad: four((F, s) => { F.piece(poly([[5, 32], [3, 26], [8, 22], [14, 25], [14, 33], [6, 33]], { r: 1 }), TOAD, { shift: 1 }); F.piece(poly([[7, 30], [8, 21], [15, 17], [24, 17], [30, 21], [32, 26], [28, 31], [16, 32]], { r: 1.2 }), TOAD, { bev: 6 }); F.piece(poly([[17, 30], [20, 26], [31, 25.6], [29, 30], [23, 31.6]], { r: 1 + s * 0.3 }), SAND, { cast: 0 }); F.line([[19, 25], [25, 26], [32, 24]], 'outline'); F.line([[20, 26], [25, 27], [31, 25]], 'moss7');
+    for (const [x, y] of [[12, 22], [16, 20], [11, 26], [16, 25], [20, 21]]) F.stamp(x, y, ['ll', 'ld'], { l: 'moss0', d: 'moss5' }); F.piece(ell([26, 16.4], 3.6), TOAD); F.piece(ell([19.6, 16.6], 3.2), TOAD, { shift: 1 }); F.stamp(25, 14, ['ggg', 'kkk', 'yyy'], { g: 'gold0', y: 'gold2', k: 'ink0' }); F.dot(20, 15, 'gold1'); F.dot(20, 16, 'ink0'); F.piece(poly([[21, 29], [25, 29], [25 + s, 32], [28, 33], [20, 33]], { r: 0.4 }), TOAD); F.piece(poly([[5, 31], [12, 29.6], [15, 33], [4, 33]], { r: 0.4 }), TOAD); F.piece(ell([13.4, 13], 4), C.crimson); F.dot(12, 11, 'crimson0'); F.dot(13, 11, 'white'); }),
+  bookworm: four((F, s) => { F.piece(poly([[2, 29], [18, 31], [34, 29], [34, 33], [18, 34.6], [2, 33]]), C.violet); F.piece(poly([[3, 27], [10, 26], [18, 29], [18, 32], [3, 30.6]]), C.cream); F.piece(poly([[33, 27], [26, 26], [18, 29], [18, 32], [33, 30.6]]), C.cream); for (const y of [28, 29]) { F.line([[5, y], [14, y + 1]], 'stone3'); F.line([[22, y + 1], [30, y]], 'stone3'); }
+    const G = mat('flame', 2, 3, 5, 6), q = [[7, 25, 3], [10.6, 22 - s, 3.4], [14.6, 19.6 - s * 1.4, 3.6], [18.6, 19 - s, 3.7]]; q.forEach(([x, y, r], k) => { F.piece(ell([x, y], r, r + 0.4), G); F.line([[x + 1, y - 2], [x + 1, y + 2]], 'flame6'); F.dot(x - 1, y + r - 0.4, 'gold2'); }); F.piece(ell([23.6, 16 - s], 5, 5.2), G, { bev: 4 }); F.piece(ring([25.6, 15 - s], 2.6, 2.6, 0.9), C.gold, { cast: 0 }); F.piece(ring([20.6, 15 - s], 2.1, 2.5, 0.9), C.gold, { cast: 0 }); for (const x of [21, 26]) { F.stamp(x - 1, 14 - s, ['kk', 'kk', 'kk'], { k: 'ink0' }); F.dot(x, 15 - s, 'gold0'); } for (const x of [21, 26]) { F.piece(chain([[x, 12 - s, 0.6], [x + 1, 7 - s, 0.5]]), G, { cast: 0 }); F.piece(ell([x + 1, 6.4 - s], 1), C.gold, { cast: 0 }); } }),
+  tithecat: four((F, s) => { const K2 = mat('ink', 2, 4, 6, 7); F.piece(chain([[9, 25, 1.7], [4, 20, 1.6], [5, 12, 1.5], [9 + s, 8, 1.2]]), K2); legs(F, [22, 12, 20, 10], 26, s, K2, 1.3); F.piece(poly([[7, 26], [9, 21], [16, 21], [22, 18.6], [26, 21], [24, 28], [17, 27], [10, 28.6]], { smooth: true }), K2, { bev: 4 }); F.piece(poly([[21, 22], [25.6, 21], [24.6, 26], [22, 27]]), WOOL, { cast: 0 });
+    F.piece(poly([[27, 9.6], [30, 4], [31.4, 12]]), K2, { shift: 1 }); F.piece(poly([[18.6, 14], [20, 9.4], [26, 8.4], [31, 11], [32, 15.6], [28, 19.6], [22, 19.4]], { r: 1 }), K2, { bev: 4 }); F.piece(poly([[19, 12], [18.6, 3.6], [25, 9]]), K2); F.line([[20, 9], [20, 6]], 'rose4'); F.stamp(22, 12, ['g...g', 'gg.gg', '.g.g.'], { g: 'gold0' });  F.piece(chain([[19, 19.4, 1.1], [24, 21, 1.1], [28, 19.6, 1]]), RED); F.piece(ell([24.4, 23.4], 2.1), C.gold); F.dot(24, 23, 'gold0'); }),
+};
+P.votivewisp = four((F, s, b, i) => { const V = glow('violet', 0, 2, 4), y = 17 + b; for (const [dx, dy, r] of [[-7, 5, 3.2], [-11, 9 + s, 2.2], [-14, 12, 1.4]]) F.piece(poly([[19 + dx - r, y + dy + r], [19 + dx, y + dy - r], [19 + dx + r + 1, y + dy]], { r: 0.6 }), C.violet); F.piece(poly([[12, y + 6], [10, y - 1], [14, y - 5], [14, y - 11 - s], [18, y - 7], [21, y - 13 + s], [23, y - 7], [27, y - 9], [27, y - 2], [28, y + 4], [22, y + 8.4]], { r: 0.8 }), C.violet, { bev: 5 }); F.piece(poly([[15, y + 4], [14, y - 1], [18, y - 5], [23, y - 3], [25, y + 2], [21, y + 6]], { r: 1 }), V, { cast: 0, line: false }); for (const x of [17, 22]) F.stamp(x, y - 2, ['k', 'k', 'k', 'k', 'v'], { k: 'violet8', v: 'violet6' }); F.dot(10 + i, y - 8, 'violet1'); F.dot(28, y - 12 + i, 'violet0'); });
+// A moth, from above: jointed body, two pairs of veined wings with eye spots, feathered antennae.
+const moth = (B, W, vein, spot, eyeC) => four((F, s, b) => { const y = 18 + b, w = s ? 0.68 : 1; for (const d of [-1, 1]) { const X = (v) => 18 + d * v * w; F.piece(poly([[X(1), y], [X(6), y + 1], [X(12), y + 6], [X(10), y + 12], [X(6), y + 11], [X(5), y + 14], [X(2), y + 8]], { r: 0.5 }), W, { shift: 1 }); F.line([[X(2), y + 2], [X(8), y + 10]], vein); F.piece(poly([[X(1), y - 1], [X(4), y - 8], [X(12), y - 13], [X(16), y - 11], [X(16.4), y - 4], [X(12), y + 1], [X(4), y + 3]], { r: 0.6 }), W, { bev: 3 }); F.line([[X(2), y - 1], [X(14), y - 10]], vein); F.line([[X(3), y], [X(14), y - 3]], vein); F.piece(ell([X(10.6), y - 5.6], 2.6 * w + 0.4, 2.7), mat(spot, 1, 2, 4, 6), { cast: 0 }); F.dot(X(10.6), y - 6, 'ink0'); F.dot(X(10.6) - 1, y - 7, 'white'); F.piece(chain([[18 + d, y - 8, 0.5], [18 + d * 3, y - 12, 0.5], [18 + d * 6, y - 14, 0.6]]), COAL, { cast: 0 }); }
+  F.piece(chain([[18, y - 3, 2.4], [18, y + 3, 2.2], [18, y + 10, 1.1]]), B, { tex: bands(2.6) }); F.piece(ell([18, y - 4], 3, 2.4), WOOL, { cast: 0 }); F.piece(ell([18, y - 7], 2.4), B); F.dot(16, y - 7, eyeC); F.dot(19, y - 7, eyeC); });
+P.glassmoth = moth(C.violetD, mat('holy', 0, 2, 4, 5), 'holy5', 'violet', 'violet0'); P.rosemoth = moth(C.gore, C.rose, 'rose5', 'crimson', 'gold0');
+P.cherub = four((F, s, b) => { const y = 18 + b, R = C.stone; F.piece(ring([18, y - 13.6], 5.4, 2, 1.3), C.gold); for (const d of [-1, 1]) for (let k = 3; k >= 0; k--) { const a = (s ? -0.75 : 0.1) + k * 0.36, l = 12 - k * 1.8; F.piece(chain([[18 + d * 3, y, 1.7], [18 + d * (3 + cos(a) * l * 0.6), y + sin(a) * l * 0.6, 1.8], [18 + d * (3 + cos(a) * l), y + sin(a) * l, 0.8]]), k % 2 ? C.boneD : C.bone); }
+  for (const d of [-1, 1]) F.piece(chain([[18 + d * 2, y + 6, 2.4], [18 + d * 3.4, y + 11, 1.9], [18 + d * 3, y + 13, 1.6]]), R); F.piece(poly([[13, y + 1], [15, y - 2], [21, y - 2], [23, y + 1], [22.6, y + 7], [18, y + 9], [13.4, y + 7]], { r: 1 }), R, { bev: 4 }); F.piece(poly([[12.6, y + 5], [23.6, y + 5], [22, y + 9], [18, y + 10.6], [14, y + 9]], { r: 0.6 }), C.white); F.dot(18, y + 3, 'stone5'); for (const d of [-1, 1]) F.piece(chain([[18 + d * 4.6, y, 1.7], [18 + d * 5, y + 3, 1.5], [18 + d * 1.6, y + 3, 1.4]]), R);
+  F.piece(ell([18, y - 6.4], 5.4, 5), R, { bev: 4 }); for (const [x, z] of [[13.6, -9.6], [16.4, -11.4], [19.8, -11.4], [22.6, -9.6]]) F.piece(ell([x, y + z], 2), C.bone); { const on = F.piece(ell([18.4, y - 5.8], 3.6, 3.9), glow('holy', 0, 0, 1), { cast: 0, line: false }); for (const x of [17, 20]) F.stamp(x, y - 7, ['k', 'k', 'k'], { k: 'stone6' }, { on }); } });
+// The Indulgence: a writ on a rolled sheet with a red wax seal (16x16, the currency icon).
+const indul = () => { const F = new Fig(18, 18); F.piece(rect(3, 4, 12, 10), C.cream); F.piece(chain([[2.6, 3.6, 1.6], [15.4, 3.6, 1.6]]), C.white); F.piece(chain([[2.6, 14.4, 1.6], [15.4, 14.4, 1.6]]), C.creamD); for (const [y, l] of [[6, 8], [8, 7], [10, 4]]) F.line([[4, y], [4 + l, y]], 'stone4'); F.dot(4, 6, 'crimson3'); F.dot(4, 7, 'crimson3'); F.piece(poly([[10, 12], [9.4, 17], [11.4, 15.6], [13.4, 17], [13, 12]]), C.crimsonD); F.piece(ell([11.6, 11.2], 3), C.crimson); F.stamp(10.6, 10, ['.g.', 'ggg', '.g.'], { g: 'crimson6' }); return F.frame(9, 9); };
 
-export default { pets: {
-  // Battle pets.
-  nailfinch: anim({ fly: 1, mat: 'gold', belly: 'cloth', bw: 3.6, bh: 3, hr: 2.6, beak: 'iron', wing: 'emberLit', tail: 'fan' }),
-  censermouse: anim({ mat: 'grey', belly: 'cloth', bw: 3.8, bh: 3, leg: 2, hr: 2.6, ears: 'round', earMat: 'rose', tail: 'long', tailMat: 'rose', snout: 1, extra: (S, q) => { S.add(sphere([9, q.cy - 4.5, 0], 1.8, 'gold'), 0); S.add(sphere([9, q.cy - 6.6 - q.step, 0], 1, 'ember'), 0); } }),
-  // Round 121: the Vesper's pets: the Shadow Hound (was the Alms Hound) and the Night Raven (was the Bell Crow); ids kept.
-  almshound: anim({ mat: 'slate', belly: 'slateDark', bw: 5, bh: 3.4, leg: 4, hr: 3, ears: 'point', tail: 'up', snout: 1, eye: 'crimson0', extra: (S, q) => S.add(torus([q.hx - 2.4, q.hy + 2, 0.6], 2.2, 0.9, 0.4, 'crimson'), 0) }),
-  bellcrow: anim({ fly: 1, mat: 'coal', bw: 4.4, bh: 3.2, hr: 2.8, beak: 'bone', wing: 'slate', wingW: 5.2, tail: 'fan', eye: 'crimson0' }),
-  glassmoth: moth('violet', 'glassWing', 'violet0', 'violet0'),
-  votivewisp: wisp,
-  lamb: anim({ mat: 'cloth', bw: 5, bh: 4, leg: 3, legMat: 'coal', hr: 2.6, head: 'coal', ears: 'flop', earMat: 'coal', eye: 'cloth0', extra: (S, q) => { for (const [x, y] of [[9, q.cy - 3], [13, q.cy - 3.4], [11, q.cy - 4]]) S.add(sphere([x, y, 0.4], 2, 'cloth'), 1); } }),
-  cherub,
-  emberimp: anim({ mat: 'emberLit', belly: 'ember', bw: 3.6, bh: 3.6, leg: 3, hr: 3, hx: 2, hy: 4.4, ears: 'horn', tail: 'long', tailMat: 'blood', eye: 'white' }),
-  hare: anim({ mat: 'sand', belly: 'cloth', bw: 4.4, bh: 3.4, leg: 3, hr: 2.8, ears: 'long', tail: 'bushy', tip: 'cloth' }),
-  // Drop pets.
-  magpie: anim({ fly: 1, mat: 'coal', belly: 'cloth', bw: 4, bh: 3.2, hr: 2.8, beak: 'gold', wing: 'teal', wingW: 4.6, tail: 'fan', extra: (S, q) => S.add(sphere([q.hx + q.hr + 2.2, q.hy + 1.6, 0.8], 1.1, 'halo'), 0) }),
-  relicrat: anim({ mat: 'slate', belly: 'stone', bw: 4.4, bh: 3, leg: 2, hr: 2.8, ears: 'round', tail: 'long', tailMat: 'skin', snout: 1, eye: 'blood1' }),
-  emberfox: anim({ mat: 'emberLit', belly: 'cloth', bw: 4.6, bh: 3.2, leg: 3.5, legMat: 'coal', hr: 2.9, ears: 'point', tail: 'bushy', tip: 'cloth', snout: 1 }),
-  herbmole: anim({ mat: 'coal', bw: 5, bh: 3.6, leg: 1.5, legMat: 'skin', hr: 0, extra: (S, q) => { S.add(capsule([15, q.cy + 0.6, 0.8], [18.4, q.cy + 1.4, 0.8], 2, 1, 'skin'), 1); S.add(sphere([9, q.cy - 4, 0], 1.6, 'moss'), 0); S.add(sphere([11, q.cy - 4.6, 0], 1.3, 'flame'), 0.4); }, after: (f, q) => eye(f, 15, q.cy - 1, 'cloth0') }),
-  rubricowl: anim({ fly: 1, mat: 'fur', belly: 'sand', bw: 4, bh: 4, hr: 3.4, hx: 1, hy: 4.6, ears: 'point', beak: 'gold', wing: 'leather', wingW: 4.4, eye: 'gold1', ex: 1.6 }),
-  rosemoth: moth('blood', 'roseWing', 'crimson0', 'crimson0'),
-  chrismsnail: anim({ mat: 'skin', bw: 5, bh: 1.8, leg: 0, hr: 2, hx: 5, hy: 2.4, shell: 1, extra: (S, q) => { for (const ex of [0, 1.6]) S.add(capsule([q.hx + ex, q.hy - 1.4, 0.4], [q.hx + ex + 0.6, q.hy - 4.4 + q.step, 0.4], 0.5, 0.7, 'skin'), 0); } }),
-  orbtoad: anim({ mat: 'wart', belly: 'flame', bw: 5.4, bh: 3.6, leg: 1.6, hr: 3, hx: 3, hy: 2.2, eye: 'gold1', extra: (S, q) => S.add(sphere([q.hx - 0.4, q.hy - 2.6, 1.4], 1.5, 'wart'), 0.4) }),
-  bookworm,
-  tithecat: anim({ mat: 'coal', belly: 'slate', bw: 4.4, bh: 3.4, leg: 3.4, hr: 3, ears: 'point', tail: 'up', eye: 'gold1', extra: (S, q) => S.add(sphere([q.hx - 1.6, q.hy + 3, 2], 1.3, 'halo'), 0) }),
-  indul: () => [indul()],
-} };
+export default { pets: { ...Object.fromEntries(['nailfinch', 'censermouse', 'almshound', 'bellcrow', 'glassmoth', 'votivewisp', 'lamb', 'cherub', 'emberimp', 'hare', 'magpie', 'relicrat', 'emberfox', 'herbmole', 'rubricowl', 'rosemoth', 'chrismsnail', 'orbtoad', 'bookworm', 'tithecat'].map((k) => [k, P[k]])), indul: () => [indul()] } };

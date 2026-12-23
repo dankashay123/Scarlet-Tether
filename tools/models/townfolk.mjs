@@ -1,382 +1,147 @@
-// Sculpted models for the townsfolk of Vael: the named NPCs, walkers,
-// children, crows and the Saint's dialog portrait. Exports
-// { sheetName: { animName: () => frames } }. Characters face right; each
-// frame carries ax/ay at the feet.
-import { Scene, sphere, ellipsoid, capsule, box, skirt, rotZ, render, folds, bumpy, clip, dot, pline, under } from '../sdf.mjs';
-import { MATS, torus, SKINS, HEROES, PSY } from './base.mjs';
+// The people of Vael: named townsfolk, walkers, children, crows, and the heroes' busts. Round 193: drawn in separate
+// inked pieces (ink.mjs, kit.mjs) with hand-drawn heads. Exports { sheetName: { animName: () => frames } }; characters
+// face right and each frame carries ax/ay at the feet.
+import { Fig, chain, ell, poly, rect, join, cut, ring, mat, bands, pleats, C, leg, hand, robe, joint, links, sin, cos, PI, lerp, hyp, eyes } from './kit.mjs';
+import { SKINS, PREMIUM, bust } from './hero.mjs';
 
-const M = {
-  ...MATS,
-  hairDark: { ramp: 'shroud', bias: -0.18, min: 2 }, hairBrown: { ramp: 'wood', bias: -0.05, min: 1 }, hairGrey: { ramp: 'iron', bias: -0.1, min: 1 },
-  hairGold: { ramp: 'gold', bias: -0.05, min: 1, max: 6 }, hairGinger: { ramp: 'ember', bias: -0.2, min: 2, max: 7, spec: 0.05 },
-  skin: { ramp: 'skin', min: 1, bias: -0.04, spec: 0.06 }, skinPale: { ramp: 'skin', min: 1, bias: 0.02, spec: 0.06 }, skinRed: { ramp: 'skin', min: 1, bias: -0.1, spec: 0.1 }, skinOld: { ramp: 'sand', min: 1, spec: 0.04 },
-  habit: { ramp: 'slate', bias: -0.04, min: 1 }, wimple: { ramp: 'cloth', max: 5, spec: 0.03 }, brownHabit: { ramp: 'wood', min: 1, bias: -0.04 },
-  tunic: { ramp: 'shroud', min: 0 }, rags: { ramp: 'shroud', bias: -0.08, min: 1 }, dress: { ramp: 'violet', min: 1, bias: -0.06 }, purple: { ramp: 'violet', spec: 0.08 },
-  red: { ramp: 'crimson', min: 1, spec: 0.06 }, mail: { ramp: 'iron', bias: -0.12, spec: 0.45, min: 1 }, steel: { ramp: 'iron', spec: 0.9 },
-  apronLeather: { ramp: 'wood', bias: -0.1, spec: 0.2 }, apronCloth: { ramp: 'cloth', max: 6, min: 1 }, white: { ramp: 'cloth', max: 6, spec: 0.06 },
-  hatInk: { ramp: 'ink', bias: 0.3, min: 0, max: 8 }, moss: { ramp: 'moss', min: 1 }, mossDark: { ramp: 'moss', min: 2, bias: -0.08 },
-  skinFace: { ramp: 'skin', min: 1, bias: 0.16, spec: 0.05 }, skinPaleFace: { ramp: 'skin', min: 1, bias: 0.2, spec: 0.05 }, skinRedFace: { ramp: 'skin', min: 1, bias: 0.1, spec: 0.08 }, skinOldFace: { ramp: 'sand', min: 1, bias: 0.16 },
-  cuffDark: { ramp: 'shroud', bias: -0.12, min: 2 },
-  deepTeal: { ramp: 'teal', bias: -0.1, min: 1, spec: 0.08 }, tealHood: { ramp: 'teal', bias: -0.2, min: 2 }, // round 162: the Enchanter
-  dimHalo: { ramp: 'gold', bias: -0.2, spec: 0.3, min: 2 },
-};
-
-const SKIN = { skin: 'skin', pale: 'skinPale', red: 'skinRed', old: 'skinOld' };
+// ----------------------------------------------------------------- heads ---
+// Nobody in Vael has a face either (the owner's rule; the story says why: docs/STORY.md). Under the hat, the hair or the
+// veil there is darkness, and one faint light or two, the colour and shape of the person.
+const DARK = mat('ink', 2, 1, 1, 0, 0);
+const HAIR = { dark: C.ink, brown: C.leather, grey: mat('iron', 1, 2, 4, 6), ginger: mat('roof', 1, 2, 4, 6), white: mat('cloth', 0, 1, 2, 4), black: C.inkD };
+const SKM = { skin: C.skin, pale: C.skin, red: mat('skin', 1, 2, 3, 5), old: mat('sand', 0, 1, 2, 4) };
 
 // ------------------------------------------------------------ the body ---
-// One townsperson. Frame 40x56, feet on y 51, standing at x 18.
-// sp: robe, sleeve, skirtLen ('long'|'tunic'|'none'), legs, apron, belly,
-//     head ('bald'|'hair'|'tonsure'|'nun'|'scarf'|'hood'), hair, hat, beard,
-//     prop, hunch, skin, stole, build
-// pose: bob, step (-1..1), swing, raise, t
+// One townsperson, about 46 px tall. sp: robe, sleeve, legs, boot (materials), len ('long', 'tunic', 'coat'), wide,
+// belly, head (HEAD name), skin, hair, hairCut, hat, beard, apron, tabard, stole, belt, collar, prop, hunch, body(J).
+const W = 84, H = 84, G = 76, CX = 38;
 function person(sp, pose = {}) {
-  const { bob = 0, step = 0, swing = 0, t = 0, legs = null, lift = [0, 0] } = pose;
-  const W = 40, H = 56, G = 51, cx = 18 - (sp.hunch ? 1 : 0), B = bob;
-  const S = new Scene();
-  const robe = sp.robe, sleeve = sp.sleeve || robe, skin = SKIN[sp.skin || 'skin'];
-  const hunch = sp.hunch || 0, wide = sp.build || 1;
-  const lean = hunch * 1.4;
-  const hairM = sp.hair || 'hairDark';
-  // Legs and shoes.
-  const legM = sp.legs || 'tunic';
-  for (const [k, side] of [[0, -1], [1, 1]]) {
-    // legs: [back, front] foot offsets from a walk cycle; otherwise a plain scissor.
-    const hz = side * 1.7 * wide, sw = legs ? legs[k] : side * step * 3, up = lift[k];
-    const ankle = [cx + sw, G - 2.8 - up, hz], hip = [cx + 0.2, G - 15 + B, hz];
-    const knee = [(hip[0] + ankle[0]) / 2 + 0.7 + up * 0.5, G - 8.6 + B * 0.5 - up * 0.45, hz + 0.3];
-    S.add(capsule(hip, knee, 2.4 * wide, 2, legM), 0.8);
-    S.add(capsule(knee, ankle, 2, 1.6, legM), 0.6);
-    S.add(ellipsoid([ankle[0] + 1.2, G - 1.3 - up, hz], [2.4, 1.4, 1.7], sp.shoe || 'leather'), 0.7);
-  }
-  // Torso, hips and shoulders.
-  const ty = G - 23 + B, tx = cx + lean * 0.6;
-  S.add(ellipsoid([tx, ty, 0], [4.8 * wide, 6, 3.7 * wide], robe), 0);
-  if (sp.belly) S.add(ellipsoid([tx + 1.6, ty + 3, 0.4], [4.4, 4.6, 3.8 * wide], robe), 1.6);
-  S.add(ellipsoid([cx, G - 16 + B, 0], [4.7 * wide, 3, 3.6 * wide], robe), 1.8);
-  S.add(ellipsoid([tx + lean * 0.5, G - 28.4 + B + hunch * 0.6, 0], [5.7 * wide, 2.6, 3.8 * wide], robe), 1.8);
-  // Skirt or tunic hem, with folds.
-  if (sp.skirtLen !== 'none') {
-    const y1 = sp.skirtLen === 'tunic' ? G - 10.5 + B * 0.5 : G - 2;
-    const rb = sp.skirtLen === 'tunic' ? 5.6 * wide : 6.4 * wide;
-    S.add(folds(skirt(cx + 0.3, G - 18 + B, y1, 4.7 * wide, rb, 0, 1, sp.skirt || robe), { cx: cx + 0.3, n: 7, amp: sp.skirtLen === 'tunic' ? 0.3 : 0.45, y0: G - 18, y1, phase: t * 0.7 }), 1.2);
-  }
-  // Apron over the front.
-  if (sp.apron) {
-    const ay0 = sp.apronHigh ? G - 28 : G - 21;
-    S.paint({ f: (x, y, z) => Math.max(Math.abs(x - (tx + 1.6)) - 3.2, ay0 + B - y, y - (G - 6), -z + 0.8), mat: sp.apron });
-  }
-  if (sp.stole) S.paint({ f: (x, y, z) => Math.max(Math.abs(x - (tx + 1.4)) - 1.2, G - 29 + B - y, y - (G - 4), -z + 0.6), mat: sp.stole });
-  if (sp.belt) S.paint({ f: (x, y) => Math.abs(y - (G - 17.5 + B)) - 0.7, mat: sp.belt });
-  if (sp.tabard) S.paint({ f: (x, y, z) => Math.max(Math.abs(x - (tx + 1)) - 3.4, G - 28 + B - y, y - (G - 11), -z + 0.4), mat: sp.tabard });
-  // Arms: the back one swings, the front one holds the prop.
-  const sh = G - 27.8 + B + hunch * 0.6;
-  const bHand = [cx - 4 - swing * 2.2 + lean, G - 18.4 + B, -2.6];
-  S.add(capsule([tx - 4.4, sh, -2.8], [tx - 5.2 - swing, G - 22.8 + B, -3], 2.2, 1.9, sleeve), 1);
-  S.add(capsule([tx - 5.2 - swing, G - 22.8 + B, -3], bHand, 1.9, 1.8, sleeve), 0.6);
-  S.add(sphere(bHand, 1.55, skin), 0.5);
-  const hold = PROP_HAND[sp.prop] || ((T) => [T.cx + 4.2 + swing * 2.2 + lean, G - 18.4 + B, 2.8]);
-  const fHand = hold({ cx: tx, G, B, swing });
-  const elbow = [Math.min(fHand[0], tx + 5.4), (sh + fHand[1]) / 2 + 1, 4.6];
-  fHand[2] = Math.max(fHand[2], 4.4);
-  S.add(capsule([tx + 4.2, sh, 3], elbow, 2.2, 1.9, sleeve), 1);
-  S.add(capsule(elbow, fHand, 1.9, 1.8, sleeve), 0.6);
-  S.paint({ f: (x, y, z) => Math.max(Math.hypot(x - (fHand[0] - (fHand[0] - elbow[0]) * 0.3), y - (fHand[1] - (fHand[1] - elbow[1]) * 0.3), z - fHand[2]) - 1.7, -z + 2.5), mat: sp.cuff || (sp.sleeve === 'skinRed' || sp.sleeve === 'skinPale' ? sleeve : 'cuffDark') });
-  S.add(sphere(fHand, 1.55, skin), 0.5);
-  // Neck and head.
-  const hx = cx + 0.8 + lean * 1.4, hy = G - 36.2 + B + hunch * 1.2;
-  S.add(capsule([tx + lean * 0.6, G - 30 + B, 0], [hx - 0.4, hy + 2.5, 0.2], 2.6, 2.6, skin), 1);
-  S.add(ellipsoid([tx + lean, G - 29.6 + B + hunch * 0.6, 0.3], [3.6 * wide, 1.6, 3.2 * wide], sp.collar || robe), 1);
-  S.add(sphere([hx, hy, 0.3], 5, skin), 1.2);
-  S.add(ellipsoid([hx + 1.8, hy + 2.6, 0.9], [3.2, 2.3, 3.1], skin), 1.2);
-  S.add(sphere([hx + 4.9, hy + 0.8, 1.7], sp.bigNose ? 1.4 : 1.05, skin), 0.6);
-  S.add(sphere([hx - 0.5, hy + 0.7, -4.4], 1.05, skin), 0.4);
-  headwear(S, sp, hx, hy, G, B, hairM);
-  // Fill light on the face so features read at game size.
-  if (sp.head !== 'nun') S.paint({ f: (x, y, z) => Math.max(Math.hypot(x - hx, y - hy, z - 0.3) - 6.6, -(x - hx - 0.4), (hy - 1.5) - y, y - (sp.beard ? hy + 1.2 : hy + 4)), mat: skin + 'Face' });
-  if (sp.beard) S.add(bumpy(ellipsoid([hx + 2, hy + 3.8, 1.2], [3.6, sp.beard === 'long' ? 4.2 : 3, 3.1], hairM), 0.35, 0.9, 3), 1);
-  // Prop shapes.
-  const post = [];
-  (PROP[sp.prop] || (() => {}))(S, fHand, { G, B, t, post, cx: tx, bHand });
-  if (sp.halo) S.add(torus([hx - 1, hy - 7.4, 0], 4, 0.65, 0.4, 'dimHalo'), 0), S.sub(sphere([hx + 3, hy - 7, 2.6], 1.2), 0), S.sub(sphere([hx - 4.4, hy - 7.6, -1], 1), 0);
-  const fr = render(S, W, H, M, { ground: G, contourDepth: 3 });
-  // Face: eyes, brows, mouth.
-  const ey = hy - 0.1;
-  if (sp.eyes !== false) {
-    for (const ex of [hx + 1.8, hx + 4]) { dot(fr, ex, ey - 0.6, 'ink0'); dot(fr, ex, ey + 0.4, 'ink1'); }
-    if (sp.brow) { dot(fr, hx + 1.4, ey - 1.8, sp.brow); dot(fr, hx + 4, ey - 2, sp.brow); }
-    if (sp.blindEyes) { dot(fr, hx + 1.8, ey, 'cloth2'); dot(fr, hx + 4, ey, 'cloth2'); }
-  }
-  if (!sp.beard && sp.mouth !== false) dot(fr, hx + 3.6, hy + 2.9, sp.smile ? 'skin4' : 'skin3h');
-  if (sp.scars) for (const [x0, y0] of [[tx - 2.6, G - 27], [tx - 3.2, G - 24.5], [tx - 2.4, G - 22]]) { pline(fr, x0, y0 + B, x0 + 2.4, y0 + 1.6 + B, 'blood2'); dot(fr, x0 + 1, y0 + 1.6 + B, 'blood1'); }
-  for (const p of post) p(fr);
-  fr.ax = 18; fr.ay = G;
-  return fr;
+  const { bob = 0, swing = 0, t = 0, legs = null, lift = [0, 0] } = pose, F = new Fig(W, H), B = bob, k = sp.wide || 1, hu = sp.hunch || 0, cx = CX - hu;
+  const skin = SKM[sp.skin || 'skin'], robeM = sp.robe, sl = sp.sleeve || robeM, lean = hu * 1.7, tx = cx + lean, sh = G - 30 + B + hu * 0.8, hip = G - 17 + B;
+  const J = { F, cx, tx, sh, hip, B, G, t, sp, k, hair: HAIR[sp.hair || 'dark'], swing };
+  const hold = (HOLD[sp.prop] || (() => [tx + 7.5 + swing * 3, hip + 0.5]))(J), back = sp.both ? [hold[0] - 3, hold[1] + 1.4] : [tx - 7.4 * k - swing * 3, hip + 0.6];
+  if (sp.back) sp.back(J);
+  const arm = (S, h, sf, side) => { const e = joint(S, h, 7.2, 7, side), l = hyp(h[0] - e[0], h[1] - e[1]) || 1, u = [(h[0] - e[0]) / l, (h[1] - e[1]) / l], wr = [h[0] - u[0] * 1.6, h[1] - u[1] * 1.6], bare = sp.rolled; F.piece(chain([[...e, bare ? 2.4 : 2.6], [...wr, bare ? 1.9 : 2.3]]), bare ? skin : sl, { shift: sf }); hand(F, h, skin, 'fist', Math.atan2(u[1], u[0]), { shift: sf }); F.piece(chain([[...S, 3 * k], [...e, 2.8]]), sl, { shift: sf }); F.piece(chain([[...lerp(e, wr, bare ? -0.02 : 0.9), 0.1], [...lerp(e, wr, bare ? 0.08 : 0.98), bare ? 2.7 : 2.4]]), sp.cuff || sl, { shift: sf, cast: 0 }); };
+  arm([tx + 5.4 * k, sh + 2.4], sp.both ? back : back, 1, sp.both ? 1 : 1);
+  // legs, then the robe or tunic
+  if (sp.len !== 'long') for (const [i, s] of [[0, -1], [1, 1]]) { const sw = legs ? legs[i] : s * 2.6; leg(F, [cx + s * 2.2 * k, hip], [cx + s * 0.8 + sw, G - 2.7 - lift[i]], { thigh: sp.legs || C.brownD, shin: sp.legs || C.brownD, boot: sp.bare ? null : sp.boot || C.leatherD, foot: sp.bare ? skin : sp.boot || C.leatherD, cuff: sp.bare ? null : sp.cuffB || C.leather, r: [3, 2.5, 2], len: [8.4, 8.2], shift: s < 0 ? 1 : 0, toe: 4.8 }); }
+  else for (const [i, s] of [[0, -1], [1, 1]]) { const sw = legs ? legs[i] : s * 2.4, x = cx + s * 1.4 + sw, y = G - lift[i]; F.piece(poly([[x - 2.6, y - 3.4], [x + 2, y - 3.4], [x + 4.6, y - 1.4], [x + 4.8, y], [x - 2.6, y]]), sp.boot || C.leatherD, { shift: s < 0 ? 1 : 0 }); }
+  const st = legs ? (legs[1] - legs[0]) * 0.18 : 0, y1 = sp.len === 'long' ? G - 2 + B * 0.3 : sp.len === 'coat' ? G - 7 + B * 0.6 : G - 11 + B * 0.7, w1 = (sp.len === 'long' ? 9 : 7.4) * k + Math.abs(st) * 0.5;
+  const R = robe(F, cx, hip - 3, y1, 5 * k, w1, sp.skirt || robeM, { n: 6, jag: sp.rag || 0, trim: sp.trim, sway: -st }); if (sp.hem) F.line([[cx - w1 + 0.6 - st, y1 - 2.4], [cx - st, y1 - 1.6], [cx + w1 - 0.6 - st, y1 - 2.4]], sp.hem, R);
+  // trunk
+  const by = sp.belly || 0, T = F.piece(poly([[tx - 6.8 * k, sh + 3], [tx - 3.4 * k, sh], [tx + 4 * k, sh], [tx + 6.8 * k, sh + 3], [tx + 6.2 * k + by, sh + 9], [cx + 5.4 * k + by, hip - 1], [cx - 5.2 * k, hip - 1], [tx - 6 * k, sh + 9]], { r: 1 }), robeM, { bev: 4 }); J.T = T; J.R = R;
+  F.fold([[tx - 4 * k, sh + 5], [tx - 2.6 * k, hip - 3]], 1, T);
+  if (sp.body) sp.body(J);
+  if (sp.tabard) { const q = F.piece(poly([[tx - 3.6, sh + 1], [tx + 4.6, sh + 1], [cx + 5.4 - st, G - 13 + B * 0.6], [cx + 1 - st, G - 11 + B * 0.6], [cx - 3.6 - st, G - 13 + B * 0.6]]), sp.tabard, { bev: 2.4 }); F.stamp(tx - 1, sh + 5, ['.g.', 'ggg', '.g.', '.g.'], { g: 'gold1' }, { on: q }); }
+  if (sp.apron) { const y0 = sp.apronHigh ? sh + 4 : hip - 2, a = F.piece(poly([[tx - (sp.apronHigh ? 3 : 4), y0], [tx + 5, y0], [cx + 6 + by, hip], [cx + 6 + by * 0.8 - st, y1 - 1.6], [cx - 4.4 - st, y1 - 1.6], [cx - 4.6, hip]]), sp.apron, { bev: 2.4 }); F.piece(rect(cx - 1.6 - st * 0.4, hip + 4.6, 5.6, 4), sp.apron, { on: a, line: 'outline' }); if (sp.apronHigh) { F.line([[tx - 3, y0], [tx - 2, sh]], 'wood6'); F.line([[tx + 5, y0], [tx + 3.4, sh]], 'wood6'); } }
+  if (sp.belt) { F.piece(chain([[cx - 5.4 * k, hip - 1.6, 1.2], [cx, hip - 0.9, 1.25], [cx + 5.6 * k + by, hip - 1.6, 1.2]]), sp.belt, sp.belt === C.rope ? { tex: bands(3, 0.9) } : {}); if (sp.belt === C.rope) F.piece(chain([[cx + 3, hip - 0.4, 0.9], [cx + 3.4 - st, hip + 7, 1]]), C.rope, { tex: bands(3, 0) }); else { F.piece(rect(cx + 0.6, hip - 2.8, 2.8, 2.8), C.gold, { cast: 0 }); F.dot(cx + 1.6, hip - 1.4, 'outline'); } }
+  if (sp.stole) for (const d of [-2.6, 2.8]) { const q = F.piece(poly([[tx + d - 1.4, sh], [tx + d + 1.4, sh], [cx + d + 1.7 - st, y1 - 5], [cx + d - 1.7 - st, y1 - 5]]), sp.stole, { bev: 1.6 }); F.stamp(cx + d - 1 - st, y1 - 9, ['.r.', 'rrr', '.r.'], { r: 'crimson3' }, { on: q }); }
+  // head
+  const hx = tx + 1.2 + lean * 0.7, hy = sh - 8.4 + hu * 1.3, X = Math.round(hx - 6), Y = Math.round(hy - 6); Object.assign(J, { hx, hy, X, Y });
+  F.piece(chain([[tx + 0.4, sh + 0.6, 2.8], [hx - 0.6, hy + 4, 2.8]]), skin, { shift: 1 }); if (sp.collar) F.piece(poly([[tx - 4.4, sh + 1.6], [tx - 2.6, sh - 1.6], [tx + 4, sh - 1.6], [tx + 5.4, sh + 1.4], [tx + 1.2, sh + 4.4]], { r: 0.8 }), sp.collar);
+  if (sp.behind) sp.behind(J);
+  const hc = HAIR[sp.hair || 'dark'];
+  F.piece(poly([[hx - 6, hy - 2], [hx - 4, hy - 6], [hx + 1, hy - 7], [hx + 5.4, hy - 5], [hx + 6.4, hy - 0.6], [hx + 5.4, hy + 3.4], [hx + 2, hy + 6.4], [hx - 2, hy + 6], [hx - 5, hy + 3]], { smooth: true }), DARK, { bev: 3 });
+  eyes(F, hx + 1.4, hy + 0.2, { eye: sp.glow?.[0] || 'gold1', glow: sp.glow?.[1] || 'ember3', shape: sp.eyes || 'far', dim: sp.dim });
+  if (sp.beard) { const L = sp.beard === 'long' ? 6 : sp.beard === 'full' ? 3 : 1, b = F.piece(poly([[hx - 5.4, hy + 1.6], [hx - 3.4, hy + 3.6], [hx - 1, hy + 2.2], [hx + 2.4, hy + 2.6], [hx + 5.4, hy + 2], [hx + 6.6, hy + 4], [hx + 5.6, hy + 7 + L * 0.4], [hx + 2, hy + 8 + L], [hx - 2.4, hy + 7 + L * 0.5], [hx - 5.2, hy + 4.4]], { r: 0.6 }), hc, { bev: 2.4 }); F.fold([[hx - 2, hy + 5], [hx - 1, hy + 8 + L * 0.6]], 1, b); F.fold([[hx + 2.6, hy + 6], [hx + 2, hy + 8 + L]], 1, b); }
+  if (sp.cut) CUT[sp.cut](J, hc); if (sp.hat) HAT[sp.hat](J);
+  (PROP[sp.prop] || (() => {}))(J, hold); arm([tx - 5.4 * k, sh + 3], hold, 0, sp.side ?? 1); if (sp.front) sp.front(J, hold);
+  return F.frame(cx, G);
 }
-
-function headwear(S, sp, hx, hy, G, B, hairM) {
-  const h = sp.head;
-  if (h === 'hair' || h === 'tonsure' || h === 'shaggy') {
-    const hair = bumpy(sphere([hx - 0.7, hy - 0.9, -0.2], 5.35, hairM), 0.3, 1.1, 7);
-    // Hairline slants low at the back, clear of the face at the front.
-    S.add(clip(hair, (x, y, z) => (y - (hy - 1.4)) + Math.max(0, -(x - hx)) * 0.95 - (h === 'shaggy' ? 2.5 : 0) - Math.max(0, -(x - hx + 1)) * 0.6 * (h === 'shaggy' ? 1 : 0)), 0.4);
-    if (h === 'tonsure') S.sub(sphere([hx - 0.4, hy - 6.2, 0], 3.4), 0.4), S.add(sphere([hx - 0.3, hy - 0.4, 0.2], 4.85, SKIN[sp.skin || 'skin']), 0.3);
-  }
-  if (h === 'nun' || h === 'scarf') {
-    const veilM = sp.veil || 'habit';
-    const veil = sphere([hx - 0.9, hy - 0.6, 0], 5.9, veilM);
-    S.add(clip(veil, (x, y, z) => (x - hx) - 1.4 + (y - hy) * 0.15), 0.5);
-    S.add(capsule([hx - 2.2, hy, -0.4], [hx - 3.8, G - 27.5 + B, -0.6], 4.8, h === 'nun' ? 4.4 : 3.2, veilM), 1.5);
-    if (h === 'nun') {
-      // The white wimple framing the face.
-      // A white frame around the face: a shell over the head with an oval cut for the face.
-      S.add(clip(sphere([hx, hy, 0.3], 5.45, 'wimple'), (x, y, z) => Math.max((x - hx) - 4.6, -(Math.hypot(x - (hx + 4), (y - (hy + 1)) / 1.3) - 2.9), -(x - hx) - 1.5)), 0.2);
-      S.add(ellipsoid([hx + 0.5, hy + 4.6, 0.6], [3.6, 1.7, 3.2], 'wimple'), 1);
-    }
-  }
-  if (h === 'hood') {
-    const hood = sphere([hx - 0.4, hy - 0.4, 0], 5.8, sp.hoodM || 'rags');
-    S.add(clip(hood, (x, y, z) => (x - hx) - 1.8 + (y - hy) * 0.3), 0.6);
-    S.add(capsule([hx - 2, hy - 2, -0.5], [hx - 5.5, hy - 5.5, -1.8], 3.4, 0.8, sp.hoodM || 'rags'), 1.5);
-  }
-  if (sp.hat === 'tall') {
-    S.add(ellipsoid([hx - 0.2, hy - 4, 0.2], [6.8, 0.9, 5.6], 'hatInk'), 0.3);
-    S.add(capsule([hx - 0.4, hy - 4.6, 0.2], [hx - 0.8, hy - 9.8, 0], 4, 3.7, 'hatInk'), 0.8);
-    S.paint({ f: (x, y, z) => Math.max(Math.abs(y - (hy - 5.4)) - 0.7, -z + 1), mat: 'red' });
-    S.paint({ f: (x, y, z) => Math.hypot(x - (hx + 1.3), y - (hy - 5.4), z - 3.4) - 1.1, mat: 'gold' });
-  }
-  if (sp.hat === 'kettle') {
-    S.add(clip(sphere([hx - 0.4, hy - 1, 0.2], 5.7, 'steel'), (x, y, z) => y - (hy - 1.4)), 0.3);
-    S.add(torus([hx - 0.4, hy - 1.4, 0.2], 6.8, 0.8, 0, 'steel'), 0.5);
-    S.add(sphere([hx - 0.4, hy - 6.2, 0.2], 0.9, 'steel'), 0.5);
-  }
-  if (sp.hat === 'mitre') {
-    const m = ellipsoid([hx - 0.5, hy - 6.8, 0.2], [4.1, 6.2, 3.8], 'white');
-    S.add(clip(m, (x, y) => y - (hy - 2.6)), 0.6);
-    S.sub(box([hx - 0.5, hy - 12.6, 0.2], [0.5, 3, 4], 0, 'white'), 0.3);
-    S.paint({ f: (x, y, z) => Math.max(Math.abs(x - (hx + 0.4)) - 0.8, y - (hy - 2.6), -z), mat: 'gold' });
-    S.paint({ f: (x, y) => Math.abs(y - (hy - 3)) - 0.75, mat: 'gold' });
-  }
-  if (sp.hat === 'cap') {
-    S.add(clip(sphere([hx - 0.7, hy - 1.2, 0.1], 5.6, sp.capM || 'tunic'), (x, y, z) => y - (hy - 1.6) - Math.max(0, -(x - hx)) * 0.5), 0.5);
-  }
-}
-
-// Where the front hand goes for each prop.
-const PROP_HAND = {
-  hammer: ({ cx, G, B, swing }) => [cx + 4.2 + swing, G - 18.4 + B, 2.8],
-  bell: ({ cx, G, B }) => [cx + 6.8, G - 27.6 + B, 3.4],
-  spear: ({ cx, G, B }) => [cx + 5.6, G - 21 + B, 3],
-  whip: ({ cx, G, B, swing }) => [cx + 4.4 + swing, G - 18.6 + B, 2.8],
-  mug: ({ cx, G, B }) => [cx + 6.4, G - 21.6 + B, 3.4],
-  rosary: ({ cx, G, B }) => [cx + 4.6, G - 22.4 + B, 3.4],
-  plush: ({ cx, G, B }) => [cx + 6.6, G - 21.8 + B, 3.4],
-  bowl: ({ cx, G, B }) => [cx + 6.6, G - 19.6 + B, 3.2],
-  book: ({ cx, G, B }) => [cx + 5.8, G - 22 + B, 3.4],
+// ------------------------------------------------------- hair and hats ---
+const CUT = {
+  short: ({ F, hx, hy }, M) => { const id = F.piece(poly([[hx - 6.4, hy + 1.6], [hx - 7.4, hy - 3], [hx - 4.6, hy - 7.6], [hx + 0.6, hy - 9], [hx + 5.4, hy - 7], [hx + 7, hy - 3.6], [hx + 4.4, hy - 4.4], [hx + 1, hy - 3.4], [hx - 2.6, hy - 4], [hx - 4.2, hy - 1], [hx - 4.4, hy + 1.6]], { r: 0.5 }), M, { bev: 2.4 }); F.fold([[hx - 5, hy - 6], [hx - 0.4, hy - 5]], 1, id); F.fold([[hx - 2, hy - 8], [hx + 3.6, hy - 5]], 1, id); },
+  shaggy: ({ F, hx, hy }, M) => { const id = F.piece(poly([[hx - 5, hy + 5], [hx - 6.6, hy + 3.4], [hx - 8.6, hy + 4.4], [hx - 7.8, hy - 0.4], [hx - 9, hy - 2.4], [hx - 6.8, hy - 6.6], [hx - 3.6, hy - 9.4], [hx - 0.4, hy - 8.4], [hx + 3.4, hy - 9.8], [hx + 5, hy - 7.2], [hx + 7.6, hy - 5.6], [hx + 6.4, hy - 2], [hx + 4.4, hy - 4], [hx + 2, hy - 1.8], [hx - 0.4, hy - 4], [hx - 3, hy - 1.4], [hx - 4.2, hy + 0.6], [hx - 3.6, hy + 3]]), M, { bev: 2.4 }); F.fold([[hx - 6, hy - 5], [hx - 5, hy + 2]], 1, id); F.fold([[hx - 2, hy - 8], [hx - 1, hy - 4]], 1, id); F.fold([[hx + 2.4, hy - 8], [hx + 3.6, hy - 4.4]], 1, id); },
+  long: ({ F, hx, hy }, M) => { const id = F.piece(poly([[hx - 4.4, hy + 9], [hx - 7.6, hy + 11], [hx - 9.4, hy + 7], [hx - 8, hy - 2], [hx - 5.4, hy - 7.6], [hx + 0.6, hy - 9.4], [hx + 5.6, hy - 6.8], [hx + 6.6, hy - 2], [hx + 4, hy - 4.6], [hx, hy - 4.8], [hx - 3.4, hy - 1.6], [hx - 4.4, hy + 3]], { r: 0.8 }), M, { bev: 2.6 }); F.fold([[hx - 5, hy - 5], [hx - 6.6, hy + 2], [hx - 6.6, hy + 9]], 1, id); F.fold([[hx - 1, hy - 7.4], [hx - 4.6, hy - 2]], 1, id); },
+};
+const HAT = {
+  tall: ({ F, hx, hy }) => { F.piece(poly([[hx - 5.6, hy - 5], [hx - 6.6, hy - 17], [hx - 1, hy - 18.4], [hx + 5, hy - 17], [hx + 5, hy - 5]]), C.ink, { bev: 3 }); F.piece(chain([[hx - 5.6, hy - 7, 1.4], [hx, hy - 6.2, 1.5], [hx + 5, hy - 7, 1.4]]), C.crimson); F.piece(rect(hx + 0.4, hy - 8.6, 3, 3.2), C.gold, { cast: 0 }); F.piece(ell([hx - 0.2, hy - 4.6], 9.4, 2), C.ink); F.piece(poly([[hx - 5.4, hy - 8], [hx - 9.4, hy - 15], [hx - 8, hy - 20], [hx - 5.6, hy - 14]], { r: 0.5 }), C.white); },
+  kettle: ({ F, hx, hy }) => { F.piece(poly([[hx - 6.6, hy - 3.4], [hx - 6, hy - 8], [hx - 0.4, hy - 11], [hx + 5.4, hy - 8], [hx + 6.2, hy - 3.4]], { r: 1 }), C.iron, { bev: 3.4 }); F.line([[hx - 0.4, hy - 10.4], [hx + 0.4, hy - 4]], 'iron1'); F.piece(ell([hx - 0.2, hy - 3.4], 9.6, 2.1), C.iron); for (const d of [-6, -2, 2, 6]) F.dot(hx + d, hy - 4, 'iron0'); F.line([[hx - 5, hy - 1], [hx - 4, hy + 5], [hx, hy + 7]], 'wood5'); },
+  mitre: ({ F, hx, hy }) => { F.piece(poly([[hx - 7, hy - 3.6], [hx - 7.4, hy - 11], [hx - 0.6, hy - 20], [hx + 6.6, hy - 11], [hx + 6.6, hy - 3.6]]), C.white, { bev: 4 }); F.piece(poly([[hx - 1.6, hy - 4], [hx - 1.6, hy - 17], [hx - 0.4, hy - 18.6], [hx + 1.2, hy - 17], [hx + 1.2, hy - 4]]), C.gold); F.piece(chain([[hx - 7, hy - 4.4, 1.5], [hx, hy - 3.6, 1.6], [hx + 6.6, hy - 4.6, 1.5]]), C.gold); F.dot(hx - 0.4, hy - 5, 'crimson1'); for (const d of [-4.6, 3.4]) F.stamp(hx + d - 1, hy - 10, ['.g.', 'ggg', '.g.'], { g: 'gold2' }); },
+  nun: ({ F, hx, hy, tx, sh, sp }) => { const V = F.piece(poly([[hx - 5, hy - 7.4], [hx, hy - 9.4], [hx + 5.4, hy - 7.6], [hx + 6.4, hy - 4.8], [hx + 1, hy - 5.6], [hx - 3.4, hy - 3.4], [hx - 5.4, hy + 2], [hx - 5, hy + 9], [hx - 4, hy + 15], [hx - 9.6, hy + 17], [hx - 11, hy + 9], [hx - 9, hy - 1]], { r: 1 }), sp.veil || C.slateD, { bev: 3 }); F.fold([[hx - 5, hy - 5], [hx - 7.4, hy + 3], [hx - 7.4, hy + 13]], 1, V); F.fold([[hx - 8, hy], [hx - 9, hy + 13]], 1, V); },
+  scarf: ({ F, hx, hy, sp }) => { const V = F.piece(poly([[hx - 5.4, hy + 5], [hx - 7.6, hy + 1], [hx - 7.4, hy - 4], [hx - 3.4, hy - 8.8], [hx + 2.4, hy - 9], [hx + 6.6, hy - 5], [hx + 5.4, hy - 3.6], [hx + 1, hy - 4.6], [hx - 3, hy - 2.4], [hx - 4.4, hy + 3]], { r: 0.8 }), sp.veil, { bev: 2.8 }); F.fold([[hx - 1, hy - 8], [hx - 5, hy - 2]], 1, V); F.piece(poly([[hx - 5.4, hy + 4], [hx - 10, hy + 3.4], [hx - 11, hy + 7], [hx - 7, hy + 7]]), sp.veil); F.piece(ell([hx - 5.4, hy + 4.4], 1.6), sp.veil); for (const [a, b] of [[-3, -6], [1, -7], [-6, -1]]) F.dot(hx + a, hy + b, 'cloth0', V); },
+  hood: ({ F, hx, hy, sp }) => { const V = F.piece(cut(poly([[hx - 10, hy - 5], [hx - 6.4, hy - 7.6], [hx - 1.6, hy - 10], [hx + 3.2, hy - 9.4], [hx + 7.2, hy - 5.4], [hx + 8, hy + 1], [hx + 6.4, hy + 7.4], [hx, hy + 9.4], [hx - 6, hy + 8], [hx - 8.4, hy + 2], [hx - 7.8, hy - 3]], { r: 1 }), ell([hx + 1.6, hy + 0.8], 5.2, 6.6)), sp.veil, { bev: 2.6 }); F.fold([[hx - 4, hy - 7], [hx - 6.4, hy], [hx - 5, hy + 6]], 1, V); F.line([[hx - 2.4, hy - 4.6], [hx + 1.6, hy - 6], [hx + 5.6, hy - 4]], 'ink1'); },
+};
+// ------------------------------------------------- what they hold, where ---
+const HOLD = {
+  hammer: ({ cx, hip, swing }) => [cx - 7.6 + swing, hip + 1.4], bell: ({ tx, sh }) => [tx + 11, sh - 1], spear: ({ tx, sh }) => [tx + 9.4, sh + 7], whip: ({ tx, hip, swing }) => [tx + 7.4 + swing * 2, hip - 1], mug: ({ tx, sh }) => [tx + 8.6, sh + 7.4],
+  rosary: ({ tx, sh }) => [tx + 5.4, sh + 7.4], plush: ({ tx, sh }) => [tx + 7.4, sh + 9], bowl: ({ tx, sh }) => [tx + 8.6, sh + 10.4], book: ({ tx, sh }) => [tx + 6.4, sh + 9],
 };
 const PROP = {
-  hammer(S, h, { post }) {
-    S.add(capsule([h[0] + 0.3, h[1] - 1.4, h[2] + 0.4], [h[0] + 1.6, h[1] + 7.4, h[2] + 0.6], 0.7, 0.7, 'wood'), 0.2);
-    S.add(box([h[0] + 1.6, h[1] + 8.4, h[2] + 0.6], [2.8, 1.4, 1.3], 0.35, 'steel'), 0.2);
-  },
-  bell(S, h, { post, t }) {
-    S.add(capsule([h[0], h[1] - 2.6, h[2]], [h[0] + 0.3, h[1] + 1.4, h[2]], 0.75, 0.75, 'wood'), 0.3);
-    const sk = skirt(h[0] + 0.6, h[1] + 1.4, h[1] + 6, 1.3, 3.4, h[2] + 0.4, 1, 'gold');
-    S.add(rotZ(sk, [h[0] + 0.4, h[1] + 1.4], (t % 2 ? -0.25 : 0.2)), 0.6);
-  },
-  spear(S, h, { G }) {
-    S.add(capsule([h[0] + 0.4, G - 1, h[2] + 0.6], [h[0] + 0.4, G - 47, h[2] + 0.6], 0.65, 0.6, 'wood'), 0.2);
-    S.add(capsule([h[0] + 0.4, G - 47, h[2] + 0.6], [h[0] + 0.4, G - 52.6, h[2] + 0.6], 1.3, 0.1, 'steel'), 0.3);
-    S.add(ellipsoid([h[0] + 0.4, G - 46.4, h[2] + 0.6], [1.6, 0.6, 1], 'steel'), 0.2);
-  },
-  whip(S, h, { post, t }) {
-    S.add(capsule([h[0], h[1] - 1.2, h[2] + 0.3], [h[0] + 1.2, h[1] + 2.4, h[2] + 0.4], 0.75, 0.6, 'leather'), 0.2);
-    post.push((fr) => { for (const k of [0, 1, 2]) { const ex = h[0] + 2 + k * 1.2 + (t % 2) * 0.8, ey = h[1] + 9 + k * 0.6; pline(fr, h[0] + 1.3, h[1] + 3, ex, ey, k === 1 ? 'wood3' : 'wood4'); dot(fr, ex, ey + 1, 'blood2'); } });
-  },
-  mug(S, h) {
-    S.add(box([h[0] + 1.6, h[1] - 1, h[2] + 1], [1.6, 2, 1.5], 0.6, 'wood'), 0.3);
-    S.paint({ f: (x, y) => Math.abs(y - (h[1] - 1.8)) - 0.45, mat: 'iron' });
-    S.add(ellipsoid([h[0] + 1.6, h[1] - 3.3, h[2] + 1], [1.7, 0.75, 1.5], 'white'), 0.4);
-  },
-  rosary(S, h, { post, bHand, B }) {
-    // Both hands clasped in prayer.
-    S.add(sphere([h[0] + 0.4, h[1] + 0.6, h[2] - 0.6], 1.4, 'skin'), 0.6);
-    post.push((fr) => { for (let k = 0; k < 4; k++) dot(fr, h[0] - 0.4 + (k % 2) * 0.6, h[1] + 2.4 + k * 1.2, k === 3 ? 'gold0' : 'bone1'); dot(fr, h[0] + 0.1, h[1] + 7.2, 'gold1'); dot(fr, h[0] - 0.9, h[1] + 7.2, 'gold1'); dot(fr, h[0] + 1.1, h[1] + 7.2, 'gold1'); dot(fr, h[0] + 0.1, h[1] + 8.2, 'gold2'); });
-  },
-  plush(S, h, { post }) {
-    // A plush Saint: little red hood, gold halo, button eyes.
-    const px = h[0] + 2.6, py = h[1] - 3.4, pz = h[2] + 1.6;
-    S.add(skirt(px, py + 1.4, py + 7.4, 1.8, 3.2, pz, 1, 'red'), 0.3);
-    S.add(sphere([px, py - 0.4, pz], 2.8, 'red'), 1);
-    S.sub(sphere([px + 1.6, py, pz + 2.2], 1.7, 'void'), 0.3);
-    S.add(torus([px - 0.3, py - 4.4, pz], 2.2, 0.5, 0.4, 'gold'), 0);
-    post.push((fr) => { dot(fr, px + 1, py - 0.2, 'flame1'); dot(fr, px + 2.4, py - 0.2, 'flame1'); });
-  },
-  bowl(S, h) {
-    S.add(clip(ellipsoid([h[0] + 1.6, h[1] - 0.8, h[2] + 1.2], [2.7, 1.6, 2.2], 'wood'), (x, y) => (h[1] - 1.4) - y), 0.3);
-    S.sub(ellipsoid([h[0] + 1.6, h[1] - 1.6, h[2] + 1.2], [2, 1, 1.6], 'wood'), 0.2);
-  },
-  book(S, h) {
-    S.add(box([h[0] + 1.6, h[1] - 1, h[2] + 1.2], [2.2, 2.6, 1], 0.3, 'red'), 0.2);
-    S.paint({ f: (x, y, z) => Math.max(Math.abs(x - (h[0] + 1.6)) - 0.4, Math.abs(y - (h[1] - 1.4)) - 1.4, -z + h[2] + 1.8), mat: 'gold' });
-  },
+  hammer: ({ F }, h) => { F.piece(chain([[h[0] + 0.4, h[1] - 3, 1.1], [h[0] - 1.6, h[1] + 9, 1.1]]), C.wood); F.piece(poly([[h[0] - 6, h[1] + 7.4], [h[0] + 2.6, h[1] + 8.8], [h[0] + 1.8, h[1] + 13], [h[0] - 6.8, h[1] + 11.6]]), C.iron); },
+  bell: ({ F, t }, h) => { const a = t % 2 ? 0.3 : -0.2, u = (x, y) => [h[0] + x * cos(a) - y * sin(a), h[1] + x * sin(a) + y * cos(a)]; F.piece(chain([[...u(0, 1), 1.1], [...u(0, -4), 1.1]]), C.wood); F.piece(ell(u(0, -14.6), 1.4), C.ironD); F.piece(poly([u(-1.8, -4), u(1.8, -4), u(3, -9), u(4.8, -13), u(-4.8, -13), u(-3, -9)]), C.gold, { bev: 2.4 }); },
+  spear: ({ F, G }, h) => { F.piece(chain([[h[0], G - 1, 1.05], [h[0], G - 54, 1]]), C.wood, { tex: bands(9, 0.9) }); F.piece(poly([[h[0] - 2.4, G - 54], [h[0] - 2.8, G - 58], [h[0], G - 66], [h[0] + 2.8, G - 58], [h[0] + 2.4, G - 54]]), C.steel); F.line([[h[0], G - 63], [h[0], G - 55]], 'iron4'); F.piece(poly([[h[0] + 0.6, G - 53], [h[0] + 9, G - 51], [h[0] + 6.4, G - 48], [h[0] + 9, G - 45], [h[0] + 0.6, G - 44]]), C.crimson); },
+  whip: ({ F, t }, h) => { for (const d of [-2, 0, 2]) { F.line([[h[0] + 1, h[1] + 3], [h[0] + 2 + d, h[1] + 7], [h[0] + 2.4 + d * 1.6 + t, h[1] + 12]], 'wood2'); F.dot(h[0] + 2.4 + d * 1.6 + t, h[1] + 13, 'blood1'); } F.piece(chain([[h[0], h[1] - 2, 1], [h[0] + 1, h[1] + 3, 1]]), C.leatherD); },
+  mug: ({ F }, h) => { F.piece(ring([h[0] + 6.6, h[1] - 1], 2.4, 2.6, 1.2), C.ironD); F.piece(rect(h[0] - 0.4, h[1] - 4.6, 6.2, 7.6, 0.6), C.wood, { tex: (x) => (Math.floor(x) % 3 === 0 ? 1 : 0) }); F.line([[h[0], h[1] - 2], [h[0] + 5, h[1] - 2]], 'iron2'); F.piece(join(ell([h[0] + 1, h[1] - 5], 2), ell([h[0] + 3.6, h[1] - 5.6], 2.2)), C.white); },
+  plush: ({ F }, h) => { const x = h[0] + 2, y = h[1] - 5; F.piece(poly([[x - 3, y + 2], [x + 3, y + 2], [x + 4.6, y + 9], [x - 4.6, y + 9]]), C.crimson); F.piece(ell([x, y], 4.2, 4), C.crimson); F.piece(ell([x + 0.8, y + 0.4], 2.4, 2.6), C.inkD, { flat: true, cast: 0 }); F.dot(x, y, 'flame0'); F.dot(x + 2, y, 'flame0'); F.piece(ring([x - 0.4, y - 5.6], 3.4, 1.7, 1), C.gold); },
+  bowl: ({ F }, h) => { F.piece(poly([[h[0] - 1.6, h[1] - 2.6], [h[0] + 7, h[1] - 2.6], [h[0] + 5.2, h[1] + 1.8], [h[0] + 0.4, h[1] + 1.8]], { r: 0.5 }), C.wood); F.piece(ell([h[0] + 2.7, h[1] - 2.8], 4.4, 1.2), C.woodD); F.dot(h[0] + 2, h[1] - 3, 'gold1'); F.dot(h[0] + 4, h[1] - 3, 'gold2'); },
+  book: ({ F, sp }, h) => { const x = h[0] - 1, y = h[1] - 6; F.piece(rect(x, y, 7.4, 9, 0.4), sp.bookM || C.crimson); F.piece(rect(x + 6, y + 0.8, 1.6, 7.4), C.cream, { cast: 0 }); F.stamp(x + 1.4, y + 2, ['.g.', 'ggg', '.g.', '.g.'], { g: 'gold1' }); },
 };
+const beads = ({ F }, h) => { for (let k = 0; k < 6; k++) F.dot(h[0] + 0.4 + (k % 2) * 0.8, h[1] + 2.4 + k * 1.4, k % 2 ? 'wood2' : 'bone1'); F.stamp(h[0] - 0.6, h[1] + 10.4, ['.g.', 'ggg', '.g.', '.g.'], { g: 'gold1' }); };
+const wimple = ({ F, hx, hy }) => { F.piece(poly([[hx - 6.8, hy + 3], [hx - 7, hy - 3], [hx - 3.6, hy - 7.8], [hx + 2, hy - 8.4], [hx + 6.6, hy - 5], [hx + 7, hy + 2], [hx + 5.6, hy + 7.6], [hx + 7.4, hy + 11], [hx, hy + 13], [hx - 7.4, hy + 11], [hx - 5.6, hy + 7]], { r: 1 }), C.white, { bev: 2.4 }); };
+const buttons = ({ F, tx, sh, T }, c = 'gold1') => { for (let i = 0; i < 4; i++) F.dot(tx + 2.6, sh + 4 + i * 2.6, c, T); F.line([[tx + 1.2, sh + 1], [tx + 1, sh + 13]], 'outline', T); };
 
 // ------------------------------------------------------------ the cast ---
 const CAST = {
   // Sister Odile: slate habit, white wimple, praying with a rosary.
-  odile: { robe: 'habit', head: 'nun', prop: 'rosary', skin: 'pale', belt: 'leather' },
-  // Hollis the smith: broad, bald, bearded, leather apron, hammer.
-  hollis: { robe: 'tunic', skirtLen: 'tunic', legs: 'hairDark', build: 1.2, belly: true, apron: 'apronLeather', apronHigh: true, head: 'bald', beard: 'long', hair: 'hairGinger', prop: 'hammer', skin: 'red', bigNose: true, brow: 'skin4', sleeve: 'skinRed' },
-  // Brother Pell: brown habit, tonsure, rope belt, rosary of "relics".
-  pell: { robe: 'brownHabit', head: 'tonsure', hair: 'hairGrey', prop: 'book', belt: 'bone', belly: true, smile: true },
+  odile: { glow: ['holy0', 'holy3'], eyes: 'far', robe: C.slate, len: 'long', head: 'woman', skin: 'pale', noEar: true, hat: 'nun', behind: wimple, prop: 'rosary', both: true, front: beads, belt: C.leather, hem: 'slate1', iris: 'holy6', body: ({ F, tx, sh }) => F.piece(poly([[tx - 5.6, sh + 1], [tx + 6, sh + 1], [tx + 4.6, sh + 7], [tx + 0.4, sh + 9], [tx - 4, sh + 7]], { r: 0.8 }), C.white) },
+  // Hollis the smith: broad, bald, bearded, scarred leather apron, hammer.
+  hollis: { hat: 'hood', veil: C.leatherD, glow: ['ember0', 'ember2'], eyes: 'bar', robe: C.linenD, sleeve: C.linenD, rolled: true, legs: C.brownD, wide: 1.28, belly: 1.6, apron: C.leather, apronHigh: true, head: 'heavy', hair: 'ginger', prop: 'hammer', skin: 'red', brow: 'ember6', side: -1, front: ({ F, tx, sh }) => { for (const [a, b] of [[1, 9], [3, 13], [-1, 15]]) F.dot(tx + a, sh + b, 'ink2'); } },
+  // Brother Pell: brown habit, tonsure, rope belt, a tray's worth of relics on strings.
+  pell: { hat: 'hood', veil: C.brownD, glow: ['gold0', 'gold3'], eyes: 'odd', robe: C.brown, len: 'long', head: 'heavy', hair: 'grey', prop: 'book', bookM: C.pine, belt: C.rope, belly: 2, wide: 1.1, collar: C.brownD, body: ({ F, tx, sh }) => { F.line([[tx - 4, sh + 2], [tx, sh + 9], [tx + 5, sh + 2]], 'sand2'); F.stamp(tx - 1, sh + 8, ['bb', 'kb', 'bb'], { b: 'bone0', k: 'ink1' }, { line: true }); F.dot(tx - 3, sh + 5, 'gold1'); F.dot(tx + 3, sh + 6, 'flame1'); } },
   // The Bookie: crimson waistcoat over a pale shirt, apron, mug.
-  barkeep: { robe: 'red', sleeve: 'apronCloth', skirtLen: 'tunic', legs: 'hairDark', apron: 'apronCloth', head: 'hair', hair: 'hairDark', prop: 'mug', belly: true, brow: 'shroud3' },
+  barkeep: { glow: ['ember1', 'ember3'], eyes: 'moons', robe: C.crimson, sleeve: C.white, legs: C.inkD, apron: C.white, head: 'heavy', cut: 'short', hair: 'brown', prop: 'mug', belly: 1.4, wide: 1.1, body: buttons, collar: C.white },
   // The town crier: crimson coat, tall black hat, handbell.
-  crier: { robe: 'red', skirtLen: 'tunic', legs: 'hatInk', head: 'hair', hair: 'hairGinger', hat: 'tall', prop: 'bell', belt: 'gold' },
-  peasant: { robe: 'tunic', skirtLen: 'tunic', legs: 'rags', head: 'shaggy', hair: 'hairBrown', belt: 'leather', hunch: 1 },
-  peasant2: { robe: 'dress', head: 'scarf', veil: 'tunic', apron: 'apronCloth' },
-  guard: { robe: 'mail', skirtLen: 'tunic', legs: 'mail', tabard: 'red', head: 'bald', hat: 'kettle', prop: 'spear', belt: 'leather', brow: 'skin4', build: 1.08 },
-  penitent: { robe: 'skinPale', sleeve: 'skinPale', skirtLen: 'tunic', skirt: 'rags', legs: 'skinPale', shoe: 'skinPale', head: 'hood', hoodM: 'rags', prop: 'whip', skin: 'pale', hunch: 1, scars: true, eyes: true },
-  priest: { robe: 'purple', head: 'tonsure', hair: 'hairDark', stole: 'gold', prop: 'rosary', belly: true },
-  // Round 161: the Enchanter: a violet hood and robe with a gold stole, a book of recipes.
-  enchanter: { robe: 'deepTeal', head: 'hood', hoodM: 'tealHood', stole: 'gold', prop: 'book', skin: 'pale', belt: 'gold' }, // round 162: deep teal, apart from Brother Cinder's violet
-  plushseller: { robe: 'dress', skirtLen: 'long', head: 'hair', hair: 'hairGinger', apron: 'apronCloth', prop: 'plush', smile: true },
-  vane: { robe: 'white', head: 'bald', hat: 'mitre', stole: 'gold', prop: 'rosary', skin: 'old', build: 0.92, brow: 'sand4' },
-  beggar: { robe: 'rags', head: 'shaggy', hair: 'hairGrey', beard: 'long', prop: 'bowl', hunch: 2, skin: 'old', halo: true, legs: 'rags' },
+  crier: { glow: ['gold0', 'ember2'], eyes: 'slash', robe: C.crimson, len: 'coat', legs: C.white, head: 'man', cut: 'short', hair: 'ginger', hat: 'tall', prop: 'bell', belt: C.leatherD, hem: 'gold1', cuff: C.gold, collar: C.white, body: buttons, brow: 'ember6', side: 1 },
+  peasant: { glow: ['gold1', 'ember3'], eyes: 'far', robe: C.sack, legs: C.brownD, head: 'man', cut: 'shaggy', hair: 'brown', belt: C.leather, hunch: 0.7, rag: 1.6, body: ({ F, tx, sh }) => F.stamp(tx - 4, sh + 8, ['.b.b', 'pppp', 'pppp', '.b.b'], { b: 'sand1', p: 'brick3' }), collar: C.linenD },
+  peasant2: { glow: ['rose1', 'rose3'], eyes: 'far', robe: C.violet, len: 'long', head: 'woman', hat: 'scarf', veil: C.brick, apron: C.white, cut: null, hair: 'brown', noEar: true, body: ({ F, tx, sh, T }) => { for (let i = 0; i < 3; i++) F.line([[tx - 0.4, sh + 3 + i * 3], [tx + 3, sh + 5 + i * 3]], 'cloth1', T); } },
+  guard: { glow: ['ember0', 'ember2'], eyes: 'bar', robe: C.iron, sleeve: C.iron, legs: C.ironD, boot: C.leatherD, tabard: C.crimson, head: 'man', hat: 'kettle', beard: 'short', hair: 'brown', prop: 'spear', belt: C.leather, wide: 1.12, cuff: C.leather, noEar: true, body: ({ F, tx, sh, cx, hip, T, R }) => { for (let y = 0; y < 7; y++) for (let x = -3; x < 4; x++) F.dot(tx + x * 2 + (y % 2), sh + 2 + y * 2, 'iron5', T); }, front: ({ F, tx, sh }) => { F.piece(ell([tx - 6, sh + 1.6], 4, 3.2), C.steel); F.dot(tx - 7, sh + 1, 'white'); } },
+  penitent: { glow: ['blood0', 'blood2'], eyes: 'weep', robe: C.skin, sleeve: C.skin, skirt: C.brown, rag: 3, bare: true, legs: C.skin, head: 'old', skin: 'pale', hat: 'hood', veil: C.brown, noEar: true, prop: 'whip', hunch: 1.2, belt: C.rope, body: ({ F, tx, sh, T }) => { for (const [a, b] of [[-5, 4], [-4, 8], [-5, 11], [2, 6]]) { F.line([[tx + a, sh + b], [tx + a + 3, sh + b + 1.4]], 'blood2', T); F.dot(tx + a + 1, sh + b + 2, 'blood3', T); } for (const y of [5, 8, 11]) F.fold([[tx + 0, sh + y], [tx + 4, sh + y + 0.6]], 1, T); } },
+  priest: { hat: 'hood', veil: C.violetD, glow: ['violet0', 'violet2'], eyes: 'cross', robe: C.violet, len: 'long', head: 'heavy', hair: 'dark', stole: C.gold, prop: 'rosary', both: true, front: beads, belly: 1.6, collar: C.white, hem: 'gold2' },
+  // The Enchanter: deep teal, a hood, a gold stole, a book of recipes.
+  enchanter: { glow: ['violet0', 'violet2'], eyes: 'spiral', robe: C.teal, len: 'long', head: 'old', hat: 'hood', veil: C.tealD, noEar: true, stole: C.gold, prop: 'book', bookM: C.violetD, skin: 'pale', belt: C.leatherD, hem: 'gold1', hair: 'white', iris: 'violet2', front: ({ F, tx, sh }, h) => { for (const [a, b, c] of [[9, -5, 'violet0'], [6, -8, 'violet1'], [11, 1, 'violet1']]) F.dot(h[0] + a, h[1] + b, c); } },
+  plushseller: { glow: ['rose0', 'rose2'], eyes: 'moons', robe: C.rose, len: 'long', head: 'woman', cut: 'long', hair: 'ginger', apron: C.cream, prop: 'plush', collar: C.white, noEar: true },
+  vane: { glow: ['holy0', 'holy2'], eyes: 'slits', robe: C.white, len: 'long', head: 'old', skin: 'old', hat: 'mitre', stole: C.gold, prop: 'rosary', both: true, front: beads, hem: 'gold1', brow: 'cloth3', collar: C.cream },
+  beggar: { glow: ['cloth1', 'stone4'], eyes: 'halves', robe: C.brownD, len: 'coat', rag: 4, bare: true, legs: C.brownD, head: 'old', skin: 'old', cut: 'shaggy', hair: 'grey', beard: 'long', prop: 'bowl', hunch: 2, blind: true, brow: 'iron3', behind: ({ F, hx, hy }) => { F.piece(ring([hx - 1, hy - 11.6], 6.4, 2.6, 1.6), C.goldD); F.stamp(hx + 2, hy - 13, ['##', '.#'], {}); }, body: ({ F, tx, sh }) => F.stamp(tx - 4, sh + 7, ['pppp', 'pppp', 'pppp'], { p: 'slate3' }) },
 };
-
-function idle(id) {
-  return [0, 1].map((i) => person(CAST[id], { bob: i, t: i }));
-}
-// An 8-frame walk: planted foot slides back, the other swings forward lifted.
-// Frame 2 (legs passing) doubles as the standing pose.
+const idle = (id) => [0, 1].map((i) => person(CAST[id], { bob: i, t: i }));
+// An 8-frame walk: the planted foot slides back, the other swings forward lifted. Frame 2 (legs passing) doubles as
+// the standing pose.
 function walk(id) {
-  const leg = (p) => { p = ((p % 1) + 1) % 1; if (p < 0.5) return [3.2 - 12.8 * p, 0]; const u = (p - 0.5) * 2, e = u * u * (3 - 2 * u); return [-3.2 + 6.4 * e, 2.6 * Math.sin(Math.PI * u)]; };
-  return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-    // The body bobs a whole chunky pixel (2 px) and the cloth folds hold still:
-    // a 1 px bob or drifting folds re-cut the 2x2 blocks and the walker shimmers.
-    const t = i / 8, b = leg(t + 0.5), f = leg(t);
-    return person(CAST[id], { legs: [b[0], f[0]], lift: [b[1], f[1]], swing: Math.sin(t * 2 * Math.PI) * 0.8, bob: i % 4 < 2 ? 0 : -2, t: 0 });
-  });
+  const lg = (p) => { p = ((p % 1) + 1) % 1; if (p < 0.5) return [4 - 16 * p, 0]; const u = (p - 0.5) * 2, e = u * u * (3 - 2 * u); return [-4 + 8 * e, 3 * Math.sin(Math.PI * u)]; };
+  return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const t = i / 8, b = lg(t + 0.5), f = lg(t); return person(CAST[id], { legs: [b[0], f[0]], lift: [b[1], f[1]], swing: Math.sin(t * 2 * Math.PI) * 0.9, bob: i % 4 < 2 ? 1 : -1, t: 0 }); });
 }
-
 
 // ---------------------------------------------------------- children ---
-// Two children playing Saint and Bellwright. Frame 20x30, feet on y 27.
+// Two children playing Saint and Bellwright.
 function child(t, v) {
-  const S = new Scene(), G = 27, cx = 9, B = t % 2 ? -1 : 0;
-  const robe = v ? 'moss' : 'red', steps = [-1, 0, 1, 0], st = steps[t];
-  for (const side of [-1, 1]) {
-    const sw = side * st * 2.2, hz = side * 1.1;
-    S.add(capsule([cx, G - 8 + B, hz], [cx + sw, G - 2, hz], 1.4, 1.2, 'tunic'), 0.5);
-    S.add(ellipsoid([cx + sw + 0.8, G - 0.9, hz], [1.6, 1, 1.2], 'leather'), 0.5);
-  }
-  S.add(ellipsoid([cx, G - 12 + B, 0], [2.8, 3.6, 2.3], robe), 0);
-  S.add(folds(skirt(cx + 0.2, G - 11 + B, G - 5 + B * 0.5, 2.8, 3.8, 0, 1, robe), { cx: cx + 0.2, n: 6, amp: 0.35, y0: G - 11, y1: G - 5 }), 1);
-  S.add(capsule([cx - 2.2, G - 14.6 + B, -1.6], [cx - 2.6 - st, G - 10 + B, -1.6], 1.2, 1, robe), 0.6);
-  S.add(sphere([cx - 2.6 - st, G - 9.6 + B, -1.6], 0.95, 'skin'), 0.4);
-  const fh = v ? [cx + 4.4, G - 14 + B, 2] : [cx + 2.6 + st, G - 10 + B, 1.8];
-  S.add(capsule([cx + 2.2, G - 14.6 + B, 1.6], fh, 1.2, 1, robe), 0.6);
-  S.add(sphere(fh, 0.95, 'skin'), 0.4);
-  const hx = cx + 0.6, hy = G - 19.2 + B;
-  S.add(sphere([hx, hy, 0.2], 3.6, 'skin'), 1);
-  S.add(sphere([hx + 3.4, hy + 0.6, 1.2], 0.75, 'skin'), 0.4);
-  const hair = bumpy(sphere([hx - 0.6, hy - 0.8, -0.2], 3.9, v ? 'hairDark' : 'hairBrown'), 0.25, 1.2, v * 5);
-  S.paint({ f: (x, y, z) => Math.max(Math.hypot(x - hx, y - hy, z - 0.2) - 5, -(x - hx - 0.3), (hy - 1.1) - y), mat: 'skinFace' });
-  S.add(clip(hair, (x, y) => (y - (hy - 1)) + Math.max(0, -(x - hx)) * 1.1), 0.3);
-  if (!v) { // playing the Saint: a cardboard halo on a stick
-    S.add(torus([hx - 0.8, hy - 5.8, 0], 3, 0.55, 0.45, 'gold'), 0);
-  } else { // the Bellwright's bell
-    S.add(skirt(fh[0] + 1, fh[1] + 0.4, fh[1] + 4, 0.9, 2.2, fh[2] + 0.4, 1, 'gold'), 0.4);
-  }
-  const fr = render(S, 20, 30, M, { ground: G });
-  dot(fr, hx + 1.3, hy + 0.1, 'ink0'); dot(fr, hx + 3, hy + 0.1, 'ink0'); dot(fr, hx + 2.6, hy + 2, 'skin3h');
-  fr.ax = 9; fr.ay = G;
-  return fr;
+  const F = new Fig(44, 50), g = 44, cx = 20, B = t % 2 ? -1 : 0, st = [-1, 0, 1, 0][t], robeM = v ? C.moss : C.crimson;
+  F.piece(chain([[cx + 3.4, g - 15 + B, 1.9], [cx + 5 + st, g - 10 + B, 1.7]]), robeM, { shift: 1 });
+  for (const s of [-1, 1]) leg(F, [cx + s * 1.4, g - 9 + B], [cx + s * 1 + s * st * 2.4 + s * 0.8, g - 2.6], { thigh: C.brownD, shin: C.brownD, boot: C.leatherD, foot: C.leatherD, r: [2, 1.7, 1.5], len: [4, 4], shift: s < 0 ? 1 : 0, toe: 3.6 });
+  robe(F, cx, g - 13 + B, g - 5.6 + B * 0.6, 3.2, 5.4, robeM, { n: 4, sway: -st * 0.6 }); F.piece(poly([[cx - 4.2, g - 16 + B], [cx - 2, g - 18 + B], [cx + 3, g - 18 + B], [cx + 4.4, g - 16 + B], [cx + 3.4, g - 10 + B], [cx - 3.2, g - 10 + B]], { r: 0.6 }), robeM); F.piece(chain([[cx - 3.4, g - 11 + B, 0.9], [cx + 3.6, g - 11 + B, 0.9]]), C.rope);
+  const h = v ? [cx - 6.4, g - 19 + B] : [cx - 5 - st, g - 9.6 + B];
+  const hx = cx + 0.8, hy = g - 23 + B; F.piece(ell([hx, hy], 5, 4.8), DARK, { bev: 3 }); eyes(F, hx + 1.2, hy + 0.6, { eye: v ? 'flame0' : 'gold0', glow: v ? 'flame3' : 'ember2', shape: 'far' });
+  const hm = v ? C.ink : C.leather, id = F.piece(poly([[hx - 5.4, hy + 2], [hx - 6.4, hy - 2.4], [hx - 3.6, hy - 6.6], [hx + 1, hy - 7.6], [hx + 5.4, hy - 5], [hx + 5.6, hy - 1.6], [hx + 3, hy - 3], [hx, hy - 1.8], [hx - 2.4, hy - 3], [hx - 3.8, hy + 0.6]], { r: 0.4 }), hm, { bev: 2 }); F.fold([[hx - 3, hy - 5], [hx + 2, hy - 4]], 1, id);
+  if (!v) { F.line([[hx - 5, hy + 7], [hx - 5, hy - 9]], 'wood3'); F.piece(ring([hx - 0.6, hy - 9.8], 5, 2.2, 1.4), C.gold); }
+  else F.piece(poly([[h[0] - 1.4, h[1] + 1], [h[0] + 1.4, h[1] + 1], [h[0] + 3.4, h[1] + 6.4], [h[0] - 3.4, h[1] + 6.4]]), C.gold);
+  F.piece(chain([[cx - 3, g - 15 + B, 1.9], [...h, 1.6]]), robeM); F.piece(ell(h, 1.6), C.skin);
+  return F.frame(cx, g);
 }
 
 // -------------------------------------------------------------- crows ---
-// Frames 0-1 perched (1 pecks), 2-3 in flight (wings up, wings down). 16x13.
+// Frames 0-1 perched (1 pecks), 2-3 in flight (wings up, wings down).
+const CK = { a: 'ink5', b: 'ink4', c: 'ink3', d: 'ink2', y: 'gold1', Y: 'gold3', e: 'bone0' };
 function crow(i) {
-  const S = new Scene(), W = 16, H = 13;
-  if (i < 2) {
-    const peck = i === 1;
-    S.add(ellipsoid([7, 8, 0], [3.6, 2.6, 2.4], 'ink'), 0);
-    S.add(capsule([4, 8, 0], [1.2, 9.6, 0], 1.6, 0.5, 'ink'), 0.6);
-    const hd = peck ? [11, 9, 0.4] : [10.2, 5, 0.4];
-    S.add(sphere(hd, 1.8, 'ink'), 1);
-    S.add(capsule([hd[0] + 1, hd[1] + 0.3, 0.4], [hd[0] + 3.4, hd[1] + (peck ? 1.6 : 0.8), 0.4], 0.75, 0.2, 'gold'), 0.2);
-    const fr = render(S, W, H, { ...M, ink: { ramp: 'ink', bias: 0.12, min: 0, spec: 0.5 } }, { ground: 12 });
-    dot(fr, hd[0] + 0.6, hd[1] - 0.5, 'bone0');
-    pline(fr, 6, 11, 6, 12, 'ink2'); pline(fr, 8, 11, 8.6, 12, 'ink2');
-    fr.ax = 7; fr.ay = 12;
-    return fr;
-  }
-  const up = i === 2;
-  S.add(ellipsoid([8, 7, 0], [3.4, 1.8, 1.8], 'ink'), 0);
-  S.add(sphere([11.6, 6.4, 0.3], 1.6, 'ink'), 0.8);
-  S.add(capsule([12.6, 6.6, 0.3], [14.6, 7, 0.3], 0.6, 0.15, 'gold'), 0.2);
-  S.add(capsule([5, 7.2, 0], [2, 8, 0], 1.2, 0.4, 'ink'), 0.5);
-  for (const z of [-1.5, 1.5]) S.add(capsule([8, 6.4, z], [up ? 4.6 : 5, up ? 1 : 11.6, z * 1.6], 1.2, 0.4, 'ink'), 0.8);
-  const fr = render(S, W, H, { ...M, ink: { ramp: 'ink', bias: 0.12, min: 0, spec: 0.5 } }, { ground: 99 });
-  dot(fr, 12.2, 6, 'bone0');
-  fr.ax = 8; fr.ay = 9;
-  return fr;
+  const F = new Fig(26, 22), A = [
+    ['........bbb..', '.......baeb..', '.......bbbbyy', '......bbbb.Y.', '...bbbbbbb...', '..babcbbbb...', '.baabccbbb...', '.babccccb....', 'bbbccccb.....', 'bb..dcd......', 'b...Y.Y......', '....YYYY.....'],
+    ['.............', '....bbb......', '..bbabbb.....', '.babcbbbb....', '.bbccccbbb...', 'bbccccccbbb..', 'bb.cccccbaeb.', 'b...dcd..bbyy', '....Y.Y...by.', '....YYYY..Y..'],
+    ['...bb.......', '..babb......', '..abbbb.....', '...abbbb....', '....abbbb...', '....cbbbbbb.', '.bbccbbbbaeb', 'bbbcccbbbbbyy', '.bb.cccccc.Y', '......cc....'],
+    ['............', '.........bb.', '.bbbccbbbaeb', 'bbbcccbbbbbyy', '.bb.ccccbb.Y', '...bbbcccc..', '..babbbc....', '..abbbb.....', '...bbb......', '....b.......'],
+  ][i];
+  F.stamp(6, i < 2 ? 18 - A.length : 5, A, CK, { line: true }); return F.frame(i < 2 ? 12 : 13, i < 2 ? 18 : 15);
 }
 
-// ------------------------------------------------------ the portrait ---
-// A bust of the Saint for the dialog box: hood, gilt-rimmed void, eyes. 34x34.
-// The HUD portrait; a vestment set skin recolours it and swaps the halo for its crown.
-// Round 126: each premium skin's bust has its own head piece and eye colours (all three classes), not the set crown.
-const PBUST = {
-  enlightened: { eyes: ['violet0', 'violet1', 'violet3'], add: (S, cx, hy) => { S.add(torus([cx - 0.6, hy - 11.6, 0], 7.6, 1.2, 0.42, 'shardGlow'), 0);
-    for (const s of [-1, 1]) for (const [dx, dy, r] of [[12, -2, 2.4], [14.5, -5.5, 2], [16, -9, 1.5]]) S.add(sphere([cx + s * dx, hy + 14 + dy, -4], r, 'wing'), 0.6); } },
-  void: { eyes: ['rose0', 'rose1', 'rose3'], add: (S, cx, hy) => { S.add(torus([cx, hy - 7.5, 0.5], 6.4, 1.4, 0.3, 'gold'), 0.6);
-    for (const [dx, h] of [[-4.5, 4], [0, 6.5], [4.5, 4]]) S.add(capsule([cx + dx, hy - 8.6, 3], [cx + dx * 1.1, hy - 8.6 - h, 3], 1.7, 0.6, 'gold'), 0.4);
-    S.add(torus([cx + 11, hy + 12, 3], 3, 0.8, 1.2, 'roseGlow'), 0); S.add(torus([cx - 11, hy + 6, 2], 2.4, 0.7, 1.4, 'roseGlow'), 0); } },
-  psychedelic: { eyes: ['gold0', 'rose0', 'rose2'], add: (S, cx, hy) => { for (let k = 0; k < 11; k++) { const a = k / 11 * Math.PI * 2 - 0.3; S.add(sphere([cx - 0.5 + Math.cos(a) * 11.5, hy - 0.5 + Math.sin(a) * 11.5, -5], 2.2, PSY[k % 7]), 0.3); } } },
-  dread: { eyes: ['flame0', 'flame1', 'flame3'], add: (S, cx, hy) => { S.add(capsule([cx - 13, hy + 18, -6], [cx - 9, hy - 12, -6], 1.2, 1.2, 'wood'), 0);
-    const pts = [0, 1, 2, 3, 4].map((k) => { const t = k / 4; return [cx - 9 + t * 15, hy - 12 - Math.sin(t * Math.PI) * 4 + t * 5, -6]; }); for (let k = 0; k < 4; k++) S.add(capsule(pts[k], pts[k + 1], 2 - k * 0.4, 1.6 - k * 0.4, 'iron'), 0.4); } },
-  radiant: { eyes: ['holy0', 'holy1', 'holy3'], add: (S, cx, hy) => { const c = [cx - 0.5, hy - 1, -6]; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; S.add(capsule(c, [c[0] + Math.cos(a) * 14.5, c[1] + Math.sin(a) * 13.5, -6], 1.5, 0.5, 'gold'), 0.3); } } },
-  divine: { eyes: ['teal0', 'teal1', 'teal3'], add: (S, cx, hy) => { S.add(torus([cx - 0.5, hy - 1, -6], 12.5, 1.6, Math.PI / 2, 'gold'), 0); for (const [x, y] of [[-13, -1], [12, -1], [-0.5, -13.5]]) S.add(sphere([cx + x, hy + y, -3], 2, 'teal'), 0); } },
-  demonic: { eyes: ['ember0', 'ember2', 'ember4'], add: (S, cx, hy) => { for (const s of [-1, 1]) { const b = [cx - 0.5 + s * 5, hy - 7, s * 2], m = [cx - 0.5 + s * 10, hy - 11, s * 2.5]; S.add(capsule(b, m, 2.4, 1.8, 'horn'), 0.5); S.add(capsule(m, [m[0] - s * 1.5, m[1] - 4.5, m[2]], 1.8, 0.5, 'horn'), 0.4); } } },
-};
-function portrait(skin = null, hero = null) {
-  // hero (round 83): the Vesper's (the Mendicant's until round 118) and the Anchoress's own busts, in their models' materials.
-  const HR = hero ? HEROES[hero] : null, hm = HR ? HR.mats : {};
-  const K = { hood: 'crimson', cowl: 'crimson', trim: 'gold', cross: 'crimson', ...(HR ? { hood: hm.hood, cowl: hm.cowl, trim: hero === 'mendicant' ? 'slateDark' : hm.trim, cross: hm.cross } : {}), ...(skin ? SKINS[skin].mats : {}) };
-  const S = new Scene(), cx = 16, hy = 16, wide = HR && HR.broad ? 1.5 : 0;
-  // Shoulders and mantle, with the stole.
-  S.add(ellipsoid([cx, 33, -1], [14 + wide, 7 + wide * 0.6, 7], K.cowl), 0);
-  S.paint({ f: (x, y, z) => Math.max(Math.abs(x - (cx + 3)) - 2.2, 27 - y, -z + 1), mat: K.trim });
-  S.paint({ f: (x, y, z) => Math.min(Math.max(Math.abs(x - (cx + 3)) - 1.5, Math.abs(y - 31) - 0.55), Math.max(Math.abs(x - (cx + 3)) - 0.55, Math.abs(y - 31) - 1.8)) + (z < 1 ? 9 : 0), mat: K.cross });
-  // The hood, its folds and the point falling back.
-  const hood = ellipsoid([cx, hy, 0], [9.8 + wide * 0.4, 9.4, 8.6], K.hood);
-  S.add(folds(hood, { cx, cz: 0, n: 7, amp: 0.3, y0: hy - 9, y1: hy + 9 }), 2.6);
-  S.add(capsule([cx - 4, hy - 6, -2], [cx - 11, hy - 9, -5], 5, 1.4, K.hood), 2.6);
-  // The Anchoress's veil: over the crown and down behind the shoulder.
-  if (hero === 'anchoress') {
-    S.add(ellipsoid([cx - 1.5, hy - 6.5, -0.5], [8.6, 4.6, 8], 'cream'), 1.4);
-    S.add(capsule([cx - 8, hy - 4, -3], [cx - 12.5, hy + 9, -4], 3.4, 2.4, 'cream'), 1.6);
-    S.add(capsule([cx - 12.5, hy + 9, -4], [cx - 13, hy + 15, -4], 2.4, 1.8, 'creamDark'), 1);
-  }
-  // The hollow where a face should be, nearly facing us.
-  const fc = [cx + 2.2, hy + 1.6, 7.6];
-  const cut = ellipsoid(fc, [5, 6, 4.8], 'void');
-  S.sub(cut, 1);
-  S.paint({ f: (x, y, z) => Math.max(cut.f(x, y, z) - 1.4, -hood.f(x, y, z) - 1.2), mat: K.trim });
-  if (skin && PBUST[skin]) PBUST[skin].add(S, cx, hy);
-  else if (skin && SKINS[skin].crown) {
-    S.add(torus([cx, hy - 7, 0], 7, 1.6, 0.3, 'gold'), 0.8);
-    for (const dx of [-5, 0, 5]) S.add(capsule([cx + dx, hy - 8.5, 4], [cx + dx * 1.1, hy - (skin === 'choir' ? 11.5 : dx ? 13 : 15), 4], skin === 'choir' ? 1.6 : 1.9, skin === 'choir' ? 1.6 : 0.9, skin === 'choir' ? 'wax' : 'gold'), 0.6);
-  } else { S.add(torus([cx - 0.6, hy - 11.6, 0], 7.4, 1.1, 0.42, 'halo'), 0); S.sub(sphere([cx + 5.4, hy - 11.4, 3.4], 1.6), 0); }
-  const fr = render(S, 34, 34, MATS, { ground: 99, rich: process.env.NORICH ? false : { melt: 1.15, meltAdd: 0.15, detail: 0.6, fall: 0.07, reach: 10 } }); // round 82: shaded like the hero models
-  const E = skin && PBUST[skin] ? PBUST[skin].eyes : HR ? HR.eyes : ['flame0', 'flame1', 'flame3'];
-  for (const ex of [fc[0] - 2.1, fc[0] + 1.9]) { dot(fr, ex, fc[1] - 1.2, E[0]); dot(fr, ex, fc[1] - 0.2, E[1]); dot(fr, ex, fc[1] + 0.8, E[2]); }
-  if (skin === 'choir') for (const dx of [-5, 0, 5]) { for (const [yy, c] of [[-13.5, 'ember2'], [-14.5, 'ember1'], [-15.5, 'ember0']]) { dot(fr, cx + dx * 1.1, hy + yy, c); dot(fr, cx + dx * 1.1 + 1, hy + yy, c); } }
-  return fr;
-}
-
+const own = (h) => Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === h);
 export default {
   town: { odile: () => idle('odile'), hollis: () => idle('hollis'), pell: () => idle('pell'), barkeep: () => idle('barkeep'), crier: () => idle('crier') },
   town2: {
@@ -385,6 +150,7 @@ export default {
     kid: () => [0, 1, 2, 3].map((t) => child(t, 0)), kid2: () => [0, 1, 2, 3].map((t) => child(t, 1)),
     crow: () => [0, 1, 2, 3].map(crow),
   },
-  ui: { portrait: () => [portrait()], portrait_m: () => [portrait(null, 'mendicant')], portrait_a: () => [portrait(null, 'anchoress')], ...Object.fromEntries(Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'saint').map((k) => [`portrait_${k}`, () => [portrait(k)]])),
-    ...Object.fromEntries(Object.keys(PBUST).flatMap((k) => [[`portrait_m_${k}`, () => [portrait(k, 'mendicant')]], [`portrait_a_${k}`, () => [portrait(k, 'anchoress')]]])) },
+  // The busts: the Saint's for each of his sets, and all three heroes' for each premium skin (bustAnim in index.html).
+  ui: { portrait: () => [bust(null, null)], portrait_m: () => [bust(null, 'mendicant')], portrait_a: () => [bust(null, 'anchoress')], ...Object.fromEntries(own('saint').map((k) => [`portrait_${k}`, () => [bust(k, null)]])),
+    ...Object.fromEntries(Object.keys(PREMIUM).flatMap((k) => [[`portrait_m_${k}`, () => [bust(k, 'mendicant')]], [`portrait_a_${k}`, () => [bust(k, 'anchoress')]]])) },
 };
