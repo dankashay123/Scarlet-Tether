@@ -289,8 +289,15 @@ function manymouthed(t = 0, atk = -1) {
   // heads that never came all the way out
   const head = (x, y, e, sf = 0) => { face(F, 'ghoulS', cx + x - 6, y - 7, sf ? C.skinD : M, { eye: e ? 'gold0' : 'ink1', glow: e ? 'ember2' : 'ink1', shape: ['far', 'slits', 'ex'][Math.abs(Math.round(x)) % 3], open: k ? 3 : w ? 0 : 1 }); };
   head(-6, top + 2, true); head(12, top + 6, false, 1); head(-23, top + 13, false);
-  mouth(F, cx + 1, top + 36, 12, 5.6 * o(0), 0.05, { shape: 'spider', flare: k }); mouth(F, cx - 26, top + 40, 7.4, 3.6 * o(1.4), -0.3); mouth(F, cx + 26, top + 38, 7.4, 3.8 * o(2.4), 0.25); mouth(F, cx - 13, gy - 10, 6.6, 2.4 * o(3), 0.1); mouth(F, cx + 18, gy - 11, 6, 2.6 * o(4), -0.1); mouth(F, cx + 17, top + 22, 4.6, 2.4 * o(5), 0.4); mouth(F, cx - 14, top + 23, 4.2, 2 * o(0.8), -0.4);
-  for (const [x, y, r] of [[-3, 22, 3], [33, 50, 2.6], [-37, 47, 2.6], [8, 52, 2.4], [-17, 32, 2.2]]) { F.piece(ell([cx + x, top + y], r), C.cream, { bev: 2 }); F.dot(cx + x, top + y - 0.4, 'blood2'); F.dot(cx + x + 0.8, top + y - 0.4, 'ink0'); }
+  // Round 196: its mouths are upright splits in the flesh, pulled shut with wire, a thread of light deep in each (rows of
+  // wide red mouths and pale boils read as grinning faces and eyeballs)
+  const split = (x, y, h, r, a, wires, lit = true) => { const P = (u, v) => [cx + x + cos(a) * u - sin(a) * v, y + sin(a) * u + cos(a) * v], q = r * 0.62 + 0.4;
+    F.piece(poly([P(0.6, -h - 2.4), P(r + 1.6, -h * 0.35), P(r + 1, h * 0.4), P(-0.4, h + 2.6), P(-r - 1.4, h * 0.3), P(-r - 1.2, -h * 0.45)]), C.crimsonD || C.crimson, { bev: 1.4 });
+    F.piece(poly([P(0.4, -h), P(q, -h * 0.4), P(q * 0.7, h * 0.45), P(-0.3, h), P(-q, h * 0.2), P(-q * 0.8, -h * 0.5)]), C.inkD, { flat: true, cast: 0 });
+    if (lit) F.line([P(0.2, -h * 0.55), P(-q * 0.2, 0), P(0.1, h * 0.6)], k ? 'gold0' : 'ember3');
+    for (const v of wires) F.line([P(-r - 2.4, h * v - 0.8), P(r + 2.4, h * v + 0.8)], 'iron3'); };
+  split(3, top + 38, 12, 3.4 * o(0), 0.12, [-0.5, 0.1]); split(-27, top + 41, 8, 2.6 * o(1.4), 0.5, [0.2]); split(28, top + 42, 9, 2.6 * o(2.4), -0.42, [-0.4, 0.4]); split(-13, top + 30, 6, 1.8 * o(3), -0.3, [0]); split(18, top + 24, 6.4, 2 * o(4), 0.35, [-0.2], false); split(-35, top + 30, 4.6, 1.5 * o(5), 0.7, []); split(15, top + 52, 4.4, 1.4 * o(0.8), 1.1, [0], false);
+  for (const [x, y] of [[-4, 24], [36, 53], [-39, 50], [-6, 54]]) { F.piece(chain([[cx + x, top + y, 1.5], [cx + x + 2.4, top + y - 6, 1.2]]), C.iron, { cast: 1 }); F.piece(ell([cx + x + 2.6, top + y - 6.6], 2.2, 1.4), C.ironD, { cast: 0 }); F.dot(cx + x, top + y + 2, 'crimson5'); F.dot(cx + x, top + y + 3, 'crimson6'); } // nails that hold it together
   for (const [x, y, x2, y2] of [[-9, 47, 6, 50], [20, 56, 29, 53], [-31, 56, -22, 58]]) { F.line([[cx + x, top + y], [cx + x2, top + y2]], 'skin6'); for (let i = 0; i < 4; i++) { const u = i / 3.4 + 0.08, p = [cx + x + (x2 - x) * u, top + y + (y2 - y) * u]; F.line([[p[0], p[1] - 1.6], [p[0], p[1] + 1.8]], 'ink3'); } }
   for (const [x, y] of [[-34, 38], [36, 40], [9, 28], [-7, 55]]) { F.dot(cx + x, top + y, 'rose3'); F.dot(cx + x + 1, top + y + 1, 'skin6'); }
   limb(-15, gy - 13, w ? [-32, gy - 22] : k ? [-36, gy - 5] : [-34 + s * 2, gy - 4], [4.4, 3.6, 2.5], 0, 1); limb(29, gy - 14, w ? [46, gy - 21] : k ? [52, gy - 8] : [48 + s * 2, gy - 4], [4.4, 3.6, 2.5], 0, -1);

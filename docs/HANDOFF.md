@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-23, after round 195 (build 195, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-23, after round 196 (build 196, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -398,6 +398,9 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 196:** (1) ask the owner how often packs should lie in wait (`ARRIVE_SHARE`, 65%) and whether the room attacks
+  hit too hard; (2) go through the other monsters once more against the no-faces rule (the Many-Mouthed was redrawn); (3) region packs could
+  come out of the place itself: wells, reeds, haystacks, wrecks; (4) `AUTO_CUT` is still off: remind the owner.
 - **After round 195:** (1) the entrances last 1 to 2 seconds; ask the owner whether they want them longer, or skippable
   for farming. (2) Story chapters keep their spoken entrance; the room's pieces could act there too. (3) The Station cards
   could name the Warden to come once its room is found. (4) `tools/sprites.mjs` still holds hand-drawn code the model sets
@@ -875,6 +878,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 196:** the owner: "All" (round 195's five). (A) Rooms act in the story chapters while the Warden speaks: its own pieces
+  stand round the message in all ten. A flash that never faded under dialogue (a grey wash) is fixed. (B) The Warden's name card is
+  small and low, and the Toll toast became the Toll bar's label. (C) `ACT`: each Warden's room attacks at each phase, with a Codex
+  line on how to avoid it. (D) A Warden you found and did not kill waits in that stratum's next descent; the Descent panel names it
+  and opens its card. (E) About two in three rare and elite packs lie in wait: coffins, drops from the ceiling, digging up, mist
+  (sheet `arrive`). (F) The Many-Mouthed redrawn: wired upright splits and nails, no grins or eyeballs. Test: `round196.cjs`.
 - **Round 195:** the owner: "All" (round 194's five). (A) Every small skull, bone end and bone gib redrawn so none reads as an
   eyeball (`skullAt`, `skull` in `chapel.mjs`); the Charnel King's lights no longer curve into a grin; the training dummy's
   stitched face is a seam. (B) `bits.mjs`: the last ground, wall and shore pieces on the fine grid; 16 unused pieces and

@@ -21,7 +21,7 @@ const RITES = HERO === 'anchoress'
   const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
   for (let k = 0; k < N; k++) {
-    await p.goto('http://localhost:8123/?town&dev'); await p.waitForTimeout(1500); await p.evaluate((R) => { window.__RITES = R; }, RITES);
+    await p.goto('http://localhost:8123/?town&dev'); await p.waitForTimeout(1500); await p.evaluate(([R, no]) => { window.__RITES = R; if (no) for (const k of Object.keys(HS.ACT)) delete HS.ACT[k]; }, [RITES, !!process.env.NOACT]); // round 196: NOACT=1 keeps the Wardens' rooms still, to compare
     await p.evaluate(([hero, st, gear, set, gst, sk, seed, region]) => { const il = gst || st + 1; HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.hero = hero; HS.SAVE.equip = {}; HS.SAVE.suspend = null; HS.SAVE.autoW = { on: true, off: 2, def: 2, util: 0 };
       if (gear) { HS.SAVE.lvl = 60; for (const sl of ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver']) HS.SAVE.equip[sl] = HS.makeItem(sl, 2, 'X', undefined, il);
         if (set) { for (const sl of HS.VSETS[set].slots.slice(0, 6)) { const it = HS.makeItem(sl, 4, 'X', undefined, il); it.set = set; HS.SAVE.equip[sl] = it; } for (const sl of ['bow', 'quiver']) HS.SAVE.equip[sl] = HS.armsItem(set, sl, il); } }

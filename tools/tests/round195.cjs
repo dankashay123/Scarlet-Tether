@@ -1,6 +1,6 @@
 // Playwright check for round 195. Serve the repo on :8123 first (python3 -m http.server 8123).
 // Usage: node tools/tests/round195.cjs <outDir> [WxH] [parts] [ids]   parts: enter,rise,rules,sound,lair,bits (default: all)
-// Each Warden's entrance in its own room (four photos) and with its things rising elsewhere, stories without one, the
+// Each Warden's entrance in its own room (four photos) and with its things rising elsewhere, stories too (round 196), the
 // new sounds and the hum's level, the room's mark on both maps and through a resume, the Emberstones for a kill there.
 const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
 const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), PARTS = (process.argv[4] || 'enter,rise,rules,sound,lair,bits').split(','), IDS = process.argv[5] ? process.argv[5].split(',') : null;
@@ -15,7 +15,7 @@ let bad = 0; const ok = (c, m) => { console.log(c ? 'ok  ' : 'BAD ', m); if (!c)
   const ST = { bellwright: 1, candlemass: 1, cardinal: 1, charnelKing: 1, ladyOfNails: 1, tideBishop: 2, organist: 2, ossuarch: 3, ashWidow: 3, doorkeeper: 3, hollowSaint: 4 }, ids = IDS || Object.keys(ST);
   const all = Object.keys(await p.evaluate(() => HS.ARENA)); ok(all.every((id) => ST[id]) && await p.evaluate(() => Object.keys(HS.ARENA).every((k) => HS.ENTER[k])), 'every Warden has an entrance');
   // Wait on game time, so a slow machine photographs the same moments.
-  const at = (u) => p.waitForFunction((u) => { const E = HS.game.enter; return !E || HS.game.time >= E.started + E.wait * u; }, u, { polling: 'raf', timeout: 30000 });
+  const at = (u) => p.waitForFunction((u) => { const E = HS.game.enter; return !E || E.clock >= E.wait * u; }, u, { polling: 'raf', timeout: 30000 });
   const film = async (id, tag) => {
     const w = await p.evaluate(() => { HS.spawnWarden(); const E = HS.game.enter, W0 = HS.game.warden; return { id: W0.type, wait: E && +E.wait.toFixed(2), tall: E && E.tall.length, delay: W0.spawnDelay }; });
     ok(w.id === id && w.wait > 0.5 && w.wait < 3 && w.delay > 0, `${id} ${tag}: waits ${w.wait} s, ${w.tall} pieces`);
@@ -32,7 +32,7 @@ let bad = 0; const ok = (c, m) => { console.log(c ? 'ok  ' : 'BAD ', m); if (!c)
     await run({ arena: id, st: ST[id], seed: 41 }); await p.evaluate(() => { const A = HS.room.arena, q = HS.room.rooms.filter((r) => r !== A.room && r.type === 'combat')[0]; for (const e of HS.enemies) e.dead = true; HS.player.x = (q.cx + 0.5) * 16; HS.player.y = (q.cy + 0.5) * 16; HS.G.dmg = 0.01; }); await p.waitForTimeout(400); await film(id, 'rise');
   }
   if (PARTS.includes('rules')) {
-    await run({ story: 0, diff: 0, seed: 5 }); const s0 = await p.evaluate(() => { const G = HS.game; G.dialog = null; G.state = 'play'; if (G.storyFind) G.storyFind.read = true; HS.spawnWarden(); return { e: !!G.enter, d: G.warden && (G.warden.spawnDelay || 0), intro: !!G.bossIntro }; }); ok(!s0.e && !s0.d && s0.intro, `a story keeps its own entrance ${JSON.stringify(s0)}`);
+    await run({ story: 0, diff: 0, seed: 5 }); const s0 = await p.evaluate(() => { const G = HS.game; G.dialog = null; G.state = 'play'; if (G.storyFind) G.storyFind.read = true; HS.spawnWarden(); return { e: !!G.enter, d: G.warden && (G.warden.spawnDelay || 0), intro: !!G.bossIntro }; }); ok(s0.e && s0.d > 0.5 && s0.intro, `round 196: its room acts in a story too ${JSON.stringify(s0)}`);
     await p.evaluate(() => { HS.game.dialog = null; HS.game.bossIntro = null; });
     await run({ arena: 'candlemass', seed: 9 }); const k = await p.evaluate(async () => { const A = HS.room.arena; for (const e of HS.enemies) e.dead = true; HS.player.x = A.x; HS.player.y = A.y + 80; HS.spawnWarden(); const w = HS.game.warden; await new Promise((r) => setTimeout(r, 700)); HS.killEnemy(w); await new Promise((r) => setTimeout(r, 1500)); return { gone: !HS.game.warden, errs: HS.ERRS.length }; }); ok(k.gone && !k.errs, 'a Warden killed before it rises leaves nothing behind');
   }
