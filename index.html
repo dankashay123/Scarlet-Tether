@@ -605,7 +605,7 @@ function caseNames() {
   try { walk([PETS, LEGENDS, RITES, MRITES, ARITES, VSETS, TALENT_TREES, SITES, STRATA, CHRISM, CENSER_UP, HALOS, OMENS, ENCHANTS, PASSIVES, WOUNDS, MON], 0); Object.values(LEGENDARIES).forEach(add); } catch { /* data not ready yet */ }
   // Round 170: quest titles keep their capitals inside a sentence, and so do one-word monster names (the Bellwright).
   try { for (const P of Object.values(SPEAKER)) add(P.name); } catch { /* round 179: SISTER HEW, BROTHER ANSEL keep their capitals mid-line */ }
-  try { for (const R0 of Object.values(REGIONS)) { add(R0.name); Object.values(R0.marks).forEach(add); } for (const C of [...STORY, ...Object.values(SIDE), ...Object.values(QSITE)]) add(C.title); for (const m of Object.values(MON)) { const n = String(m.name || '').replace(/^THE /, ''); if (/^[A-Z][A-Z'-]{3,}$/.test(n)) CASE_TERMS.add(n); } } catch { /* data not ready yet */ }
+  try { for (const R0 of Object.values(REGIONS)) { add(R0.name); Object.values(R0.marks).forEach(add); } for (const C of [...STORY, ...Object.values(SIDE), ...Object.values(QSITE)]) add(C.title); for (const q of SUTURES) add(q.name); for (const m of Object.values(MON)) { const n = String(m.name || '').replace(/^THE /, ''); if (/^[A-Z][A-Z'-]{3,}$/.test(n)) CASE_TERMS.add(n); } } catch { /* data not ready yet */ }
   for (const s of ['LAMP KEEPER', 'WEST GATE', 'TITHE COLLECTOR', 'EAST GATE', 'OLD TOBE', 'SISTER MARL', 'SERGEANT BRASK', 'SOUTH GATE', 'ARCHDEACON VANE', 'BROTHER CINDER', 'BROTHER PELL', 'BROTHER ULM', 'SISTER ODILE', 'OLD BARNABY', 'BLOODROSE KEY', 'BLOODROSE KEYS', 'EMBER FORGE', 'ASHEN ALTAR', 'TRAINING YARD', 'BLEEDING VIGIL', 'WEEPING RELIQUARY', 'QUIET ACRE', 'PILGRIMS\' GATE', 'VIGIL ROLL', 'SCRYING POOL', 'BOUNTY BOARD', 'PENITENT CELLS', 'SAINT LEVEL', 'DROWNED NAVE', 'OSSUARY SPIRE', 'GREAT FONT', 'BELL CROW', 'TOWN CRIER', 'PLUSH SELLER', 'GILDED LAMB', 'PILGRIMS\' GATE', 'HOLLOW MOOR']) add(s);
   const list = [...CASE_NAMES.keys()].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   CASE_RX = list.length ? new RegExp(`(?<![A-Z'])(?:${list.join('|')})(?![A-Z])`, 'g') : /$^/g;
@@ -663,8 +663,11 @@ const textW = (s, sc = 1, small = false, bold = false) => {
   return Math.ceil(w * sc);
 };
 // Queue a line of text. (x, y) is its top-left in game pixels, as before.
+// Round 198: the quiet greys read too dark on the menus' stone; there they are drawn a step or two lighter.
+let MENU_INK = null;
 function text(s, x, y, color, o = {}) {
   s = caseOf(s); if (!s.trim()) return;
+  if (UI_SOFT) { MENU_INK ||= { [PAL.stone1]: '#b9b3c9', [PAL.stone2]: '#a099b3', [PAL.stone3]: '#7f798f', [PAL.stone4]: '#6b657c' }; color = MENU_INK[color] || color; }
   const { sc = 1, align = 'left', small = false } = o;
   const w = textW(s, sc, small, isBold(o));
   if (align === 'center') x -= w / 2; else if (align === 'right') x -= w;
@@ -2629,7 +2632,7 @@ function wardenPhase(e) {
   // Each phase teaches the Warden something worse.
   const more = (MON[e.type].phases || [])[want - 1] || [];
   e.def = { ...e.def, attacks: [...e.def.attacks, ...more] }; e.cds.push(...more.map(() => 0.6));
-  toast(want === 1 ? (e.world ? 'IT RAGES' : 'THE WARDEN RAGES') : (e.world ? 'IT IS DESPERATE' : 'THE WARDEN IS DESPERATE'), 1.6); game.toast.low = true; e.actQ = game.time + 1.4; // round 177: a world boss is no Warden game.shake = 6;
+  toast(want === 1 ? (e.world ? 'IT RAGES' : 'THE WARDEN RAGES') : (e.world ? 'IT IS DESPERATE' : 'THE WARDEN IS DESPERATE'), 1.6); game.toast.low = true; e.actQ = game.time + 1.4; game.shake = Math.max(game.shake, 6); // round 177: a world boss is no Warden
   const n = 16 + want * 8, a = wardenSkills()[0];
   for (let k = 0; k < n; k++) shotAt(e, (k / n) * Math.PI * 2, { ...a, dmg: a.dmg * e.dmgK });
   for (let k = 0; k < 2 + want; k++) { const m = spawnMonster(pick(['risen', 'acolyte', 'flagellant']), e.x + rand(-40, 40), e.y + rand(-30, 30), { room: e.room, minion: true }); m.state = 'move'; }
@@ -4073,16 +4076,16 @@ function forgeBuyTap(L, x, y) {
 }
 // A list row: a dark strip with its set's colour as a bar on the left; the chosen one glows gold with a gold edge.
 function rowPlate(b, sel, rgb = '255,209,85', strong = false) {
-  ctx.fillStyle = sel ? 'rgba(58,42,20,0.92)' : 'rgba(13,16,26,0.86)'; ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.fillStyle = sel ? 'rgba(120,86,34,0.7)' : 'rgba(92,104,134,0.34)'; ctx.fillRect(b.x, b.y, b.w, 1); ctx.fillStyle = PAL.outline; ctx.fillRect(b.x, b.y + b.h - 1, b.w, 1);
-  ctx.fillStyle = `rgba(${rgb},${sel || strong ? 0.95 : 0.4})`; ctx.fillRect(b.x, b.y, 2, b.h);
-  if (sel) { ctx.fillStyle = 'rgba(255,209,85,0.95)'; ctx.fillRect(b.x, b.y - 1, b.w + 1, 1); ctx.fillRect(b.x, b.y + b.h, b.w + 1, 1); ctx.fillRect(b.x + b.w, b.y, 1, b.h); ctx.fillRect(b.x - 1, b.y - 1, 1, b.h + 2); }
+  const x = Math.round(b.x), y = Math.round(b.y), w = Math.round(b.w), h = Math.round(b.h), R = (c, a, d, p, q) => { ctx.fillStyle = c; ctx.fillRect(a, d, p, q); }, m = Math.round(h * 0.45);
+  R(PAL.outline, x, y, w, h); R(sel ? '#5a3f16' : '#1d2334', x + 1, y + 1, w - 2, m); R(sel ? '#3f2b10' : '#151a28', x + 1, y + 1 + m, w - 2, h - 2 - m); R(sel ? '#a87a2c' : '#38415a', x + 1, y + 1, w - 2, 1);
+  R(`rgba(${rgb},${sel || strong ? 1 : 0.6})`, x + 1, y + 1, 2, h - 2);
+  if (sel) { R('#ffd155', x, y - 1, w, 1); R('#ffd155', x, y + h, w, 1); R('#ffd155', x - 1, y, 1, h); R('#ffd155', x + w, y, 1, h); }
 }
 // Tabs: the open one is a solid gold plate with dark text and a sheen; the others are quiet.
 const TAB_INK = '#2a1806';
 function tabPlate(t, on) {
   if (on) plate(t.x, t.y, t.w, t.h, PLATES.gold);
-  else { ctx.fillStyle = PAL.outline; ctx.fillRect(t.x, t.y, t.w, t.h); ctx.fillStyle = '#1b2030'; ctx.fillRect(t.x + 1, t.y + 1, t.w - 2, t.h - 2); ctx.fillStyle = '#2f374d'; ctx.fillRect(t.x + 1, t.y + 1, t.w - 2, 1); ctx.fillStyle = '#10131e'; ctx.fillRect(t.x + 1, t.y + t.h - 2, t.w - 2, 1); }
+  else { ctx.fillStyle = PAL.outline; ctx.fillRect(t.x, t.y, t.w, t.h); ctx.fillStyle = '#262d42'; ctx.fillRect(t.x + 1, t.y + 1, t.w - 2, t.h - 2); ctx.fillStyle = '#1d2334'; ctx.fillRect(t.x + 1, t.y + Math.round(t.h / 2), t.w - 2, Math.floor(t.h / 2) - 1); ctx.fillStyle = '#4a5674'; ctx.fillRect(t.x + 1, t.y + 1, t.w - 2, 1); ctx.fillStyle = '#10131e'; ctx.fillRect(t.x + 1, t.y + t.h - 2, t.w - 2, 1); }
 }
 // A picker: a dark field with a fine edge, the value in the middle and a chevron at each end (tap to step).
 function pickerBtn(r, value, on = true) {
@@ -4668,7 +4671,7 @@ function talPage(i, sure) {
   if (game.scene !== 'town') { toast('SWAP BUILDS IN VAEL.', 1.8); return; }
   // Written in mixed case here, so talent and build names keep their capitals.
   if (!sure) { const tc = (s0) => s0.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\bIi\b/g, 'II').replace('No Legendary Talents', 'No legendary talents'); return ask(`Swap to ${tc(talName(i))}? ${tc(talSummary(i))}`, () => talPage(i, true), 'SWAP'); }
-  const P = (SAVE.talPages ||= [null, null]); P[talPageNo()] = SAVE.talents || {}; SAVE.talents = P[i] || {}; P[i] = SAVE.talents; SAVE.talPage = i;
+  const P = (SAVE.talPages ||= [null, null]); P[talPageNo()] = SAVE.talents || {}; SAVE.talents = P[i] || {}; P[i] = SAVE.talents; SAVE.talPage = i; game.talUndo = [];
   game.talSel = null; applyGear(); persist(); sfx('learn', { gap: 0.15, vol: 0.5 });
 }
 // Round 88: what the long levels give besides points. Looks are granted by levelLooks (the Plush stall lists them as earned).
@@ -4764,7 +4767,7 @@ function migrateDevotion() {
   SAVE.lvl = 1; SAVE.lxp = 0; SAVE.talents = {}; SAVE.virtues = {}; SAVE.devPts = 0;
   const keep = player; player = null; gainSaintXp(xp); player = keep; persist();
 }
-function openCanonry() { hubEnter(); game.state = 'canonry'; game.talTab = game.talTab || 0; sfx('tap'); }
+function openCanonry() { hubEnter(); game.talUndo = []; game.talTot = false; game.state = 'canonry'; game.talTab = game.talTab || 0; sfx('tap'); }
 // The talents panel: three tree tabs; five rows of talents, a detail line and
 // the LEARN and RESET buttons.
 // Round 67: the talents as a graph. A rail on the left picks the tree (and
@@ -4773,16 +4776,16 @@ function openCanonry() { hubEnter(); game.state = 'canonry'; game.talTab = game.
 const TAL_PITCH = () => (H < 270 ? 27 : 31); // four tabs since round 102: tighter on short phones
 const talTabs = (L) => talTrees().map((T0, i) => ({ t: T0.name, x: L.rail.x, y: L.rail.y + i * TAL_PITCH(), w: L.rail.w, h: TAL_PITCH() - 3 }));
 // Round 91: names under the nodes where a lane has room (wider phones) and every name in the tree fits its column.
-const talNamed = (L, T0) => L.rh >= 2 * L.nr + 12 + 9 * TEXT_K && // a legend's name clears the gold band of the legend below it
+const talNamed = (L, T0) => L.rh >= 2 * L.nr + 5 + 9 * TEXT_K && // round 198: the rank ring took the badge's place, so names need less room
    T0.nodes.every((t) => textW(heroText(t.name), 1, true) <= L.cw - 4);
 function talLayout() {
   const L = featLayout(), foot = 40, fy = L.y0 + L.ph - foot, rail = { x: L.x0 + 8, y: L.y0 + 34, w: Math.max(84, Math.min(110, Math.round(L.pw * 0.2))) };
-  const gx = rail.x + rail.w + 10, gw = L.x0 + L.pw - 8 - gx, ay = L.y0 + 38, top = ay + 14, gh = fy - 4 - top, cw = gw / TAL_COLS, rh = gh / TAL_LANES, nr = Math.max(8, Math.min(10, Math.floor(rh / 2) - 3));
+  const gx = rail.x + rail.w + 10, gw = L.x0 + L.pw - 8 - gx, ay = L.y0 + 38, top = ay + 14, gh = fy - 4 - top, cw = gw / TAL_COLS, rh = gh / TAL_LANES, nr = Math.max(9, Math.min(12, Math.floor(rh / 2) - 3));
   // node(t): the centre of a talent's node; cell(t): the box a tap on it must land in.
   const node = (t) => ({ x: Math.round(gx + cw * (t.c + 0.5)), y: Math.round(top + rh * (t.r + 0.5)) });
   const cell = (t) => { const p = node(t), hw = Math.min(cw / 2, nr + 8), hh = Math.min(rh / 2, nr + 6); return { x: p.x - hw, y: p.y - hh, w: hw * 2, h: hh * 2 }; };
-  return { ...L, rail, gx, gw, cw, rh, ay, top, gh, nr, node, cell, fy, learn: { x: L.x0 + L.pw - 12 - 74, y: fy + 12, w: 74, h: 20 }, reset: { x: L.x0 + L.pw - 12 - 74 - 80, y: fy + 12, w: 74, h: 20 },
-    page: (i) => ({ x: L.x0 + 12 + i * 62, y: fy + 12, w: 58, h: 20 }), hint: { x: L.x0 + 12 + 128, w: L.pw - 12 - 74 - 80 - 12 - 128 - 12 } };
+  return { ...L, rail, gx, gw, cw, rh, ay, top, gh, nr, node, cell, fy, learn: { x: L.x0 + L.pw - 12 - 62, y: fy + 12, w: 62, h: 20 }, fill: { x: L.x0 + L.pw - 12 - 62 - 58, y: fy + 12, w: 54, h: 20 }, reset: { x: L.x0 + L.pw - 12 - 62 - 58 - 56, y: fy + 12, w: 52, h: 20 },
+    page: (i) => ({ x: L.x0 + 12 + i * 60, y: fy + 12, w: 57, h: 20 }), hint: { x: L.x0 + 12 + 124, w: L.pw - 24 - 62 - 58 - 56 - 124 - 6 } };
 }
 // The Plush stall: robe dyes and halos, bought once with gold, worn at will.
 function openPlush() { game.state = 'plush'; game.plush = { tab: 0, sel: null }; sfx('tap'); }
@@ -4863,25 +4866,70 @@ const TAL_ICON = { might: ['ui', 'passive', 4], precise: ['ui', 'passive', 2], q
   devout: ['ui', 'passive', 13], piety: ['ui', 'passive', 22], ritepower: ['ui', 'passive', 23], fortune: ['ui', 'passive', 14], reckon: ['ui', 'passive', 12], chant: ['ui', 'toll', 0], grace: ['ui', 'passive', 15], again: ['ui', 'brand', 0], choir: ['ui', 'hymn', 0] };
 // Round 87: a new node borrows the icon of the old talent with its stat; legendary talents have their own (ui `talent`, TAL_LEGENDS order, props.mjs).
 const TAL_LEGENDS = ['greatbolt', 'mark', 'frenzy', 'cull', 'bloodrush', 'unbroken', 'aegis', 'fleet', 'brimming', 'cadence', 'choir', 'sanctuary'];
+// Round 198: the Calling's legendary ends, four a class (ui `talcall`, CALL_ICONS in props.mjs, the same order).
+const CALL_LEGENDS = ['c_sbrand', 'c_scenser', 'c_slong', 'c_szeal', 'c_mcrush', 'c_mbulwark', 'c_mready', 'c_mzeal', 'c_ashard', 'c_aquick', 'c_award', 'c_apierce'];
 const TAL_KEY_ICON = { dmg: 'might', crit: 'precise', exec: 'execute', poise: 'deft' };
 // Round 89: every plain talent's own icon (ui `talnode`, TAL_NODE_ICONS in props.mjs, same order).
 const TAL_NODES = ['might', 'brawn', 'force', 'edge', 'ruin', 'quick', 'pierce', 'swift', 'precise', 'steady', 'heavy', 'keen', 'brutal', 'zeal', 'zealflame', 'zealstorm', 'onslaught', 'execute', 'cruel', 'bane', 'finisher', 'giant', 'vigour', 'hale', 'hearty', 'orbs', 'feast', 'mend', 'lifeblood', 'warding', 'guard', 'steadfast', 'resolve', 'bastion', 'deft', 'poise', 'calm', 'feet', 'quickdash', 'swiftfoot', 'stride', 'windstep', 'ritepower', 'surge', 'torrent', 'flood', 'piety', 'chant', 'ardour', 'devout', 'prayer', 'again', 'quicken', 'tempo', 'reckon', 'doom', 'herald', 'fortune', 'purse', 'grace', 'blessing', 'mercy'];
 function talIcon(id, x, y, r, alpha = 1) {
   if (TAL_BY[id] && TAL_BY[id].rite) { const ic0 = RITE_BY[TAL_BY[id].rite].icon, f0 = SPR.ui.anims[ic0] && frameOf('ui', ic0, 0); if (!f0) return false; // a Calling node wears its rite's icon
     const k0 = Math.min(1, (r * 2 + 2) / Math.max(f0.w, f0.h)); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k0, k0); sprC('ui', ic0, 0, 0, 0, { alpha }); ctx.restore(); return true; }
-  if (TAL_BY[id] && TAL_BY[id].cls && TAL_BY[id].legend) return false; // the Calling's legendary ends show the tree's emblem
-  const t = TAL_BY[id], k0 = t && Object.keys(t.s)[0], ic = t && t.legend ? ['ui', 'talent', TAL_LEGENDS.indexOf(id)] : TAL_NODES.includes(id) ? ['ui', 'talnode', TAL_NODES.indexOf(id)] : TAL_ICON[id] || TAL_ICON[TAL_KEY_ICON[k0] || k0]; const f = ic && frameOf(ic[0], ic[1], ic[2]); if (!f) return false;
+  const t = TAL_BY[id], k0 = t && Object.keys(t.s)[0], ic = t && t.legend ? (t.cls ? ['ui', 'talcall', CALL_LEGENDS.indexOf(id)] : ['ui', 'talent', TAL_LEGENDS.indexOf(id)]) : TAL_NODES.includes(id) ? ['ui', 'talnode', TAL_NODES.indexOf(id)] : TAL_ICON[id] || TAL_ICON[TAL_KEY_ICON[k0] || k0]; const f = ic && frameOf(ic[0], ic[1], ic[2]); if (!f) return false;
   const k = Math.min(1, (r * 2) / Math.max(f.w, f.h)); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k); sprC(ic[0], ic[1], ic[2], 0, 0, { alpha }); ctx.restore(); return true;
 }
 // A tree's emblem: a blade (offence), a shield (defence) or a star (rites).
-function treeEmblem(ti, x, y, col, k = 1) {
-  ctx.fillStyle = col; x = Math.round(x); y = Math.round(y);
-  const R = (a, b, w, h) => ctx.fillRect(x + Math.round(a * k), y + Math.round(b * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
+function treeEmblem(ti, x, y, col, k = 1, g = ctx) {
+  g.fillStyle = col; x = Math.round(x); y = Math.round(y);
+  const o = (v) => Math.sign(v) * Math.round(Math.abs(v) * k), R = (a, b, w, h) => g.fillRect(x + o(a), y + o(b), Math.max(1, o(a + w) - o(a)), Math.max(1, o(b + h) - o(b))); // round 198: rounds the same on both sides
   if (ti === 0) { R(-1, -7, 2, 10); R(-4, 2, 8, 2); R(-1, 4, 2, 3); }
   else if (ti === 3) { R(-4, -6, 8, 2); R(-5, -4, 10, 6); R(-4, 2, 8, 1); R(-1, 3, 2, 3); R(-3, 6, 6, 1); } // a chalice (the Calling)
   else if (ti === 1) { R(-5, -6, 10, 2); R(-5, -4, 10, 5); R(-4, 1, 8, 2); R(-3, 3, 6, 2); R(-1, 5, 2, 2); }
   else { R(-1, -7, 2, 14); R(-7, -1, 14, 2); R(-4, -4, 2, 2); R(2, -4, 2, 2); R(-4, 2, 2, 2); R(2, 2, 2, 2); }
 }
+// Round 198: the web's wall: a window of seven tall lancets, one a column, in the tree's colour, with the tree's emblem
+// carved across them. Built once a tree and size (TAL_WALL); columns not yet open are darkened over it.
+const TAL_WALL = {};
+function talWall(ti, w, h, rgb) {
+  const key = `${ti}|${w}|${h}|${rgb}`; if (TAL_WALL[key]) return TAL_WALL[key];
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), C = rgb.split(',').map(Number), im = g.createImageData(w, h), q = im.data, cw = w / TAL_COLS;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const X = Math.min(x, w - 1 - x), col = Math.floor(X / cw), u = Math.abs(X - (col + 0.5) * cw + 0.5), half = cw / 2 - 2, i = (y * w + x) * 4, arch = Math.max(0, (u / half) ** 2 * 13 - 1) + 3, d = Math.hypot((x - w / 2) / w * 1.3, (y - h * 0.55) / h);
+    let k = [0.2, 0.165, 0.13, 0.1, 0.08][Math.min(4, Math.floor(d * 6))], b = 0;
+    if (u > half || y < arch) { k = 0.02; b = 14; if (u <= half && y > arch - 2) { k = 0.3; b = 10; } } else if (u > half - 1 || y > h - 3) { k = 0.02; b = -6; } else if ((y - 20) % 34 === 0) { k *= 0.45; } // the leading
+    for (let m = 0; m < 3; m++) q[i + m] = Math.max(0, [12, 11, 22][m] + b + C[m] * k); q[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); g.globalAlpha = 0.11; treeEmblem(ti, Math.round(w / 2), Math.round(h * 0.53), `rgb(${rgb})`, Math.floor(h / 19), g); g.globalAlpha = 1;
+  return (TAL_WALL[key] = c);
+}
+// A node's rank ring: one arc a rank round the icon, lit as they are learned. Hard pixels, built once.
+const TAL_RING = new Map();
+function talRing(r, n, max, col, dim) {
+  const key = `${r}|${n}|${max}|${col}|${dim}`; let c = TAL_RING.get(key); if (c) return c; if (TAL_RING.size > 200) TAL_RING.clear();
+  const S = Math.ceil(r) * 2 + 3; c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), m = (S - 1) / 2, gap = max > 1 ? 0.16 : -1;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const d = Math.hypot(x - m, y - m); if (d > r + 0.9 || d < r - 2.4) continue; let a = Math.atan2(x - m, -(y - m)); if (a < 0) a += Math.PI * 2; const u = a / (Math.PI * 2) * max, k = Math.floor(u), f = (u - k) * Math.PI * 2 / max, edge = f < gap || f > Math.PI * 2 / max - gap;
+    g.fillStyle = d > r || d < r - 1.6 || edge ? PAL.outline : k < n ? (y < m - r * 0.55 ? '#ffffff' : col) : dim; g.fillRect(x, y, 1, 1); }
+  TAL_RING.set(key, c); return c;
+}
+// What the talents in use add up to: each stat's total, then the legendary ends held.
+function talTotals() {
+  const held = talTrees().flatMap((T0) => T0.nodes).filter((t) => tal(t.id) > 0), st = {}; for (const t of held) if (!t.legend && t.s) for (const [k, v] of Object.entries(t.s)) st[k] = (st[k] || 0) + v * tal(t.id);
+  const plain = Object.entries(st).filter(([k]) => TAL_TXT[k]).map(([k, v]) => [heroText(TAL_TXT[k](Math.round(v * 10) / 10)), PAL.white]);
+  const other = held.filter((t) => t.legend || !t.s || !Object.keys(t.s).some((k) => TAL_TXT[k])).map((t) => [heroText(t.name), t.legend ? PAL.gold0 : '#d4b0ff']);
+  return [...plain, ...other];
+}
+function renderTalTotals(L) {
+  const rows = talTotals(), pw = Math.min(400, W - 24), two = rows.length > 9, cw = two ? (pw - 24) / 2 : pw - 20, lines = rows.flatMap(([s0, col]) => wrapW(s0, cw - 8, true).map((l, i) => [l, col, i])), per = two ? Math.ceil(lines.length / 2) : lines.length, ph = Math.min(H - 16, 40 + Math.max(1, per) * 10), x = Math.round(W / 2 - pw / 2), y = Math.round(H / 2 - ph / 2);
+  layerBreak(); ctx.fillStyle = 'rgba(5,4,12,0.72)'; ctx.fillRect(0, 0, W, H); panelFrame(x, y, pw, ph, '_silver');
+  text(`${talName(talPageNo())}: ALL TALENTS`, W / 2, y + 10, PAL.gold1, { align: 'center', bold: true }); goldRule(x + 20, y + 24, pw - 40, '190,200,214');
+  if (!lines.length) text('NO TALENTS LEARNED YET.', W / 2, y + 30, PAL.stone1, { align: 'center', small: true, outline: null });
+  lines.forEach(([l, col, i], k) => { const c = Math.floor(k / per), yy = y + 30 + (k % per) * 10; if (yy > y + ph - 12) return; text(l, x + 12 + c * (cw + 4) + (i ? 6 : 0), yy, col, { small: true, outline: null }); });
+}
+function talLearn(t, n = 1) {
+  SAVE.talents = SAVE.talents || {}; let k = 0; while (k < n && ptsFor(t.tree) > 0 && tal(t.id) < t.max) { SAVE.talents[t.id] = tal(t.id) + 1; (game.talUndo ||= []).push(t.id); questBump('talent'); k++; }
+  if (k) { applyGear(); persist(); sfx('learn', { gap: 0.15, vol: 0.55, rate: tal(t.id) >= t.max ? 1.3 : 1.15 }); game.talPulse = { t: game.real, id: t.id }; }
+}
+// UNDO takes back what was learned since the page was opened, last first, free.
+function talUnlearn() { const id = (game.talUndo || []).pop(); if (!id || !tal(id)) return; if (--SAVE.talents[id] <= 0) delete SAVE.talents[id]; applyGear(); persist(); sfx('tap', { rate: 0.7 }); game.talTab = TAL_BY[id].tree; }
 function renderCanonry() {
   const L = talLayout(), ti = game.talTab || 0, T0 = talTrees()[ti], pts = ptsFor(ti), lv = saintLv(), spent = treeSpent(ti), small = { small: true, outline: null };
   panelFrame(L.x0, L.y0, L.pw, L.ph, '_silver');
@@ -4890,10 +4938,12 @@ function renderCanonry() {
   // The rail: the three trees, then the Saint level.
   talTabs(L).forEach((b, i) => {
     const on = i === ti, T1 = talTrees()[i];
-    if (on) { const g = ctx.createLinearGradient(b.x, 0, b.x + b.w, 0); g.addColorStop(0, `rgba(${T1.rgb},0.85)`); g.addColorStop(1, `rgba(${T1.rgb},0.25)`); ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(b.x, b.y, b.w, 1); ctx.fillRect(b.x, b.y + b.h - 1, b.w, 1); ctx.fillRect(b.x, b.y, 1, b.h); ctx.fillRect(b.x + b.w - 1, b.y, 1, b.h); }
-    else { ctx.fillStyle = 'rgba(4,7,13,0.6)'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = `rgba(${T1.rgb},0.6)`; ctx.fillRect(b.x, b.y, 2, b.h); }
-    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.arc(b.x + 13, b.y + b.h / 2, 9, 0, Math.PI * 2); ctx.fill();
-    treeEmblem(i, b.x + 13, b.y + b.h / 2, on ? PAL.white : `rgb(${T1.rgb})`, 0.8);
+    // Round 198: a stone tab in the tree's colour, its emblem in a round boss.
+    { const R = (c, a, d, p, q) => { ctx.fillStyle = c; ctx.fillRect(a, d, p, q); }, k = on ? [0.62, 0.42, 1.25] : [0.2, 0.14, 0.5], h1 = Math.round((b.h - 2) / 2);
+      R(PAL.outline, b.x, b.y, b.w, b.h); R(`rgb(${shade(T1.rgb, k[0])})`, b.x + 1, b.y + 1, b.w - 2, h1); R(`rgb(${shade(T1.rgb, k[1])})`, b.x + 1, b.y + 1 + h1, b.w - 2, b.h - 2 - h1); R(`rgb(${shade(T1.rgb, k[2])})`, b.x + 1, b.y + 1, b.w - 2, 1);
+      if (on) { R('#ffd155', b.x - 1, b.y - 1, b.w + 2, 1); R('#ffd155', b.x - 1, b.y + b.h, b.w + 2, 1); R('#ffd155', b.x - 1, b.y, 1, b.h); R('#ffd155', b.x + b.w, b.y, 1, b.h); }
+      ctx.drawImage(talRing(10, 1, 1, on ? '#ffd155' : `rgb(${shade(T1.rgb, 0.8)})`, PAL.outline), b.x + 2, Math.round(b.y + b.h / 2) - 11); }
+    treeEmblem(i, b.x + 13, Math.round(b.y + b.h / 2), on ? PAL.white : `rgb(${T1.rgb})`, 0.8);
     text(fitText(T1.name, b.w - 30), b.x + 26, b.y + 3, on ? PAL.white : PAL.cloth1, small);
     text(`${treeSpent(i)} SPENT`, b.x + 26, b.y + b.h - 13, on ? PAL.cloth0 : PAL.stone2, small);
   });
@@ -4907,44 +4957,44 @@ function renderCanonry() {
     text(full ? 'MAX' : `${Math.floor(SAVE.lxp || 0).toLocaleString('en-US')} / ${need.toLocaleString('en-US')}`, R.x, y + 18, PAL.stone2, small);
     text(pts ? `${pts} POINT${pts > 1 ? 'S' : ''} TO SPEND` : 'NO POINTS', R.x, y + 30, pts ? PAL.flame1 : PAL.stone2, small);
     // Round 88: the limit, so players know they must choose.
-    text(`POINTS EARNED: ${pts + talSpent()} OF ${TAL_MAX_PTS}`, R.x, y + 41, PAL.stone1, small); }
-  // The axis: the points each column needs, lit up to what is spent.
-  const tx = (c) => Math.round(L.gx + L.cw * (c + 0.5)), last = TAL_COLS - 1;
-  ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(tx(0), L.ay + 5, tx(last) - tx(0), 1);
+    text(`EARNED: ${pts + talSpent()} OF ${TAL_MAX_PTS}`, R.x, y + 41, PAL.stone1, small); }
+  // The wall behind the web, its unopened columns in the dark, and the points each column needs over it.
+  const tx = (c) => Math.round(L.gx + L.cw * (c + 0.5)), last = TAL_COLS - 1, wx = Math.round(L.gx), wy = L.ay + 12, ww = Math.round(L.gw), wh = L.fy - 2 - wy;
+  ctx.fillStyle = PAL.outline; ctx.fillRect(wx - 1, wy - 1, ww + 2, wh + 2); ctx.drawImage(talWall(ti, ww, wh, T0.rgb), wx, wy);
   let lit = 0; for (let c = 0; c < TAL_COLS; c++) if (spent >= TAL_NEED[c]) lit = c;
-  ctx.fillStyle = `rgba(${T0.rgb},0.95)`; ctx.fillRect(tx(0), L.ay + 4, tx(lit) - tx(0) + Math.round(Math.min(1, (spent - TAL_NEED[lit]) / ((TAL_NEED[lit + 1] || TAL_NEED[lit] + 1) - TAL_NEED[lit])) * (lit < last ? L.cw : 0)), 3);
-  for (let c = 0; c < TAL_COLS; c++) { const open = spent >= TAL_NEED[c], s0 = String(TAL_NEED[c]), w = textW(s0, 1, true) + 6; ctx.fillStyle = open ? PAL.white : 'rgba(40,46,60,1)'; ctx.fillRect(tx(c) - w / 2, L.ay, w, 11); text(s0, tx(c), L.ay + 1, open ? '#1b2130' : PAL.stone2, { ...small, align: 'center' }); }
-  // The web: a line from each node to the nodes it opens (lit once it is at full rank), then the nodes.
-  const rad = (t) => L.nr + (t.legend ? 1 : 0);
+  for (let c = lit + 1; c < TAL_COLS; c++) { const x0 = Math.round(L.gx + L.cw * c); ctx.fillStyle = `rgba(5,5,12,${c === lit + 1 ? 0.42 : 0.62})`; ctx.fillRect(x0, wy, Math.round(L.gx + L.cw * (c + 1)) - x0, wh); }
+  ctx.fillStyle = PAL.outline; ctx.fillRect(tx(0), L.ay + 3, tx(last) - tx(0), 5); ctx.fillStyle = '#39415a'; ctx.fillRect(tx(0), L.ay + 4, tx(last) - tx(0), 3);
+  ctx.fillStyle = `rgb(${T0.rgb})`; ctx.fillRect(tx(0), L.ay + 4, tx(lit) - tx(0) + Math.round(Math.min(1, (spent - TAL_NEED[lit]) / ((TAL_NEED[lit + 1] || TAL_NEED[lit] + 1) - TAL_NEED[lit])) * (lit < last ? L.cw : 0)), 3);
+  for (let c = 0; c < TAL_COLS; c++) { const open = spent >= TAL_NEED[c], s0 = String(TAL_NEED[c]), w = Math.max(15, Math.round(textW(s0, 1, true)) + 7), x0 = Math.round(tx(c) - w / 2); ctx.fillStyle = PAL.outline; ctx.fillRect(x0 - 1, L.ay - 1, w + 2, 13); ctx.fillStyle = open ? `rgb(${T0.rgb})` : '#262d42'; ctx.fillRect(x0, L.ay, w, 11); ctx.fillStyle = open ? 'rgba(255,255,255,0.45)' : '#4a5674'; ctx.fillRect(x0, L.ay, w, 1); text(s0, tx(c), L.ay + 1, open ? '#10131e' : PAL.stone2, { ...small, align: 'center', bold: open }); }
+  // The web: a cord from each node to the nodes it opens; at full rank it lights and a spark runs along it.
+  const rad = (t) => t.legend ? Math.min(14, L.nr + 2) : L.nr;
   for (const pass of [0, 1]) for (const t of T0.nodes) for (const id of t.f || []) {
-    const u = TAL_BY[id], on = tal(id) >= u.max; if (on !== !!pass) continue; // lit lines over dim ones
-    const a = L.node(u), b = L.node(t), d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
-    ctx.strokeStyle = on ? `rgba(${T0.rgb},0.9)` : 'rgba(255,255,255,0.16)'; ctx.lineWidth = on ? 2 : 1; ctx.beginPath(); ctx.moveTo(a.x + ux * (rad(u) + 2), a.y + uy * (rad(u) + 2)); ctx.lineTo(b.x - ux * (rad(t) + 2), b.y - uy * (rad(t) + 2)); ctx.stroke();
+    const u = TAL_BY[id], on = tal(id) >= u.max; if (on !== !!pass) continue; // lit cords over dim ones
+    const a = L.node(u), b = L.node(t), d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, r0 = rad(u) + 2, r1 = d - rad(t) - 2;
+    for (const [c, w] of [[PAL.outline, on ? 5 : 4], [on ? `rgb(${shade(T0.rgb, 0.75)})` : '#4a5270', on ? 3 : 1.5], ...(on ? [[`rgb(${shade(T0.rgb, 1.35)})`, 1]] : [])]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x + ux * r0, a.y + uy * r0); ctx.lineTo(a.x + ux * r1, a.y + uy * r1); ctx.stroke(); }
+    if (on && !LOWFX) { const q = r0 + (r1 - r0) * ((game.real * 0.7 + t.r * 0.31 + t.c * 0.17) % 1); ctx.fillStyle = PAL.white; ctx.fillRect(Math.round(a.x + ux * q) - 1, Math.round(a.y + uy * q) - 1, 2, 2); }
   }
-  const named = talNamed(L, T0);
+  const named = talNamed(L, T0), pulse = game.talPulse && game.real - game.talPulse.t < 0.45 ? game.talPulse : null;
   for (const t of T0.nodes) {
-    const p = L.node(t), n = tal(t.id), open = talOpen(t), sel = game.talSel === t.id, r = rad(t);
-    if (sel && !LOWFX) glow(p.x, p.y, r * 2.2, 'rgba(255,209,85,0.35)');
-    else if (t.legend && open && !n && !LOWFX) glow(p.x, p.y, r * 2, `rgba(255,209,85,${(0.16 + 0.1 * Math.sin(game.real * 4)).toFixed(2)})`);
-    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(p.x, p.y + 1, r + (t.legend ? 3 : 2), 0, Math.PI * 2); ctx.fill();
-    // A legendary talent wears a gold band with a stud on each side.
-    if (t.legend) { const gc = n ? '#ffd155' : open ? '#b08a2e' : '#4d4226'; ctx.fillStyle = gc; ctx.beginPath(); ctx.arc(p.x, p.y, r + 2.5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = gc; for (const ox of [-1, 1]) ctx.fillRect(p.x + ox * (r + 3) - 2, p.y - 2, 4, 4); }
-    ctx.fillStyle = sel ? '#ffd155' : n ? PAL.white : open ? '#8a93a6' : '#3a4152'; ctx.beginPath(); ctx.arc(p.x, p.y, r + 1, 0, Math.PI * 2); ctx.fill();
-    const g = ctx.createLinearGradient(0, p.y - r, 0, p.y + r); g.addColorStop(0, n ? `rgb(${shade(T0.rgb, 0.9)})` : open ? '#2c3548' : '#151a26'); g.addColorStop(1, n ? `rgb(${shade(T0.rgb, 0.4)})` : open ? '#161c2a' : '#0b0f18');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r - 1, 0, Math.PI * 2); ctx.fill();
-    if (!talIcon(t.id, p.x, p.y, r, n ? 1 : open ? 0.92 : 0.5)) treeEmblem(ti, p.x, p.y, n ? PAL.white : open ? '#c9ced8' : '#4a5264', r / 12);
-    // The rank badge at the lower right.
-    const bx = p.x + r - 1, by = p.y + r - 2; ctx.fillStyle = PAL.outline; ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = n >= t.max ? '#ffd155' : '#0d1220'; ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill();
-    text(String(n), bx, by - 4, n >= t.max ? TAB_INK : n ? '#ffd155' : open ? PAL.cloth1 : PAL.stone2, { ...small, align: 'center' });
-    if (named) text(heroText(t.name), p.x, p.y + r + (t.legend ? 7 : 5), sel ? PAL.gold1 : t.legend && open ? PAL.gold0 : n ? PAL.white : open ? PAL.cloth1 : PAL.stone2, { small: true, align: 'center' });
+    const p = L.node(t), n = tal(t.id), open = talOpen(t), sel = game.talSel === t.id, r = rad(t), can = open && n < t.max && pts > 0;
+    if (sel && !LOWFX) glow(p.x, p.y, r * 2.4, 'rgba(255,209,85,0.45)');
+    else if (can && !LOWFX) glow(p.x, p.y, r * 2, t.legend ? `rgba(255,209,85,${(0.26 + 0.12 * Math.sin(game.real * 4)).toFixed(2)})` : `rgba(${T0.rgb},${(0.2 + 0.1 * Math.sin(game.real * 3)).toFixed(2)})`);
+    // The rank ring (gold at full rank); a legendary end has a stud at each quarter as well.
+    const col = n >= t.max || t.legend ? '#ffd155' : `rgb(${shade(T0.rgb, 1.2)})`, ring = talRing(r + 2.5, n, t.max, col, open ? '#59627e' : '#2b3144'), o = (ring.width - 1) / 2;
+    if (t.legend) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const X = p.x + ox * (r + 4), Y = p.y + oy * (r + 4); ctx.fillStyle = PAL.outline; ctx.fillRect(X - 2, Y - 2, 5, 5); ctx.fillStyle = n ? '#ffd155' : open ? '#b08a2e' : '#5c4f2c'; ctx.fillRect(X - 1, Y - 1, 3, 3); }
+    ctx.drawImage(ring, p.x - Math.floor(o), p.y - Math.floor(o));
+    ctx.fillStyle = PAL.ink1 || '#0b0f18'; ctx.beginPath(); ctx.arc(p.x + 0.5, p.y + 0.5, r - 0.5, 0, Math.PI * 2); ctx.fill();
+    if (!talIcon(t.id, p.x, p.y, r, n ? 1 : open ? 0.9 : 0.42)) treeEmblem(ti, p.x, p.y, n ? PAL.white : open ? '#c9ced8' : '#4a5264', r / 12);
+    if (sel) { ctx.strokeStyle = Math.floor(game.real * 4) % 2 ? PAL.white : PAL.gold0; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x + 0.5, p.y + 0.5, r + 5, 0, Math.PI * 2); ctx.stroke(); }
+    if (pulse && pulse.id === t.id) { const q = (game.real - pulse.t) / 0.45; ctx.fillStyle = `rgba(255,236,170,${(1 - q).toFixed(2)})`; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, R = r + 3 + q * 16; ctx.fillRect(Math.round(p.x + Math.cos(a) * R) - 1, Math.round(p.y + Math.sin(a) * R) - 1, 2, 2); } }
+    if (named) text(heroText(t.name), p.x, p.y + r + (t.legend ? 6 : 4), sel ? PAL.gold1 : t.legend && open ? PAL.gold0 : n ? PAL.white : open ? PAL.cloth1 : PAL.stone2, { small: true, align: 'center', soft: false });
   }
   // Round 69: the chosen talent's card opens beside its node; the foot keeps LEARN and RESET.
-  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(L.x0 + 8, L.fy, L.pw - 16, 1);
   const t = game.talSel && TAL_BY[game.talSel];
   const hint = (s0, col) => { const ls = wrapW(s0, L.hint.w, true).slice(0, 3); ls.forEach((l, i) => text(l, L.hint.x, L.fy + 22 - ls.length * 5 + i * 10, col, small)); };
   if (t) {
     const n = tal(t.id), open = talOpen(t), T1 = talTrees()[t.tree];
-    invButton(L.learn, n >= t.max ? 'MAX' : 'LEARN', PAL.gold3, open && pts > 0 && n < t.max);
+    invButton(L.learn, n >= t.max ? 'MAX' : 'LEARN', PAL.gold3, open && pts > 0 && n < t.max); { const k = Math.min(pts, t.max - n); invButton(L.fill, k > 1 ? `LEARN ${k}` : 'FILL', PAL.stone4, open && k > 1); }
     hint(!open ? talWhy(t) : n >= t.max ? 'FULLY LEARNED.' : pts ? 'LEARN SPENDS ONE POINT.' : 'NO POINTS LEFT.', open && n < t.max && pts ? PAL.cloth1 : PAL.stone2);
     // The card.
     const p = L.node(t), cw = Math.min(160, Math.max(120, Math.round(L.gw * 0.4)));
@@ -4956,19 +5006,19 @@ function renderCanonry() {
     const cy0 = Math.max(L.ay + 14, Math.min(L.fy - 4 - ch, p.y - 18));
     layerBreak();
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(cx0 + 2, cy0 + 3, cw, ch);
-    { const g = ctx.createLinearGradient(0, cy0, 0, cy0 + ch); g.addColorStop(0, `rgb(${shade(T1.rgb, 0.3)})`); g.addColorStop(0.5, '#121a2c'); g.addColorStop(1, '#0a0f1b'); ctx.fillStyle = g; ctx.fillRect(cx0, cy0, cw, ch); }
-    ctx.fillStyle = `rgb(${T1.rgb})`; ctx.fillRect(cx0, cy0, cw, 2); ctx.fillStyle = 'rgba(170,190,225,0.25)'; ctx.fillRect(cx0, cy0 + ch - 1, cw, 1); ctx.fillRect(cx0, cy0, 1, ch); ctx.fillRect(cx0 + cw - 1, cy0, 1, ch);
+    inset(cx0, cy0, cw, ch, T1.rgb); ctx.fillStyle = '#0c0e19'; ctx.fillRect(cx0 + 2, cy0 + 15, cw - 4, ch - 18);
     // A small pointer towards the node.
-    { const left = cx0 > p.x, ex = left ? cx0 : cx0 + cw, ay = Math.max(cy0 + 8, Math.min(cy0 + ch - 8, p.y)); ctx.fillStyle = '#16203a'; ctx.beginPath(); ctx.moveTo(ex, ay - 5); ctx.lineTo(ex + (left ? -6 : 6), ay); ctx.lineTo(ex, ay + 5); ctx.fill(); }
-    text(heroText(t.name), cx0 + 7, cy0 + 6, t.legend ? PAL.gold1 : `rgb(${T1.rgb})`, { bold: true });
-    text(t.legend ? 'LEGENDARY' : `RANK ${n}/${t.max}`, cx0 + cw - 7, cy0 + 8, n >= t.max ? PAL.gold1 : PAL.stone1, { ...small, align: 'right' });
+    { const left = cx0 > p.x, ex = left ? cx0 : cx0 + cw, ay = Math.max(cy0 + 8, Math.min(cy0 + ch - 8, p.y)); ctx.fillStyle = '#7a88aa'; ctx.beginPath(); ctx.moveTo(ex, ay - 5); ctx.lineTo(ex + (left ? -6 : 6), ay); ctx.lineTo(ex, ay + 5); ctx.fill(); }
+    text(heroText(t.name), cx0 + 7, cy0 + 3, t.legend ? PAL.gold0 : PAL.white, { bold: true });
+    text(t.legend ? 'LEGENDARY' : `RANK ${n}/${t.max}`, cx0 + cw - 7, cy0 + 3, n >= t.max ? PAL.gold1 : PAL.stone1, { ...small, align: 'right' });
     lines.forEach(([l, col], i) => text(l, cx0 + 7, cy0 + 22 + i * 9, col, small));
-  } else hint('TAP YOUR ACTIVE BUILD TO RENAME IT.', PAL.stone2);
+  } else { invButton(L.fill, 'UNDO', PAL.stone4, !!(game.talUndo && game.talUndo.length)); invButton(L.learn, 'TOTALS', PAL.stone4); hint(pts ? 'TAP A TALENT TO READ IT. TAP YOUR BUILD TO RENAME IT.' : 'TAP YOUR ACTIVE BUILD TO RENAME IT.', PAL.stone2); }
   [0, 1].forEach((i) => invButton(L.page(i), talName(i), i === talPageNo() ? PAL.gold3 : PAL.stone4, true));
   invButton(L.reset, 'RESET', PAL.stone4, talSpent() + treeSpent(3) > 0);
+  if (game.talTot) renderTalTotals(L);
 }
 function canonryTap(x, y) {
-  const L = talLayout();
+  const L = talLayout(); if (game.talTot) { game.talTot = false; sfx('tap', { vol: 0.5 }); return; }
   if (featOut(L, x, y)) { hubClose(); return; }
   if (hubTap(L, x, y)) return;
   const tb = talTabs(L).findIndex((b) => inRect(b, x, y)); if (tb >= 0) { game.talTab = tb; game.talSel = null; sfx('tap', { vol: 0.5 }); return; }
@@ -4980,13 +5030,16 @@ function canonryTap(x, y) {
   if (t && inRect(L.learn, x, y)) {
     if (!talOpen(t)) { toast(talWhy(t), 2); return; }
     if (ptsFor(t.tree) <= 0 || tal(t.id) >= t.max) return;
-    SAVE.talents = SAVE.talents || {}; SAVE.talents[t.id] = tal(t.id) + 1; applyGear(); questBump('talent'); persist(); sfx('learn', { gap: 0.15, vol: 0.55, rate: 1.15 }); game.talPulse = game.real; return;
+    talLearn(t); return;
   }
+  if (t && inRect(L.fill, x, y)) { if (talOpen(t)) talLearn(t, t.max); else toast(talWhy(t), 2); return; }
+  if (!t && inRect(L.fill, x, y)) { talUnlearn(); return; }
+  if (!t && inRect(L.learn, x, y)) { game.talTot = true; sfx('tap'); return; }
   if (inRect(L.reset, x, y) && talSpent() + treeSpent(3) > 0) {
     const cost = talReset();
     ask(`TAKE BACK ALL ${talSpent() + treeSpent(3)} TALENT POINTS OF ${talName(talPageNo())} FOR ${cost.toLocaleString('en-US')} GOLD?`, () => {
       if ((SAVE.gold || 0) < cost) { toast('NOT ENOUGH GOLD.', 1.6); return; }
-      SAVE.gold -= cost; SAVE.talents = {}; applyGear(); persist(); sfx('buy');
+      SAVE.gold -= cost; SAVE.talents = {}; game.talUndo = []; applyGear(); persist(); sfx('buy');
     }, 'RESET');
     return;
   }
@@ -5379,7 +5432,7 @@ function hubGo(id) {
   const i = ['gear', 'items', 'ingr', 'rubrics', 'pets'].indexOf(id), from = HUB.findIndex((h) => h[0] === hubOn());
   if (i >= 0) { if (game.state !== 'inv' || !game.inv) { game.state = 'inv'; game.inv = { sel: null, tab: i }; } else { game.inv.tab = i; game.inv.sel = null; game.inv.selling = false; } }
   else if (id === 'rites') { game.state = 'rites'; game.riteFocus = game.riteFocus || 'm1'; }
-  else if (id === 'talents') { game.state = 'canonry'; game.talTab = game.talTab || 0; }
+  else if (id === 'talents') { game.talUndo = []; game.talTot = false; game.state = 'canonry'; game.talTab = game.talTab || 0; }
   else if (id === 'censer') { game.state = 'censer'; SAVE.censerNew = false; censerCheck(); }
   game.hubT = game.real; game.hubDir = HUB.findIndex((h) => h[0] === id) >= from ? 1 : -1;
   if (id !== 'gear' && id !== 'items' && id !== 'ingr' && game.inv) for (const it of SAVE.bag) it.isNew = false;
@@ -5621,7 +5674,7 @@ function censerTap(x, y) {
 // The censer's numbers after its upgrades (Wounds included).
 function censerStats() {
   const th = T.thurible;
-  return { dmg: Math.round(th.dmg * (1 + wound('ember') * 0.5) * (censerUp('coals') ? 1.3 : 1) * G.dmgMul), burn: Math.round(th.burn.dps * (censerUp('ember') ? 1.5 : 1) * G.dmgMul), burnT: th.burn.time * (censerUp('ember') ? 2 : 1),
+  return { dmg: Math.round(th.dmg * censK() * (1 + wound('ember') * 0.5) * (censerUp('coals') ? 1.3 : 1) * G.dmgMul), burn: Math.round(th.burn.dps * (censerUp('ember') ? 1.5 : 1) * G.dmgMul), burnT: th.burn.time * (censerUp('ember') ? 2 : 1),
     reach: Math.round(th.radius * (censerUp('chain') ? 1.25 : 1)), speed: +(th.speed * (censerUp('swing') ? 1.3 : 1) / (Math.PI * 2)).toFixed(2), n: censers() };
 }
 
@@ -5950,7 +6003,7 @@ function codexList(sec) {
       lines: [...(playTip(r.id) ? [`HOW TO PLAY: ${playTip(r.id)}`] : []), n === 1 ? 'YOU HAVE FOUND ONE RUBRIC FOR THIS RITE.' : `YOU HAVE FOUND ${n.toLocaleString('en-US')} RUBRICS FOR THIS RITE.`,
         ...RUB_IDS.map((k) => { const t = (C.rk || {})[`${r.id}:${k}`]; return t ? `${RUB_KINDS[k].name} ${ROMAN[t - 1]}: ${heroText(RUB_KINDS[k].text(RUB_KINDS[k].v[t - 1], isPenRite(r.id)))}` : null; }),
         got.length < RUB_IDS.length ? `Not found yet: ${RUB_IDS.filter((k) => !got.includes(k)).map((k) => RUB_KINDS[k].name[0] + RUB_KINDS[k].name.slice(1).toLowerCase()).join(', ')}.` : 'YOU HAVE FOUND EVERY KIND.'] }; });
-  return WOUNDS.filter((w) => (!w.hero || w.hero === hero) && (!w.rite || ['m1', 'm2', 'pen'].some((sl) => riteList(sl).some((r) => r.id === w.rite)))).map((w) => { const n = C.w[w.id] || 0; return { id: w.id, name: heroText(w.name), seen: n > 0, icon: (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.36, 0.36); woundIcon(w.icon, 0, 0, game.real); ctx.restore(); }, tag: WOUND_RARITY[w.r].name, rgb: hexRgb(WOUND_RARITY[w.r].col),
+  return WOUNDS.filter((w) => (!w.hero || w.hero === hero) && (!w.rite || ['m1', 'm2', 'pen'].some((sl) => riteList(sl).some((r) => r.id === w.rite)))).map((w) => { const n = C.w[w.id] || 0; return { id: w.id, name: heroText(w.name), seen: n > 0, icon: (x, y, sz) => woundPic(w, x, y, { small: !(sz >= 40) }), art: (x, y, k) => { const h = 40 * k + 10, aw = k > 1 ? 118 : 66; ctx.drawImage(woundNiche(aw, h, hexRgb(WOUND_RARITY[w.r].col), w.r), Math.round(x - aw / 2), y - h); woundPic(w, x, y - h / 2 + 2, { k }); }, tag: WOUND_RARITY[w.r].name, rgb: hexRgb(WOUND_RARITY[w.r].col),
     hint: w.mythic ? 'ON A LEVEL-UP, SACRIFICE TRADES 7 WOUND RANKS FOR A MYTHIC WOUND. GET THIS ONE THAT WAY TO ADD IT.' : w.rite && RITE_BY[w.rite] ? `THIS WOUND IS OFFERED ONLY WHILE ${RITE_BY[w.rite].name} IS ONE OF YOUR RITES.` : null, lines: [heroText(w.text(1)), n === 1 ? 'TAKEN ONCE.' : `TAKEN ${n.toLocaleString('en-US')} TIMES.`] }; });
 }
 function openCodex(sec = 0, back = 'pause') { game.state = 'codex'; game.codex = { sec, sel: -1, page: 0, back }; sfx('tap'); }
@@ -6004,7 +6057,7 @@ function renderCodex() {
   if (!q.seen && K.sec === 6 && q.rg) { const open = gateOpen(q.rg) && game.scene === 'town', b = { x: C.x + 8, y: C.y + C.h - 26, w: C.w - 16, h: 18 }; K.goBtn = open ? { ...b, rg: q.rg } : null; invButton(b, open ? 'TAKE ME THERE' : game.scene === 'town' ? 'ITS GATE IS SHUT' : 'GO FROM VAEL', open ? 'gold' : 'iron', open); } // round 174
   if (q.seen && K.sec === 7 && q.story != null) { const b = { x: C.x + 8, y: C.y + C.h - 26, w: C.w - 16, h: 18 }; K.goBtn = { ...b, read: q.story }; invButton(b, 'READ', 'gold'); } // round 184
   if (!q.seen) { text(q.met ? q.name : 'NOT FOUND YET', C.x + 8, ty, q.met ? `rgb(${q.rgb})` : PAL.stone1, { bold: true }); wrapW(q.hint || ['KILL ONE TO ADD IT TO THE CODEX.', 'KILL THIS WARDEN TO EARN ITS TROPHY.', 'FIND ANY PIECE OF THIS SET TO ADD IT.', 'FIND THIS PIECE TO ADD IT.', 'TAKE THIS WOUND ON A LEVEL-UP TO ADD IT.', 'FIND A RUBRIC FOR THIS RITE TO ADD IT. ELITES AND WARDENS RARELY DROP THEM.'][K.sec], C.w - 16, true).forEach((l, i) => text(l, C.x + 8, ty + 16 + i * 10, PAL.stone2, small)); return; }
-  for (const l of wrapW(q.name, C.w - 16)) { text(l, C.x + 8, ty, `rgb(${q.rgb})`, { bold: true }); ty += 12; }
+  { const nl = wrapW(q.name, C.w - 16); if (nl.length === 1) text(nl[0], C.x + 8, C.y + 3, PAL.white, { bold: true }); else for (const l of nl) { text(l, C.x + 8, ty, `rgb(${q.rgb})`, { bold: true }); ty += 12; } } // round 198: a one-line name stands in the card's coloured strip
   pill(q.tag, C.x + 8 + Math.round((textW(q.tag, 1, true) + 8) / 2), ty + 1, PAL.stone1); ty += 16;
   const room = q.art ? C.y + C.h - 54 : C.y + C.h - 12; // the art (a Warden's halo) keeps the card's foot when it fits
   for (const ln of q.lines) { if (!ln) continue; for (const l of wrapW(ln, C.w - 16, true)) { if (ty > room) break; text(l, C.x + 8, ty, PAL.cloth0, small); ty += 10; } ty += 3; }
@@ -6407,6 +6460,7 @@ function renderSettings() {
     const ln = L.line(i), b = L.row(i), cur = r.vals.indexOf(opt(r.k)), n = r.vals.length, sw = b.w / n;
     ctx.fillStyle = 'rgba(4,7,13,0.45)'; ctx.fillRect(ln.x, ln.y, ln.w, ln.h); ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(ln.x, ln.y + ln.h, ln.w, 1);
     text(fitText(r.name, L.lw - 10), ln.x + 8, ln.y + Math.round(ln.h / 2) - 4, PAL.cloth0);
+    ctx.fillStyle = PAL.outline; ctx.fillRect(b.x - 2, b.y - 1, b.w + 1, b.h + 2); ctx.fillStyle = '#151a28'; ctx.fillRect(b.x - 1, b.y, b.w - 1, b.h); ctx.fillStyle = '#38415a'; ctx.fillRect(b.x - 1, b.y + b.h, b.w - 1, 1);
     r.seg.forEach((lab, j) => { const c = { x: Math.round(b.x + j * sw), y: b.y, w: Math.round(sw) - 3, h: b.h }, on = j === cur;
       if (on) invButton(c, lab, PAL.gold3); else text(fitText(lab, c.w - 4, null, false), c.x + c.w / 2, c.y + Math.round(c.h / 2) - 4, PAL.stone1, { align: 'center' }); });
   });
@@ -7447,11 +7501,12 @@ function travelLayout() {
 // Round 178: a small picture of a region's weather for its travel card (2 px blocks), brighter on the day's storm.
 function weatherGlyph(id, x, y, storm) {
   const b = (dx, dy, c, w = 2, h = 2) => { ctx.fillStyle = c; ctx.fillRect(x + dx * 2, y + dy * 2, w * 2, h * 2); }; // drawn at 2x: 36 x 28
-  const cloud = (c) => { b(2, 2, c, 12, 4); b(4, 0, c, 6, 2); b(0, 4, c, 16, 2); };
-  if (id === 'moor') { cloud(storm ? PAL.slate1 : PAL.slate2); for (const dx of [2, 6, 10, 14]) { b(dx, 8, PAL.stone1); b(dx - 2, 12, PAL.stone1); } if (storm) { b(8, 6, PAL.gold1); b(6, 8, PAL.gold1); b(8, 10, PAL.gold1); } }
-  else if (id === 'fen' || id === 'isle') { for (const [dy, w0] of [[2, 14], [6, 16], [10, 12]]) b(16 - w0, dy, storm ? PAL.stone1 : PAL.stone2, w0, 2); }
-  else if (id === 'ash') { cloud(storm ? PAL.ink2 : PAL.stone3); for (const [dx, dy] of [[2, 9], [8, 11], [13, 8]]) b(dx, dy, storm ? PAL.ember1 : PAL.stone2); }
-  else if (id === 'salt') { for (const dx of [0, 6, 12]) { b(dx, 8, PAL.bone0, 4, 2); b(dx + 2, 6, PAL.bone0); } b(0, 10, storm ? PAL.holy1 : PAL.stone2, 18, 2); }
+  // Round 198: each is the same on both sides of its middle (8).
+  const cloud = (c) => { b(2, 2, c, 12, 4); b(5, 0, c, 6, 2); b(0, 4, c, 16, 2); };
+  if (id === 'moor') { cloud(storm ? PAL.slate1 : PAL.slate2); for (const dx of [1, 5, 9, 13]) b(dx, 8, PAL.stone1); for (const dx of [3, 7, 11]) b(dx, 12, PAL.stone1); if (storm) { b(7, 6, PAL.gold1, 2, 5); b(5, 10, PAL.gold1); b(9, 10, PAL.gold1); } }
+  else if (id === 'fen' || id === 'isle') { for (const [dy, w0] of [[2, 12], [6, 16], [10, 12]]) b(8 - w0 / 2, dy, storm ? PAL.stone1 : PAL.stone2, w0, 2); }
+  else if (id === 'ash') { cloud(storm ? PAL.ink2 : PAL.stone3); for (const [dx, dy] of [[2, 8], [7, 11], [12, 8]]) b(dx, dy, storm ? PAL.ember1 : PAL.stone2); }
+  else if (id === 'salt') { for (const dx of [0, 6, 12]) { b(dx, 8, PAL.bone0, 4, 2); b(dx + 1, 6, PAL.bone0); } b(0, 10, storm ? PAL.holy1 : PAL.stone2, 16, 2); }
 }
 function renderTravel() {
   const L = travelLayout(); layerBreak(); panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26);
@@ -10168,7 +10223,9 @@ function gearStats() {
   g.cdr += 15 * wound('sLitany') + 10 * wound('aPrayer') + 30 * wound('xZeal'); g.dash += 15 * wound('sGrace'); g.xcharges = (g.xcharges || 0) + (wound('sGrace') >= 2 ? 1 : 0);
   g.armor += 6 * wound('mIron') + 4 * wound('aVeil'); g.gold += 15 * wound('mBeggar'); g.lok += wound('mBeggar');
   g.vital = (g.vital || 0) + 12 * wound('mUnbowed') + 5 * wound('aVeil') + 25 * wound('xHalo'); g.dmg += 40 * wound('xHalo') + 50 * wound('xGiant');
-  g.fervor += 200 * wound('xZeal'); g.dmg += (isMelee() ? 45 : 20) * wound('xZeal') + 30 * wound('xChoir'); g.shards = (g.shards || 0) + 4 * wound('xChoir') + (isAnch() ? 2 : 0) * wound('xZeal'); // round 83: Endless Zeal's extra per class g.speed += wound('swift') * 10; g.fervor += wound('fervent') * 30; g.lok += wound('letting') * 2;
+  g.fervor += 200 * wound('xZeal'); g.dmg += (isMelee() ? 45 : 20) * wound('xZeal') + 30 * wound('xChoir'); g.shards = (g.shards || 0) + 4 * wound('xChoir') + (isAnch() ? 2 : 0) * wound('xZeal'); // round 83: Endless Zeal's extra per class
+  g.speed += wound('swift') * 10; g.fervor += wound('fervent') * 30; g.lok += wound('letting') * 2; // round 198: a comment had swallowed this line
+  sutureStats(g); // round 198
   // Sanctity multiplies damage, and health a little less (as monster damage climbs).
   g.power = gearSanctity() / 10; // round 140: gear only (your Sanctity also counts this power and the rest)
   // Talents (the Saint's level).
@@ -10712,7 +10769,8 @@ function boltStrike(b, e) {
   if (!b.crit && G.powers.has('zealCrit') && rng() < fervorTier() * 0.05) b.crit = true;
   const sp = Math.hypot(b.vx, b.vy) || 1, [lo, hi] = T.crossbow.dmg;
   const raw = Math.round(rand(lo, hi + 1) * (b.crit ? (G.powers.has('critX') ? 3 : 2) * (1 + (G.critD || 0) / 100) * (b.shard ? (sb('glass', 6) ? 1.5 : 1) * (sbw('glass') ? 1.5 : 1) : 1) * (1 + wound('heavy') * 0.5) * (1 + ts('heavy') / 100) : 1) * (b.great ? 3 : 1) * (b.dmgK || 1));
-  HIT_BOLT = b; HIT_RITE = b.rite || null; hurtEnemy(e, raw, b.crit, b.vx / sp, b.vy / sp, b.storm ? 0 : b.cut ? 34 : b.melee ? 110 : 60, { kind: 'bolt' }); // round 118: a blade's cut barely pushes, so foes stay in reach HIT_BOLT = null; HIT_RITE = null;
+  HIT_BOLT = b; HIT_RITE = b.rite || null; hurtEnemy(e, raw, b.crit, b.vx / sp, b.vy / sp, b.storm ? 0 : b.cut ? 34 : b.melee ? 110 : 60, { kind: 'bolt' }); // round 118: a blade's cut barely pushes, so foes stay in reach
+  HIT_BOLT = null; HIT_RITE = null; // round 198: a comment had swallowed this line, so rites never got Rite Power
   // Round 80, Groundbreaker: a mace crit cracks the floor round the target (capped, and never from its own shockwave).
   if (b.melee && b.crit && wound('mQuake') && !QUAKING && game.time - (player.quakeT || 0) > 0.35) { player.quakeT = game.time; QUAKING = true; maceHit(e.x, e.y, 46, MELEE.k * (0.6 + 0.4 * wound('mQuake'))); QUAKING = false; }
   if (b.melee && !b.second && ench('weighted') && !e.boss && (player.wtN = (player.wtN || 0) + 1) % E2('weighted', 5, 4) === 0) { e.bound = Math.max(e.bound || 0, E2('weighted', 1, 1.5)); sparks(e.x, e.y - (e.hy || 10), PAL.iron0, 4); }
@@ -10790,7 +10848,7 @@ function updateOneCenser(t, dt) {
       e.burn = T.thurible.burn.time * (censerUp('ember') ? 2 : 1); if (censerUp('ember')) e.hotBurn = true;
       if (censerUp('martyr')) e.thSlowT = game.time + 1.5;
       if (censerUp('zeal')) addFervor(1);
-      hurtEnemy(e, T.thurible.dmg * (1 + wound('ember') * 0.5) * (censerUp('coals') ? 1.3 : 1) * (censerUp('cinders') && (e.tier !== 'common' || e.boss) ? 2 : 1), false, dx / d, dy / d, 50); sfx('thurible', { gap: 0.12 });
+      hurtEnemy(e, T.thurible.dmg * censK() * (1 + wound('ember') * 0.5) * (censerUp('coals') ? 1.3 : 1) * (censerUp('cinders') && (e.tier !== 'common' || e.boss) ? 2 : 1), false, dx / d, dy / d, 50); sfx('thurible', { gap: 0.12 });
       sparks(t.x, t.y, PAL.ember0, 4);
     }
   }
@@ -11031,7 +11089,7 @@ const ptsFor = (ti) => ti === 3 ? testPts() : talPts();
 // A Testament on the ground: a small book with a violet ribbon.
 function testIcon(x, y, s = 1) {
   const R = (a, b, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x + a * s), Math.round(y + b * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); };
-  R(-6, -6, 12, 12, '#0d1220'); R(-5, -5, 10, 10, '#6a4a8a'); R(-5, -5, 2, 10, '#3a2752'); R(-2, -3, 6, 1, '#ffd155'); R(-2, 0, 6, 1, '#ffd155'); R(1, -5, 2, 12, '#d4b0ff'); R(-5, 4, 10, 1, '#eadfc4');
+  R(-6, -6, 12, 12, '#0d1220'); R(-5, -5, 10, 10, '#6a4a8a'); R(-5, -5, 1, 10, '#3a2752'); R(4, -5, 1, 10, '#3a2752'); R(-3, -3, 6, 1, '#ffd155'); R(-3, 1, 6, 1, '#ffd155'); R(-5, 4, 10, 1, '#eadfc4'); R(-1, -5, 2, 12, '#d4b0ff');
 }
 function maybeTestament(x, y, ch) {
   if (autoSkip() || game.yard || testaments() >= TEST_MAX || rng() >= ch * (pet('bookworm') ? 1.5 : 1)) return;
@@ -13117,18 +13175,22 @@ function backdrop(style) {
   const key = `${style}|${W}x${H}`; if (UI_BACKS[key]) return UI_BACKS[key];
   const [c0, , , glow] = UI_BACK[style] || UI_BACK[''], c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H), q = im.data;
   const base = hexRgb(c0).split(',').map(Number), gl = glow.split(',').map(Number), hs = (x, y, k) => { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const fig = [W * 0.14, W * 0.5, W * 0.86].map(Math.round), BH = 24;
+  // Round 198: the same on both sides (worked out from the distance to the middle), quieter joints behind the text, a
+  // moulded arch over each figure, a fluted pillar at each edge and a step along the foot.
+  const mid = (W - 1) / 2, side = Math.round(W * 0.36), fig = [mid - side, mid, mid + side], BH = 24, FY = H - 150, PW = 15;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const j = Math.floor(y / BH), v = y - j * BH, X = x + Math.floor(hs(j, 1, 2) * 40), n = Math.floor(X / 46), u = X - n * 46, b = hs(n, j, 3);
-    let k = 1.35 + (b - 0.5) * 0.5 + (hs(X >> 2, y >> 1, 5) > 0.9 ? -0.16 : 0);
-    if (v === 0 || u === 0) k = 0.5; else if (v === 1 || u === 1) k += 0.42; else if (v === BH - 1 || u === 45) k -= 0.3;
-    for (const fx of fig) { const dx = Math.abs(x - fx), dy = y - (H - 150); // a niche with someone in it
-      const inN = dx < 34 && dy > -40 + Math.max(0, (dx * dx) / 26), inB = dy > 8 && dx < 15 + Math.max(0, dy - 30) * 0.12 + (dy > 30 ? 6 : 0) - (dy < 18 ? (18 - dy) * 0.9 : 0), face = (dx / 6.5) ** 2 + ((dy - 25) / 8.5) ** 2 < 1;
-      if (inN) k = 0.62; if (inN && inB) k = 1.0 + Math.sin((x - fx) * 0.7) * 0.12 - (x - fx) * 0.006; if (face) k = 0.3; }
-    const e = Math.min(1, 0.45 + 1.1 * Math.min(x, W - x) / W * 2) * (0.55 + 0.5 * y / H), a = Math.max(0, (y - H * 0.5) / (H * 0.5)) ** 2 * 0.13 * (1 - Math.abs(x - W / 2) / W), t = Math.round(Math.max(0, k * e) * 7) / 7, i = (y * W + x) * 4;
+    const ax = Math.abs(x - mid), j = Math.floor(y / BH), v = y - j * BH, X = ax + (j % 2) * 23, n = Math.floor(X / 46), u = X - n * 46, b = hs(n, j, 3);
+    let k = 1.34 + (b - 0.5) * 0.34 + (hs(Math.floor(ax) >> 2, y >> 1, 5) > 0.93 ? -0.1 : 0);
+    if (v === 0 || u < 1) k = 0.86; else if (v === 1) k += 0.2; else if (v === BH - 1) k -= 0.16;
+    const dx = Math.min(ax, Math.abs(ax - side)), dy = y - FY, top = (q) => -44 - q + Math.max(0, (dx * dx) / (24 + q)), inN = (q) => dx < 34 + q && dy > top(q) && y < H - 13; // a niche with someone in it
+    if (inN(7)) k = inN(5) ? 1.0 : 1.95 - Math.max(0, dy) * 0.003; if (inN(3)) k = 1.6; if (inN(1)) k = 0.7;
+    if (inN(0)) { const inB = dy > 8 && dx < 15 + Math.max(0, dy - 30) * 0.12 + (dy > 30 ? 6 : 0) - (dy < 18 ? (18 - dy) * 0.9 : 0), face = (dx / 6.5) ** 2 + ((dy - 25) / 8.5) ** 2 < 1; k = 0.62; if (inB) k = 1.04 + Math.cos(dx * 0.9) * 0.1 - dx * 0.008; if (face) k = 0.28; }
+    if (y >= H - 13) k = y === H - 13 ? 2 : y === H - 12 ? 1.6 : y > H - 4 ? 0.8 : 1.3; // the step
+    const px = mid - ax; if (px < PW) k = px > PW - 2 ? 0.4 : [1.5, 1.9, 1.5, 0.9, 1.4, 1.8, 1.4, 0.9, 1.4, 1.7, 1.3, 0.9, 0.7][Math.min(12, Math.floor(px))] * (y > H - 13 || (y > 30 && y < 36) ? 1.2 : 1);
+    const e = Math.min(1, 0.5 + 1.1 * Math.min(x, W - 1 - x) / W * 2) * (0.6 + 0.45 * y / H), a = Math.max(0, (y - H * 0.5) / (H * 0.5)) ** 2 * 0.13 * (1 - ax / W), t = Math.round(Math.max(0, k * e) * 9) / 9, i = (y * W + x) * 4;
     for (let m = 0; m < 3; m++) q[i + m] = base[m] * (0.4 + t * 1.5) + gl[m] * Math.round(a * 60) / 60; q[i + 3] = 255;
   }
-  g.putImageData(im, 0, 0); g.fillStyle = `rgba(${glow},0.34)`; for (const fx of fig) { g.fillRect(fx - 3, H - 126, 2, 1); g.fillRect(fx + 2, H - 126, 2, 1); }
+  g.putImageData(im, 0, 0); g.fillStyle = `rgba(${glow},0.34)`; for (const fx of fig) for (const o of [-3, 3]) g.fillRect(Math.round(fx + o - 0.5), H - 126, 1, 3);
   return (UI_BACKS[key] = c);
 }
 // Round 193: worn iron round a window: an ink line, two pixels of metal lit from the top left, an ink line inside, and a
@@ -13162,11 +13224,13 @@ function panelFrame(x, y, w, h, style = '') {
 // A sunken panel on the page: dark glass with a faint edge. acc gives it a
 // lit header strip in that colour, with a bar on the left.
 function inset(x, y, w, h, acc = null) {
-  ctx.fillStyle = 'rgba(5,6,13,0.74)'; ctx.fillRect(x, y, w, h);
-  // Cut into the stone: a dark lip above and to the left, a lit one below and to the right.
-  ctx.fillStyle = PAL.outline; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + 1, y + 1, w - 2, 1);
-  ctx.fillStyle = 'rgba(150,164,196,0.3)'; ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x + w - 1, y, 1, h);
-  if (acc) { for (let k = 0; k < 6; k++) { ctx.fillStyle = `rgba(${acc},${(0.3 - k * 0.048).toFixed(3)})`; const a = x + 1 + Math.round((w - 2) * k / 6), b = x + 1 + Math.round((w - 2) * (k + 1) / 6); ctx.fillRect(a, y + 1, b - a, 14); } ctx.fillStyle = `rgba(${acc},0.95)`; ctx.fillRect(x + 1, y + 1, 2, 14); ctx.fillStyle = PAL.outline; ctx.fillRect(x + 1, y + 15, w - 2, 1); }
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const R = (c, a, b, p, q) => { ctx.fillStyle = c; ctx.fillRect(a, b, p, q); };
+  // Round 198: a slate let into the stone: dark lip above, lit lip below, a fine iron line inside with a stud at each corner.
+  R('rgba(7,8,16,0.88)', x, y, w, h); R(PAL.outline, x, y, w, 1); R(PAL.outline, x, y, 1, h); R(PAL.outline, x + w - 1, y, 1, h);
+  R('rgba(170,184,216,0.34)', x, y + h, w, 1);
+  if (acc) { R(`rgb(${shade(acc, 0.22)})`, x + 1, y + 1, w - 2, 12); R(`rgb(${shade(acc, 0.34)})`, x + 1, y + 1, w - 2, 6); R(`rgb(${shade(acc, 0.72)})`, x + 1, y + 1, w - 2, 1); R(PAL.outline, x + 1, y + 13, w - 2, 1); }
+  const t = acc ? y + 14 : y + 1, line = 'rgba(122,136,170,0.3)'; if (!acc) R(line, x + 1, t, w - 2, 1); R(line, x + 1, t, 1, y + h - 1 - t); R(line, x + w - 2, t, 1, y + h - 1 - t); R(line, x + 1, y + h - 2, w - 2, 1);
+  if (w > 60 && h > 40) for (const a of [x + 1, x + w - 3]) for (const b of [t, y + h - 3]) R(acc ? `rgba(${acc},0.75)` : '#6b7690', a, b, 2, 2);
 }
 // A fine rule that fades at both ends (the diamond is optional).
 function goldRule(x, y, w, acc = '255,209,85', diamond = true) {
@@ -13525,7 +13589,7 @@ const BUFFS = [
   { id: 'vigil', name: "IRON VIGIL", text: () => { const q = PASSIVES.find((r) => r.id === 'ironvigil'); return q ? heroText(q.text) : ''; }, end: () => player.ivT, rgb: '178,188,203', icon: (x, y, s) => fitIcon('ui', 'passive', PASSIVES.findIndex((q) => q.id === 'ironvigil'), x, y, s) },
   // Round 132: enchants, Hallowed powers and the Vesper's storm. `held` buffs (a ward waiting for a hit) have no clock.
   { id: 'storm', name: 'BLADE STORM', text: () => `YOUR DAGGERS SPIN AT ${player.vd && player.vd.tgt && player.vd.tgt.boss ? 'THE WARDEN' : 'A PACK'} AND HIT EVERY FOE IN THE CIRCLE.`, end: () => (player.vd && player.vd.st === 'storm' ? game.time + Math.max(0, vdTime() - player.vd.t) : 0), rgb: () => boltFx().trail, icon: (x, y, s) => stormGlyph(x, y, s) },
-  { id: 'hunger', name: 'HUNGER', text: () => `+${player.hungerN || 0}% DAMAGE. EACH KILL ADDS 1% AND KEEPS IT GOING FOR 6 S.`, end: () => (ench('hunger') ? player.hungerT : 0), n: () => player.hungerN, rgb: '232,56,63', icon: (x, y, s) => { const h = Math.round(s / 2) - 1; ctx.fillStyle = PAL.blood0; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.quadraticCurveTo(x + h, y + 1, x, y + h); ctx.quadraticCurveTo(x - h, y + 1, x, y - h); ctx.fill(); ctx.fillStyle = 'rgba(255,220,220,0.8)'; ctx.fillRect(Math.round(x - 2), Math.round(y - 1), 2, 2); } },
+  { id: 'hunger', name: 'HUNGER', text: () => `+${player.hungerN || 0}% DAMAGE. EACH KILL ADDS 1% AND KEEPS IT GOING FOR 6 S.`, end: () => (ench('hunger') ? player.hungerT : 0), n: () => player.hungerN, rgb: '232,56,63', icon: (x, y, s) => { const h = Math.round(s / 2) - 1; ctx.fillStyle = PAL.blood0; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.quadraticCurveTo(x + h, y + 1, x, y + h); ctx.quadraticCurveTo(x - h, y + 1, x, y - h); ctx.fill(); ctx.fillStyle = 'rgba(255,220,220,0.8)'; ctx.fillRect(Math.round(x - 1), Math.round(y - 2), 2, 3); } },
   { id: 'boneward', name: 'BONE WARD', text: 'THE WARD IS READY: IT BLOCKS THE NEXT HIT, THEN BUILDS AGAIN.', held: () => ench('boneward') && (player.bwT || 0) <= game.time, rgb: '234,223,196', icon: (x, y, s) => { const h = Math.round(s / 2) - 1; ctx.fillStyle = '#eadfc4'; ctx.beginPath(); ctx.moveTo(x - h, y - h + 1); ctx.lineTo(x + h, y - h + 1); ctx.lineTo(x + h - 1, y + 1); ctx.lineTo(x, y + h); ctx.lineTo(x - h + 1, y + 1); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#8c7f6c'; ctx.fillRect(Math.round(x - 1), Math.round(y - h + 3), 2, h + 1); } },
   { id: 'still', name: 'THE STILL CLOAK', text: 'YOU STOOD STILL: A WARD BLOCKS THE NEXT HIT.', held: () => !!player.stillWard, rgb: '138,224,255', icon: (x, y, s) => fitIcon('loot', 'legend', LEGENDS.findIndex((q) => q.id === 'stillCloak'), x, y, s) },
   { id: 'dashcrit', name: 'THE LONG DESCENT', text: () => `YOUR NEXT ${player.dashCrits || 0} HITS ARE CRITICAL.`, held: () => (player.dashCrits || 0) > 0 && G.powers.has('dashCrit'), n: () => player.dashCrits, rgb: '255,209,85', icon: (x, y, s) => { const L = LEGENDS.find((q) => q.key === 'dashCrit'); fitIcon('loot', 'legend', L ? LEGENDS.indexOf(L) : 0, x, y, s); } },
@@ -13729,7 +13793,7 @@ const AUTO_LV = ['LOW', 'MEDIUM', 'HIGH'], AUTO_KINDS = [['off', 'DAMAGE'], ['de
 const autoW = () => (SAVE.autoW ||= { on: false, off: 2, def: 1, util: 0 });
 const autoWoundsOn = () => !tut.on && (autoW().on || !!(game.run && game.run.auto));
 // The weight decides first; within a weight the rarer card wins, then the one already held (to finish its ranks).
-const autoWoundScore = (c) => (autoW()[woundKind(c)] + 1) * 10 + c.r * 4 + Math.min(2, wound(c.id));
+const autoWoundScore = (c) => (autoW()[woundKind(c)] + 1) * 10 + c.r * 4 + Math.min(2, wound(c.id)) + (sutMakes(c) ? 3 : 0);
 function autoWoundPick(cards) { let bi = 0; cards.forEach((c, i) => { if (autoWoundScore(c) > autoWoundScore(cards[bi])) bi = i; }); return bi; }
 function autoWoundTake() {
   const S = game.stig, i = autoWoundPick(S.cards), c = S.cards[i], S0rolled = !!S.autoRolled; S.t = 1; pickStigma(i);
@@ -13912,29 +13976,42 @@ function autoPilot(dt) {
 // player with Auto Wounds on (who never sees the level-up screen) can still trade ranks for a mythic Wound. Here it
 // takes one rank more than on the level-up screen, where it also uses up that level's choice.
 function woundsHeld() { const R = game.run; return R ? Object.entries(R.wounds).map(([id, n]) => ({ w: WOUNDS.find((q) => q.id === id), n })).filter((q) => q.w && q.n > 0).sort((a, b) => b.w.r - a.w.r || b.n - a.n) : []; }
+// Round 198: the page is a wall of niches, one a Wound, and the chosen one large on the right with what it is sewn to.
 function woundsLayout() {
-  const pw = Math.min(540, W - 16), ph = Math.min(300, H - 12), x0 = Math.round(W / 2 - pw / 2), y0 = Math.round(H / 2 - ph / 2), list = woundsHeld(), rh = 19;
-  const top = y0 + 34, room = y0 + ph - 62 - top, perCol = Math.max(1, Math.floor(room / rh)), cols = list.length > perCol * 2 ? 3 : 2, cw = Math.floor((pw - 20 - (cols - 1) * 4) / cols);
-  const cell = (i) => ({ x: x0 + 10 + Math.floor(i / perCol) * (cw + 4), y: top + (i % perCol) * rh, w: cw, h: rh - 2 });
-  return { pw, ph, x0, y0, list: list.slice(0, perCol * cols), cell, textY: y0 + ph - 58, sac: { x: x0 + pw - 10 - 150, y: y0 + ph - 30, w: 150, h: 20 }, back: { x: x0 + 10, y: y0 + ph - 30, w: 80, h: 20 }, close: { x: x0 + pw - 14, y: y0 + 14, r: 10 } };
+  const pw = Math.min(560, W - 8), ph = Math.min(300, H - 8), x0 = Math.round(W / 2 - pw / 2), y0 = Math.round(H / 2 - ph / 2), list = woundsHeld(), dw = Math.max(150, Math.round(pw * 0.36)), gw = pw - dw - 26, top = y0 + 36, bot = y0 + ph - 34;
+  let s = 44, cols, rows; for (;;) { cols = Math.max(1, Math.floor((gw + 4) / (s + 4))); rows = Math.max(1, Math.floor((bot - top - 22 + 4) / (s + 4))); if (s === 24 || cols * rows >= list.length) break; s = 24; }
+  const ox = x0 + 10 + Math.floor((gw - (cols * (s + 4) - 4)) / 2), cell = (i) => ({ x: ox + (i % cols) * (s + 4), y: top + Math.floor(i / cols) * (s + 4), w: s, h: s });
+  return { pw, ph, x0, y0, gw, top, bot, s, cols, rows, list: list.slice(0, cols * rows), cell, det: { x: x0 + pw - 8 - dw, y: top - 2, w: dw, h: y0 + ph - 8 - top + 2 }, sac: { x: x0 + 10 + 74, y: y0 + ph - 28, w: Math.min(150, gw - 74), h: 20 }, back: { x: x0 + 10, y: y0 + ph - 28, w: 68, h: 20 }, close: { x: x0 + pw - 14, y: y0 + 14, r: 10 } };
 }
 function renderWounds() {
   renderPause(); layerBreak();
   const L = woundsLayout(), V = game.woundWin, sm = { small: true, outline: null };
   ctx.fillStyle = 'rgba(6,9,16,0.7)'; ctx.fillRect(0, 0, W, H);
-  panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26); text('WOUNDS', L.x0 + 12, L.y0 + 9, PAL.gold1); backArrow(L.close.x, L.close.y);
-  text(`${woundRanks()} RANKS HELD`, L.close.x - 16, L.y0 + 10, PAL.stone1, { ...sm, align: 'right' });
-  if (!L.list.length) text('NO WOUNDS YET. EACH LEVEL GIVES ONE.', L.x0 + 12, L.y0 + 38, PAL.stone1, sm);
+  panelFrame(L.x0, L.y0, L.pw, L.ph, '_blood'); headerBar(L.x0, L.y0, L.pw, 26); text('WOUNDS', L.x0 + 12, L.y0 + 9, PAL.gold1); backArrow(L.close.x, L.close.y);
+  text(`${woundRanks()} RANKS HELD`, L.close.x - 16, L.y0 + 9, PAL.stone1, { ...sm, align: 'right' });
+  if (!L.list.length) text('NO WOUNDS YET. EACH LEVEL GIVES ONE.', L.x0 + 14, L.top + 4, PAL.stone1, sm);
   V.sel = Math.max(0, Math.min(L.list.length - 1, V.sel || 0));
-  L.list.forEach((q, i) => { const b = L.cell(i), R0 = WOUND_RARITY[q.w.r]; rowPlate(b, i === V.sel, hexRgb(R0.col));
-    heldTile(q.w, q.n, b.x + 1, b.y, 17);
-    const rank = q.w.mythic ? 'MYTHIC' : `${q.n} / ${q.w.max || 1}`, rw = textW(rank, 1, true);
-    text(fitText(heroText(q.w.name), b.w - 26 - rw - 6), b.x + 22, b.y + 4, R0.col, sm); text(rank, b.x + b.w - 4, b.y + 4, q.w.mythic ? R0.col : PAL.white, { ...sm, align: 'right' }); });
-  const q = L.list[V.sel]; if (q) wrapW(heroText(q.w.text(q.n)), L.pw - 24, true).slice(0, 2).forEach((l, i) => text(l, L.x0 + 12, L.textY + i * 10, PAL.cloth0, sm));
-  goldRule(L.x0 + 10, L.textY + 22, L.pw - 20);
+  const q0 = L.list[V.sel], mates = q0 ? sutMates(q0.w).filter((m) => m.on).map((m) => m.mate) : [];
+  for (let i = 0; i < L.cols * L.rows; i++) { const b = L.cell(i), q = L.list[i];
+    if (!q) { if (L.s > 24) { ctx.fillStyle = PAL.outline; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = '#120a12'; ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); ctx.fillStyle = '#2a1a26'; ctx.fillRect(b.x + 1, b.y + b.h - 2, b.w - 2, 1); } continue; }
+    heldTile(q.w, q.n, b.x, b.y, b.w); if (!q.w.mythic) rankTag(q.w, q.n, b);
+    if (mates.some((m) => sutIs(m, q.w))) { ctx.fillStyle = PAL.blood1; for (const e of [2, b.w - 5]) for (const f of [2, b.h - 5]) ctx.fillRect(b.x + e, b.y + f, 3, 3); }
+    if (i === V.sel) { ctx.strokeStyle = PAL.gold0; ctx.lineWidth = 1; ctx.strokeRect(b.x - 1.5, b.y - 1.5, b.w + 3, b.h + 3); } }
+  // The foot of the wall: the Sutures at work.
+  const on = sutures().filter(sutOn), fy = L.bot - 14;
+  text(on.length ? fitText(`SUTURES: ${on.map((s) => s.name).join(', ')}`, L.gw, `${on.length} SUTURES HOLD`) : fitText('A SUTURE IS A BONUS TWO WOUNDS GIVE TOGETHER.', L.gw, 'NO SUTURES YET.'), L.x0 + 12, fy, on.length ? '#ff9aa8' : PAL.stone1, sm);
+  const D = L.det; if (q0) {
+    const c = q0.w, R0 = WOUND_RARITY[c.r], rgb = hexRgb(R0.col), cx = D.x + D.w / 2, k = D.h > 196 ? 2 : 1, ph = 40 * k + 8; inset(D.x, D.y, D.w, D.h);
+    ctx.drawImage(woundNiche(D.w - 4, ph, rgb, c.r), D.x + 2, D.y + 2); woundPic(c, cx, D.y + 4 + ph / 2, { k });
+    let y = D.y + ph + 8; const lim = D.y + D.h - 10, line = (s0, col, o = sm) => { if (y > lim) return; text(s0, cx, y, col, { ...o, align: 'center' }); y += 10; };
+    for (const l of wrapW(heroText(c.name), D.w - 12)) { if (y <= lim) text(l, cx, y, R0.col, { align: 'center', bold: true }); y += 11; }
+    line(`${R0.name}, ${KIND_NAME[woundKind(c)]}`, PAL.stone1); if (!c.mythic) { rankPips(cx, y + 4, q0.n, c.max, R0.col); y += 12; }
+    for (const l of wrapW(heroText(c.text(q0.n)), D.w - 14, true)) line(l, PAL.white);
+    if (!c.mythic && q0.n < c.max && heroText(c.text(c.max)) !== heroText(c.text(q0.n))) { y += 2; for (const l of wrapW(`AT RANK ${c.max}: ${heroText(c.text(c.max))}`, D.w - 14, true)) line(l, PAL.stone1); }
+    for (const m of sutMates(c)) { const ls = m.on ? wrapW(`${m.s.name}: ${sutText(m.s)}`, D.w - 14, true) : wrapW(`WITH ${sutMateName(m.mate)}: ${sutText(m.s)}`, D.w - 14, true); if (y + 3 + ls.length * 10 > lim + 9) break; y += 3; ls.forEach((l) => line(l, m.on ? '#ff9aa8' : PAL.stone2)); }
+  }
   invButton(L.back, 'BACK', PAL.stone4);
   invButton(L.sac, mythicPool().length ? `SACRIFICE ${SAC_PAGE_N} RANKS` : 'NO MYTHIC LEFT', PAL.crimson3, canSacrifice(SAC_PAGE_N));
-  if (L.sac.x - (L.back.x + L.back.w) > 150) text(fitText(`${SAC_PAGE_N} RANDOM RANKS FOR A RANDOM MYTHIC WOUND.`, L.sac.x - (L.back.x + L.back.w) - 16, 'FOR A MYTHIC WOUND.'), L.sac.x - 8, L.sac.y + 6, PAL.stone1, { ...sm, align: 'right' });
 }
 function woundsTap(x, y) {
   const L = woundsLayout();
@@ -14038,7 +14115,7 @@ function renderPause() {
   const ws = game.scene === 'wound' && game.run && game.run.wounds ? Object.entries(game.run.wounds).map(([id, n]) => [WOUNDS.find((q) => q.id === id), n]).filter(([w]) => w) : [];
   const errY = H - 16, small = { small: true }, cx = Math.round(lw / 2);
   // Round 110: held Wounds as the same tiles the Wounds page uses (tap one to open that page).
-  const cs = 19, gp = 3, per = Math.max(1, Math.min(8, Math.floor((lw - 24) / (cs + gp)))), rows = Math.ceil(ws.length / per);
+  const cs = 22, gp = 3, per = Math.max(1, Math.min(8, Math.floor((lw - 24) / (cs + gp)))), rows = Math.ceil(ws.length / per);
   const listH = ws.length ? 16 + rows * (cs + gp) : 0, blockH = 34 + (ws.length ? 10 + listH : 0), top = Math.max(8, Math.round((errY - 6 - blockH) / 2));
   text('PAUSED', cx, top, PAL.gold1, { sc: 2.4, align: 'center', glow: true }); goldRule(cx - 70, top + 22, 140, '255,209,85', false);
   text('TAP HERE TO RESUME', cx, top + 26, PAL.cloth1, { align: 'center', small: true });
@@ -14047,7 +14124,7 @@ function renderPause() {
     const ly = top + 44; text(`LEVEL ${game.run.level}  WOUNDS`, cx, ly, PAL.gold0, { align: 'center' });
     const held = woundsHeld();
     held.forEach((q, i) => { const r = Math.floor(i / per), n = Math.min(per, held.length - r * per), x = Math.round(cx - (n * (cs + gp) - gp) / 2) + (i % per) * (cs + gp), y = ly + 16 + r * (cs + gp); if (y + cs > errY - 4) return;
-      heldTile(q.w, q.n, x, y, cs); if (!q.w.mythic) text(String(q.n), x + cs - 2, y + cs - 8, WOUND_RARITY[q.w.r].col, { align: 'right', small: true, sc: 0.85 }); game.pauseWounds.push({ x, y, w: cs, h: cs, i }); });
+      heldTile(q.w, q.n, x, y, cs); if (!q.w.mythic) rankTag(q.w, q.n, { x, y, w: cs, h: cs }); game.pauseWounds.push({ x, y, w: cs, h: cs, i }); });
   }
   // The latest caught error, so a player can send it to us.
   if (ERRS.length) { const e = ERRS[ERRS.length - 1]; text(fitText(`BUG LOGGED: ${e.msg}`.toUpperCase(), lw - 16), cx, errY, PAL.iron1, { align: 'center', small: true }); }
@@ -14339,115 +14416,156 @@ function renderRecap(R, x, y, w, h) {
 // Wounds and you keep one for the rest of the run. Some are plain boons,
 // some wake big miracles that fight on their own.
 const WOUNDS = [
-  { id: 'wrath', name: 'NAIL OF WRATH', r: 0, max: 5, icon: 'xbow', text: (n) => `+15% DAMAGE (${n * 15}% TOTAL).` },
-  { id: 'quick', name: 'QUICKENED FAITH', r: 0, max: 5, icon: 'xbow', text: () => isMelee() ? 'THE BLADES STRIKE 15% FASTER.' : 'THE CROSSBOW FIRES 15% FASTER.' },
-  { id: 'split', name: 'SPLIT NAIL', r: 1, max: 3, icon: 'xbow', text: (n) => isMelee() ? 'THE BLADES CUT WIDER AND HIT 10% HARDER.' : `FIRES ${n + 1} NAILS IN A SPREAD.` },
-  { id: 'pierce', name: 'PIERCING FAITH', r: 0, max: 3, icon: 'xbow', text: () => 'NAILS PIERCE ONE MORE FOE.' },
-  { id: 'vigil', name: "VIGIL'S BLOOD", r: 0, max: 5, icon: 'globe', text: () => '+10% MAX HP, AND HEAL IT.' },
-  { id: 'swift', name: 'SWIFT SANDALS', r: 0, max: 3, icon: 'greaves', text: () => '+10% MOVE SPEED.' },
-  { id: 'ember', name: 'EMBER CENSER', r: 0, max: 3, icon: 'thurible', text: () => 'THE THURIBLE HITS 50% HARDER.' },
-  { id: 'censer2', name: 'SECOND CENSER', r: 1, max: 2, icon: 'thurible', text: () => 'ONE MORE THURIBLE SWINGS AROUND YOU.' },
-  { id: 'flask', name: 'DEEP VIAL', rite: 'water', r: 0, max: 3, icon: 'flask', text: () => 'HOLY WATER POOLS 30% WIDER AND RETURNS SOONER.' },
-  { id: 'chains', name: 'LONGER CHAINS', rite: 'chain', r: 0, max: 3, icon: 'link', text: () => 'THE CHAIN BINDS 2 MORE AND HITS 40% HARDER.' },
-  { id: 'luck', name: "MARTYR'S LUCK", r: 0, max: 5, icon: 'seal', text: () => '+8% CRIT CHANCE.' },
-  { id: 'heavy', name: 'HEAVY NAILS', r: 1, max: 3, icon: 'seal', text: () => 'CRITICAL NAILS DEAL 50% MORE.' },
-  { id: 'fervent', name: 'ZEALOUS', r: 0, max: 3, icon: 'rosary', text: () => '+30% ZEAL GAIN.' },
-  { id: 'letting', name: 'BLOOD MEAL', r: 1, max: 3, icon: 'relic', text: () => '+2 HP FOR EVERY KILL.' },
-  { id: 'crescent', name: 'CRESCENT OF GRACE', r: 2, max: 3, icon: 'crescent', text: (n) => `A CRESCENT SWEEPS AROUND YOU EVERY ${(3.2 - (n - 1) * 0.5).toFixed(1)} S.` },
-  { id: 'pillar', name: 'PILLARS OF LIGHT', r: 2, max: 3, icon: 'pillar', text: (n) => `LIGHT STRIKES ${n + 1} FOES FROM ABOVE EVERY 4 S.` },
-  { id: 'orbit', name: 'ORBITING NAILS', hero: 'saint', r: 1, max: 3, icon: 'orbit', text: (n) => `${2 + n * 2} HOLY NAILS CIRCLE YOU.` },
-  { id: 'arc', name: "SAINT'S LIGHTNING", r: 2, max: 3, icon: 'arc', text: (n) => `CRITS ARC TO ${n + 1} MORE FOES.` },
-  { id: 'nova', name: 'HOLY NOVA', r: 1, max: 3, icon: 'nova', text: () => 'DASHING RELEASES A RING OF LIGHT.' },
+  { id: 'wrath', name: 'NAIL OF WRATH', r: 0, max: 5, text: (n) => `+15% DAMAGE (${n * 15}% TOTAL).` },
+  { id: 'quick', name: 'QUICKENED FAITH', r: 0, max: 5, text: () => isMelee() ? 'THE BLADES STRIKE 15% FASTER.' : 'THE CROSSBOW FIRES 15% FASTER.' },
+  { id: 'split', name: 'SPLIT NAIL', r: 1, max: 3, text: (n) => isMelee() ? 'THE BLADES CUT WIDER AND HIT 10% HARDER.' : `FIRES ${n + 1} NAILS IN A SPREAD.` },
+  { id: 'pierce', name: 'PIERCING FAITH', r: 0, max: 3, text: () => 'NAILS PIERCE ONE MORE FOE.' },
+  { id: 'vigil', name: "VIGIL'S BLOOD", r: 0, max: 5, text: () => '+10% MAX HP, AND HEAL IT.' },
+  { id: 'swift', name: 'SWIFT SANDALS', r: 0, max: 3, text: () => '+10% MOVE SPEED.' },
+  { id: 'ember', name: 'EMBER CENSER', r: 0, max: 3, text: () => 'THE THURIBLE HITS 50% HARDER.' },
+  { id: 'censer2', name: 'SECOND CENSER', r: 1, max: 2, text: () => 'ONE MORE THURIBLE SWINGS AROUND YOU.' },
+  { id: 'flask', name: 'DEEP VIAL', rite: 'water', r: 0, max: 3, text: () => 'HOLY WATER POOLS 30% WIDER AND RETURNS SOONER.' },
+  { id: 'chains', name: 'LONGER CHAINS', rite: 'chain', r: 0, max: 3, text: () => 'THE CHAIN BINDS 2 MORE AND HITS 40% HARDER.' },
+  { id: 'luck', name: "MARTYR'S LUCK", r: 0, max: 5, text: () => '+8% CRIT CHANCE.' },
+  { id: 'heavy', name: 'HEAVY NAILS', r: 1, max: 3, text: () => 'CRITICAL NAILS DEAL 50% MORE.' },
+  { id: 'fervent', name: 'ZEALOUS', r: 0, max: 3, text: () => '+30% ZEAL GAIN.' },
+  { id: 'letting', name: 'BLOOD MEAL', r: 1, max: 3, text: () => '+2 HP FOR EVERY KILL.' },
+  { id: 'crescent', name: 'CRESCENT OF GRACE', r: 2, max: 3, text: (n) => `A CRESCENT SWEEPS AROUND YOU EVERY ${(3.2 - (n - 1) * 0.5).toFixed(1)} S.` },
+  { id: 'pillar', name: 'PILLARS OF LIGHT', r: 2, max: 3, text: (n) => `LIGHT STRIKES ${n + 1} FOES FROM ABOVE EVERY 4 S.` },
+  { id: 'orbit', name: 'ORBITING NAILS', hero: 'saint', r: 1, max: 3, text: (n) => `${2 + n * 2} HOLY NAILS CIRCLE YOU.` },
+  { id: 'arc', name: "SAINT'S LIGHTNING", r: 2, max: 3, text: (n) => `CRITS ARC TO ${n + 1} MORE FOES.` },
+  { id: 'nova', name: 'HOLY NOVA', r: 1, max: 3, text: () => 'DASHING RELEASES A RING OF LIGHT.' },
   // Round 73: one Wound of each class's own (hero: offered only to that class).
-  { id: 'aftershock', name: 'AFTERSHOCK', hero: 'mendicant', r: 1, max: 3, icon: 'nova', text: (n) => `EVERY 5TH BLOW SENDS A SHOCKWAVE THROUGH FOES AROUND YOU (${40 + n * 30}% DAMAGE).` },
-  { id: 'ashard', name: "RELIQUARY'S CALL", hero: 'anchoress', r: 1, max: 3, icon: 'orbit', text: () => '+1 RELIQUARY SHARD.' },
+  { id: 'aftershock', name: 'AFTERSHOCK', hero: 'mendicant', r: 1, max: 3, text: (n) => `EVERY 5TH BLOW SENDS A SHOCKWAVE THROUGH FOES AROUND YOU (${40 + n * 30}% DAMAGE).` },
+  { id: 'ashard', name: "RELIQUARY'S CALL", hero: 'anchoress', r: 1, max: 3, text: () => '+1 RELIQUARY SHARD.' },
   // One for each rite; offered only while that rite is chosen.
-  { id: 'riteWave', name: 'BAPTISMAL TIDE', rite: 'wave', r: 0, max: 3, icon: 'rite:wave', text: () => 'BAPTISM HITS 50% HARDER AND LEAVES ONE MORE POOL.' },
-  { id: 'riteStorm', name: 'STORMWRIGHT', rite: 'storm', r: 0, max: 3, icon: 'rite:storm', text: () => 'NAIL STORM SHOOTS 4 MORE NAILS.' },
-  { id: 'riteStep', name: 'KINDLED STEP', rite: 'step', r: 0, max: 3, icon: 'rite:step', text: () => 'EMBER STEP FIRE AND ITS LANDING BURST HIT 50% HARDER. THE FIRE LASTS 1 S LONGER.' },
-  { id: 'riteShackle', name: 'IRON CIRCLE', rite: 'shackle', r: 0, max: 3, icon: 'rite:shackle', text: () => 'SHACKLE CIRCLE REACHES 20% FURTHER AND HOLDS 0.5 S LONGER.' },
-  { id: 'riteCenser', name: 'SWINGING BLAZE', rite: 'censer', r: 0, max: 3, icon: 'rite:censer', text: () => 'CENSER BLAZE HITS 50% HARDER AND GIVES 5 MORE ZEAL.' },
-  { id: 'riteWard', name: "MARTYR'S RESOLVE", rite: 'ward', r: 1, max: 3, icon: 'rite:ward', text: () => "MARTYR'S WARD LASTS 1 S LONGER AND HEALS 5%." },
-  { id: 'riteRain', name: 'HEAVIER LASHES', rite: 'rain', r: 1, max: 3, icon: 'rite:penance', text: () => 'RAIN OF RECKONING LASHES HIT 40% HARDER.' },
-  { id: 'ritePillars', name: 'SWIFT JUDGEMENT', rite: 'pillars', r: 1, max: 3, icon: 'rite:pillars', text: () => 'PILLARS FALL 25% FASTER AND HIT 30% HARDER.' },
-  { id: 'riteFont', name: 'THE DEEPER FONT', rite: 'font', r: 1, max: 3, icon: 'rite:font', text: () => 'THE GREAT FONT IS 25% WIDER.' },
-  { id: 'riteVolley', name: 'THE THOUSANDFOLD', rite: 'volley', r: 1, max: 3, icon: 'rite:volley', text: () => 'THE HUNDREDFOLD FIRES 20% FASTER STILL.' },
-  { id: 'riteBrand', name: 'RED-HOT IRON', rite: 'brand', r: 0, max: 3, icon: 'rite:brand', text: () => 'IRON BRAND BINDS 0.5 S LONGER AND HITS 40% HARDER.' },
-  { id: 'riteHymn', name: 'LOUDER HYMN', rite: 'hymn', r: 0, max: 3, icon: 'rite:hymn', text: () => 'HYMN OF CINDERS ROLLS 30% FARTHER AND HITS 40% HARDER.' },
-  { id: 'riteNailring', name: 'WIDER CROWN', rite: 'nailring', r: 0, max: 3, icon: 'rite:nailring', text: () => 'CROWN OF NAILS FIRES 6 MORE NAILS.' },
-  { id: 'riteAsperse', name: 'FULL ASPERGILL', rite: 'asperse', r: 0, max: 3, icon: 'rite:asperse', text: () => 'ASPERSION HEALS 5% MORE, ITS BURST HITS 25% HARDER AND ITS POOL IS 25% WIDER.' },
-  { id: 'ritePilgrim', name: 'THE LONGER ROAD', rite: 'pilgrim', r: 1, max: 3, icon: 'rite:pilgrim', text: () => 'PILGRIMAGE OF FIRE LASTS 1 S LONGER.' },
-  { id: 'riteGreatpen', name: 'HEAVIER PENANCE', rite: 'greatpen', r: 1, max: 3, icon: 'rite:greatpen', text: () => 'THE GREAT PENANCE BINDS 0.5 S LONGER.' },
+  { id: 'riteWave', name: 'BAPTISMAL TIDE', rite: 'wave', r: 0, max: 3, text: () => 'BAPTISM HITS 50% HARDER AND LEAVES ONE MORE POOL.' },
+  { id: 'riteStorm', name: 'STORMWRIGHT', rite: 'storm', r: 0, max: 3, text: () => 'NAIL STORM SHOOTS 4 MORE NAILS.' },
+  { id: 'riteStep', name: 'KINDLED STEP', rite: 'step', r: 0, max: 3, text: () => 'EMBER STEP FIRE AND ITS LANDING BURST HIT 50% HARDER. THE FIRE LASTS 1 S LONGER.' },
+  { id: 'riteShackle', name: 'IRON CIRCLE', rite: 'shackle', r: 0, max: 3, text: () => 'SHACKLE CIRCLE REACHES 20% FURTHER AND HOLDS 0.5 S LONGER.' },
+  { id: 'riteCenser', name: 'SWINGING BLAZE', rite: 'censer', r: 0, max: 3, text: () => 'CENSER BLAZE HITS 50% HARDER AND GIVES 5 MORE ZEAL.' },
+  { id: 'riteWard', name: "MARTYR'S RESOLVE", rite: 'ward', r: 1, max: 3, text: () => "MARTYR'S WARD LASTS 1 S LONGER AND HEALS 5%." },
+  { id: 'riteRain', name: 'HEAVIER LASHES', rite: 'rain', r: 1, max: 3, text: () => 'RAIN OF RECKONING LASHES HIT 40% HARDER.' },
+  { id: 'ritePillars', name: 'SWIFT JUDGEMENT', rite: 'pillars', r: 1, max: 3, text: () => 'PILLARS FALL 25% FASTER AND HIT 30% HARDER.' },
+  { id: 'riteFont', name: 'THE DEEPER FONT', rite: 'font', r: 1, max: 3, text: () => 'THE GREAT FONT IS 25% WIDER.' },
+  { id: 'riteVolley', name: 'THE THOUSANDFOLD', rite: 'volley', r: 1, max: 3, text: () => 'THE HUNDREDFOLD FIRES 20% FASTER STILL.' },
+  { id: 'riteBrand', name: 'RED-HOT IRON', rite: 'brand', r: 0, max: 3, text: () => 'IRON BRAND BINDS 0.5 S LONGER AND HITS 40% HARDER.' },
+  { id: 'riteHymn', name: 'LOUDER HYMN', rite: 'hymn', r: 0, max: 3, text: () => 'HYMN OF CINDERS ROLLS 30% FARTHER AND HITS 40% HARDER.' },
+  { id: 'riteNailring', name: 'WIDER CROWN', rite: 'nailring', r: 0, max: 3, text: () => 'CROWN OF NAILS FIRES 6 MORE NAILS.' },
+  { id: 'riteAsperse', name: 'FULL ASPERGILL', rite: 'asperse', r: 0, max: 3, text: () => 'ASPERSION HEALS 5% MORE, ITS BURST HITS 25% HARDER AND ITS POOL IS 25% WIDER.' },
+  { id: 'ritePilgrim', name: 'THE LONGER ROAD', rite: 'pilgrim', r: 1, max: 3, text: () => 'PILGRIMAGE OF FIRE LASTS 1 S LONGER.' },
+  { id: 'riteGreatpen', name: 'HEAVIER PENANCE', rite: 'greatpen', r: 1, max: 3, text: () => 'THE GREAT PENANCE BINDS 0.5 S LONGER.' },
   // The Mendicant's rite Wounds (round 50).
-  { id: 'riteSmite', name: 'STRONGER VENOM', rite: 'smite', r: 0, max: 3, icon: 'rite:smite', text: () => 'VENOM STRIKE HITS 40% HARDER.' },
-  { id: 'riteUndertow', name: 'LONGER COIL', rite: 'undertow', r: 0, max: 3, icon: 'rite:undertow', text: () => "SERPENT'S COIL REACHES 30% FARTHER." },
-  { id: 'riteNailburst', name: 'WIDER FAN', rite: 'nailburst', r: 0, max: 3, icon: 'rite:nailburst', text: () => 'FAN OF KNIVES THROWS 3 MORE KNIVES.' },
-  { id: 'riteCharge', name: 'HEADLONG', rite: 'charge', r: 0, max: 3, icon: 'rite:charge', text: () => "SHADOW RUSH'S CUT HITS 40% HARDER." },
-  { id: 'riteShackleblow', name: 'DEEPER CUT', rite: 'shackleblow', r: 1, max: 3, icon: 'rite:shackleblow', text: () => 'CRIPPLING CUT BINDS 0.5 S LONGER.' },
-  { id: 'riteCinderslam', name: 'HOTTER CINDERS', rite: 'cinderslam', r: 0, max: 3, icon: 'rite:cinderslam', text: () => 'CINDER WHIRL HITS 40% HARDER.' },
-  { id: 'riteHook', name: 'BARBED HOOK', rite: 'hook', r: 0, max: 3, icon: 'rite:hook', text: () => "BLOOD HOOK'S CUT HITS 40% HARDER." },
-  { id: 'riteChainsweep', name: 'LONGER WIRE', rite: 'chainsweep', r: 0, max: 3, icon: 'rite:chainsweep', text: () => 'WIRE SWEEP REACHES 20% FARTHER.' },
-  { id: 'riteToll', name: 'CLEARER CHIME', rite: 'toll', r: 0, max: 3, icon: 'rite:toll', text: () => 'STEEL CHIME GIVES 5 MORE ZEAL.' },
-  { id: 'riteVow', name: 'DEEPER SHADOW', rite: 'vow', r: 1, max: 3, icon: 'rite:vow', text: () => 'SHADOW CLOAK LASTS 1 S LONGER.' },
-  { id: 'riteShards', name: 'FULLER BELT', rite: 'shards', r: 0, max: 3, icon: 'rite:shards', text: () => 'KNIFE BELT LASTS 2 MORE BLOWS.' },
-  { id: 'riteWellspring', name: 'STRONGER ANTIDOTE', rite: 'wellspring', r: 1, max: 3, icon: 'rite:wellspring', text: () => 'ANTIDOTE HEALS FOR 1 S LONGER.' },
-  { id: 'riteTolling', name: 'FIERCER WIND', rite: 'tolling', r: 1, max: 3, icon: 'rite:tolling', text: () => 'THE WHIRLWIND HITS 40% HARDER.' },
-  { id: 'riteHammer', name: 'SWIFTER BLADES', rite: 'hammer', r: 1, max: 3, icon: 'rite:hammer', text: () => 'BLADES FALL 20% FASTER AND HIT 30% HARDER.' },
-  { id: 'riteDeluge', name: 'RISING VENOM', rite: 'deluge', r: 1, max: 3, icon: 'rite:deluge', text: () => 'VENOM FLOOD IS 25% WIDER.' },
-  { id: 'riteHundred', name: 'FASTER BLOWS', rite: 'hundredblows', r: 1, max: 3, icon: 'rite:hundredblows', text: () => 'THE THOUSAND CUTS STRIKE 20% FASTER.' },
-  { id: 'ritePyre', name: 'LONGER DUSK', rite: 'pyre', r: 1, max: 3, icon: 'rite:pyre', text: () => 'DUSKFIRE LASTS 1 S LONGER.' },
-  { id: 'riteVerdict', name: 'LONGER HOUR', rite: 'verdict', r: 1, max: 3, icon: 'rite:verdict', text: () => 'THE RED HOUR BINDS 0.5 S LONGER.' },
+  { id: 'riteSmite', name: 'STRONGER VENOM', rite: 'smite', r: 0, max: 3, text: () => 'VENOM STRIKE HITS 40% HARDER.' },
+  { id: 'riteUndertow', name: 'LONGER COIL', rite: 'undertow', r: 0, max: 3, text: () => "SERPENT'S COIL REACHES 30% FARTHER." },
+  { id: 'riteNailburst', name: 'WIDER FAN', rite: 'nailburst', r: 0, max: 3, text: () => 'FAN OF KNIVES THROWS 3 MORE KNIVES.' },
+  { id: 'riteCharge', name: 'HEADLONG', rite: 'charge', r: 0, max: 3, text: () => "SHADOW RUSH'S CUT HITS 40% HARDER." },
+  { id: 'riteShackleblow', name: 'DEEPER CUT', rite: 'shackleblow', r: 1, max: 3, text: () => 'CRIPPLING CUT BINDS 0.5 S LONGER.' },
+  { id: 'riteCinderslam', name: 'HOTTER CINDERS', rite: 'cinderslam', r: 0, max: 3, text: () => 'CINDER WHIRL HITS 40% HARDER.' },
+  { id: 'riteHook', name: 'BARBED HOOK', rite: 'hook', r: 0, max: 3, text: () => "BLOOD HOOK'S CUT HITS 40% HARDER." },
+  { id: 'riteChainsweep', name: 'LONGER WIRE', rite: 'chainsweep', r: 0, max: 3, text: () => 'WIRE SWEEP REACHES 20% FARTHER.' },
+  { id: 'riteToll', name: 'CLEARER CHIME', rite: 'toll', r: 0, max: 3, text: () => 'STEEL CHIME GIVES 5 MORE ZEAL.' },
+  { id: 'riteVow', name: 'DEEPER SHADOW', rite: 'vow', r: 1, max: 3, text: () => 'SHADOW CLOAK LASTS 1 S LONGER.' },
+  { id: 'riteShards', name: 'FULLER BELT', rite: 'shards', r: 0, max: 3, text: () => 'KNIFE BELT LASTS 2 MORE BLOWS.' },
+  { id: 'riteWellspring', name: 'STRONGER ANTIDOTE', rite: 'wellspring', r: 1, max: 3, text: () => 'ANTIDOTE HEALS FOR 1 S LONGER.' },
+  { id: 'riteTolling', name: 'FIERCER WIND', rite: 'tolling', r: 1, max: 3, text: () => 'THE WHIRLWIND HITS 40% HARDER.' },
+  { id: 'riteHammer', name: 'SWIFTER BLADES', rite: 'hammer', r: 1, max: 3, text: () => 'BLADES FALL 20% FASTER AND HIT 30% HARDER.' },
+  { id: 'riteDeluge', name: 'RISING VENOM', rite: 'deluge', r: 1, max: 3, text: () => 'VENOM FLOOD IS 25% WIDER.' },
+  { id: 'riteHundred', name: 'FASTER BLOWS', rite: 'hundredblows', r: 1, max: 3, text: () => 'THE THOUSAND CUTS STRIKE 20% FASTER.' },
+  { id: 'ritePyre', name: 'LONGER DUSK', rite: 'pyre', r: 1, max: 3, text: () => 'DUSKFIRE LASTS 1 S LONGER.' },
+  { id: 'riteVerdict', name: 'LONGER HOUR', rite: 'verdict', r: 1, max: 3, text: () => 'THE RED HOUR BINDS 0.5 S LONGER.' },
   // The Anchoress's (round 71).
-  { id: 'riteSvolley', name: 'FULLER VOLLEY', rite: 'svolley', r: 0, max: 3, icon: 'rite:svolley', text: () => 'SHARD VOLLEY FIRES 1 MORE BOLT PER SHARD.' },
-  { id: 'riteConsecrate', name: 'DEEPER BLESSING', rite: 'consecrate', r: 0, max: 3, icon: 'rite:consecrate', text: () => 'CONSECRATED SHARD BREAKS INTO 4 MORE SPLINTERS.' },
-  { id: 'riteShrapnel', name: 'SHARPER SHRAPNEL', rite: 'shrapnel', r: 0, max: 3, icon: 'rite:shrapnel', text: () => 'SHRAPNEL THROWS 2 MORE SPLINTERS PER SHARD.' },
-  { id: 'riteFlight', name: 'LONGER FLIGHT', rite: 'flight', r: 0, max: 3, icon: 'rite:flight', text: () => "THE FLIGHT'S LANDING HITS 40% HARDER." },
-  { id: 'riteSnova', name: 'WIDER NOVA', rite: 'snova', r: 0, max: 3, icon: 'rite:snova', text: () => 'RELIQUARY NOVA REACHES 25% FARTHER.' },
-  { id: 'riteEmberrelic', name: 'HOTTER RELIC', rite: 'emberrelic', r: 1, max: 3, icon: 'rite:emberrelic', text: () => 'EMBER RELIC LASTS 2 S LONGER.' },
-  { id: 'riteSward', name: 'TIGHTER WARD', rite: 'sward', r: 1, max: 3, icon: 'rite:sward', text: () => 'SHARD WARD LASTS 1 S LONGER.' },
-  { id: 'riteVotive', name: 'MORE VOTIVES', rite: 'votive', r: 1, max: 3, icon: 'rite:votive', text: () => 'VOTIVE SHARDS CALLS 1 MORE SHARD.' },
-  { id: 'riteSplinter', name: 'LONGER CROWN', rite: 'splinter', r: 0, max: 3, icon: 'rite:splinter', text: () => 'SPLINTER CROWN LASTS 2 S LONGER.' },
-  { id: 'riteShardchain', name: 'HEAVIER CHAINS', rite: 'shardchain', r: 0, max: 3, icon: 'rite:shardchain', text: () => 'SHARD CHAINS BIND 0.5 S LONGER.' },
-  { id: 'riteShardknell', name: 'DEEPER KNELL', rite: 'shardknell', r: 0, max: 3, icon: 'rite:shardknell', text: () => 'KNELL OF SHARDS GIVES 1 MORE ZEAL PER SHARD.' },
-  { id: 'riteMending', name: 'KINDER RELIC', rite: 'mending', r: 1, max: 3, icon: 'rite:mending', text: () => 'MENDING RELIC HEALS FOR 1 S LONGER.' },
-  { id: 'riteShattered', name: 'WIDER HEAVEN', rite: 'shattered', r: 1, max: 3, icon: 'rite:shattered', text: () => 'THE SHATTERED HEAVEN LASTS 1 S LONGER.' },
-  { id: 'riteCathedral', name: 'GREATER NAVE', rite: 'cathedral', r: 1, max: 3, icon: 'rite:cathedral', text: () => "THE CATHEDRAL'S SHARDS CUT 30% HARDER." },
-  { id: 'riteHundredshards', name: 'FASTER SPLINTERS', rite: 'hundredshards', r: 1, max: 3, icon: 'rite:hundredshards', text: () => 'THE HUNDRED SPLINTERS FIRE 20% FASTER.' },
-  { id: 'riteRelicpyre', name: 'LONGER PYRE', rite: 'relicpyre', r: 1, max: 3, icon: 'rite:relicpyre', text: () => 'THE RELIC PYRE LASTS 1 S LONGER.' },
-  { id: 'riteReliquaryfont', name: 'FULLER RELIQUARY', rite: 'reliquaryfont', r: 1, max: 3, icon: 'rite:reliquaryfont', text: () => 'THE BRIMMING RELIQUARY IS 25% WIDER.' },
-  { id: 'riteRelicjudge', name: 'SWIFTER JUDGEMENT', rite: 'relicjudge', r: 1, max: 3, icon: 'rite:relicjudge', text: () => 'PILLARS FALL 20% FASTER.' },
-  { id: 'choir', name: 'WRATH OF THE CHOIR', r: 2, max: 2, icon: 'choir', text: (n) => `EVERY ${14 - n * 3} KILLS, A SIGIL BURSTS AROUND YOU.` },
+  { id: 'riteSvolley', name: 'FULLER VOLLEY', rite: 'svolley', r: 0, max: 3, text: () => 'SHARD VOLLEY FIRES 1 MORE BOLT PER SHARD.' },
+  { id: 'riteConsecrate', name: 'DEEPER BLESSING', rite: 'consecrate', r: 0, max: 3, text: () => 'CONSECRATED SHARD BREAKS INTO 4 MORE SPLINTERS.' },
+  { id: 'riteShrapnel', name: 'SHARPER SHRAPNEL', rite: 'shrapnel', r: 0, max: 3, text: () => 'SHRAPNEL THROWS 2 MORE SPLINTERS PER SHARD.' },
+  { id: 'riteFlight', name: 'LONGER FLIGHT', rite: 'flight', r: 0, max: 3, text: () => "THE FLIGHT'S LANDING HITS 40% HARDER." },
+  { id: 'riteSnova', name: 'WIDER NOVA', rite: 'snova', r: 0, max: 3, text: () => 'RELIQUARY NOVA REACHES 25% FARTHER.' },
+  { id: 'riteEmberrelic', name: 'HOTTER RELIC', rite: 'emberrelic', r: 1, max: 3, text: () => 'EMBER RELIC LASTS 2 S LONGER.' },
+  { id: 'riteSward', name: 'TIGHTER WARD', rite: 'sward', r: 1, max: 3, text: () => 'SHARD WARD LASTS 1 S LONGER.' },
+  { id: 'riteVotive', name: 'MORE VOTIVES', rite: 'votive', r: 1, max: 3, text: () => 'VOTIVE SHARDS CALLS 1 MORE SHARD.' },
+  { id: 'riteSplinter', name: 'LONGER CROWN', rite: 'splinter', r: 0, max: 3, text: () => 'SPLINTER CROWN LASTS 2 S LONGER.' },
+  { id: 'riteShardchain', name: 'HEAVIER CHAINS', rite: 'shardchain', r: 0, max: 3, text: () => 'SHARD CHAINS BIND 0.5 S LONGER.' },
+  { id: 'riteShardknell', name: 'DEEPER KNELL', rite: 'shardknell', r: 0, max: 3, text: () => 'KNELL OF SHARDS GIVES 1 MORE ZEAL PER SHARD.' },
+  { id: 'riteMending', name: 'KINDER RELIC', rite: 'mending', r: 1, max: 3, text: () => 'MENDING RELIC HEALS FOR 1 S LONGER.' },
+  { id: 'riteShattered', name: 'WIDER HEAVEN', rite: 'shattered', r: 1, max: 3, text: () => 'THE SHATTERED HEAVEN LASTS 1 S LONGER.' },
+  { id: 'riteCathedral', name: 'GREATER NAVE', rite: 'cathedral', r: 1, max: 3, text: () => "THE CATHEDRAL'S SHARDS CUT 30% HARDER." },
+  { id: 'riteHundredshards', name: 'FASTER SPLINTERS', rite: 'hundredshards', r: 1, max: 3, text: () => 'THE HUNDRED SPLINTERS FIRE 20% FASTER.' },
+  { id: 'riteRelicpyre', name: 'LONGER PYRE', rite: 'relicpyre', r: 1, max: 3, text: () => 'THE RELIC PYRE LASTS 1 S LONGER.' },
+  { id: 'riteReliquaryfont', name: 'FULLER RELIQUARY', rite: 'reliquaryfont', r: 1, max: 3, text: () => 'THE BRIMMING RELIQUARY IS 25% WIDER.' },
+  { id: 'riteRelicjudge', name: 'SWIFTER JUDGEMENT', rite: 'relicjudge', r: 1, max: 3, text: () => 'PILLARS FALL 20% FASTER.' },
+  { id: 'choir', name: 'WRATH OF THE CHOIR', r: 2, max: 2, text: (n) => `EVERY ${14 - n * 3} KILLS, A SIGIL BURSTS AROUND YOU.` },
   // Round 80: six more for each class (stats are added in gearStats, the rest at their hooks).
-  { id: 'sDeadeye', name: 'DEADEYE', hero: 'saint', r: 0, max: 3, icon: 'seal', text: () => 'CRITS DEAL 25% MORE.' },
-  { id: 'sHunter', name: "HUNTER'S MARK", hero: 'saint', r: 0, max: 3, icon: 'xbow', text: () => '+20% DAMAGE TO ELITES AND WARDENS.' },
-  { id: 'sSteady', name: 'STEADY HANDS', hero: 'saint', r: 0, max: 3, icon: 'gloves', text: () => 'THE CROSSBOW FIRES 10% FASTER AND CRITS 3% MORE OFTEN.' },
-  { id: 'sLitany', name: 'LITANY', hero: 'saint', r: 1, max: 3, icon: 'rosary', text: () => 'RITES RECHARGE 15% FASTER.' },
-  { id: 'sGrace', name: "PILGRIM'S GRACE", hero: 'saint', r: 1, max: 2, icon: 'greaves', text: () => 'DASH RECHARGES 15% FASTER. +1 DASH AT RANK 2.' },
-  { id: 'sGreat', name: 'GREAT NAILS', hero: 'saint', r: 2, max: 2, icon: 'xbow', text: (n) => `EVERY ${n > 1 ? 6 : 9}TH BOLT IS A GREAT NAIL THAT PIERCES EVERY FOE.` },
-  { id: 'mIron', name: 'IRON HIDE', hero: 'mendicant', r: 0, max: 3, icon: 'mantle', text: () => '+6% ARMOR.' },
-  { id: 'mPound', name: 'POUNDING', hero: 'mendicant', r: 0, max: 3, icon: 'seal', text: () => 'CRITS DEAL 30% MORE.' },
-  { id: 'mBeggar', name: "CUTPURSE'S LUCK", hero: 'mendicant', r: 0, max: 3, icon: 'relic', text: () => '+15% GOLD, AND 1 MORE HEALTH ON EVERY KILL.' },
-  { id: 'mUnbowed', name: 'UNBOWED', hero: 'mendicant', r: 1, max: 3, icon: 'hood', text: () => '+12% MAX HP. TAKE 6% LESS DAMAGE.' },
-  { id: 'mBrawler', name: 'BRAWLER', hero: 'mendicant', r: 1, max: 3, icon: 'gloves', text: () => 'THE BLADES STRIKE 20% FASTER AND HIT ELITES 20% HARDER.' },
-  { id: 'mQuake', name: 'GROUNDBREAKER', hero: 'mendicant', r: 2, max: 2, icon: 'nova', text: (n) => `CRITS CRACK THE FLOOR: A SHOCKWAVE HITS FOES AROUND THE TARGET (${60 + n * 40}% DAMAGE).` },
-  { id: 'aEdge', name: 'GLASS EDGE', hero: 'anchoress', r: 0, max: 3, icon: 'seal', text: () => 'SHARD CRITS DEAL 25% MORE. +3% CRIT CHANCE.' },
-  { id: 'aPrayer', name: 'QUIET PRAYER', hero: 'anchoress', r: 0, max: 3, icon: 'rosary', text: () => 'RITES RECHARGE 10% FASTER.' },
-  { id: 'aVeil', name: 'HALLOWED VEIL', hero: 'anchoress', r: 0, max: 3, icon: 'hood', text: () => '+4% ARMOR AND +5% MAX HP.' },
-  { id: 'aSwift', name: 'SWIFT RELIC', hero: 'anchoress', r: 1, max: 3, icon: 'relic', text: () => 'SHARDS FIRE 25% FASTER.' },
-  { id: 'aHunt', name: 'SEEKING GLASS', hero: 'anchoress', r: 1, max: 3, icon: 'orbit', text: () => '+35% DAMAGE TO ELITES AND WARDENS.' },
-  { id: 'aBurst', name: 'SHATTERPOINT', hero: 'anchoress', r: 2, max: 2, icon: 'arc', text: (n) => `KILLS BURST INTO ${2 + n * 2} SPLINTERS THAT FLY AT FOES NEARBY.` },
+  { id: 'sDeadeye', name: 'DEADEYE', hero: 'saint', r: 0, max: 3, text: () => 'CRITS DEAL 25% MORE.' },
+  { id: 'sHunter', name: "HUNTER'S MARK", hero: 'saint', r: 0, max: 3, text: () => '+20% DAMAGE TO ELITES AND WARDENS.' },
+  { id: 'sSteady', name: 'STEADY HANDS', hero: 'saint', r: 0, max: 3, text: () => 'THE CROSSBOW FIRES 10% FASTER AND CRITS 3% MORE OFTEN.' },
+  { id: 'sLitany', name: 'LITANY', hero: 'saint', r: 1, max: 3, text: () => 'RITES RECHARGE 15% FASTER.' },
+  { id: 'sGrace', name: "PILGRIM'S GRACE", hero: 'saint', r: 1, max: 2, text: () => 'DASH RECHARGES 15% FASTER. +1 DASH AT RANK 2.' },
+  { id: 'sGreat', name: 'GREAT NAILS', hero: 'saint', r: 2, max: 2, text: (n) => `EVERY ${n > 1 ? 6 : 9}TH BOLT IS A GREAT NAIL THAT PIERCES EVERY FOE.` },
+  { id: 'mIron', name: 'IRON HIDE', hero: 'mendicant', r: 0, max: 3, text: () => '+6% ARMOR.' },
+  { id: 'mPound', name: 'POUNDING', hero: 'mendicant', r: 0, max: 3, text: () => 'CRITS DEAL 30% MORE.' },
+  { id: 'mBeggar', name: "CUTPURSE'S LUCK", hero: 'mendicant', r: 0, max: 3, text: () => '+15% GOLD, AND 1 MORE HEALTH ON EVERY KILL.' },
+  { id: 'mUnbowed', name: 'UNBOWED', hero: 'mendicant', r: 1, max: 3, text: () => '+12% MAX HP. TAKE 6% LESS DAMAGE.' },
+  { id: 'mBrawler', name: 'BRAWLER', hero: 'mendicant', r: 1, max: 3, text: () => 'THE BLADES STRIKE 20% FASTER AND HIT ELITES 20% HARDER.' },
+  { id: 'mQuake', name: 'GROUNDBREAKER', hero: 'mendicant', r: 2, max: 2, text: (n) => `CRITS CRACK THE FLOOR: A SHOCKWAVE HITS FOES AROUND THE TARGET (${60 + n * 40}% DAMAGE).` },
+  { id: 'aEdge', name: 'GLASS EDGE', hero: 'anchoress', r: 0, max: 3, text: () => 'SHARD CRITS DEAL 25% MORE. +3% CRIT CHANCE.' },
+  { id: 'aPrayer', name: 'QUIET PRAYER', hero: 'anchoress', r: 0, max: 3, text: () => 'RITES RECHARGE 10% FASTER.' },
+  { id: 'aVeil', name: 'HALLOWED VEIL', hero: 'anchoress', r: 0, max: 3, text: () => '+4% ARMOR AND +5% MAX HP.' },
+  { id: 'aSwift', name: 'SWIFT RELIC', hero: 'anchoress', r: 1, max: 3, text: () => 'SHARDS FIRE 25% FASTER.' },
+  { id: 'aHunt', name: 'SEEKING GLASS', hero: 'anchoress', r: 1, max: 3, text: () => '+35% DAMAGE TO ELITES AND WARDENS.' },
+  { id: 'aBurst', name: 'SHATTERPOINT', hero: 'anchoress', r: 2, max: 2, text: (n) => `KILLS BURST INTO ${2 + n * 2} SPLINTERS THAT FLY AT FOES NEARBY.` },
   // Mythic Wounds (round 80): never offered on a card. Sacrifice 7 ranks on the level-up screen for one at random. One rank each.
-  { id: 'xHalo', mythic: true, name: 'THE UNBROKEN HALO', r: 3, max: 1, icon: 'myth:0', text: () => '+40% DAMAGE AND +25% MAX HP.' },
-  { id: 'xFury', mythic: true, name: "MARTYR'S FURY", r: 3, max: 1, icon: 'myth:1', text: () => 'BELOW HALF HEALTH, YOUR DAMAGE IS DOUBLED.' },
-  { id: 'xZeal', mythic: true, name: 'ENDLESS ZEAL', r: 3, max: 1, icon: 'myth:2', text: () => `YOUR RECKONING CHARGES THREE TIMES AS FAST. RITES RECHARGE 30% FASTER. ${isMelee() ? '+45% DAMAGE.' : isAnch() ? '+20% DAMAGE AND +2 RELIQUARY SHARDS.' : '+20% DAMAGE.'}` },
-  { id: 'xSplit', mythic: true, hero: 'saint', name: 'THE NAILSTORM HEART', r: 3, max: 1, icon: 'myth:3', text: () => 'THE CROSSBOW FIRES 2 MORE BOLTS IN A SPREAD.' },
-  { id: 'xCrit', mythic: true, hero: 'saint', name: 'EYE OF HEAVEN', r: 3, max: 1, icon: 'myth:4', text: () => '+20% CRIT CHANCE. CRITS DEAL TRIPLE.' },
-  { id: 'xGiant', mythic: true, hero: 'mendicant', name: "THE GIANT'S BLADES", r: 3, max: 1, icon: 'myth:5', text: () => 'THE BLADES REACH 40% FARTHER, CUT WIDER AND HIT 50% HARDER.' },
-  { id: 'xQuake', mythic: true, hero: 'mendicant', name: 'EARTHBREAKER', r: 3, max: 1, icon: 'myth:6', text: () => 'EVERY 3RD BLOW SENDS A SHOCKWAVE THROUGH FOES AROUND YOU (400% DAMAGE).' },
-  { id: 'xChoir', mythic: true, hero: 'anchoress', name: 'CHOIR OF GLASS', r: 3, max: 1, icon: 'myth:7', text: () => '+4 RELIQUARY SHARDS. +30% DAMAGE.' },
-  { id: 'xPrism', mythic: true, hero: 'anchoress', name: 'PRISM HEART', r: 3, max: 1, icon: 'myth:8', text: () => '+25% CRIT CHANCE. SHARD CRITS DEAL TRIPLE AND SPLIT INTO 2 SPLINTERS.' },
+  { id: 'xHalo', mythic: true, name: 'THE UNBROKEN HALO', r: 3, max: 1, text: () => '+40% DAMAGE AND +25% MAX HP.' },
+  { id: 'xFury', mythic: true, name: "MARTYR'S FURY", r: 3, max: 1, text: () => 'BELOW HALF HEALTH, YOUR DAMAGE IS DOUBLED.' },
+  { id: 'xZeal', mythic: true, name: 'ENDLESS ZEAL', r: 3, max: 1, text: () => `YOUR RECKONING CHARGES THREE TIMES AS FAST. RITES RECHARGE 30% FASTER. ${isMelee() ? '+45% DAMAGE.' : isAnch() ? '+20% DAMAGE AND +2 RELIQUARY SHARDS.' : '+20% DAMAGE.'}` },
+  { id: 'xSplit', mythic: true, hero: 'saint', name: 'THE NAILSTORM HEART', r: 3, max: 1, text: () => 'THE CROSSBOW FIRES 2 MORE BOLTS IN A SPREAD.' },
+  { id: 'xCrit', mythic: true, hero: 'saint', name: 'EYE OF HEAVEN', r: 3, max: 1, text: () => '+20% CRIT CHANCE. CRITS DEAL TRIPLE.' },
+  { id: 'xGiant', mythic: true, hero: 'mendicant', name: "THE GIANT'S BLADES", r: 3, max: 1, text: () => 'THE BLADES REACH 40% FARTHER, CUT WIDER AND HIT 50% HARDER.' },
+  { id: 'xQuake', mythic: true, hero: 'mendicant', name: 'EARTHBREAKER', r: 3, max: 1, text: () => 'EVERY 3RD BLOW SENDS A SHOCKWAVE THROUGH FOES AROUND YOU (400% DAMAGE).' },
+  { id: 'xChoir', mythic: true, hero: 'anchoress', name: 'CHOIR OF GLASS', r: 3, max: 1, text: () => '+4 RELIQUARY SHARDS. +30% DAMAGE.' },
+  { id: 'xPrism', mythic: true, hero: 'anchoress', name: 'PRISM HEART', r: 3, max: 1, text: () => '+25% CRIT CHANCE. SHARD CRITS DEAL TRIPLE AND SPLIT INTO 2 SPLINTERS.' },
 ];
 const WOUND_RARITY = [{ name: 'WOUND', col: '#c2b6aa', w: 10 }, { name: 'DEEP WOUND', col: '#8ae0ff', w: 5 }, { name: 'STIGMA', col: '#ffd155', w: 2.2 }, { name: 'MYTHIC', col: '#ff6a8a', w: 0 }];
+// Round 198: Sutures. Two Wounds held together may be sewn: the pair then gives a small extra bonus for as long as both
+// are held. `of`: the two Wounds, '@m1', '@m2' and '@pen' standing for any Wound of the rite chosen in that slot. `st` is
+// added in gearStats (cens: the Censer's hits, read by censK). At most one line a pair; keep them small.
+const SUTURES = [
+  { name: 'RED FERVOUR', of: ['wrath', 'quick'], st: { dmg: 12 } },
+  { name: 'OPEN VEIN', of: ['luck', 'heavy'], st: { critD: 25 } },
+  { name: 'THE WIDE WOUND', of: ['split', 'pierce'], st: { eliteD: 15 } },
+  { name: 'FULL CHALICE', of: ['vigil', 'letting'], st: { vital: 8, lok: 1 } },
+  { name: 'RUNNING LIGHT', of: ['swift', 'nova'], st: { dash: 12, speed: 5 } },
+  { name: 'TWIN COALS', of: ['ember', 'censer2'], st: { cens: 40 } },
+  { name: 'FULL VOICE', of: ['fervent', 'choir'], st: { fervor: 30 } },
+  { name: 'SUN AND MOON', of: ['crescent', 'pillar'], st: { dmg: 12, crit: 3 } },
+  { name: 'STRUCK TWICE', of: ['arc', 'luck'], st: { crit: 6 } },
+  { name: 'BOTH HANDS', of: ['@m1', '@m2'], st: { cdr: 10 } },
+  { name: 'LAST RITES', of: ['@pen', 'fervent'], st: { reck: 20 } },
+  { name: 'THE LONG SIGHT', hero: 'saint', of: ['sDeadeye', 'sHunter'], st: { eliteD: 10, critD: 10 } },
+  { name: 'NO WASTED SHOT', hero: 'saint', of: ['sSteady', 'quick'], st: { haste: 8 } },
+  { name: "THE PILGRIM'S OFFICE", hero: 'saint', of: ['sLitany', 'sGrace'], st: { cdr: 6, dash: 10 } },
+  { name: 'IRON CROWN', hero: 'saint', of: ['orbit', 'sGreat'], st: { dmg: 12 } },
+  { name: 'DEEP BRUISE', hero: 'mendicant', of: ['mPound', 'luck'], st: { critD: 20 } },
+  { name: 'OLD SCARS', hero: 'mendicant', of: ['mIron', 'mUnbowed'], st: { armor: 6 } },
+  { name: 'CLOSE WORK', hero: 'mendicant', of: ['mBrawler', 'aftershock'], st: { dmg: 12 } },
+  { name: 'BLOOD MONEY', hero: 'mendicant', of: ['mBeggar', 'letting'], st: { gold: 15, lok: 1 } },
+  { name: 'CLEAN CUT', hero: 'anchoress', of: ['aEdge', 'luck'], st: { critD: 20 } },
+  { name: 'THE WHITE ROOM', hero: 'anchoress', of: ['aVeil', 'vigil'], st: { armor: 4, vital: 6 } },
+  { name: 'FULL RELIQUARY', hero: 'anchoress', of: ['aSwift', 'ashard'], st: { haste: 10 } },
+  { name: 'BROKEN WINDOW', hero: 'anchoress', of: ['aHunt', 'aBurst'], st: { eliteD: 15 } },
+];
+const SUT_TXT = { dmg: (v) => `+${v}% DAMAGE`, crit: (v) => `+${v}% CRIT CHANCE`, critD: (v) => `CRITS DEAL ${v}% MORE`, eliteD: (v) => `+${v}% DAMAGE TO ELITES AND WARDENS`, vital: (v) => `+${v}% MAX HP`, lok: (v) => `+${v} HP A KILL`, dash: (v) => `DASH RECHARGES ${v}% FASTER`,
+  speed: (v) => `+${v}% MOVE SPEED`, cens: (v) => `THE CENSER HITS ${v}% HARDER`, fervor: (v) => `+${v}% ZEAL GAIN`, cdr: (v) => `RITES RECHARGE ${v}% FASTER`, reck: (v) => `THE RECKONING CHARGES ${v}% FASTER`, haste: (v) => `ATTACK ${v}% FASTER`, armor: (v) => `+${v}% ARMOR`, gold: (v) => `+${v}% GOLD` };
+const sutText = (s) => Object.entries(s.st).map(([k, v]) => SUT_TXT[k](v)).join(', ') + '.';
+const sutures = () => SUTURES.filter((s) => !s.hero || s.hero === heroId());
+const sutIs = (tok, w) => tok[0] === '@' ? !!w.rite && riteOf(tok.slice(1)).id === w.rite : tok === w.id;
+const sutHeld = (tok) => tok[0] === '@' ? WOUNDS.some((w) => w.rite && wound(w.id) > 0 && sutIs(tok, w)) : wound(tok) > 0;
+const sutOn = (s) => sutHeld(s.of[0]) && sutHeld(s.of[1]);
+const sutMates = (w) => sutures().filter((s) => s.of.some((q) => sutIs(q, w))).map((s) => ({ s, mate: s.of.find((q) => !sutIs(q, w)) || s.of[0], on: sutOn(s) }));
+const sutMateName = (tok) => tok[0] === '@' ? `${riteOf(tok.slice(1)).name} WOUND` : heroText(WOUNDS.find((q) => q.id === tok).name);
+// The Suture a card would sew, if you hold its other half and not yet this one.
+const sutMakes = (w) => wound(w.id) ? null : (sutMates(w).find((q) => !q.on && sutHeld(q.mate)) || {}).s || null;
+function sutureStats(g) { for (const s of sutures()) if (sutOn(s)) for (const [k, v] of Object.entries(s.st)) g[k] = (g[k] || 0) + v; }
+const censK = () => 1 + ((G && G.cens) || 0) / 100;
 // Round 80: the sacrifice and the reroll on the level-up screen.
 // A reroll costs about a quarter of a full clear's gold: 500 at Station I, scaled by the Station's gold (round 81, measured).
 const SACRIFICE_N = 7, SAC_PAGE_N = SACRIFICE_N + 1, REROLL_BASE = 500;
@@ -14500,19 +14618,18 @@ function openStigmata() {
 function pickStigma(i) {
   if (game.stig.reveal) { game.stig = null; game.state = 'play'; sfx('tap'); return; } // the mythic card was only shown
   const c = game.stig.cards[i]; if (!c) return;
-  const R = game.run; R.wounds[c.id] = (R.wounds[c.id] || 0) + 1; R.pending--; codexSee('w', c.id);
+  const R = game.run, sews = sutMakes(c); R.wounds[c.id] = (R.wounds[c.id] || 0) + 1; R.pending--; codexSee('w', c.id);
   applyGear(); if (c.id === 'vigil') player.hp = player.maxHp;
   rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.5, r: 50, color: '138,224,255' });
   sfx('perfect'); game.stig = null; game.state = 'play';
+  if (sews) { toast(`${sews.name}: ${sutText(sews)}`, 2.6); game.toastColor = '#ff9aa8'; sfx('stab', { rate: 0.7, vol: 0.7, gap: 0.2 }); vemit(player.x, player.y - 18, { n: LOWFX ? 6 : 16, ramp: 'blood', sp: 70, up: 40, life: 0.6, size: 2 }); }
 }
 function stigLayout() {
-  // Round 68: as tall as the longest card needs (it used to leave the lower half empty).
-  // Round 80: the cards stop above a row of two buttons (reroll, sacrifice).
-  const n = game.stig.cards.length, cw = Math.min(150, Math.floor((W - 60) / 3)), gap = 14, foot = game.stig.reveal ? 22 : 34;
-  const need = (c) => 66 + wrapW(heroText(c.name), cw - 10).length * 12 + 15 + wrapW(heroText(c.text(wound(c.id) + 1)), cw - 12, true).length * 10 + 30;
-  const top = 54, ch = Math.max(118, Math.min(H - top - foot - 4, Math.max(...game.stig.cards.map(need)))), x0 = Math.round(W / 2 - (n * cw + (n - 1) * gap) / 2);
-  const y0 = Math.max(top, Math.round(top + (H - top - foot - ch) / 2));
-  return game.stig.cards.map((c, i) => ({ x: x0 + i * (cw + gap), y: y0, w: cw, h: ch }));
+  // Round 198: the picture stands at twice its size when the tallest card has room for it.
+  const S = game.stig, n = S.cards.length, gap = 12, cw = Math.min(160, Math.floor((W - 40) / 3)), foot = S.reveal ? 22 : 32, top = S.reveal ? 46 : (heldTiles().rows > 1 ? 56 : 44), room = H - top - foot - 3;
+  const need = (k) => Math.max(...S.cards.map((c) => cardNeed(c, wound(c.id) + (S.reveal ? 0 : 1), cw, k))), k = need(2) <= room ? 2 : 1, ch = Math.min(room, need(k));
+  const x0 = Math.round(W / 2 - (n * cw + (n - 1) * gap) / 2), y0 = Math.max(top, Math.round(top + (room - ch) / 2));
+  return S.cards.map((c, i) => ({ x: x0 + i * (cw + gap), y: y0, w: cw, h: ch, k }));
 }
 function stigButtons() {
   const gap = 8, aw = 86, bw = Math.min(160, Math.floor((W - 24 - aw - gap * 2) / 2)), y = H - 28, x0 = Math.round(W / 2 - (bw * 2 + aw + gap * 2) / 2);
@@ -14536,48 +14653,93 @@ function stigTap(x, y) {
 }
 // Round 81: the Wounds held this run, as small tiles in the two top corners beside the title
 // (left corner first, two rows each), rank in the corner of each, mythics first.
+// Round 198: every Wound has its own picture (sheet `wounds`, 40 px and a 20 px `_s`); the four about the weapon have one a class.
+const woundAnim = (w) => { const c = isMelee() ? '_m' : isAnch() ? '_a' : '', A = SPR.wounds && SPR.wounds.anims; return A && c && A[w.id + c] ? w.id + c : w.id; };
+function woundPic(w, x, y, { k = 1, small = false, alpha = 1 } = {}) {
+  const a = woundAnim(w) + (small ? '_s' : ''); if (!SPR.wounds || !SPR.wounds.anims[a]) return;
+  if (k === 1) return sprC('wounds', a, 0, x, y, { alpha }); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k); sprC('wounds', a, 0, 0, 0, { alpha }); ctx.restore();
+}
+const KIND_NAME = { off: 'DAMAGE', def: 'DEFENCE', util: 'UTILITY' };
+// The niche a Wound's picture stands in: a pointed arch cut in the stone, lit in the rarity's colour in hard bands, the
+// same on both sides. Built once a size and colour.
+const NICHES = new Map();
+function woundNiche(w, h, rgb, r) {
+  const key = `${w}|${h}|${rgb}|${r}`; let c = NICHES.get(key); if (c) return c;
+  if (NICHES.size > 40) NICHES.clear(); c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), q = im.data, C = rgb.split(',').map(Number), m = (w - 1) / 2, a = Math.min(m - 5, h * 0.72);
+  const inA = (dx, y, p) => { const A = a - p, sp = 4 + p; if (dx > A) return false; const hy = y - sp, R = A * 1.35, yy = R - hy; return hy >= 0 && (hy > A * 1.02 || Math.hypot(dx + R - A, Math.max(0, A * 1.02 - hy)) < R); };
+  const put = (i, k, base = 0) => { for (let n = 0; n < 3; n++) q[i + n] = Math.min(255, [10, 11, 20][n] * (1 + base) + C[n] * k); q[i + 3] = 255; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = Math.abs(x - m), i = (y * w + x) * 4, d = Math.hypot(dx, (y - h * 0.52) * 1.05) / (h * 0.62), an = Math.atan2(y - h * 0.52, dx);
+    if (inA(dx, y, 3)) { const ray = r >= 2 && Math.abs(((an / Math.PI * 12) % 1 + 1) % 1 - 0.5) < 0.17 && d > 0.3 ? 0.1 : 0; put(i, [0.34, 0.25, 0.17, 0.1, 0.05][Math.min(4, Math.floor(d * 4.2))] + ray, 0.2); }
+    else if (inA(dx, y, 2)) put(i, 0, -0.6); else if (inA(dx, y, 0.6)) put(i, 0.72 - y / h * 0.3); else if (inA(dx, y, -0.8)) put(i, 0, -0.6);
+    else { const bx = Math.floor(dx / 13), by = Math.floor(y / 9), j = y % 9 === 0 || Math.floor(dx + (by % 2) * 6) % 13 === 0; put(i, j ? 0.03 : 0.1 + ((bx * 7 + by * 13) % 5) * 0.012, j ? -0.3 : 0.9); }
+  }
+  g.putImageData(im, 0, 0); NICHES.set(key, c); return c;
+}
+// Rank pips: small diamonds, held ones filled, the one on offer white.
+function rankPips(cx, y, n, max, col, next = false) { for (let q = 0; q < max; q++) { const px = Math.round(cx - max * 5 + q * 10 + 5); for (const [c, s] of [[PAL.outline, 4], [q < n ? col : next && q === n ? PAL.white : '#39415a', 3]]) { ctx.fillStyle = c; for (let j = -s; j <= s; j++) ctx.fillRect(px - (s - Math.abs(j)), y + j, (s - Math.abs(j)) * 2 + 1, 1); } if (q < n) { ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(px - 1, y - 1, 1, 1); } } }
+// One Wound's card: the picture in its niche, name, kind, text, ranks and what it is sewn to. k: picture size (1 or 2).
+const cardLines = (c, n, w) => ({ name: wrapW(heroText(c.name), w - 12), body: wrapW(heroText(c.text(Math.max(1, n))), w - 14, true), k0: `${WOUND_RARITY[c.r].name}, ${KIND_NAME[woundKind(c)]}` });
+const cardSut = (c, w, held) => { const m = held ? sutMates(c).find((q) => q.on) : null, s = held ? m && m.s : sutMakes(c); return s ? { s, lines: wrapW(sutText(s), w - 16, true).slice(0, 2) } : null; };
+const cardNeed = (c, n, w, k, held = false) => { const L = cardLines(c, n, w), S = cardSut(c, w, held); return 3 + 40 * k + 10 + 6 + L.name.length * 11 + 11 + L.body.length * 10 + 15 + (S ? 15 + S.lines.length * 9 : 0); };
+function drawWoundCard(r, c, n, { k = 1, held = false, reveal = false, rank = 0 } = {}) {
+  const R0 = WOUND_RARITY[c.r], rgb = hexRgb(R0.col), L = cardLines(c, n, r.w), S = cardSut(c, r.w, held), cx = r.x + r.w / 2, ph = 40 * k + 10, sm = { small: true, outline: null, align: 'center' };
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(r.x + 2, r.y + 3, r.w, r.h);
+  ctx.fillStyle = '#0f121e'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.fillStyle = '#161a29'; ctx.fillRect(r.x, r.y + ph, r.w, Math.round((r.h - ph) * 0.45));
+  ctx.drawImage(woundNiche(r.w - 6, ph, rgb, c.r), r.x + 3, r.y + 3);
+  if (c.r >= 2) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(cx, r.y + 4 + ph / 2, 26 * k + Math.sin(game.real * 4) * 3, c.r === 3 ? 'rgba(255,106,138,0.3)' : 'rgba(255,209,85,0.22)'); ctx.restore(); }
+  woundPic(c, cx, r.y + 5 + ph / 2, { k });
+  ctx.fillStyle = PAL.outline; ctx.fillRect(r.x + 3, r.y + 3 + ph, r.w - 6, 3); ctx.fillStyle = `rgb(${shade(rgb, 0.8)})`; ctx.fillRect(r.x + 3, r.y + 4 + ph, r.w - 6, 1);
+  ironFrame(r.x, r.y, r.w, r.h, rgb);
+  let y = r.y + ph + 10;
+  for (const l of L.name) { text(l, cx, y, R0.col, { align: 'center', bold: true }); y += 11; }
+  text(L.k0, cx, y, PAL.stone1, sm); y += 11;
+  for (const l of L.body) { text(l, cx, y, PAL.white, sm); y += 10; }
+  let foot = r.y + r.h - 11;
+  if (S) { // the Suture: a strip of torn skin with the stitches across its edge
+    const h = 13 + S.lines.length * 9, y0 = r.y + r.h - 5 - h; foot = y0 - 7;
+    ctx.fillStyle = '#3a0d18'; ctx.fillRect(r.x + 4, y0, r.w - 8, h); ctx.fillStyle = PAL.blood2; ctx.fillRect(r.x + 4, y0, r.w - 8, 1);
+    for (let q = 6; q < (r.w - 8) / 2; q += 8) for (const X of [r.x + 4 + q, r.x + r.w - 5 - q]) { ctx.fillStyle = PAL.outline; ctx.fillRect(X, y0 - 2, 1, 6); ctx.fillStyle = PAL.bone1; ctx.fillRect(X, y0 - 2, 1, 4); }
+    text(S.s.name, cx, y0 + 4, '#ff9aa8', { ...sm, bold: true }); S.lines.forEach((l, i) => text(l, cx, y0 + 13 + i * 9, PAL.cloth0, sm));
+  }
+  if (reveal || c.mythic) text('ONE RANK ONLY', cx, foot - 4, PAL.stone1, sm); else rankPips(cx, foot, held ? n : rank, c.max, R0.col, !held);
+}
 function heldTiles() {
   const R = game.run; if (!R) return [];
   const held = Object.entries(R.wounds).map(([id, n]) => [WOUNDS.find((q) => q.id === id), n]).filter(([w, n]) => w && n > 0).sort((a, b) => b[0].r - a[0].r || b[1] - a[1]);
-  const cs = 17, gap = 2, side = Math.max(1, Math.floor((W / 2 - 96 - 10) / (cs + gap))), per = side * 2;
-  const out = held.slice(0, per * 2).map(([w, n], i) => {
-    const right = i >= per, j = right ? i - per : i, col = j % side, row = Math.floor(j / side);
-    return { w, n, s: cs, x: right ? W - 8 - (col + 1) * (cs + gap) + gap : 8 + col * (cs + gap), y: 7 + row * (cs + gap) };
+  const cs = 22, gap = 2, side = Math.max(1, Math.floor((W / 2 - 84 - 8) / (cs + gap))), rows = held.length > side * 2 ? 2 : 1, per = side * rows;
+  // Shared out evenly, so the two corners look alike.
+  const n0 = Math.min(held.length, per * 2), left = Math.ceil(n0 / 2);
+  const out = held.slice(0, n0).map(([w, n], i) => {
+    const right = i >= left, j = right ? i - left : i, col = j % side, row = Math.floor(j / side);
+    return { w, n, s: cs, x: right ? W - 8 - (col + 1) * (cs + gap) + gap : 8 + col * (cs + gap), y: 6 + row * (cs + gap) };
   });
-  out.more = held.length - out.length;
+  out.more = held.length - out.length; out.rows = rows;
   return out;
 }
+// A held Wound's tile: iron edge, the rarity's colour in two bands behind the picture (the 40 px one from 42 up).
 function heldTile(w, n, x, y, cs, a = 1) {
-  const rgb = hexRgb(WOUND_RARITY[w.r].col);
+  const rgb = hexRgb(WOUND_RARITY[w.r].col); x = Math.round(x); y = Math.round(y);
   ctx.save(); ctx.globalAlpha *= a;
-  ctx.fillStyle = 'rgba(8,12,22,0.9)'; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = `rgba(${rgb},0.85)`; ctx.fillRect(x, y, cs, 1); ctx.fillRect(x, y + cs - 1, cs, 1); ctx.fillRect(x, y, 1, cs); ctx.fillRect(x + cs - 1, y, 1, cs);
-  ctx.beginPath(); ctx.rect(x + 1, y + 1, cs - 2, cs - 2); ctx.clip(); ctx.translate(x + cs / 2, y + cs / 2); ctx.scale(0.32 * cs / 17, 0.32 * cs / 17); woundIcon(w.icon, 0, 0, game.real); ctx.restore();
+  ctx.fillStyle = PAL.outline; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = `rgb(${shade(rgb, 0.78)})`; ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2);
+  if (cs >= 42) ctx.drawImage(woundNiche(cs - 4, cs - 4, rgb, w.r), x + 2, y + 2); else { ctx.fillStyle = `rgb(${shade(rgb, 0.16)})`; ctx.fillRect(x + 2, y + 2, cs - 4, cs - 4); ctx.fillStyle = `rgb(${shade(rgb, 0.27)})`; ctx.fillRect(x + 2, y + Math.round(cs * 0.6), cs - 4, cs - 2 - Math.round(cs * 0.6)); }
+  ctx.beginPath(); ctx.rect(x + 1, y + 1, cs - 2, cs - 2); ctx.clip(); woundPic(w, x + cs / 2, y + cs / 2, { small: cs < 42 }); ctx.restore();
 }
+// The rank in a tile's corner, on its own dark tab.
+function rankTag(w, n, b) { const s0 = String(n); ctx.fillStyle = PAL.outline; ctx.fillRect(b.x + b.w - 8, b.y + b.h - 9, 8, 9); text(s0, b.x + b.w - 2, b.y + b.h - 8, n >= w.max ? PAL.gold0 : PAL.white, { align: 'right', small: true, sc: 0.85, outline: null }); }
 function heldStrip() {
   const T = heldTiles(); if (!T.length) return;
-  for (const q of T) { heldTile(q.w, q.n, q.x, q.y, q.s); if (!q.w.mythic) text(String(q.n), q.x + q.s - 2, q.y + q.s - 8, WOUND_RARITY[q.w.r].col, { align: 'right', small: true, sc: 0.85 }); }
-  if (T.more > 0) text(`+${T.more}`, W - 8, 7 + 2 * 19, PAL.stone1, { align: 'right', small: true });
+  for (const q of T) { heldTile(q.w, q.n, q.x, q.y, q.s); if (!q.w.mythic) rankTag(q.w, q.n, { x: q.x, y: q.y, w: q.s, h: q.s }); }
+  if (T.more > 0) text(`+${T.more}`, W - 8, 8 + T.rows * 24, PAL.stone1, { align: 'right', small: true });
 }
 // Round 82: the card of a held Wound, over the level-up cards. Any tap closes it.
 function renderPeek() {
-  const S = game.stig, P = S.peek, c = P.w, R0 = WOUND_RARITY[c.r], rgb = hexRgb(R0.col), k = Math.min(1, P.t * 7);
+  const S = game.stig, P = S.peek, k = Math.min(1, P.t * 7);
   layerBreak();
   ctx.fillStyle = `rgba(4,7,14,${0.88 * k})`; ctx.fillRect(0, 0, W, H);
-  const cw = Math.min(190, W - 60), name = wrapW(heroText(c.name), cw - 12), body = wrapW(heroText(c.text(P.n)), cw - 16, true);
-  const ch = 66 + name.length * 12 + 15 + body.length * 10 + 30, x = Math.round(W / 2 - cw / 2), y = Math.round(Math.max(6, (H - ch) / 2 - 4) + (1 - k) * 8);
-  ctx.globalAlpha = k;
-  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + 2, y + 3, cw, ch);
-  const g = ctx.createLinearGradient(0, y, 0, y + ch); g.addColorStop(0, `rgb(${shade(rgb, 0.32)})`); g.addColorStop(0.42, '#121a2c'); g.addColorStop(1, '#0a0f1b'); ctx.fillStyle = g; ctx.fillRect(x, y, cw, ch);
-  ctx.fillStyle = `rgb(${rgb})`; ctx.fillRect(x, y, cw, 2); ctx.fillStyle = `rgba(${rgb},0.45)`; ctx.fillRect(x, y + ch - 1, cw, 1); ctx.fillRect(x, y, 1, ch); ctx.fillRect(x + cw - 1, y, 1, ch);
-  hexPath(W / 2, y + 34, 24); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill(); ctx.strokeStyle = `rgba(${rgb},0.9)`; ctx.lineWidth = 1; ctx.stroke();
-  woundIcon(c.icon, W / 2, y + 34, game.real);
-  ctx.globalAlpha = 1;
+  const cw = Math.min(190, W - 60), z = cardNeed(P.w, P.n, cw, 2, true) < H - 14 ? 2 : 1, ch = cardNeed(P.w, P.n, cw, z, true);
   if (k < 1) return;
-  let ty = y + 66;
-  for (const l of name) { text(l, W / 2, ty, R0.col, { align: 'center', bold: true }); ty += 12; }
-  pill(R0.name, W / 2, ty, PAL.stone1); ty += 15;
-  for (const l of body) { text(l, W / 2, ty, PAL.cloth0, { align: 'center', small: true, outline: null }); ty += 10; }
-  text(c.mythic ? 'ONE RANK ONLY' : `HELD: RANK ${P.n} OF ${c.max}`, W / 2, y + ch - 16, PAL.stone2, { align: 'center', small: true, outline: null });
+  drawWoundCard({ x: Math.round(W / 2 - cw / 2), y: Math.max(6, Math.round((H - ch) / 2)), w: cw, h: ch }, P.w, P.n, { k: z, held: true, rank: P.n });
 }
 // Round 80: a new set of three cards, paid from the gold found this run (the run's gold, not the account's).
 function rerollWounds() {
@@ -14604,22 +14766,6 @@ function sacrificeWounds(N = SACRIFICE_N, pick = true) { // round 109: from the 
   if (!game.stig.sac) { game.flash = 0.15; game.shake = Math.max(game.shake, 4); }
   rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.7, r: 90, color: '255,106,138' }); vemit(player.x, player.y - 20, { n: LOWFX ? 8 : 24, ramp: 'blood', sp: 120, up: 60, life: 0.6, glow: 6, size: 2 });
 }
-// A small drawn emblem for a Wound: a sprite where one fits, light where it does not.
-function woundIcon(icon, x, y, t) {
-  const sp = { xbow: isMelee() ? ['weapon', 'mace', 0] : isAnch() ? ['loot', 'aarms', 0] : ['weapon', 'xbow', 0], globe: ['loot', 'globe', 0], thurible: ['fx', 'thurible', 0], flask: ['fx', 'flask', 0], link: ['fx', 'hook', 0] }[icon];
-  if (sp) { ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); sprC(sp[0], sp[1], sp[2], 0, 0); ctx.restore(); return; }
-  if (icon.startsWith('myth:')) { ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); sprC('loot', 'mythic', +icon.slice(5), 0, 0); ctx.restore(); return; } // round 81: each mythic's own emblem
-  if (icon.startsWith('rite:')) { ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); sprC('ui', icon.slice(5), 0, 0, 0); ctx.restore(); return; }
-  if (ICON_OF.includes(icon)) { ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); sprC('loot', 'item', ICON_OF.indexOf(icon), 0, 0); ctx.restore(); return; }
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  if (icon === 'crescent') { for (let k = 0; k < 6; k++) { ctx.strokeStyle = `rgba(${k < 2 ? '255,255,255' : '138,224,255'},${0.9 - k * 0.13})`; ctx.lineWidth = 5 - k * 0.6; ctx.beginPath(); ctx.arc(x, y, 22 - k, t * 3 + k * 0.12, t * 3 + 3.6 + k * 0.12); ctx.stroke(); } }
-  if (icon === 'pillar') { const g = ctx.createLinearGradient(0, y - 34, 0, y + 20); g.addColorStop(0, 'rgba(255,244,176,0)'); g.addColorStop(1, 'rgba(255,244,176,0.95)'); ctx.fillStyle = g; ctx.fillRect(x - 7, y - 34, 14, 54); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(x - 2, y - 34, 4, 54); ctx.strokeStyle = 'rgba(255,209,85,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 20, 18, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
-  if (icon === 'orbit') { for (let k = 0; k < 6; k++) { const a = t * 2 + k * Math.PI / 3; glow(x + Math.cos(a) * 20, y + Math.sin(a) * 20, 7, 'rgba(138,224,255,0.9)'); } glow(x, y, 8, 'rgba(255,209,85,0.6)'); }
-  if (icon === 'arc') { ctx.strokeStyle = 'rgba(160,230,255,0.95)'; ctx.lineWidth = 2; for (let k = 0; k < 3; k++) { ctx.beginPath(); let px = x - 24, py = y - 14 + k * 14; ctx.moveTo(px, py); for (let j = 0; j < 6; j++) { px += 8; py = y - 14 + k * 14 + Math.sin(t * 20 + j * 2 + k) * 6; ctx.lineTo(px, py); } ctx.stroke(); } }
-  if (icon === 'nova') { for (let k = 0; k < 3; k++) { const r = ((t * 30 + k * 10) % 30) + 4; ctx.strokeStyle = `rgba(255,244,176,${1 - r / 34})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.7, 0, 0, Math.PI * 2); ctx.stroke(); } }
-  if (icon === 'choir') { ctx.strokeStyle = 'rgba(255,209,85,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); for (let k = 0; k <= 5; k++) { const a = t + k * Math.PI * 4 / 5 - Math.PI / 2; ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * 20, y + Math.sin(a) * 20); } ctx.stroke(); }
-  ctx.restore();
-}
 // Round 82: the sacrifice playing out. Tiles start on a ring, fall to the middle in turn and break
 // into pixels in their rarity's colour; the mythic emblem grows where they land.
 const SAC_T = 1.15;
@@ -14631,11 +14777,11 @@ function renderSacrifice() {
   A.tiles.forEach((w, i) => {
     const t0 = 0.05 + i * 0.1, u = (A.t - t0) / 0.2, a = -Math.PI / 2 + i * Math.PI * 2 / n, R = Math.min(H * 0.36, 92);
     if (u >= 1) { if (i >= A.broke) { A.broke = i + 1; game.shake = Math.max(game.shake, 1.5); const rgb = hexRgb(WOUND_RARITY[w.r].col); for (let q = 0; q < (LOWFX ? 5 : 12); q++) { const d = Math.random() * 6.28, v = 40 + Math.random() * 90; A.bits.push({ x: cx, y: cy, vx: Math.cos(d) * v, vy: Math.sin(d) * v * 0.8 - 20, t: 0, max: 0.35 + Math.random() * 0.3, rgb }); } } return; }
-    const e = u <= 0 ? 0 : u * u, x = cx + Math.cos(a) * R * (1 - e), y = cy + Math.sin(a) * R * 0.62 * (1 - e), cs = 21;
+    const e = u <= 0 ? 0 : u * u, x = cx + Math.cos(a) * R * (1 - e), y = cy + Math.sin(a) * R * 0.62 * (1 - e), cs = 22;
     heldTile(w, 1, Math.round(x - cs / 2), Math.round(y - cs / 2), cs, Math.min(1, A.t * 8));
   });
   for (const b of A.bits) { const q = 1 - b.t / b.max; if (q <= 0) continue; ctx.fillStyle = `rgba(${b.rgb},${q})`; ctx.fillRect(Math.round((b.x + b.vx * b.t) / 2) * 2, Math.round((b.y + b.vy * b.t + 120 * b.t * b.t) / 2) * 2, 2, 2); }
-  if (grow > 0) { ctx.save(); ctx.globalAlpha = grow; ctx.translate(cx, cy); ctx.scale(0.4 + grow * 0.6, 0.4 + grow * 0.6); woundIcon(m.icon, 0, 0, game.real); ctx.restore(); }
+  if (grow > 0) { ctx.save(); ctx.globalAlpha = grow; ctx.translate(cx, cy); ctx.scale(0.8 + grow * 1.2, 0.8 + grow * 1.2); woundPic(m, 0, 0); ctx.restore(); }
 }
 function updateSacrifice(dt) {
   const S = game.stig, A = S && S.sac; if (!A) return;
@@ -14645,13 +14791,12 @@ function updateSacrifice(dt) {
 function renderStigmata() {
   const S = game.stig, k = Math.min(1, S.t * 4);
   if (S.sac) { renderSacrifice(); return; }
-  ctx.fillStyle = `rgba(6,10,18,${0.92 * k})`; ctx.fillRect(0, 0, W, H); // dark enough that HUD text under it cannot be read
+  ctx.globalAlpha = 0.96 * k; ctx.drawImage(backdrop(S.reveal ? '_blood' : ''), 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = `rgba(5,7,14,${0.5 * k})`; ctx.fillRect(0, 0, W, H);
   // Round 67: cards in the menus' style: navy glass, lit from the top in the rarity's colour, the icon in a hex.
-  if (S.reveal) { text('MYTHIC WOUND', W / 2, 16, WOUND_RARITY[3].col, { align: 'center', sc: 2, glow: true }); goldRule(W / 2 - 80, 39, 160, '255,106,138', true); text('TAP TO CONTINUE', W / 2, 43, PAL.cloth1, { align: 'center', small: true }); }
+  if (S.reveal) { text('MYTHIC WOUND', W / 2, 12, WOUND_RARITY[3].col, { align: 'center', sc: 1.8, glow: true }); text('TAP TO CONTINUE', W / 2, 32, PAL.cloth1, { align: 'center', small: true }); }
   else {
-    text(`LEVEL ${game.run.level}`, W / 2, 16, PAL.gold0, { align: 'center', sc: 2, glow: true });
-    goldRule(W / 2 - 80, 39, 160, '255,209,85', true);
-    text('CHOOSE A WOUND', W / 2, 43, PAL.cloth1, { align: 'center', small: true });
+    text(`LEVEL ${game.run.level}`, W / 2, 10, PAL.gold0, { align: 'center', sc: 1.8, glow: true });
+    text('CHOOSE A WOUND', W / 2, 30, PAL.cloth1, { align: 'center', small: true });
     heldStrip();
     // Round 80: reroll (paid from this run's gold), or sacrifice 7 ranks for a mythic Wound.
     const B = stigButtons(), held = woundRanks();
@@ -14662,25 +14807,10 @@ function renderStigmata() {
   }
   if (S.reveal && S.lost && S.lost.length) { const ls = wrapW(`GAVE UP: ${S.lost.join(', ')}`, W - 40, true); ls.forEach((l, i) => text(l, W / 2, H - 18 - (ls.length - 1 - i) * 10, PAL.stone1, { align: 'center', small: true })); }
   stigLayout().forEach((r, i) => {
-    const c = S.cards[i], R0 = WOUND_RARITY[c.r], rank = wound(c.id), lift = Math.round((1 - Math.min(1, S.t * 3 - i * 0.25)) * 30), rgb = hexRgb(R0.col);
+    const c = S.cards[i], rank = wound(c.id), lift = Math.round((1 - Math.min(1, S.t * 3 - i * 0.25)) * 30);
     if (lift >= 30) return;
-    if (!S.reveal && !S.peek) { const mx = c.max || 1; HOLD_TIPS.push({ ...r, defer: true, title: heroText(c.name), text: mx > 1 ? `TAKING IT MAKES RANK ${rank + 1} OF ${mx}. AT RANK ${mx}: ${heroText(c.text(mx))}` : 'THIS WOUND HAS ONE RANK.' }); } // round 100: hold a card
-    const y = r.y + Math.max(0, lift);
-    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(r.x + 2, y + 3, r.w, r.h);
-    // Round 193: a slab in an iron frame, its head lit in the rarity's colour in hard bands.
-    ctx.drawImage(backdrop(''), Math.round(W * 0.5 - r.w / 2), Math.max(0, H - 190), r.w, r.h, r.x, y, r.w, r.h); ctx.fillStyle = 'rgba(8,9,18,0.66)'; ctx.fillRect(r.x, y, r.w, r.h);
-    for (let q = 0; q < 7; q++) { ctx.fillStyle = `rgba(${rgb},${(0.4 - q * 0.055).toFixed(3)})`; ctx.fillRect(r.x + 2, y + 2 + q * 9, r.w - 4, 9); }
-    ironFrame(r.x, y, r.w, r.h, rgb); ctx.fillStyle = `rgb(${rgb})`; ctx.fillRect(r.x + 8, y + 1, r.w - 16, 1);
-    if (c.r >= 2) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(r.x + r.w / 2, y + 32, (c.r === 3 ? 52 : 40) + Math.sin(game.real * 4) * 4, c.r === 3 ? 'rgba(255,106,138,0.35)' : 'rgba(255,209,85,0.25)'); ctx.restore(); }
-    hexPath(r.x + r.w / 2, y + 34, 24); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill(); ctx.strokeStyle = `rgba(${rgb},0.9)`; ctx.lineWidth = 1; ctx.stroke();
-    woundIcon(c.icon, r.x + r.w / 2, y + 34, game.real);
-    let ty = y + 66;
-    for (const l of wrapW(heroText(c.name), r.w - 10)) { text(l, r.x + r.w / 2, ty, R0.col, { align: 'center', bold: true }); ty += 12; }
-    pill(R0.name, r.x + r.w / 2, ty, PAL.stone1); ty += 15;
-    for (const l of wrapW(heroText(c.text(rank + 1)), r.w - 12, true)) { text(l, r.x + r.w / 2, ty, PAL.cloth0, { align: 'center', small: true, outline: null }); ty += 10; }
-    text(S.reveal ? 'ONE RANK ONLY' : rank ? `RANK ${rank} > ${rank + 1} OF ${c.max}` : `RANK 1 OF ${c.max}`, r.x + r.w / 2, y + r.h - 24, PAL.stone2, { align: 'center', small: true, outline: null });
-    // Rank pips as small diamonds.
-    if (!S.reveal) for (let q = 0; q < c.max; q++) { const px = Math.round(r.x + r.w / 2 - c.max * 4 + q * 8 + 3), py = y + r.h - 10; ctx.fillStyle = q < rank ? R0.col : q === rank ? PAL.white : '#2a3346'; ctx.beginPath(); ctx.moveTo(px, py - 3); ctx.lineTo(px + 3, py); ctx.lineTo(px, py + 3); ctx.lineTo(px - 3, py); ctx.fill(); }
+    if (!S.reveal && !S.peek) { const mx = c.max || 1; HOLD_TIPS.push({ ...r, defer: true, title: heroText(c.name), text: mx > 1 ? `TAKING IT MAKES RANK ${rank + 1} OF ${mx}. AT RANK ${mx}: ${heroText(c.text(mx))}` : 'THIS WOUND HAS ONE RANK.' }); const H0 = HOLD_TIPS[HOLD_TIPS.length - 1], M = sutMates(c).filter((q) => !q.on); if (M.length) H0.text += ` SEWN WITH ${M.map((q) => sutMateName(q.mate)).join(' OR ')}, IT GIVES A SUTURE.`; } // round 100: hold a card
+    drawWoundCard({ ...r, y: r.y + Math.max(0, lift) }, c, rank + (S.reveal ? 0 : 1), { k: r.k, reveal: S.reveal, rank });
   });
   if (S.peek) renderPeek();
 }
@@ -15747,7 +15877,7 @@ function propClash() {
   for (const sp of room.interact.filter((q) => !q.who)) for (const n of room.npcs) { if (n.path || n.circle) continue; const d = Math.hypot(sp.x - n.x, sp.y - n.y); if (d < sp.r + 8) out.push(`${n.npc}@${Math.round(n.x)},${Math.round(n.y)} on the ${sp.site ? sp.site.id : sp.label} spot (${Math.round(d)} px)`); }
   return out;
 }
-window.HS = { HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, enchRow, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openMartyr, martyrTap, martyrGeo, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarRow, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, bountyRow, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
+window.HS = { sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, enchRow, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openMartyr, martyrTap, martyrGeo, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarRow, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, bountyRow, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
 </script>
 </body>
 </html>

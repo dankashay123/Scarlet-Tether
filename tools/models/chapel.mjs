@@ -3,6 +3,7 @@
 // No faces anywhere: skulls are shells with one dark hollow in front.
 import { Art, rect, pg, oval, arch, but, and, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max, hypot } from './build.mjs';
 import { statue, hood } from './vael.mjs';
+import { mir } from '../mirror.mjs';
 
 // A skull: a dome of old bone, cracked, its front broken away and open at the foot (round 195: never a closed ring
 // round a hole, which read as an eyeball). turn: which way it lies; light: a slit of light deep inside.
@@ -91,8 +92,8 @@ const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));
 export default {
   props: { column: () => [column()], statue: () => TURN(statue2), sarcophagus: () => [sarcophagus()], urn: () => [urn(0)], bonepile: () => [bonepile()], candelabra: K(4, candelabra), candles: K(2, candles), organ: () => [organ()], sunkpew: () => [pew(1)], kelp: K(4, kelp), weedmat: () => [weedmat()], boneshelf: () => [boneshelf()], skullheap: () => [skullheap()], cairn: K(2, cairn), bonepew: () => [pew2()], bonestrew: K(2, bonestrew), skullpillar: () => [skullpillar()], stonewall: K(2, stonewall), plank: K(2, plank), fallencol: () => [fallencol()], drywell: () => [drywell()], gravestone: K(2, gravestone) },
   hall: { decor: K(3, decor), statue_saint: () => TURN(statueSaint), statue_angel: () => TURN(statueAngel), statue_knight: () => TURN(statueKnight), skullcandle: K(2, skullcandle), crate: () => [crate()], urn: K(2, urn), pilaster: () => [pilaster()], pillar: K(2, pillar) },
-  loot: { coffin: K(2, coffin), globe: K(2, globe), gate: () => [gateBars()], chest: () => [chest(0), chest(1)], shrine: K(4, shrine), pew: () => [pew(0)], altar: () => [altar()], maiden: () => [maiden()], cage: () => [cage()], skullwall: () => [skullwall()] },
+  loot: { coffin: K(2, coffin), globe: K(2, (v) => mir(globe(v))), gate: () => [gateBars()], chest: () => [chest(0), chest(1)], shrine: K(4, shrine), pew: () => [pew(0)], altar: () => [altar()], maiden: () => [maiden()], cage: () => [cage()], skullwall: () => [skullwall()] },
 };
 // The bone pew keeps the sunken pew's taller frame.
 function pew2() { const f = pew(2), w = f.w, h = 42, px = new Int16Array(w * h).fill(-1); px.set(f.px, w * 2); return { w, h, px }; }
-export const ARMS_A = (k) => { const [m, g2] = AR[k % AR.length]; return [casket(m, g2), shardcase(m, g2)]; };
+export const ARMS_A = (k) => { const [m, g2] = AR[k % AR.length]; return [casket(m, g2), shardcase(m, g2)].map(mir); };
