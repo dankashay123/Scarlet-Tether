@@ -8,25 +8,29 @@ import { ell, poly, both, mat } from '../ink.mjs';
 export const EYES = {
   slash: ['ba....ab', 'cba..abc', '..b..b..'],
   slits: ['c...c', 'b...b', 'a...a', 'a...a', 'b...b', 'c...c'],
-  moons: ['.a.....a.', 'ab.....ba', 'aa.....aa', 'ab.....ba', '.a.....a.'],
+  moons: ['.a.....a.', 'a.......a', 'a.......a', 'b.......b', 'b.......b', '.c.....c.'],
   ring: ['..baab..', '.b....b.', 'a......a', 'a......a', '.b....b.', '..baab..'],
   cross: ['...a...', '...a...', 'cbaaabc', '...a...', '...b...', '...b...', '...c...'],
   bar: ['cbbaaaabbc', '..cbbbbc..'],
   tri: ['...aa...', '...bb...', '........', 'aa....aa', 'bb....bb'],
   column: ['aa', 'bb', '..', 'aa', 'bb', '..', 'ab', 'cc'],
   weep: ['aa...aa', 'ba...ab', '.b....b', '.b....c', '.c.....', '.c....c', '......c'],
-  spider: ['a.......a', '.a.....a.', '..b...b..', '.........', '...b.b...', '.........', '....c....'], // round 195: a falling V (the old lower lights curved into a grin)
+  spider: ['a.......', '.....a..', '..b.....', '.......a', 'b...b...', '......b.', '..c.....', '....c...'], // round 197: lights at no two levels (rows of them read as eyes, nose and grin)
   scatter: ['.a.....', '....aa.', '....aa.', 'b......', '...b..b', '.......', '.c..c..'],
   keyhole: ['.ab...ba.', 'ab.....ba', '.b.....b.', '.b.....b.', '..c...c..', '..c...c..'],
   ex: ['a.a...a.a', '.a.....a.', 'b.b...b.b'],
-  odd: ['......aab', '.....aaab', 'aa...aaab', 'ab....bb.'],
+  odd: ['....cba', '.....ab', '......b', 'ab.....', '.ab....', '..b....', '..c....'],
   spiral: ['.baab..', 'b....a.', 'a.ba..a', 'a..a..a', '.a...b.', '..abb..'],
   diamonds: ['..a...a..', '.aba.aba.', '..a...a..', '..c...c..'],
   seam: ['..c..', '..b..', '..a..', '.ba..', '..a..', '..ab.', '..a..', '.b...', '..c..'],
   arch: ['...a.a...', '.a.....a.', '.........', 'b.......b', '.........', 'c.......c'],
-  candle: ['..a....a..', '..a....a..', '..ab..ba..', '..bb..bb..', '...c..c...'],
+  candle: ['...a..', '...a..', '..aa..', '..aab.', '.baab.', '..bb..', '...b..', '...c..'], // round 197: one flame
   drip: ['baaabaaaab', '.b...b..b.', '.c...b....', '.....c....'],
-  halves: ['aaa...', 'aab...', 'bb....', '......', '....bb', '...baa', '...aaa'],
+  halves: ['...a', '...a', '..aa', '..b.', '.b..', 'bb..', 'b...', 'c...'],
+  twin: ['.....a', '.a...a', '.a..ab', 'ab..ab', 'ab..b.', 'b...b.', 'c...c.'],
+  pipes: ['..a....', '..a.a..', 'a.a.a..', 'a.b.a.a', 'b.b.b.a', 'b.c.b.b', 'c...c.b', '......c'], // the Organist: pipes of light, no two as long
+  ash: ['...a...', '...a...', '..ab...', '...b..a', 'a..bba.', '.abb...', '...b...', '..c....', '...c...'], // the Ash Widow: a branching crack of fire
+  broken: ['..aaa..', '.a...b.', 'a......', 'a......', 'b.....c', '.b...c.', '..bbc..'],
   far: ['a....a', 'b....b'],
 };
 // Bigger by one and a half (Scale3x, then two rows of three), for a Warden's head: the edges stay clean.

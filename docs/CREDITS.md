@@ -97,6 +97,12 @@ multi-gigabyte archives.
 `tools/build-weather.py` synthesises these from noise, with no sample pack: the moor's rain (`amb_rain`), thunder in
 a moor storm (`thunder`) and the crackle of an ember storm in the Ashfields (`amb_embers`).
 
+## Hidden pack sounds (round 197, made here)
+
+`tools/build-lurk.py` synthesises knocking on wood (`knock`), a weight dragged overhead (`above`), digging (`dig`), a breath
+(`breath`), dry stems (`rustle`), the bottom of a well (`welldeep`), a chain hauled in (`haul`) and a coffin lid (`lidslam`).
+No sample pack is used.
+
 ## Warden room sounds (round 195, made here)
 
 `tools/build-room.py` synthesises stone grinding (`stone`), a statue turning (`scrape`), an organ pipe (`pipe`), a wave

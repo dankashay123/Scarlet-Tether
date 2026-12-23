@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-23, after round 196 (build 196, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-23, after round 197 (build 197, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -398,7 +398,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 196:** (1) ask the owner how often packs should lie in wait (`ARRIVE_SHARE`, 65%) and whether the room attacks
+- **After round 197:** (1) ask the owner whether the attack marks read well on the phone (13 materials; the red wash inside a
+  circle always means danger) and whether the hidden packs' sounds are at the right level (`VOL`: knock, above, dig, breath).
+  (2) Most common Wounds share the crossbow picture on their cards: give each its own. (3) `monkey.cjs` covers the menus;
+  the front screens, the dev menu and the yard are not in its list yet. (4) A drag ends the same way for every body; the
+  coffin could rattle for a while after. (5) `AUTO_CUT` is still off: remind the owner.
+- **After round 196 (2, 3 done in round 197):** (1) ask the owner how often packs should lie in wait (`ARRIVE_SHARE`, 65%) and whether the room attacks
   hit too hard; (2) go through the other monsters once more against the no-faces rule (the Many-Mouthed was redrawn); (3) region packs could
   come out of the place itself: wells, reeds, haystacks, wrecks; (4) `AUTO_CUT` is still off: remind the owner.
 - **After round 195:** (1) the entrances last 1 to 2 seconds; ask the owner whether they want them longer, or skippable
@@ -878,6 +883,16 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 197:** the owner: "All" (round 196's five), and mid-round "Also do a full game pass for bugs, optimization and
+  polish". (A) No-faces rule: eye shapes that could read as a face redrawn (`spider`, `odd`, `halves`, `moons`, new `twin`, `pipes`,
+  `ash`, `broken`), skulls, jaws and eyespots taken off seven monsters. (B) Attack marks by material (`HZ`, sheet `hazard`).
+  (C) Region packs come out of wells, tombs, reeds, haystacks and wrecks (`HIDE`). (D) Eight sounds (`tools/build-lurk.py`);
+  hidden packs are heard first (`lurkCue`). (E) Rares and elites that die near where they came from are pulled back in
+  (`dragStart`). (F) The full pass. Bugs: the forge's auto-roll did nothing (its `autoStep` was replaced by the pilot's); big
+  Sanctity numbers ran into the Station on item cards at deep Stations; a long title ran off the pause panel; elite names in small
+  letters on the nameplate; the bag's fill bar ran past the bag. Polish: packs stand apart (`packSpread`), the yards in Vael have worn
+  edges, rings are hard pixels. Six dead functions, three dead tables and twenty duplicate exports removed. Speed matches build 196 in
+  the crowd test. New test `monkey.cjs`. Tests: `round197.cjs`, `monkey.cjs`.
 - **Round 196:** the owner: "All" (round 195's five). (A) Rooms act in the story chapters while the Warden speaks: its own pieces
   stand round the message in all ten. A flash that never faded under dialogue (a grey wash) is fixed. (B) The Warden's name card is
   small and low, and the Toll toast became the Toll bar's label. (C) `ACT`: each Warden's room attacks at each phase, with a Codex

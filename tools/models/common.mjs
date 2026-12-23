@@ -452,17 +452,18 @@ function cinderMoth(t = 0, atk = -1) {
   const EM = mat('ember', 1, 3, 5, 7), DK = mat('shroud', 1, 3, 5, 7), W = (k, sf) => {
     const R = (p) => { const a = -k * op, c = cos(a), q = sin(a), u = p[0] * k * (1 - Math.abs(op) * 0.25), v = p[1]; return [bx + k * 1.4 + u * c - v * q, by + u * q + v * c]; };
     const lo = [[1, 1], [8, 3], [13, 9], [10, 16], [5, 13], [2, 8]].map(R), up = [[1, 0], [5, -10], [13, -16], [19, -14], [18, -6], [12, 1], [5, 4]].map(R);
-    const l = F.piece(poly(lo, { smooth: true }), EM, { shift: sf, bev: 2 }); F.piece(poly([[2, 2], [7, 4], [10.6, 9], [8.6, 13], [5, 10.6]].map(R), { smooth: true }), DK, { on: l, line: false }); F.piece(ell(R([8, 9]), 1.8), C.white, { line: 'ink1', cast: 0 });
+    const l = F.piece(poly(lo, { smooth: true }), EM, { shift: sf, bev: 2 }); F.piece(poly([[2, 2], [7, 4], [10.6, 9], [8.6, 13], [5, 10.6]].map(R), { smooth: true }), DK, { on: l, line: false }); F.line([R([7, 6]), R([9, 11])], 'ember2', l);
     const u = F.piece(poly(up, { smooth: true }), EM, { shift: sf, bev: 2 }); F.piece(poly([[2, 0], [6, -8.6], [12.6, -13.6], [16.6, -12], [15.6, -6.6], [11, -1], [5, 2]].map(R), { smooth: true }), DK, { on: u, line: false });
     for (const p of [[14, -11], [15, -8], [9, -2]]) F.line([R([3, -0.6]), R(p)], 'shroud4', u);
-    F.piece(ell(R([10.4, -7.4]), 3), C.boneD, { cast: 0 }); F.piece(ell(R([10.4, -7.4]), 1.5), C.inkD, { line: false }); F.dot(R([10, -8])[0], R([10, -8])[1], 'ember0'); for (const p of [[17, -13], [18, -9], [12, 14], [6, 13]]) { const q = R(p); F.dot(q[0], q[1], 'ember0'); } };
+    F.piece(poly([R([7, -4]), R([8.6, -8]), R([13.4, -12.6]), R([12.6, -8.4]), R([9.4, -4.4])]), C.inkD, { line: 'ember2', cast: 0 }); F.piece(poly([R([5, 0]), R([9, -2.6]), R([13.6, -6]), R([10.4, -1.2])]), C.inkD, { line: 'ember3', cast: 0 }); // round 197: burn holes, not eyespots
+    for (const p of [[17, -13], [18, -9], [12, 14], [6, 13]]) { const q = R(p); F.dot(q[0], q[1], 'ember0'); } };
   W(1, 1); W(-1, 0);
-  // body: a furred, banded abdomen ending in an ember, a skull-marked back, feathered horns
+  // body: a furred, banded abdomen ending in an ember, a split back, feathered horns
   F.piece(chain([[bx, by + 3, 3], [bx - 0.6 - X * 0.3, by + 9, 2.8], [bx - 1.4 - X * 0.6, by + 15, 1.6]]), C.linen, { tex: bands(3, 0, by) }); F.piece(ell([bx - 1.6 - X * 0.6, by + 17], 1.6, 2), C.ember);
   F.piece(ell([bx, by], 4.2, 4.6), C.white, { bev: 4, tex: (x, y) => ((Math.floor(x) + Math.floor(y) * 2) % 5 === 0 ? 1 : 0) });
-  F.stamp(bx - 2, by - 2, ['.bbb.', 'bkbkb', 'bbkbb', '.bbb.'], { b: 'bone0', k: 'ink1' });
+  F.line([[bx - 1, by - 4], [bx, by - 1], [bx - 1, by + 3]], 'bone4');
   for (const [k, dx] of [[-1, 1], [1, 2]]) { const a = [bx + 1.6 + k, by - 9], e = [bx + 3 + k * 5 + dx, by - 15 + s]; F.piece(chain([[...a, 0.7], [(a[0] + e[0]) / 2 + k * 1.4, (a[1] + e[1]) / 2, 0.8], [...e, 0.6]]), DK, { cast: 0 }); for (const u of [0.4, 0.7]) { const p = lerp(a, e, u); F.dot(p[0] + k * 2.4, p[1] - 0.6, 'shroud1'); } }
-  F.piece(ell([bx + 1.6, by - 6], 4, 3.8), DK, { bev: 3 }); F.piece(ell([bx + 1.8, by - 5.8], 2.8, 2.6), mat('ink', 1, 0, 0, 0, 0), { flat: true, line: false, cast: 0 }); F.dot(bx, by - 7, 'ember1'); F.dot(bx + 3, by - 7, 'ember1'); F.dot(bx + 1, by - 5, 'ember2'); F.dot(bx + 2, by - 5, 'ember2');
+  F.piece(ell([bx + 1.6, by - 6], 4, 3.8), DK, { bev: 3 }); F.piece(ell([bx + 1.8, by - 5.8], 2.8, 2.6), mat('ink', 1, 0, 0, 0, 0), { flat: true, line: false, cast: 0 }); F.line([[bx + 2, by - 8], [bx + 2, by - 5]], 'ember1'); F.dot(bx + 1, by - 5, 'ember3');
   for (const [dx, k] of [[3, 0], [4, 1]]) F.piece(chain([[bx + 2, by + 1 + k * 2, 0.8], [bx + 5 + k, by + 4 + k * 2, 0.7], [bx + 3.4 + k, by + 7 + k * 2, 0.5]]), DK, { cast: 0 });
   return F.frame(cx, gy);
 }
