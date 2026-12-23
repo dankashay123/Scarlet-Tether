@@ -25,12 +25,12 @@ export function lancet(A, cx, base, hw, h, { ramp = 'violet', lit = 0.4, seed = 
   A.beam([cx - hw - w + 1, base + 2], [cx + hw + w - 1, base + 2], 4, { ramp: 'stone', base: 2.6 }); A.stain(cx - hw + 1, base + 5, 14 + hh(seed, 2) * 14, seed); A.stain(cx + hw - 1, base + 5, 10 + hh(seed, 3) * 18, seed + 1);
 }
 // A hooded saint in stone: long folds, hands folded, dark under the hood with a light in it.
-export function statue(A, cx, g, h, { col = 'gold1', seed = 0, halo = true } = {}) {
+export function statue(A, cx, g, h, { col = 'gold1', seed = 0, halo = true, turn = 0 } = {}) {
   const k = h / 100, W = (y) => { const t = (y - g + h) / h; return (t < 0.2 ? 5 + sin(t / 0.2 * PI) * 5.4 : t < 0.32 ? 9 + (t - 0.2) * 38 : 13.4 - sin((t - 0.32) * 3.4) * 2 + max(0, t - 0.6) * 11) * k; };
   if (halo) { const r = 14 * k, y = g - h + 9 * k, q = but(oval(cx, y, r, r), oval(cx, y, r - 2, r - 2)); A.rim(q); A.fill(q, 'gold', 5, (X, Y) => ((X - cx) + (Y - y)) / r * 1.4); }
   const b = (x, y) => y >= g - h && y <= g && abs(x - cx) <= W(y); b.bb = [floor(cx - 20 * k), g - h, Math.ceil(cx + 20 * k), g]; A.rim(b);
   A.each(b, (x, y) => { const u = (x - cx) / W(y), t = (y - g + h) / h, f = t > 0.3 ? sin((x - cx) * (0.75 / k) + sin(y * 0.05 + seed) * 1.2) : 0; A.set(x, y, 'stone', 4.3 + u * 1.7 - f * 1.1 + (t > 0.18 && t < 0.24 ? 1.6 : 0) + (t > 0.95 ? 1 : 0)); });
-  const hd = oval(cx, g - h + 11 * k, 4 * k, 6.4 * k); A.fill(hd, 'ink', 0); A.each(hd, (x, y) => { if (!hd(x, y - 1)) A.set(x, y, 'stone', 7.4); }); const e = round(g - h + 11 * k); A.dot(round(cx - 1.6 * k), e, col); A.dot(round(cx + 1.6 * k), e, col);
+  const hx = cx + turn * 3.4 * k, hd = oval(hx, g - h + 11 * k, (turn ? 3.2 : 4) * k, 6.4 * k); A.fill(hd, 'ink', 0); A.each(hd, (x, y) => { if (!hd(x, y - 1)) A.set(x, y, 'stone', 7.4); }); const e = round(g - h + 11 * k); if (turn) { A.dot(round(hx + turn * k * 0.6), e, col); A.dot(round(hx + turn * k * 0.6), e + 1, col); for (let y = -3; y < 8; y++) A.set(round(cx - turn * 3 * k), e + y, 'stone', 6.6); } else for (let y = -1; y < 2; y++) A.dot(cx, e + y, col);
   for (const s of [-1, 1]) A.beam([cx + s * 11 * k, g - h * 0.7], [cx + s * 1, g - h * 0.52], 5.4 * k, { ramp: 'stone', base: s < 0 ? 3.6 : 5 }); A.fill(rect(round(cx - 2 * k), round(g - h * 0.6), round(cx + 2 * k), round(g - h * 0.5)), 'stone', 3); A.stain(cx - 1, e + 5, h * 0.4, seed + 3, 1.6); A.stain(cx + 2, e + 5, h * 0.3, seed + 4, 1.6);
 }
 // The Choir's sign: an empty hood in a ring of tarnished gold, two faint lights where eyes would be.

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-23, after round 193 (build 193, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-23, after round 194 (build 194, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -398,8 +398,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 193 (everything redrawn, nobody has a face):** (1) the premium skins' bolts, daggers, shards and
-  censers are still from the old sculpted renderer. (2) The dead old code in `tools/sprites.mjs` (hand-drawn anims every
+- **After round 194:** (1) small skulls (belts, piles, the Charnel King's collar) can read as eyeballs at phone size: a
+  bone ring round one dark hollow; give them a jaw or a crack. (2) Still foes are 7% of commons from Station II: watch
+  whether that feels fair in a crowd. (3) Brightness was tuned from photos taken here, not from a phone; ask the owner. (4) The
+  Warden's room shows only once found; a mark on the minimap could help. (5) Speed in the crowd test matches build 193
+  (27 ms median in software here). `AUTO_CUT` is still off (the owner's request): remind them.
+- **After round 193 (everything redrawn, nobody has a face):** (1) done in round 194. (2) The dead old code in `tools/sprites.mjs` (hand-drawn anims every
   model set now overrides) could go. (3) Watch the Saint and the three classes for frames that need more weight (dash, hit).
   (4) Region props that are still from `sdf.mjs` (street decals, some floor bits). (5) A second look at darkness: Stratum
   IV and the night regions on a real phone at low brightness. `AUTO_CUT` is still off (the owner's request): remind them.
@@ -865,6 +869,14 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
    elites, no dashing) with their own leaderboard.
 
 ## History by round
+
+- **Round 194:** the owner: "All" (round 193's five). (A) `arms.mjs`: every bolt, dagger, shard and censer redrawn in the
+  new look, each premium skin its own shape; a shot no longer turns the crossbow solid white. (B) Dash, hit, cast and
+  attack frames of the three classes re-posed with crouch, lean and a thrown head; dust and a skid on a dash. (C) Night
+  regions and the Hollow Below lifted, foes show at the edge of the dark, a BRIGHTNESS setting. (D) Unease: lights that
+  watch from the dark, go out and come back elsewhere; statues that turn their heads while the Saint faces away; still
+  foes, stone while faced. (E) `arena.mjs`: each Warden has its own room and things, chosen from the run's seed, and they
+  come up round it when it rises elsewhere. `round15.cjs` waits for the game to load. Test: `round194.cjs`.
 
 - **Round 193:** the owner: more and finer detail on everything, no blob monsters, nothing cartoony; then: no faces on
   anyone, ever, only darkness or light with faint glowing shapes, a story reason for it, and better gore. (A) A new piece

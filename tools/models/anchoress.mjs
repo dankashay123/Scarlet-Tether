@@ -25,23 +25,23 @@ const anims = (skin) => ({
     // hit: recoil with the arm up; die: stagger, kneel, fall forward, the
     // halo knocked loose and rolling to the floor.
     // A 4-frame cast (round 62): gather the hand in, draw it up, thrust, settle.
-    cast: () => [
-      A(saintModel({ skin, lean: -1, reach: -0.6, aim: 2, cape: -1, halo: -1 })),
-      A(saintModel({ skin, lean: -1.6, reach: -0.3, aim: -5, legs: [-1, 1], cape: 0, halo: -2 })),
-      A(saintModel({ skin, lean: 1.5, reach: 1, legs: [-3, 2], cape: -4, halo: 1 })),
-      A(saintModel({ skin, lean: 0.6, reach: 0.4, aim: 1, legs: [-2, 1], cape: -2, halo: 0 })),
+    cast: () => [ // round 194: he sinks and gathers, rears back with the hand high, throws his whole weight behind the palm, settles
+      A(saintModel({ skin, bob: 2, lean: -2, bend: [1, 1], legs: [-5, 3], reach: -0.8, aim: 5, cape: 1, halo: -1, nod: [1, 1] })),
+      A(saintModel({ skin, bob: 1, lean: -3.6, reach: -0.4, aim: -10, legs: [-7, 2], bend: [1.5, 0], cape: 3, halo: -3, nod: [-0.6, -0.4] })),
+      A(saintModel({ skin, bob: 4, lean: 4.2, reach: 1.5, aim: 0.5, legs: [-11, 8], bend: [0, 1.5], cape: -8, halo: 2, nod: [1.4, 1] })),
+      A(saintModel({ skin, bob: 2, lean: 2.4, reach: 0.7, aim: 2, legs: [-7, 5], cape: -4, halo: 1, nod: [0.6, 0.6] })),
     ],
     // A 3-frame raise (round 72): she lifts the reliquary high while her shards fire.
-    raise: () => [
-      A(saintModel({ skin, lean: -0.6, aim: -3, reach: 0.1, cape: -1, halo: -1 })),
-      A(saintModel({ skin, lean: -1, aim: -6, reach: 0.4, legs: [-1, 1], cape: -2, halo: -2 })),
-      A(saintModel({ skin, lean: -0.6, aim: -4, reach: 0.2, cape: -1, halo: -1 })),
+    raise: () => [ // round 194: she draws up from the knees and holds it over her head
+      A(saintModel({ skin, bob: 2, lean: 0.8, aim: 3, reach: -0.3, cape: -1, halo: -1, nod: [0.8, 1] })),
+      A(saintModel({ skin, lean: -2.4, aim: -10, reach: 0.4, legs: [-4, 3], cape: 1, halo: -3, nod: [-0.8, -0.8] })),
+      A(saintModel({ skin, lean: -1, aim: -5, reach: 0.4, legs: [-2, 2], cape: -2, halo: -1 })),
     ],
     // A 3-frame flinch: knocked back, arm up; caught; recovering.
-    hit: () => [
-      A(saintModel({ skin, lean: -2.5, aim: -3, legs: [-2, 1], cape: 2, halo: -2, blink: true })),
-      A(saintModel({ skin, lean: -1.6, aim: -2, legs: [-1, 1], cape: 2, halo: -2 })),
-      A(saintModel({ skin, lean: -1, aim: -1, cape: 1, halo: -1 })),
+    hit: () => [ // round 194: the chest is driven back and the head whips over it; a foot thrown out behind catches him; up again
+      A(saintModel({ skin, bob: 2, lean: -4.8, aim: -7, reach: 0.4, legs: [-8, 6], lift: [0, 2.4], bend: [1.5, 0], cape: 3, halo: -4, nod: [3, 2.4], blink: true })),
+      A(saintModel({ skin, bob: 4, lean: -3.6, aim: -1, reach: -0.3, legs: [-10, 3], bend: [2, 1], cape: 1, halo: -3, nod: [2.2, 2.4] })),
+      A(saintModel({ skin, bob: 2, lean: -1.4, aim: 2, legs: [-7, 3], bend: [1, 0], cape: -1, halo: -1, nod: [1, 1] })),
     ],
     die: () => {
       const kneel = () => saintModel({ skin, bob: 6, bend: [3, 3], legs: [-2, 3], lean: 1.5, cape: 2, aim: 6, blink: true, haloAt: [9, -6] });
@@ -52,10 +52,10 @@ const anims = (skin) => ({
         posedFrame(() => saintModel({ skin, bob: 6, bend: [3, 3], legs: [-2, 3], lean: 1.5, cape: 2, aim: 6, blink: true, haloAt: [80, 0] }), A(kneel()), { rot: 1.4, dx: 4, dy: 2 }), // keeps its own feet anchor
       ];
     },
-    dash: () => [
-      A(saintModel({ skin,  lean: 2, legs: -4, lift: [1, 0], cape: -6, halo: 1 })),
-      A(saintModel({ skin,  lean: 3, legs: -6, lift: [2, 1], cape: -9, halo: 2 })),
-      A(saintModel({ skin,  lean: 1.5, legs: -3, lift: [0, 1], cape: -5, halo: 1 })),
+    dash: () => [ // round 194: a push off the back foot, a long low stretch, the front foot planted and the cape overtaking
+      A(saintModel({ skin, bob: 3, lean: 4, aim: 4, legs: [-12, 5], lift: [0, 3], bend: [0, 2], cape: -5, halo: 1, nod: [1.6, 1] })),
+      A(saintModel({ skin, bob: 5, lean: 6, reach: 0.5, aim: 2, legs: [-15, 10], lift: [4, 2], cape: -9, halo: 3, nod: [2.4, 2.4] })),
+      A(saintModel({ skin, bob: 4, lean: 1, aim: 3, legs: [-6, 9], bend: [2, 1], cape: -7, halo: 0, nod: [1.4, 1.6] })),
     ],
 });
 // One sheet per vestment set skin: saint_nails, saint_font and so on.

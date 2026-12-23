@@ -39,14 +39,14 @@ const glint = (F, fc, kind, [a, b, c], blink) => { const big = F.k > 1.2, r = GL
 const pickJoint = (a, b, l1, l2, out) => { const p = joint(a, b, l1, l2, 1), q = joint(a, b, l1, l2, -1), s = (v) => v[1] + out * v[0]; return s(p) > s(q) ? 1 : -1; };
 export function saintModel(pose = {}) {
   // reach: the front arm thrust forward (cast); haloAt: [dx, dy] knocks the halo loose; ph: the cape's ripple (0 to 4).
-  const { bob = 0, legs = 0, lift = [0, 0], bend = [0, 0], cape = 0, lean = 0, aim = 0, blink = false, halo = 0, skin = null, reach = 0, haloAt = null, hero = null, swing = 0, swing2 = 2.2, fh = null, bh: bhT = null, ph = null } = pose;
+  const { bob = 0, legs = 0, lift = [0, 0], bend = [0, 0], cape = 0, lean = 0, aim = 0, blink = false, halo = 0, skin = null, reach = 0, haloAt = null, hero = null, swing = 0, swing2 = 2.2, fh = null, bh: bhT = null, ph = null, nod = [0, 0] } = pose; // nod: the head thrown ahead of (or behind) the shoulders, and dropped
   const HR = hero ? HEROES[hero] : null, SK = skin ? SKINS[skin] : null, premium = !!(SK && SK.premium), bare = !(HR && HR.noSkin) && !premium;
   const K = { robe: 'crimson', robeDark: 'crimsonDark', tabard: 'cloth', hose: 'shroud', boot: 'leather', trim: 'gold', hood: 'crimson', cowl: 'crimson', cape: 'crimsonDark', capeHem: 'gold', cross: 'crimson', ...(HR ? HR.mats : {}), ...(SK ? SK.mats : {}) };
   const gown = !!(HR && HR.gown), slim = !!(HR && HR.slim), handM = bare ? C.skin : M(K.hand || K.boot), brace = M(K.brace || (bare ? 'leather' : K.trim));
   const legX = (Array.isArray(legs) ? legs : [-legs, legs]).slice();
   if (!lift[0] && !lift[1]) { const sp = (gown ? 0 : slim ? 6.6 : 6) * Math.max(0, 1 - Math.max(Math.abs(legX[0]), Math.abs(legX[1])) / 7); legX[0] -= sp; legX[1] += sp; }
   const F = new Fig(72 + OX * 2, 68 + OY + 6), cx = 34 + OX, B = bob + OY - UP, X = lean, g0 = 62 + OY, q = Math.max(-0.45, Math.min(1.35, -cape / 6)), sway = q * 1.6, [tr, trD] = trimC(K.trim);
-  const hx = cx + 1.6 + X * 1.15, hy = 20 + B;
+  const hx = cx + 1.6 + X * 1.15 + nod[0], hy = 20 + B + nod[1];
   // The front hand: raised in a casting gesture (the crossbow floats, guided by it), or a hand target (fh).
   const fs = [cx + 5.6 + X, 31.4 + B], hd = fh ? [fs[0] + fh[0], fs[1] + fh[1]] : [cx + 11.6 + X + reach * 4, 33.6 + B + aim - reach * 1.8];
   const bs = [cx - 6 + X, 31.4 + B], bh = bhT ? [bs[0] + bhT[0], bs[1] + bhT[1]] : [cx - 9.4 + X - sway * 1.5, 42.6 + B - Math.abs(sway)];

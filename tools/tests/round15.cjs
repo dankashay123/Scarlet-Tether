@@ -7,7 +7,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1000);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction(() => window.HS && HS.room && HS.player); await p.waitForTimeout(600);
   const log = [];
   await p.evaluate(() => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.SAVE.cleared = 4; HS.SAVE.eliteKills = 20; HS.SAVE.bag = []; HS.SAVE.equip = {};
     for (const sl of HS.VSETS.habit.slots.slice(0, 4)) { const it = HS.makeItem(sl, 4, 'X', undefined, 3); it.set = 'habit'; HS.SAVE.equip[sl] = it; }

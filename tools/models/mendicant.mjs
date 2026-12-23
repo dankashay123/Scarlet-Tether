@@ -23,15 +23,15 @@ const anims = (skin) => { const M = (o) => saintModel({ hero: H, skin, ...STANCE
   // Two cuts per attack (eight frames): the front blade raised behind the head, its cut across, its
   // follow-through low while the back hand cocks; the back blade's backhand cut across the chest,
   // its follow-through high, then back to the stance.
-  swing: () => [
-    A(M({ lean: -1.2, legs: [-2, 2], bend: [1, 1], fh: [-3, -11, 1], swing: -2.6, bh: [7, 4, 5], swing2: -0.6, cape: -1 })),
-    A(M({ lean: 1.6, legs: [-3, 3], fh: [12.5, -2, 3], swing: 0.15, bh: [5, 6, 4], swing2: -1.2, cape: -4, halo: 1 })),
-    A(M({ lean: 1.9, legs: [-4, 3], fh: [8, 10, 4], swing: 1.45, bh: [-3, 3, -1], swing2: -2.5, cape: -4 })),
-    A(M({ lean: 0.8, legs: [-3, 3], fh: [7, 9, 3], swing: 1.2, bh: [-6, -6, -2], swing2: -2.9, cape: -3 })),
-    A(M({ lean: 2.3, legs: [-4, 4], fh: [3, 8, 2], swing: 1.0, bh: [13, 0, 4.5], swing2: 0, cape: -5, halo: 1 })),
-    A(M({ lean: 1.7, legs: [-3, 3], fh: [4, 9, 2], swing: 0.9, bh: [11, -7, 4.5], swing2: -0.8, cape: -3 })),
-    A(M({ lean: 0.8, legs: [-2, 2], fh: [6, 9, 2.5], swing: 0.7, bh: [8, 0, 5], swing2: -1.6, cape: -2 })),
-    A(M({ bob: 2, bend: [1, 1], lean: 0.3, legs: [-2, 2], cape: -1, halo: 1 })),
+  swing: () => [ // round 194: his weight goes back, then all of it through each cut; the feet drive a long lunge
+    A(M({ bob: 2, lean: -3.6, legs: [-7, 3], bend: [2, 0], fh: [-5, -10, 1], swing: -2.7, bh: [8, 3, 5], swing2: -0.5, cape: 2, nod: [1, 0.6] })),
+    A(M({ bob: 4, lean: 5, legs: [-12, 8], fh: [13.5, 0, 3], swing: 0.25, bh: [4, 6, 4], swing2: -1.3, cape: -7, halo: 1, nod: [1.4, 1] })),
+    A(M({ bob: 5, lean: 6, legs: [-12, 9], bend: [0, 1.5], fh: [5, 12, 4], swing: 1.9, bh: [-6, -1, -1], swing2: -2.6, cape: -9, nod: [1.6, 2.4] })),
+    A(M({ bob: 4, lean: 3, legs: [-11, 8], bend: [0, 1.5], fh: [3, 11, 3], swing: 1.8, bh: [-9, -8, -2], swing2: -2.9, cape: -6, nod: [1.4, 1.4] })),
+    A(M({ bob: 4, lean: 6.4, legs: [-13, 9], fh: [0, 9, 2], swing: 1.6, bh: [14, 0, 4.5], swing2: 0.05, cape: -8, halo: 1, nod: [1.6, 1.2] })),
+    A(M({ bob: 2, lean: 4, legs: [-11, 8], fh: [1, 10, 2], swing: 1.5, bh: [11, -10, 4.5], swing2: -1.1, cape: -5, nod: [1, -0.4] })),
+    A(M({ bob: 2, lean: 1.6, legs: [-7, 5], fh: [5, 9, 2.5], swing: 0.8, bh: [8, -2, 5], swing2: -1.8, cape: -2, nod: [0.6, 0.4] })),
+    A(M({ bob: 2, bend: [1, 1], lean: 0.3, legs: [-4, 3], cape: 0, halo: 1 })),
   ],
   // The Thousand Cuts: stabs so fast the arms blur, front and back blade in turn, high and low.
   flurry: () => [
@@ -47,10 +47,10 @@ const anims = (skin) => { const M = (o) => saintModel({ hero: H, skin, ...STANCE
       fh: [c * 12 + 2, -1 + sn * 1.5, 2 + sn * 5], swing: c >= 0 ? 0.1 - sn * 0.25 : Math.PI - 0.1 + sn * 0.25, bh: [-c * 11 + 4, -0.5 - sn * 1.5, -sn * 5 + 1], swing2: c >= 0 ? Math.PI - 0.1 - sn * 0.25 : 0.1 + sn * 0.25 })); }),
   // A throw (Fan of Knives, Knife Belt): the front arm cocked behind the head, flung forward, followed through.
   throw: () => [
-    A(M({ lean: -1.4, legs: [-2, 2], bend: [1, 1], fh: [-5, -8, 0], swing: -2.5, bh: [8, 2, 5], swing2: -0.4, cape: -1 })),
-    A(M({ lean: 1.8, legs: [-4, 3], fh: [13, -4, 3], swing: -0.25, bh: [2, 6, 3], swing2: -2, cape: -4, halo: 1 })),
-    A(M({ lean: 1.5, legs: [-3, 3], fh: [11, 5, 3], swing: 0.8, bh: [3, 6, 3], swing2: -2, cape: -3 })),
-    A(M({ lean: 0.6, legs: [-2, 2], cape: -2 })),
+    A(M({ bob: 2, lean: -4, legs: [-7, 4], lift: [0, 2], bend: [2, 1], fh: [-7, -8, 0], swing: -2.6, bh: [10, 1, 5], swing2: -0.3, cape: 2, nod: [1, 0.4] })),
+    A(M({ bob: 4, lean: 5.4, legs: [-13, 8], fh: [14, -3, 3], swing: -0.15, bh: [-3, 5, 3], swing2: -2.6, cape: -7, halo: 1, nod: [1.4, 1] })),
+    A(M({ bob: 5, lean: 5, legs: [-12, 8], bend: [0, 1.5], fh: [8, 9, 3], swing: 1.3, bh: [-5, 3, 3], swing2: -2.8, cape: -8, nod: [1.6, 2] })),
+    A(M({ bob: 2, lean: 1.4, legs: [-6, 4], cape: -3 })),
   ],
   // Blades struck together over the head (Steel Chime), then thrown apart.
   clash: () => [
@@ -61,16 +61,16 @@ const anims = (skin) => { const M = (o) => saintModel({ hero: H, skin, ...STANCE
   ],
   // A rite cast: a great cross cut, both blades from high to low.
   cast: () => [
-    A(M({ lean: -1.2, legs: [-1, 1], fh: [-2, -11, 1], swing: -2.4, bh: [-4, -9, -1], swing2: -2.6, cape: -1, halo: -1 })),
-    A(M({ lean: 0.6, legs: [-2, 2], fh: [10, -6, 3], swing: -0.6, bh: [10, -5, 4.5], swing2: -0.9, cape: -2 })),
-    A(M({ lean: 2, legs: [-4, 3], fh: [9, 10, 4], swing: 1.3, bh: [11, 8, 4.5], swing2: 1.0, cape: -4, halo: 1 })),
-    A(M({ lean: 0.8, legs: [-2, 2], cape: -2 })),
+    A(M({ bob: 1, lean: -4, legs: [-6, 3], bend: [2, 0], fh: [-3, -11, 1], swing: -2.3, bh: [-6, -10, -1], swing2: -2.7, cape: 2, halo: -1, nod: [0.4, -0.6] })),
+    A(M({ bob: 2, lean: 2.4, legs: [-9, 6], fh: [11, -7, 3], swing: -0.6, bh: [11, -4, 4.5], swing2: -0.9, cape: -4, nod: [1, 0.4] })),
+    A(M({ bob: 6, lean: 6, legs: [-13, 9], bend: [0, 2], fh: [5, 12, 4], swing: 1.9, bh: [10, 10, 4.5], swing2: 0.9, cape: -9, halo: 1, nod: [1.8, 2.6] })),
+    A(M({ bob: 3, lean: 2, legs: [-7, 5], cape: -4, nod: [0.8, 0.8] })),
   ],
   // A 3-frame flinch: arms thrown up and out.
-  hit: () => [
-    A(M({ lean: -2.5, legs: [-2, 1], cape: 2, halo: -2, blink: true, fh: [2, -4, 2], swing: -0.9, bh: [-5, -3, -1], swing2: 2.8 })),
-    A(M({ lean: -1.6, legs: [-1, 1], cape: 2, halo: -2, fh: [4, 2, 2], swing: -0.2, bh: [-2, 2, 1], swing2: 2.4 })),
-    A(M({ lean: -1, cape: 1, halo: -1 })),
+  hit: () => [ // round 194: folded round the blow, a foot thrown back to catch him
+    A(M({ bob: 2, lean: -6, legs: [-8, 6], lift: [0, 2.4], bend: [1.5, 0], cape: 3, halo: -2, blink: true, fh: [6, -7, 2], swing: -1.3, bh: [-7, -4, -1], swing2: -2.7, nod: [3, 2.4] })),
+    A(M({ bob: 4, lean: -4.4, legs: [-10, 3], bend: [2, 1], cape: 1, halo: -2, fh: [7, 2, 2], swing: -0.3, bh: [-5, 1, 1], swing2: 2.9, nod: [2.2, 2.4] })),
+    A(M({ bob: 2, lean: -1.4, legs: [-7, 3], bend: [1, 0], cape: -1, halo: -1, nod: [1, 1] })),
   ],
   die: () => {
     const kneel = () => M({ bob: 6, bend: [3, 3], legs: [-2, 3], lean: 1.5, cape: 2, blink: true, haloAt: [9, -6], fh: [6, 13, 3], swing: 1.5, bh: [2, 12, 1], swing2: 1.7 });
@@ -82,10 +82,10 @@ const anims = (skin) => { const M = (o) => saintModel({ hero: H, skin, ...STANCE
     ];
   },
   // The dash: bent low, both blades trailing behind.
-  dash: () => [
-    A(M({ lean: 2.5, legs: -4, lift: [1, 0], cape: -6, halo: 1, fh: [-4, 7, 1], swing: 2.7, bh: [-7, 5, -3], swing2: 2.9 })),
-    A(M({ lean: 3.5, bob: 2, legs: -6, lift: [2, 1], cape: -9, halo: 2, fh: [-6, 6, 1], swing: 2.9, bh: [-9, 4, -3], swing2: 3.0 })),
-    A(M({ lean: 2, legs: -3, lift: [0, 1], cape: -5, halo: 1, fh: [-3, 8, 1], swing: 2.6, bh: [-6, 6, -3], swing2: 2.8 })),
+  dash: () => [ // round 194: off the back foot, stretched flat behind his own shoulder, then a skid
+    A(M({ bob: 4, lean: 6, legs: [-13, 5], lift: [0, 3], bend: [0, 2], cape: -6, halo: 1, fh: [-5, 7, 1], swing: 2.8, bh: [-9, 4, -3], swing2: 3.0, nod: [2, 1.4] })),
+    A(M({ bob: 7, lean: 9, legs: [-16, 10], lift: [4, 2], cape: -9, halo: 2, fh: [-9, 4, 1], swing: 3.05, bh: [-12, 1, -3], swing2: 3.2, nod: [2.8, 3] })),
+    A(M({ bob: 5, lean: 1.6, legs: [-7, 10], bend: [2, 1], cape: -7, halo: 1, fh: [-3, 8, 1], swing: 2.5, bh: [-8, 5, -3], swing2: 2.8, nod: [1.4, 1.6] })),
   ],
 }; };
 // One sheet per vestment set (round 50), like the Saint's: mendicant_nails and so on.
