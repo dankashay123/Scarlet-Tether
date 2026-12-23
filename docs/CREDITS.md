@@ -97,6 +97,11 @@ multi-gigabyte archives.
 `tools/build-weather.py` synthesises these from noise, with no sample pack: the moor's rain (`amb_rain`), thunder in
 a moor storm (`thunder`) and the crackle of an ember storm in the Ashfields (`amb_embers`).
 
+## Warden room sounds (round 195, made here)
+
+`tools/build-room.py` synthesises stone grinding (`stone`), a statue turning (`scrape`), an organ pipe (`pipe`), a wave
+over stone (`wave`) and the low hum near a Warden's room (`amb_hum`), with no sample pack.
+
 ## Gore sounds (round 180, made here)
 
 `tools/build-gore.py` synthesises the wet burst of a death (`splat`), bones hitting stone (`clatter`) and a bile sac

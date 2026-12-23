@@ -1,7 +1,7 @@
 // The common monsters. Round 193: every one is drawn in separate inked pieces (tools/ink.mjs, kit.mjs): limbs, straps,
 // boots, claws and faces each with their own outline and hard tones. Everything faces right; frames carry ax/ay at the
 // ground contact point. t runs 0 to 4 over a walk; atk 0 is the wind-up, 1 the strike.
-import { Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, SKULL, SKULLK, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, skullAt, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { bobAt, HALF, reactions, rear, posedFrame } from './base.mjs';
 
 // ================================================================ risen ===
@@ -410,7 +410,7 @@ function dummy() {
   F.piece(ell([cx + 1, 33.6], 7), C.crimson, { flat: true }); F.piece(ell([cx + 1, 33.6], 4.8), C.white, { flat: true, line: false }); F.piece(ell([cx + 1, 33.6], 2.6), C.crimson, { flat: true, line: false }); F.dot(cx + 0, 32, 'crimson0');
   F.line([[cx - 7.6, 28], [cx - 8, 40]], 'sand3', B); for (let i = 0; i < 5; i++) F.line([[cx - 9, 28.6 + i * 2.6], [cx - 6.8, 29 + i * 2.6]], 'sand4', B);
   F.piece(chain([[cx - 7, 42.6, 1.2], [cx + 7, 42.6, 1.2]]), C.rope); for (const d of [-4, -1, 2, 5]) F.line([[cx + d, 45], [cx + d - 0.6, 48]], 'gold1');
-  F.piece(ell([cx + 0.6, 15.6], 6.6, 7), C.sack, { bev: 6 }); F.stamp(cx - 2, 13, ['k.k..k.k', '.k....k.', 'k.k..k.k', '........', 'kkkkkkkk', '.k.k.k.k'], { k: 'pot4' }); F.piece(chain([[cx - 4, 22.4, 1.2], [cx + 5, 22.4, 1.2]]), C.rope);
+  F.piece(ell([cx + 0.6, 15.6], 6.6, 7), C.sack, { bev: 6 }); F.line([[cx + 2, 9.6], [cx + 1, 14], [cx + 2.4, 18], [cx + 1.4, 21.6]], 'pot4'); for (let i = 0; i < 5; i++) F.line([[cx - 0.6, 11 + i * 2.3], [cx + 4, 10.6 + i * 2.3]], 'pot4'); F.piece(chain([[cx - 4, 22.4, 1.2], [cx + 5, 22.4, 1.2]]), C.rope);
   F.piece(chain([[cx - 1, 9, 1.8], [cx, 5.6, 1], [cx - 1.6, 3.4, 1.4]]), C.sack); F.line([[cx + 1, 8], [cx + 3, 5]], 'gold1');
   return F.frame(cx, gy);
 }
@@ -424,7 +424,7 @@ function gleaner(t = 0, atk = -1) {
   for (const [dx, dy, a] of [[-5, -13, -0.4], [2, -15, 0.2], [7, -12, 0.6]]) { const e = [sx + dx + sin(a) * 8, sy + dy + 4 - cos(a) * 8]; F.piece(chain([[sx + dx * 0.6, sy - 6, 1.1], [...e, 1.1]]), C.bone); F.piece(join(ell([e[0] - 1.2, e[1] - 0.4], 1.5), ell([e[0] + 1.2, e[1]], 1.5)), C.bone); }
   F.piece(poly([[sx - 6, sy - 9], [sx + 7, sy - 9.6], [sx + 13, sy - 1], [sx + 13, sy + 8], [sx + 6, sy + 11.4], [sx - 8, sy + 11.4], [sx - 14, sy + 6], [sx - 12, sy - 3]], { smooth: true }), C.sack, { bev: 7 });
   F.piece(rect(sx - 9, sy - 1, 7, 7), C.brown, { tex: bands(3, 0) }); for (let i = 0; i < 4; i++) { F.dot(sx - 10, sy - 1 + i * 2, 'sand0'); F.dot(sx - 1.6, sy - 1 + i * 2, 'sand0'); F.dot(sx - 8.4 + i * 2, sy - 2, 'sand0'); }
-  F.fold([[sx + 4, sy - 7], [sx + 6, sy], [sx + 3, sy + 8]], 1); F.stamp(sx + 3, sy + 1, SKULL.slice(0, 12), SKULLK, {}); F.piece(chain([[sx - 6.4, sy - 8.6, 1.4], [sx + 7, sy - 9, 1.4]]), C.rope);
+  F.fold([[sx + 4, sy - 7], [sx + 6, sy], [sx + 3, sy + 8]], 1); skullAt(F, sx + 8, sy + 6, 5, { seed: 4, turn: 1 }); F.piece(chain([[sx - 6.4, sy - 8.6, 1.4], [sx + 7, sy - 9, 1.4]]), C.rope);
   const nh = atk === 0 ? [bx - 9, sh + 9] : [bx - 13, sh + 10]; F.piece(chain([[sx + 6, sy - 9, 1], [nh[0], nh[1], 1]]), C.rope);
   const fh = atk === 0 ? [bx + 5, sh - 15] : atk === 1 ? [bx + 19, sh + 8] : [bx + 14, sh + 12 + s];
   arm(F, [bx + 6, sh + 2], fh, { sleeve: C.brown, fore: C.linen, wrap: true, r: [3.2, 2.4, 1.9], hand: C.bone, kind: 'claw', hk: 1.2, shift: 0, side: atk === 0 ? 1 : -1 });

@@ -1,6 +1,8 @@
 // Round 193: the parts every piece-drawn figure is made of (tools/ink.mjs): colours, limbs, hands, boots, robes,
 // capes, belts, hoods and hand-drawn faces. A model lays them back to front: the far limbs, the body, the head, the
 // near limbs. Everyone stands three-quarter on, facing right, feet apart, so both arms and both legs read.
+import { Art } from './build.mjs';
+import { skull as skullArt } from './chapel.mjs';
 import { tone, Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, smooth, mat, glow, pleats, bands, OUT } from '../ink.mjs';
 import { stride, bobAt } from './base.mjs';
 export * from '../ink.mjs';
@@ -105,9 +107,14 @@ export function belt(F, x, y, w, M, o = {}) {
 }
 // Hand-drawn faces and heads. Letters: see each KEY.
 export const HK = { a: 'bone0', b: 'bone1', c: 'bone2', d: 'bone3', e: 'bone4', o: 'ink1', k: 'ink0' };
-// Round 193: a shell of skull broken open in front: one hollow, a crack over the crown.
-export const SKULL = ['..#######...', '.#aaaa#bb#..', '#aaaab#bbc#.', '#aaaa##bbcc#', '#aaab####bc#', '#baa#oooo#c#', '#bb#oooooo##', '#cb#oooooo##', '#ccb#oooo#d#', '.#dcb#oo#c#.', '..##cb##cd#.', '...#ccccd#..', '....#####...', '............'];
-export const SKULLK = { a: 'bone0', b: 'bone1', c: 'bone2', d: 'bone3', o: 'ink1' };
+// Round 195: a skull on a figure is the same broken shell as in the bone piles (skull() in chapel.mjs), stamped at
+// (x, y): r its size, seed its tilt and break. Never a ring of bone round one dark hole: small, that reads as an eye.
+const SKC = {};
+export function skullAt(F, x, y, r = 4, o = {}) {
+  const id = [r, o.seed || 0, o.turn || 0, o.base ?? 2.4, o.light || '', o.tilt ?? 'x'].join(), n = Math.ceil(r * 2.4) + 4;
+  if (!SKC[id]) { const A = new Art(n, n); skullArt(A, n / 2, n / 2 - 1, r, { base: 2.4, long: 1.22, dark: ['shroud', 5.6], ...o, tilt: o.tilt ?? Math.sin((o.seed || 0) * 2.7 + 0.6) * 0.8 }); const f = A.frame({ line: false }), key = {}, rows = []; for (let j = 0; j < n; j++) { let t = ''; for (let i = 0; i < n; i++) { const q = f.px[j * n + i]; if (q < 0) t += '.'; else { const c = String.fromCharCode(256 + q); key[c] = q; t += c; } } rows.push(t); } SKC[id] = [rows, key]; }
+  F.stamp(x - n / 2, y - n / 2 + 1, ...SKC[id], { flip: o.flip });
+}
 // A wing of separate feathers from a root: n feathers fanned from angle a0 to a1 (radians, 0 right, up negative).
 export function wing(F, r, a0, a1, len, n, M, M2, o = {}) {
   for (let i = 0; i < n; i++) { const u = i / (n - 1), a = a0 + (a1 - a0) * u, l = len * (o.shape ? o.shape(u) : 0.62 + 0.38 * sin(PI * (0.25 + u * 0.6))), t = [r[0] + cos(a) * l, r[1] + sin(a) * l], w = o.w || 1.9, m = [r[0] + cos(a) * l * 0.6, r[1] + sin(a) * l * 0.6]; const id = F.piece(chain([[...r, w * 0.7], [...m, w], [...t, w * 0.55]]), M, { shift: o.shift || 0, cast: 1 }); F.fold([lerp(r, t, 0.35), lerp(r, t, 0.9)], 1, id); }

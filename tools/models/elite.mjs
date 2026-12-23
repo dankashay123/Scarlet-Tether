@@ -1,12 +1,12 @@
 // The elites and the Collection Imp. Round 193: drawn in separate inked pieces (tools/ink.mjs, kit.mjs). About 95 to
 // 115 px tall, facing right, frames anchored at the feet. t runs 0 to 4 over a walk; atk 0 and 1 wind up, 2 strikes.
-import { Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, sword, haft, links, sag, candle, torso, hood, stage, mouth, shackle, boneL, SKULL, SKULLK, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, sword, haft, links, sag, candle, torso, hood, stage, mouth, shackle, boneL, skullAt, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { HALF, reactions } from './base.mjs';
 
 const W = 200, H = 166, GY = 156, CX = 84, start = stage(W, H, GY, CX);
-const skull = (F, x, y, o = {}) => F.stamp(x - 5, y - 6, SKULL, { ...SKULLK, ...(o.key || {}) }, { flip: o.flip });
-// A small skull for piles and belts (7 x 7): a shell with one hollow, like every skull in the game.
-export const SKS = ['.aaab.', 'aaakbb', 'aakkkb', 'akkkkb', '.bkkb.', '.bbbb.'], sks = (F, x, y, flip) => F.stamp(x - 3, y - 3, SKS, { a: 'bone0', b: 'bone2', k: 'ink0' }, { line: true, flip });
+const skull = (F, x, y, o = {}) => skullAt(F, x, y, 5, { seed: 3, turn: o.flip ? -1 : 1 });
+// A small skull for piles and belts.
+export const sks = (F, x, y, flip) => skullAt(F, x, y, 4, { seed: Math.abs(Math.round(x * 3 + 40)) % 5, turn: flip ? -1 : 1 });
 
 // ================================================= penitent colossus ===
 // The Shackled Colossus: a mountain of scourged flesh under a sackcloth hood, spikes and a blade left in its back,

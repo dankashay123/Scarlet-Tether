@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-23, after round 194 (build 194, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-23, after round 195 (build 195, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -398,7 +398,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 194:** (1) small skulls (belts, piles, the Charnel King's collar) can read as eyeballs at phone size: a
+- **After round 195:** (1) the entrances last 1 to 2 seconds; ask the owner whether they want them longer, or skippable
+  for farming. (2) Story chapters keep their spoken entrance; the room's pieces could act there too. (3) The Station cards
+  could name the Warden to come once its room is found. (4) `tools/sprites.mjs` still holds hand-drawn code the model sets
+  override. (5) The sarcophagus lid and the talk icon still use dots. `AUTO_CUT` is still off (the owner's request):
+  remind them.
+- **After round 194 (1, 4 done in round 195):** (1) small skulls (belts, piles, the Charnel King's collar) can read as eyeballs at phone size: a
   bone ring round one dark hollow; give them a jaw or a crack. (2) Still foes are 7% of commons from Station II: watch
   whether that feels fair in a crowd. (3) Brightness was tuned from photos taken here, not from a phone; ask the owner. (4) The
   Warden's room shows only once found; a mark on the minimap could help. (5) Speed in the crowd test matches build 193
@@ -869,6 +874,15 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
    elites, no dashing) with their own leaderboard.
 
 ## History by round
+
+- **Round 195:** the owner: "All" (round 194's five). (A) Every small skull, bone end and bone gib redrawn so none reads as an
+  eyeball (`skullAt`, `skull` in `chapel.mjs`); the Charnel King's lights no longer curve into a grin; the training dummy's
+  stitched face is a seam. (B) `bits.mjs`: the last ground, wall and shore pieces on the fine grid; 16 unused pieces and
+  the `walldecor` sheets are gone. (C) `ENTER`: each Warden's room acts before it rises (bells swing, candles go out,
+  somebody sits in the empty seats, the pyre lights, nails fly out, water runs in, the pipes play, ribs open and snap shut, veils
+  tear off, chains fall and the doors open, the robes rise and drop). (D) Sounds (`build-room.py`) for still foes, statues
+  and a hum near the Warden's room. (E) The room is marked on the maps once found, and a Warden killed in it drops 2 to 4
+  more Emberstones. Test: `round195.cjs`.
 
 - **Round 194:** the owner: "All" (round 193's five). (A) `arms.mjs`: every bolt, dagger, shard and censer redrawn in the
   new look, each premium skin its own shape; a shot no longer turns the crossbow solid white. (B) Dash, hit, cast and

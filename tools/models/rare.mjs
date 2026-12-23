@@ -1,6 +1,6 @@
 // The rare monsters. Round 193: drawn in separate inked pieces (tools/ink.mjs, kit.mjs). About 62 to 70 px tall, facing
 // right, frames anchored at the feet. t runs 0 to 4 over a walk; atk 0 and 1 are the wind-up (1 a touch lower), 2 the strike.
-import { Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, sword, haft, links, sag, candle, torso, hood, SKULL, SKULLK, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, sword, haft, links, sag, candle, torso, hood, skullAt, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { HALF, reactions } from './base.mjs';
 
 const W = 124, H = 110, GY = 102, CX = 54;
@@ -23,7 +23,7 @@ function knight(t = 0, atk = -1) {
   // tabard with a gilt skull
   const V = torso(F, bx, sh, cx, hip - 3, 9.4, 6.4, C.iron); F.line([[bx - 6, sh + 6], [bx - 6.4, sh + 11]], 'iron0', V);
   const T = F.piece(poly([[bx - 4, sh - 2.6], [bx + 6, sh - 2.6], [bx + 5.6, sh + 8], [cx + 5, hip - 4], [cx + 5.6 - s, hip + 11], [cx + 1 - s, hip + 14], [cx - 4 - s, hip + 11], [cx - 4, hip - 4]]), C.violet, { tex: pleats(cx, hip - 4, hip + 14, 5, 6, 3, 0.1), bev: 3 }); F.line([[cx - 4 - s, hip + 9.6], [cx + 1 - s, hip + 12.4], [cx + 5.4 - s, hip + 9.6]], 'gold1', T);
-  F.stamp(bx - 2, sh + 1, ['.ggggg.', 'gggggGG', 'gkkgkkG', 'gkkgkkG', '.ggkgG.', '..gGg..', '..g.G..'], { g: 'gold1', G: 'gold2', k: 'violet4' }, { on: T });
+  F.stamp(bx - 2, sh + 1, ['g..g..G', 'gg.g.GG', 'ggggGGG', '...g...', '.ggggG.', '...g...', '...G...', '...G...'], { g: 'gold1', G: 'gold2' }, { on: T });
   F.piece(chain([[cx - 7, hip - 4, 1.6], [cx + 7, hip - 4, 1.6]]), C.leather); F.piece(rect(cx - 1, hip - 6, 4, 4), C.gold); F.dot(cx + 0.6, hip - 4.6, 'outline');
   F.piece(chain([[bx - 5, sh - 2, 2], [bx + 1, sh - 0.6, 2.2], [bx + 6.4, sh - 2, 2]]), C.steel);
   // the skull and the crown
@@ -300,7 +300,7 @@ function abbot(t = 0, atk = -1) {
   const SC = F.piece(poly([[bx - 3, sh - 2], [bx + 6, sh - 2], [cx + 5.6, hip], [cx + 6.6 - s, gy - 9], [cx + 1 - s, gy - 7], [cx - 4 - s, gy - 9], [cx - 3, hip]]), C.slateD, { bev: 3, tex: pleats(cx + 1, sh, gy - 8, 5, 6, 3, 0.2) }); F.stamp(cx - 1 - s * 0.6, hip + 7, ['..b..', '..b..', 'bbbbb', '..b..', '..b..', '.bbb.'], { b: 'bone1' }, { on: SC });
   // finger-bone chain and a skull at the belt
   for (let i = 0; i <= 8; i++) { const u = i / 8, x = bx - 6 + u * 13.6, yy = sh + 1 + sin(u * PI) * 9; F.piece(chain([[x, yy - 1, 0.8], [x + (u - 0.5), yy + 1.6, 0.8]]), C.bone, { cast: 0 }); }
-  F.piece(chain([[cx - 7, hip - 3.6, 1.5], [cx + 7, hip - 3.6, 1.5]]), C.rope); F.stamp(cx - 9, hip - 2, ['.aaab.', 'aaaabb', 'akkbkk', 'bkkbkk', '.bbkb.', '.b.b.b'], { ...SKULLK, k: 'ink0' }, { line: true });
+  F.piece(chain([[cx - 7, hip - 3.6, 1.5], [cx + 7, hip - 3.6, 1.5]]), C.rope); skullAt(F, cx - 6, hip + 1, 4, { seed: 2, turn: 1 });
   const hx = bx + 1.6, hy = sh - 9.4; hood(F, hx, hy, C.slate, { point: true, rim: C.cream, sw: s * 0.6 }); face(F, 'skullS', hx - 4, hy - 7, C.bone, { eye: 'flame0', glow: 'flame2', shade: 5, shape: 'tri', open: k ? 1 : 0 });
   const h2 = w ? [bx - 13, sh - 3] : k ? [bx - 13, sh + 6] : [bx - 10 - s, sh + 13];
   arm(F, [bx - 7, sh + 3], h2, { sleeve: C.cream, fore: C.bone, r: [3.8, 3, 1.3], bell: 6, trim: 'slate3', hand: C.bone, kind: 'claw', side: 1, ang: m ? 1.3 : undefined });

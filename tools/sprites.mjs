@@ -30,11 +30,14 @@ const SOFT_SHEETS = new Set(['ui']);
 setRes(1);
 // v5: sculpted models (tools/sdf.mjs) replace hand-drawn animations by name.
 const OVR = {};
-for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'street', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena']) {
+for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'street', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits']) {
   let set;
   try { set = (await import(`./models/${m}.mjs`)).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') console.warn(`models/${m}.mjs failed to load: ${e.message}`); continue; }
   for (const [sh, anims] of Object.entries(set)) OVR[sh] = { ...OVR[sh], ...anims };
 }
+
+// Round 195: old anims nothing in the game draws any more; left out of the sheets.
+const DROP = new Set(['fx/gib', 'fx/wardenGib', 'fx/candle', 'hall/slab', 'moor/mudpatch', 'moor/tuft', 'street/grate', ...['', '_iron', '_silver', '_blood'].flatMap((k) => ['corner', 'crest', 'stud'].map((n) => `ui/frame_${n}${k}`))]);
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'assets', 'sprites');
@@ -199,6 +202,7 @@ function drawSheet(name, anims, extra = {}) {
   if (process.argv.includes('--audit')) { const old = Object.keys(anims).filter((k) => !(OVR[name] && OVR[name][k])); if (old.length) console.log(`old art in ${name}: ${old.join(' ')}`); }
   setInk(!SOFT_SHEETS.has(name));
   if (OVR[name]) { anims = { ...anims }; for (const [a, fn] of Object.entries(OVR[name])) { const k = PROP_K[`${name}/${a}`] || MODEL_K[name.startsWith('mon_') ? a.split('_')[0] : name] || 1; setModelK(k); try { anims[a] = fn().map(upFrame); } finally { setModelK(1); } } }
+  for (const a of Object.keys(anims)) if (DROP.has(`${name}/${a}`)) { anims = { ...anims }; delete anims[a]; }
   // Monster frames are cropped to their pixels (on the 2x2 grid), keeping the feet anchor.
   if (name.startsWith('mon_')) for (const fs of Object.values(anims)) fs.forEach((f, i) => { if (f.ax !== undefined) fs[i] = trim(f); });
   // Each animation is a strip of cells as wide as its widest frame; strips
@@ -538,50 +542,6 @@ function tilesSheet() {
 // ========================================================== wall decor ===
 // 16x32 overlays covering the upper+lower face of one wall tile.
 
-function alcove() {
-  const f = new Frame(16, 32);
-  const arch = M.union(M.rect(3, 9, 10, 12), M.ellipse(8, 9, 5, 4));
-  f.paint(arch, 'ink', vgrad(5, 21, 0.75, 0.2));
-  f.paint(M.minus(M.union(M.rect(2, 9, 12, 13), M.ellipse(8, 9, 6, 5)), arch), 'stone', bevel(arch, 0.5, 0.8, 0.2), { min: 1 });
-  f.paint(M.rect(2, 21, 12, 2), 'stone', flat(0.6));
-  // A skull on the sill.
-  const s = M.ellipse(8, 18, 2.6, 2.3);
-  f.paint(s, 'bone', sphere(7, 17, 3, 3));
-  P(f, 7, 18, 'ink0'); P(f, 9, 18, 'ink0'); P(f, 8, 20, 'ink1');
-  return f;
-}
-function banner() {
-  const f = new Frame(16, 32);
-  f.paint(M.rect(1, 1, 14, 2), 'wood', bevel(M.rect(1, 1, 14, 2), 0.5, 0.8, 0.2));
-  const cloth = M.poly([[3, 3], [13, 3], [13, 24], [8, 28], [3, 24]]);
-  f.paint(cloth, 'crimson', cyl(7, 6, 0.05));
-  for (const x of [5, 10]) f.shift(M.and(M.line(x, 4, x, 26), cloth), 1);
-  f.paint(M.and(M.union(M.edge(cloth, -1, 0), M.edge(cloth, 1, 0), M.edge(cloth, 0, 1), M.edge(cloth, -1, 1), M.edge(cloth, 1, 1)), cloth), 'gold', flat(0.45));
-  // Sigil: a halo over a weeping eye.
-  const halo = M.minus(M.ellipse(8, 10, 3.5, 1.3), M.ellipse(8, 10, 2, 0.3));
-  f.paint(halo, 'gold', (x) => 1 - (x - 4) / 8);
-  f.paint(M.ellipse(8, 15, 3, 1.6), 'gold', flat(0.7)); f.paint(M.ellipse(8, 15, 1, 1), 'ink', flat(1));
-  f.paint(M.line(8, 17, 8, 20), 'gold', flat(0.5));
-  return f.outline();
-}
-function sconce() {
-  const f = new Frame(16, 32);
-  f.paint(M.union(M.rect(7, 14, 2, 6), M.line(5, 18, 11, 18)), 'iron', flat(0.4), { min: 1 });
-  f.paint(M.rect(5, 10, 6, 4), 'iron', bevel(M.rect(5, 10, 6, 4), 0.4, 0.8, 0.1));
-  f.paint(M.rect(6, 6, 4, 5), 'bone', cyl(7, 2.5));
-  P(f, 8, 5, 'ink0');
-  f.outline();
-  return f;
-}
-function crackDecor() {
-  const f = new Frame(16, 32);
-  let x = 9, y = 3;
-  for (let i = 0; i < 22; i++) { P(f, x, y, 'ink1'); P(f, x + 1, y, 'stone4'); y++; if (hash(i, 3) < 0.3) x--; else if (hash(i, 5) < 0.3) x++; }
-  for (const [mx, my] of [[3, 24], [4, 24], [4, 25], [5, 23], [11, 26], [12, 26]]) P(f, mx, my, 'moss2');
-  P(f, 4, 23, 'moss1');
-  return f;
-}
-function wallDecorSheet() { return sheet('walldecor', { decor: [alcove(), banner(), sconce(), crackDecor()] }); }
 
 // ================================================================ props ===
 
@@ -2103,7 +2063,7 @@ function png(frame, scale = 1, bg = null) {
 
 // ================================================================ main ===
 
-const sheets = [saint2Sheet(), hallSheet(), risenSheet(), wardenSheet(), tilesSheet(), wallDecorSheet(), propsSheet(), fxSheet(), uiSheet(), townSheet(), town2Sheet(), ...monsterSheets(), lootSheet()];
+const sheets = [saint2Sheet(), hallSheet(), risenSheet(), wardenSheet(), tilesSheet(), propsSheet(), fxSheet(), uiSheet(), townSheet(), town2Sheet(), ...monsterSheets(), lootSheet()];
 // Sheets that exist only in a model set (e.g. floor, vfx, icons).
 for (const name of Object.keys(OVR)) if (!sheets.some((s) => s.name === name)) sheets.push(sheet(name, {}));
 if (!isMainThread) process.exit(0);
@@ -2117,7 +2077,7 @@ const DROWN = { flag: 'teal', teal: 'slate', stone: 'slate', brick: 'moss', wood
 // A target may be [ramp, shift] to move each step that many fine steps darker.
 const DROWN_SHEET = { tiles: { crimson: ['sea', 3], gold: ['holy', 2] } };
 const drownMap = (loot, over = {}) => { const m = new Map(); for (const [from, to0] of Object.entries({ ...DROWN, ...over })) { const [to, k] = Array.isArray(to0) ? to0 : [to0, 0]; if (!(loot && from === 'ember')) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]])); } return m; };
-for (const name of ['hall', 'floor', 'walldecor', 'props', 'loot', 'tiles']) {
+for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
   const src = sheets.find((q) => q.name === name); if (!src) continue;
   const f = new Frame(src.frame.w, src.frame.h), drownIdx = drownMap(name === 'loot', DROWN_SHEET[name]);
   for (let i = 0; i < f.px.length; i++) { const v = src.frame.px[i]; f.px[i] = drownIdx.has(v) ? drownIdx.get(v) : v; }
@@ -2133,7 +2093,7 @@ const OSS_LOOT_KEEP = new Set(['ember', 'moss', 'crimson', 'gold']);
 // the warm flagstones and red carpet (ash grey with bone trim).
 const OSS_SHEET = { floor: { flag: ['stone', 2], stone: ['stone', 3] }, hall: { flag: ['stone', 2] }, tiles: { crimson: ['shroud', 2], gold: ['bone', 2] } };
 const ossIdx = (keep, over = {}) => { const m = new Map(); for (const [from, [to, k]] of Object.entries({ ...OSSUARY, ...over })) if (!keep.has(from)) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]])); return m; };
-for (const name of ['hall', 'floor', 'walldecor', 'props', 'loot', 'tiles']) {
+for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
   const src = sheets.find((q) => q.name === name); if (!src) continue;
   const map = ossIdx(name === 'loot' ? OSS_LOOT_KEEP : new Set(), OSS_SHEET[name]), f = new Frame(src.frame.w, src.frame.h);
   for (let i = 0; i < f.px.length; i++) { const v = src.frame.px[i]; f.px[i] = map.has(v) ? map.get(v) : v; }
@@ -2143,7 +2103,7 @@ for (const name of ['hall', 'floor', 'walldecor', 'props', 'loot', 'tiles']) {
 // colours, as in the Ossuary.
 const HOLLOW = { flag: ['violet', 4], stone: ['slate', 2], sand: ['slate', 1], pot: ['violet', 3], teal: ['violet', 2], slate: ['ink', 1], brick: ['ink', 2], wood: ['ink', 1], ember: ['gold', 0], moss: ['violet', 3], crimson: ['violet', 3], gold: ['gold', 0], bone: ['cloth', 2] };
 const HOL_SHEET = { floor: { flag: ['slate', 2] }, tiles: { crimson: ['violet', 4], gold: ['gold', 2] } };
-for (const name of ['hall', 'floor', 'walldecor', 'props', 'loot', 'tiles']) {
+for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
   const src = sheets.find((q) => q.name === name); if (!src) continue;
   const m = new Map(); for (const [from, [to, k]] of Object.entries({ ...HOLLOW, ...(HOL_SHEET[name] || {}) })) if (!(name === 'loot' && OSS_LOOT_KEEP.has(from))) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]]));
   const f = new Frame(src.frame.w, src.frame.h);

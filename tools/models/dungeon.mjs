@@ -138,19 +138,6 @@ function sconce() {
   S.add(torus([16, 18.2, 3.5], 4.1, 0.6, 1.2, 'gold'), 0);
   return render(S, 32, 48, MATS, {});
 }
-function alcove() {
-  const S = new Scene();
-  const niche = (x, y, z) => { const qx = Math.abs(x - 16); const a = Math.min(Math.max(qx - 7, y - 40, 18 - y), Math.max(Math.hypot(qx, y - 18) - 7, y - 18)); return a; };
-  S.add({ mat: 'stone', bb: [5, 8, -3, 27, 44, 2], f: (x, y, z) => Math.max(Math.min(Math.max(Math.abs(x - 16) - 10, y - 43, 9 - y), Math.max(Math.hypot(Math.abs(x - 16), y - 18) - 10, y - 18)), z - 1, -z - 3) }, 0);
-  S.sub({ mat: 'ink', bb: [8, 10, -4, 24, 42, 3], f: (x, y, z) => Math.max(niche(x, y, z), -z - 1.5) }, 0);
-  // A skull and a stub of candle on the shelf.
-  S.add(bumpy(sphere([13, 37, -0.6], 2.7, 'bone'), 0.2, 0.9), 0.4);
-  S.add(capsule([19.5, 39.5, -0.5], [19.5, 34, -0.5], 1.2, 1.1, 'cloth'), 0);
-  const fr = render(S, 32, 48, { ...MATS, ink: { ramp: 'ink', bias: -0.3, min: 5 } }, { inkOnly: true });
-  dot(fr, 12, 37, 'ink0'); dot(fr, 14, 37, 'ink0'); dot(fr, 13, 39, 'ink1');
-  for (const [y, c] of [[31, 'ember0'], [32, 'ember1'], [33, 'ember2']]) dot(fr, 19, y, c);
-  return fr;
-}
 function skullWall() {
   const S = new Scene();
   S.add(box([8, 24, -2], [8, 24, 1], 0, 'ink'), 0);
@@ -495,7 +482,6 @@ export default {
     statue_saint: () => [statue('saint')], statue_angel: () => [statue('angel')], statue_knight: () => [statue('knight')],
     skullcandle: () => [skullCandle(0), skullCandle(1)], crate: () => [crate()], urn: () => [urn(0), urn(1)],
   },
-  walldecor: { decor: () => [alcove(), banner(), sconce(), alcove()] },
   props: {
     column: () => [column()], sarcophagus: () => [sarcophagus()], urn: () => [urn(1)], bonepile: () => [bonepile()],
     candelabra: () => [0, 1, 0, -1].map(candelabra), candles: () => [floorCandles(0), floorCandles(1)],

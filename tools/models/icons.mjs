@@ -2,7 +2,7 @@
 // Wounds and the Enchanter's ingredients. Drawn in inked pieces (ink.mjs, kit.mjs) at 24 x 24 (ingredients 18 x 18).
 // A slot is drawn from a palette P (materials by role) and leaves one spot, its MARK, where a set's emblem or a Hallowed
 // piece's own detail goes, so the emblem is part of the piece: sewn on a hood, set in a ring, hung from the beads.
-import { Fig, join, tone, chain, ell, poly, smooth, rect, ring, cut, C, mat, glow, sin, cos, PI, hyp, SKULL, SKULLK } from './kit.mjs';
+import { Fig, join, tone, chain, ell, poly, smooth, rect, ring, cut, C, mat, glow, sin, cos, PI, hyp, skullAt } from './kit.mjs';
 
 const crop = (f, w, h) => { if (f.w === w && f.h === h) return { w, h, px: f.px }; const px = new Int16Array(w * h).fill(-1); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = f.px[y * f.w + x]; return { w, h, px }; };
 export const ic = (fn, w = 24, h = w) => { const F = new Fig(w, h); fn(F); return crop(F.frame(0, 0), w, h); };
