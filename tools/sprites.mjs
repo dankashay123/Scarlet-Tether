@@ -12,6 +12,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RGB, IDX, PALETTE, FINE, ramp } from './palette.mjs';
 import { setRes, setInk } from './sdf.mjs';
+import { setForm } from './ink.mjs';
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { setModelK } from './sdf.mjs';
@@ -200,7 +201,7 @@ function sheet(name, anims, extra = {}) {
 }
 function drawSheet(name, anims, extra = {}) {
   if (process.argv.includes('--audit')) { const old = Object.keys(anims).filter((k) => !(OVR[name] && OVR[name][k])); if (old.length) console.log(`old art in ${name}: ${old.join(' ')}`); }
-  setInk(!SOFT_SHEETS.has(name));
+  setInk(!SOFT_SHEETS.has(name)); setForm(name.startsWith('mon_')); // round 198: monsters are shaded as one rounded body
   if (OVR[name]) { anims = { ...anims }; for (const [a, fn] of Object.entries(OVR[name])) { const k = PROP_K[`${name}/${a}`] || MODEL_K[name.startsWith('mon_') ? a.split('_')[0] : name] || 1; setModelK(k); try { anims[a] = fn().map(upFrame); } finally { setModelK(1); } } }
   for (const a of Object.keys(anims)) if (DROP.has(`${name}/${a}`)) { anims = { ...anims }; delete anims[a]; }
   // Monster frames are cropped to their pixels (on the 2x2 grid), keeping the feet anchor.

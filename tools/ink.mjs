@@ -77,6 +77,8 @@ export const pleats = (cx, y0, y1, w0, w1, n = 5, ph = 0, k = 1) => (x, y) => { 
 // Bands across a limb or a wrapped body: one dark row every `gap`, slanting by `sl`.
 export const bands = (gap, sl = 0, ph = 0, k = 1) => (x, y) => { const v = ((y + x * sl + ph) % gap + gap) % gap; return v < 1 ? k : 0; };
 
+// Round 198: monsters are shaded as one rounded body (FORM on: `mon_` sheets). See Fig.form().
+let FORM = false; export const setForm = (v) => { FORM = v; };
 // -------------------------------------------------------------- figure ---
 export class Fig {
   constructor(w, h) {
@@ -171,6 +173,7 @@ export class Fig {
       else if (same) { const t = below ? 4 : 3; out[i] = M.t[t]; tone[i] = t; id[i] = own; }
       else { const D = below ? this.mt[other[0]] : M; if (D.ramp !== 'ink') { out[i] = IDX[FINE[D.ramp]?.[8]] ?? OUT; } }
     }
+    if (FORM && this.light !== false) { this.form(out, tone, id, [x0, y0, x1, y1]); this.px = out; return; }
     const H = y1 - y0 || 1;
     if (this.light !== false) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x; if (tone[i] < 0) continue; const M = this.mt[id[i]]; if (!M || M.lamp || !STEP[out[i]]) continue;
@@ -178,6 +181,44 @@ export class Fig {
       out[i] = IDX[FINE[r][clamp(st + d, 0, 8)]];
     }
     this.px = out;
+  }
+  // Round 198: the light over the whole body. Every piece already has its own tones; this adds the big shape they make
+  // together: the figure is taken as one rounded mass (from the distance to its outline), and so is each stretch of one
+  // colour in it (a robe, a sack, a bare back with its arms), both lit from the top left. Tones turn slowly from the lit
+  // side through the middle to a deep side, with a thin line of light thrown back at the far edge, a soft shadow under
+  // whatever hangs over the rest (a hood, an arm, a belt) and darker feet. It only moves a pixel along its own colour's
+  // nine steps, in whole patches: no lines, and limbs of one cloth are never parted.
+  form(out, tone, id, [x0, y0, x1, y1]) {
+    const { w, h } = this, n = w * h, H = y1 - y0 || 1, hs = [-1, 1, -w, w];
+    const inX = (i, d) => !(d === -1 && i % w === 0) && !(d === 1 && i % w === w - 1);
+    // How far each pixel turns to the light, -1 to 1, in the rounded shape its patch (lab) makes; R: how deep the rounding goes.
+    const turn = (lab, R, q0, thin) => {
+      const D = new Float32Array(n), Z = new Float32Array(n); let K = new Float32Array(n);
+      for (let i = 0; i < n; i++) if (lab[i]) D[i] = hs.some((d) => i + d < 0 || i + d >= n || !inX(i, d) || lab[i + d] !== lab[i]) ? 1 : 1e4;
+      const rel = (i, j, c) => { if (lab[j] === lab[i] && D[j] + c < D[i]) D[i] = D[j] + c; };
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (D[i] > 1) { rel(i, i - 1, 1); rel(i, i - w, 1); rel(i, i - w - 1, 1.41); rel(i, i - w + 1, 1.41); } }
+      for (let y = h - 2; y > 0; y--) for (let x = w - 2; x > 0; x--) { const i = y * w + x; if (D[i] > 1) { rel(i, i + 1, 1); rel(i, i + w, 1); rel(i, i + w + 1, 1.41); rel(i, i + w - 1, 1.41); } }
+      for (let i = 0; i < n; i++) if (D[i]) { const u = Math.min(1, D[i] / R); Z[i] = R * Math.sqrt(1 - (1 - u) * (1 - u)); K[i] = Math.min(D[i], 40); }
+      const run = (A, q, max) => { for (const d of [1, w]) { const B = new Float32Array(n); for (let i = 0; i < n; i++) { if (!lab[i]) continue; let s = 0, c = 0; for (let k = -q; k <= q; k++) { const j = i + d * k; if (j < 0 || j >= n || (d === 1 && Math.floor(j / w) !== Math.floor(i / w)) || (max && lab[j] !== lab[i])) continue; if (max) s = Math.max(s, A[j]); else { s += lab[j] === lab[i] ? A[j] : 0; } c++; } B[i] = max ? s : s / (2 * q + 1); } A = B; } return A; };
+      const S = run(run(Z, q0), Math.max(1, q0 - 1)); K = run(run(K, 5, true), 2); const o = new Float32Array(n);
+      for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { const i = y * w + x; if (!lab[i]) continue; const v = (j) => (lab[j] === lab[i] ? S[j] : S[i] * 0.55), gx = (v(i + 2) - v(i - 2)) / 4, gy = (v(i + 2 * w) - v(i - 2 * w)) / 4; o[i] = -(gx * L[0] + gy * L[1]) / hyp(gx, gy, 0.42) * clamp((K[i] - thin) / 4, 0, 1); }
+      return [o, D, K];
+    };
+    const all = new Int32Array(n), lab = new Int32Array(n); let m = 0;
+    for (let i = 0; i < n; i++) if (out[i] >= 0) all[i] = 1;
+    const kin = (i) => (tone[i] < 0 || !this.mt[id[i]] ? '' : this.mt[id[i]].ramp);
+    for (let i = 0; i < n; i++) { if (lab[i] || out[i] < 0 || !kin(i)) continue; const r = kin(i), st = [i]; lab[i] = ++m; while (st.length) { const j = st.pop(); for (const d of hs) { const k = j + d; if (k >= 0 && k < n && inX(j, d) && !lab[k] && out[k] >= 0 && kin(k) === r) { lab[k] = m; st.push(k); } } } }
+    const [A, D, K] = turn(all, clamp(Math.min(x1 - x0, H) * 0.3, 6, 22), 3, 2.5), [P] = turn(lab, 9, 2, 2);
+    // Under a piece that lies over this one (up and to the left, another limb): a soft shadow, deepest right under it.
+    const O = new Float32Array(n), F = new Int8Array(n).fill(99);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (tone[i] < 0) continue; const me = id[i], g = this.gr[me]; let s = 0;
+      for (let k = 1; k <= 7; k++) { const X = x - Math.round(k * 0.45), Y = y - k; if (X < 0 || Y < 0) break; const j = Y * w + X, q = id[j]; if (out[j] < 0) break; if (q > me && !(g && this.gr[q] === g) && kin(j) !== kin(i)) s += 1 - (k - 1) / 7; } O[i] = Math.min(1, s / 2.4); }
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (tone[i] < 0) continue; const M = this.mt[id[i]]; if (!M || M.lamp || !STEP[out[i]]) continue;
+      const v = (y - y0) / H, a = A[i], p = P[i], k = clamp((K[i] - 2.5) / 4, 0, 1); let f = 0.25 + (a > 0 ? -2.1 : -5) * a + (p > 0 ? -1.3 : -2.4) * p; f += Math.max(0, v - 0.42) * 1.9 + O[i] * 1.4 * (0.4 + 0.6 * k); if (a < -0.3 && D[i] > 1 && D[i] < 3 && k > 0.5 && v < 0.85) f -= 2; // light thrown back at the far edge
+      F[i] = clamp(Math.round(f), -2, 4); }
+    // Clean patches: a shift that only one or two pixels share takes its neighbours'.
+    for (let pass = 0; pass < 2; pass++) { const G = Int8Array.from(F), g = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 99 : G[y * w + x]); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x, v = G[i]; if (v === 99) continue; const c = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (a || b) { const q = g(x + a, y + b); if (q !== 99) c.push(q); } if (c.filter((q) => q === v).length >= 3 || !c.length) continue; c.sort((a, b) => a - b); F[i] = c[c.length >> 1]; } }
+    for (let i = 0; i < n; i++) { if (F[i] === 99) continue; const [r, st] = STEP[out[i]]; let d = F[i]; if (r === 'ink') d = -clamp(d, 0, 1); else { const M = this.mt[id[i]], q = (M.span ??= (() => { const v = M.t.slice(0, 4).map((c) => STEP[c]?.[1] ?? 4); return [Math.min(...v), Math.max(...v)]; })()); d = clamp(d, -Math.max(1, q[0]), Math.max(1, 8 - q[1]) + (d > 1 ? 1 : 0)); } out[i] = IDX[FINE[r][clamp(st + d, 0, 8)]]; } // a whole piece moves together and stops where its own darkest tone would run out, so folds stay folds
   }
   frame(ax, ay) { this.unify(); return { w: this.w, h: this.h, px: this.px, posed: !!this.pose, ax: Math.round(ax * this.k), ay: Math.round(ay * this.k) }; }
 }
