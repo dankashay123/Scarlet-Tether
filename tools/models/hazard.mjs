@@ -23,6 +23,7 @@ const S = {
     for (const [dx, h, l, sf] of [[-6, 17 + v * 2, -4, 1], [6, 15 + v, 4, 1], [0, 30 + v * 2, [1, -3, 3][v], 0]]) { const [, t] = spike(F, X + dx, h, sf ? 1.8 : 2.7, l, C.iron, { shift: sf }); F.line([[X + dx, G - 2], [t[0] - (l > 0 ? 0.6 : -0.4), t[1] + 5]], 'iron5'); if (!sf) for (const q of [8, 13, 14, 15]) F.dot(X + dx + l * q / h - 1, G - q, 'roof2'); }
     collar(F, v);
   },
+  salt(F, v) { for (const [dx, h, l, w, sf] of [[-7, 13, -5, 2.8, 1], [7, 16, 5, 2.8, 1], [-2, 20 + v, -4, 3, 0], [1, 27 + v * 2, [3, -2, 1][v], 4, 0]]) spike(F, X + dx, h, w, l, mat('cloth', 0, 0, 1, 3, 5), { shift: sf }); collar(F, v, mat('cloth', 1, 2, 4, 5, 7)); },
   frost(F, v) { for (const [dx, h, l, w, sf] of [[-7, 15, -5, 2.6, 1], [7, 17, 5, 2.4, 1], [-3, 22 + v, -3, 2.8, 0], [2, 30 + v * 2, [2, -1, 4][v], 3.6, 0]]) { const [id, t] = spike(F, X + dx, h, w, l, ICE, { shift: sf }); F.line([[X + dx - w * 0.3, G - 3], [t[0], t[1] + 4]], 'holy0', id); } collar(F, v, mat('holy', 1, 2, 3, 4, 5)); },
   seam(F, v) { for (const [dx, h, l, w, sf] of [[-7, 14, -4, 2.2, 1], [7, 18, 4, 2.4, 1], [0, 31 + v * 2, [-3, 2, 0][v], 3.8, 0]]) { const [id, t] = spike(F, X + dx, h, w, l, C.inkD, { shift: sf }); F.line([[X + dx + w * 0.6, G - 2], [X + dx + l * 0.5 + w * 0.4, G - h * 0.45], [t[0], t[1] + 1]], 'violet1', id); if (!sf) F.line([[X + dx - 1, G - 4], [X + dx, G - 11], [X + dx - 1, G - 17]], 'violet3', id); } collar(F, v, mat('ink', 2, 3, 4, 5, 6)); },
   // floor slabs stood on edge
