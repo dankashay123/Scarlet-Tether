@@ -62,7 +62,7 @@ const sctx = screen.getContext('2d');
 // at any screen height.
 const buf = document.createElement('canvas');
 const ctx = buf.getContext('2d');
-const dark = document.createElement('canvas');
+const DARK_K = 4, dark = document.createElement('canvas');
 const dctx = dark.getContext('2d');
 let W = 480, H = 270, SCALE = 1, PRE = 1, darkBase = null;
 
@@ -93,7 +93,7 @@ function resize() {
   buf.width = W; buf.height = H;
   screen.width = W * PRE; screen.height = H * PRE;
   // The darkness is a soft gradient: render it at half size and scale it up.
-  dark.width = Math.ceil(W / 2); dark.height = Math.ceil(H / 2); darkBase = null;
+  dark.width = Math.ceil(W / DARK_K); dark.height = Math.ceil(H / DARK_K); darkBase = null; // round 198: a quarter (was half); it is all soft edges
   const cw = W * SCALE / dpr, ch = H * SCALE / dpr;
   screen.style.width = cw + 'px'; screen.style.height = ch + 'px';
   screen.style.left = (ox + (iw - cw) / 2) + 'px'; screen.style.top = (oy + (ih - ch) / 2) + 'px';
@@ -4217,7 +4217,7 @@ function forgeGeo(L, full = false) {
 // The chosen piece in a lit octagon (the forge and the Enchanter).
 function pieceFrame(S0, it, rgb, draw = null) {
   const cx = S0.x + S0.w / 2, cy = S0.y + S0.h / 2, R = S0.w / 2, oct = (r0) => { ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; ctx[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); } ctx.closePath(); };
-  if (!LOWFX) glow(cx, cy, R * 1.6, `rgba(${rgb},${(0.22 + 0.06 * Math.sin(game.real * 2.5)).toFixed(2)})`);
+  if (!LOWFX) glowRGB(cx, cy, R * 1.6, rgb, 0.22 + 0.06 * Math.sin(game.real * 2.5));
   ctx.fillStyle = '#0a0f1c'; oct(R); ctx.fill(); ctx.strokeStyle = `rgba(${rgb},0.9)`; ctx.lineWidth = 2; oct(R - 1); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; oct(R - 5); ctx.stroke();
   if (draw) { ctx.save(); ctx.translate(cx, cy); draw(); ctx.restore(); }
   else if (it) { const k = S0.w >= 56 ? 2 : 1; ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); itemIcon(it, 0, 0); ctx.restore(); } // a small frame shows the icon at its own size
@@ -4540,7 +4540,7 @@ function renderEnchant() {
   // The showcase: the piece in a lit octagon; tap it to choose another.
   const C = L.card, S0 = Gm.show, rgb = hexRgb(E.col); inset(C.x, C.y, C.w, C.h);
   { const cx = S0.x + S0.w / 2, cy = S0.y + S0.h / 2, R = S0.w / 2, oct = (r0) => { ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; ctx[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); } ctx.closePath(); };
-    if (!LOWFX) glow(cx, cy, R * 1.6, `rgba(${rgb},${(0.22 + 0.06 * Math.sin(game.real * 2.5)).toFixed(2)})`);
+    if (!LOWFX) glowRGB(cx, cy, R * 1.6, rgb, 0.22 + 0.06 * Math.sin(game.real * 2.5));
     ctx.fillStyle = '#0a0f1c'; oct(R); ctx.fill(); ctx.strokeStyle = `rgba(${rgb},0.9)`; ctx.lineWidth = 2; oct(R - 1); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; oct(R - 5); ctx.stroke();
     if (it) { ctx.save(); ctx.translate(cx, cy); ctx.scale(2, 2); itemIcon(it, 0, 0); ctx.restore(); }
     else { ctx.fillStyle = 'rgba(200,212,232,0.5)'; ctx.fillRect(cx - 6, cy - 1, 12, 2); ctx.fillRect(cx - 1, cy - 6, 2, 12); } }
@@ -4820,7 +4820,7 @@ function renderSaintLv() {
   const U = game.lvUp; if (!U) { game.state = 'play'; return; }
   const L = saintLvLayout(), sm = { small: true, outline: null }, a = Math.min(1, (game.real - U.t) / 0.5);
   ctx.fillStyle = 'rgba(11,7,16,0.62)'; ctx.fillRect(0, 0, W, H);
-  glow(W / 2, L.y0 + 14, 70 + 20 * (1 - a), `rgba(255,209,85,${(0.22 * (1 - a) + 0.06).toFixed(2)})`);
+  glowRGB(W / 2, L.y0 + 14, 70 + 20 * (1 - a), '255,209,85', 0.22 * (1 - a) + 0.06);
   panelFrame(L.x0, L.y0, L.pw, L.ph, '_silver');
   text(`SAINT LEVEL ${U.to}`, W / 2, L.y0 + 9, PAL.gold1, { align: 'center', sc: 1.5 });
   text(`YOU ROSE FROM LEVEL ${U.from} TO ${U.to} IN THIS DESCENT.`, W / 2, L.y0 + 30, PAL.cloth1, { ...sm, align: 'center' });
@@ -5731,7 +5731,7 @@ function renderCenser() {
   ctx.fillStyle = PAL.outline; ctx.beginPath(); ctx.arc(cx, cy, 23, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = PAL.gold2; ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = PAL.ink0; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill();
-  glow(cx, cy, 22, `rgba(${thGlow()},0.35)`);
+  glowRGB(cx, cy, 22, thGlow(), 0.35);
   ctx.save(); ctx.translate(cx, cy + 2); ctx.scale(2, 2); sprC('fx', thAnim(), Math.floor(game.real * 6), 0, 0); ctx.restore();
   let y = L.y0 + 98;
   for (const l of wrapW('SWINGS AROUND YOU, HITTING AND BURNING FOES.', w - 14, true)) { text(l, X + 7, y, PAL.cloth1, small); y += 10; }
@@ -6464,13 +6464,13 @@ function renderAltarFx(L, Gm) {
       for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + t, r0 = 10 + 56 * k; ctx.fillStyle = i % 2 ? PAL.gold0 : PAL.white; ctx.fillRect(Math.round((cx + Math.cos(a) * r0) / 2) * 2 - 2, Math.round((cy + Math.sin(a) * r0 * 0.6) / 2) * 2 - 2, 4, 4); }
       const R = 14 + 50 * k; ctx.fillStyle = PAL.gold0;
       for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; ctx.fillRect(Math.round((cx + Math.cos(a) * R) / 2) * 2 - 1, Math.round((cy + Math.sin(a) * R * 0.6) / 2) * 2 - 1, 2, 2); }
-      glow(cx, cy, 30 + 20 * k, `rgba(255,209,85,${0.5 * (1 - k * 0.5)})`);
+      glowRGB(cx, cy, 30 + 20 * k, '255,209,85', 0.5 * (1 - k * 0.5));
       text('POWER LEARNED', cx, cy - 14, PAL.gold0, { align: 'center' }); text(fitText(F.name, Wd - 16), cx, cy + 2, RARITY[3].color, { align: 'center', small: true });
     } else if (F.kind === 'ash') {
       for (let i = 0; i < 16; i++) { const sx = X + 10 + ((i * 37) % (Wd - 20)), sy = Math.round((bot - 10 - (t - 0.6) * (30 + (i % 5) * 14)) / 2) * 2; ctx.fillStyle = i % 3 ? PAL.stone3 : PAL.stone2; ctx.fillRect(Math.round(sx / 2) * 2 + Math.round(Math.sin(t * 3 + i) * 3), sy, i % 4 ? 4 : 6, i % 4 ? 4 : 6); }
       text('THE BURN FAILED', cx, cy - 14, PAL.stone1, { align: 'center' }); text(fitText(`${F.name} WAS LOST`, Wd - 16), cx, cy + 2, PAL.stone2, { align: 'center', small: true });
     } else {
-      glow(cx, cy - 4, 26 + 6 * Math.sin(t * 6), `rgba(${RARITY[F.tier].rgb},0.6)`);
+      glowRGB(cx, cy - 4, 26 + 6 * Math.sin(t * 6), RARITY[F.tier].rgb, 0.6);
       ctx.save(); ctx.translate(cx, cy - 4); ctx.scale(2, 2); sprC('loot', 'chrism', F.tier, 0, 0); ctx.restore();
       text(F.name, cx, cy + 22, RARITY[F.tier].color, { align: 'center' });
     }
@@ -6506,7 +6506,7 @@ function renderNews() {
 
 // ------------------------------------------------------------ settings ---
 // From the pause screen. Saved in SAVE.opts.
-const OPT_DEF = { text: 'normal', fx: 'full', shake: true, nums: 'all', haptics: true, music: 2, sound: 3, voices: 3, cries: 'all', hand: 'right', buffs: 'all', stick: 'lock', gore: 'full', light: 'normal' };
+const OPT_DEF = { text: 'normal', fx: 'auto', shake: true, nums: 'all', haptics: true, music: 2, sound: 3, voices: 3, cries: 'all', hand: 'right', buffs: 'all', stick: 'lock', gore: 'full', light: 'normal' };
 const opt = (k) => (SAVE.opts && SAVE.opts[k] !== undefined ? SAVE.opts[k] : OPT_DEF[k]);
 function setOpt(k, v) { SAVE.opts = SAVE.opts || {}; SAVE.opts[k] = v; persist(); if (k === 'music' || k === 'sound' || k === 'voices') AUDIO.setVol(); if (k === 'hand') layoutHud(); }
 // A short buzz where the browser allows it (Android; iPhone Safari has no vibration).
@@ -6515,7 +6515,7 @@ function buzz(ms) { if (opt('haptics') && navigator.vibrate) try { navigator.vib
 // a label and a strip of choices (the chosen one gold), as in the reference.
 const VOL_SEG = ['OFF', 'LOW', 'MID', 'HIGH'];
 const OPT_ROWS = [
-  { sec: 0, k: 'fx', name: 'EFFECTS', vals: ['full', 'low'], seg: ['FULL', 'LOW'], show: (v) => (v === 'full' ? 'FULL' : 'LOW (OLDER PHONES)') },
+  { sec: 0, k: 'fx', name: 'EFFECTS', vals: ['auto', 'full', 'low'], seg: ['AUTO', 'FULL', 'LOW'], show: (v) => (v === 'auto' ? 'AUTO (LIGHTER IF THE GAME SLOWS)' : v === 'full' ? 'FULL' : 'LOW (OLDER PHONES)') },
   { sec: 0, k: 'shake', name: 'SCREEN SHAKE', vals: [false, true], seg: ['OFF', 'ON'], show: (v) => (v ? 'ON' : 'OFF') },
   { sec: 0, k: 'nums', name: 'DAMAGE NUMBERS', vals: ['all', 'crits', 'taken', 'off'], seg: ['ALL', 'CRITS', 'TAKEN', 'OFF'], show: (v) => (v === 'taken' ? 'DAMAGE TAKEN' : v === 'off' ? 'OFF (NONE)' : v.toUpperCase()) },
   { sec: 0, k: 'gore', name: 'GORE', vals: ['full', 'less', 'off'], seg: ['FULL', 'LESS', 'OFF'], show: (v) => (v === 'off' ? 'OFF (DUST)' : v.toUpperCase()) }, // round 181
@@ -7797,7 +7797,7 @@ function renderChRecap() {
   const R = game.recap; if (!R) { game.state = 'play'; return; }
   const L = chRecapLayout(), C = STORY[R.k], sm = { small: true, outline: null }, a = Math.min(1, (game.real - R.t) / 0.5);
   ctx.fillStyle = 'rgba(11,7,16,0.62)'; ctx.fillRect(0, 0, W, H);
-  glow(W / 2, L.y0 + 16, 80, `rgba(255,209,85,${(0.25 * (1 - a) + 0.06).toFixed(2)})`);
+  glowRGB(W / 2, L.y0 + 16, 80, '255,209,85', 0.25 * (1 - a) + 0.06);
   panelFrame(L.x0, L.y0, L.pw, L.ph);
   text(`CHAPTER ${R.k + 1} COMPLETE`, W / 2, L.y0 + 8, PAL.stone1, { ...sm, align: 'center' });
   text(C.title, W / 2, L.y0 + 19, PAL.gold1, { align: 'center', sc: 1.5 });
@@ -9913,14 +9913,14 @@ function drawPfx(ground) {
 function drawPfxGlow() {
   for (const f of pfx) {
     const k = f.t / f.max, R = dimR(f.ramp);
-    if (f.kind === 'muzzle') glow(f.x, f.y, 16 * (1 - k), `rgba(${R[2]},0.7)`);
-    if (f.kind === 'hit' && !f.small) glow(f.x, f.y, (f.crit ? 24 : 12) * (1 - k), `rgba(${R[2]},${f.crit ? 0.55 : 0.35})`);
-    if (f.kind === 'smear' && k < 0.7) glow(f.x + Math.cos(f.a) * f.r * 0.8, f.y + Math.sin(f.a) * f.r * 0.5, 22 * (1 - k), `rgba(${R[2]},0.45)`);
-    if (f.kind === 'quake' && k < 0.5) glow(f.x, f.y, 24 * (1 - k * 2), `rgba(${R[Math.min(3, R.length - 1)]},0.35)`);
-    if (f.kind === 'rune') glow(f.x, f.y - f.r * 0.6, f.r * 1.2 * (1 - k), `rgba(${R[2]},0.3)`);
-    if (f.kind === 'beam') glow(f.x, f.y - 40, 32 * (1 - k), `rgba(${R[1]},0.35)`);
-    if (f.kind === 'flames' && game.real % 0.1 < 0.05) glow(f.x, f.y, f.r * 1.1, `rgba(${R[Math.min(3, R.length - 1)]},0.18)`);
-    if (f.kind === 'crack' && f.t < 0.5) for (const seg of f.segs) { const [x, y] = seg[seg.length >> 1]; glow(x, y, 8, `rgba(${R[2]},${0.5 * (1 - f.t / 0.5)})`); }
+    if (f.kind === 'muzzle') glowRGB(f.x, f.y, 16 * (1 - k), R[2], 0.7);
+    if (f.kind === 'hit' && !f.small) glowRGB(f.x, f.y, (f.crit ? 24 : 12) * (1 - k), R[2], f.crit ? 0.55 : 0.35);
+    if (f.kind === 'smear' && k < 0.7) glowRGB(f.x + Math.cos(f.a) * f.r * 0.8, f.y + Math.sin(f.a) * f.r * 0.5, 22 * (1 - k), R[2], 0.45);
+    if (f.kind === 'quake' && k < 0.5) glowRGB(f.x, f.y, 24 * (1 - k * 2), R[Math.min(3, R.length - 1)], 0.35);
+    if (f.kind === 'rune') glowRGB(f.x, f.y - f.r * 0.6, f.r * 1.2 * (1 - k), R[2], 0.3);
+    if (f.kind === 'beam') glowRGB(f.x, f.y - 40, 32 * (1 - k), R[1], 0.35);
+    if (f.kind === 'flames' && game.real % 0.1 < 0.05) glowRGB(f.x, f.y, f.r * 1.1, R[Math.min(3, R.length - 1)], 0.18);
+    if (f.kind === 'crack' && f.t < 0.5) for (const seg of f.segs) { const [x, y] = seg[seg.length >> 1]; glowRGB(x, y, 8, R[2], 0.5 * (1 - f.t / 0.5)); }
   }
 }
 function updatePfx(dt) { for (const f of pfx) f.t += dt; pfx = pfx.filter((f) => f.t < f.max); }
@@ -9958,7 +9958,7 @@ function pfxCrack(x, y, n = 4, ramp = 'fire') {
   addPfx({ kind: 'crack', x, y, segs, max: 2.6, ramp, ground: true });
 }
 function vemit(x, y, o) {
-  const n = LOWFX ? Math.ceil((o.n || 1) / 3) : o.n || 1, cap = LOWFX ? 160 : 700;
+  const n = LOWFX ? Math.ceil((o.n || 1) / 3) : LITE ? Math.ceil((o.n || 1) * 0.6) : o.n || 1, cap = LOWFX ? 160 : LITE ? 320 : 700;
   for (let i = 0; i < n && vparts.length < cap; i++) {
     const a = o.ang !== undefined ? o.ang + rand(-(o.arc || 0), o.arc || 0) : rand(0, Math.PI * 2), sp = (o.sp || 40) * rand(0.4, 1), sd = o.spread || 0;
     vparts.push({ x: x + rand(-sd, sd), y: y + rand(-sd, sd) * 0.6, z: o.z || 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: (o.up || 0) * rand(0.6, 1.2), t: 0, life: (o.life || 0.6) * rand(0.6, 1.2), ramp: FXR[o.ramp || 'fire'] || FXR[fxRamp(o.ramp)] || FXR.fire, s: o.size || 2, grav: o.grav || 0, drag: o.drag ?? 2, gl: o.glow ?? 6 });
@@ -9976,7 +9976,8 @@ function drawVparts() {
   for (const p of vparts) { if (!onScreen(p.x, p.y - p.z, cx, cy, 4)) continue; const s = p.t / p.life > 0.35 ? Math.max(1, p.s - 1) : p.s; ctx.fillStyle = rgbFill(vcol(p)); ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - p.z - s / 2), s, s); }
 }
 // Round 191: culled to the view and drawn through glowRGB (no colour string to build and parse per particle per frame).
-function glowVparts() { const cx = cam.x, cy = cam.y; for (const p of vparts) if (p.gl && onScreen(p.x, p.y - p.z, cx, cy, p.gl)) glowRGB(p.x, p.y - p.z, p.gl, vcol(p), 0.55 * (1 - p.t / p.life)); }
+function glowVparts() { const cx = cam.x, cy = cam.y; if (LOWFX) return; const step = LITE ? 3 : vparts.length > 220 ? 2 : 1, gk = step > 1 ? 1.3 : 1, ak = step === 3 ? 0.85 : step === 2 ? 0.75 : 0.55; // round 198: in a storm of particles every second one lights, a little wider
+  for (let i = 0; i < vparts.length; i += step) { const p = vparts[i]; if (p.gl && onScreen(p.x, p.y - p.z, cx, cy, p.gl)) glowTo(p.x, p.y - p.z, p.gl * gk, vcol(p), ak * (1 - p.t / p.life)); } }
 // A flame standing on (x, y), h tall and 2w wide, swaying with its phase.
 function flameTongue(x, y, h, w, ph, a = 1, R = FXR.fire) {
   if (h < 2 || a <= 0.02) return;
@@ -10585,19 +10586,19 @@ function drawLootBeams(cx, cy) {
 function drawDropGlow() {
   for (const d of drops) {
     if (d.kind === 'globe') glow(d.x, d.y - d.z - 4, 12, 'rgba(224,32,46,0.45)');
-    if (d.kind === 'vkey') glow(d.x, d.y - d.z - 9, 20 + Math.sin(game.real * 5) * 3, `rgba(${VKEY_RGB},0.7)`);
+    if (d.kind === 'vkey') glowRGB(d.x, d.y - d.z - 9, 20 + Math.sin(game.real * 5) * 3, VKEY_RGB, 0.7);
     if (d.kind === 'ember') glow(d.x, d.y - d.z - 5, 12 + Math.sin(game.real * 6 + d.x) * 2, 'rgba(255,122,31,0.55)');
-    if (d.kind === 'ingr') glow(d.x, d.y - d.z - 7, 18 + Math.sin(game.real * 5) * 3, `rgba(${ENCHANTS[Math.floor(d.i / 3)].rgb},0.7)`);
+    if (d.kind === 'ingr') glowRGB(d.x, d.y - d.z - 7, 18 + Math.sin(game.real * 5) * 3, ENCHANTS[Math.floor(d.i / 3)].rgb, 0.7);
     if (d.kind === 'indul') glow(d.x, d.y - d.z - 7, 16 + Math.sin(game.real * 5) * 2, 'rgba(212,176,255,0.6)');
     if (d.kind === 'testament') glow(d.x, d.y - d.z - 7, 16 + Math.sin(game.real * 5) * 2, 'rgba(212,176,255,0.6)');
-    if (d.kind === 'rubric') glow(d.x, d.y - d.z - 6, 16 + Math.sin(game.real * 5) * 2, `rgba(${hexRgb(RUB_KINDS[d.rub.k].col)},0.6)`);
-    if (d.kind === 'chrism') glow(d.x, d.y - d.z - 5, 16 + Math.sin(game.real * 5) * 2, `rgba(${RARITY[d.tier].rgb},0.6)`);
+    if (d.kind === 'rubric') glowRGB(d.x, d.y - d.z - 6, 16 + Math.sin(game.real * 5) * 2, hexRgb(RUB_KINDS[d.rub.k].col), 0.6);
+    if (d.kind === 'chrism') glowRGB(d.x, d.y - d.z - 5, 16 + Math.sin(game.real * 5) * 2, RARITY[d.tier].rgb, 0.6);
     if (d.kind === 'gold') glow(d.x, d.y - d.z, 7, 'rgba(255,209,85,0.25)');
     if (d.kind === 'knell') glow(d.x, d.y - d.z - 6, 14, 'rgba(255,209,85,0.55)');
     if (d.kind === 'item') {
       const R = RARITY[d.item.ri];
-      glow(d.x, d.y - d.z - 6, 14, `rgba(${R.rgb},0.45)`);
-      if (BEAM[d.item.ri] && d.z === 0) glow(d.x, d.y - 30, 26 + d.item.ri * 8, `rgba(${R.rgb},0.25)`); // the beam's bloom
+      glowRGB(d.x, d.y - d.z - 6, 14, R.rgb, 0.45);
+      if (BEAM[d.item.ri] && d.z === 0) glowRGB(d.x, d.y - 30, 26 + d.item.ri * 8, R.rgb, 0.25); // the beam's bloom
     }
   }
 }
@@ -10714,12 +10715,12 @@ function drawFloatBowGlow() {
   // The sigil that holds it aloft: a slowly turning ring of gold ticks.
   const r = 13, a0 = xb.t * 0.9;
   for (let k = 0; k < 12; k++) { const a = a0 + k * Math.PI / 6; ctx.fillStyle = `rgba(255,209,85,${k % 3 === 0 ? 0.55 : 0.28})`; ctx.fillRect(Math.round(xb.x + Math.cos(a) * r), Math.round(xb.y + Math.sin(a) * r * 0.45 + 2), k % 3 === 0 ? 2 : 1, 1); }
-  glow(xb.x, xb.y, 18, `rgba(138,224,255,${xb.hid ? 0.08 : 0.18})`); // round 165: softer behind a prop
+  glowRGB(xb.x, xb.y, 18, '138,224,255', xb.hid ? 0.08 : 0.18); // round 165: softer behind a prop
   // A thread of light from the raised hand.
   const hx = player.x + player.face * 11, hy = player.y - 34;
   glow(hx, hy, 6 + Math.sin(game.real * 8), 'rgba(216,247,255,0.5)');
   for (let k = 1; k < 8; k++) { const f = k / 8, fl = Math.sin(game.real * 9 + k) * 0.5 + 0.5; ctx.fillStyle = `rgba(216,247,255,${0.18 + fl * 0.2})`; ctx.fillRect(Math.round(hx + (xb.x - hx) * f), Math.round(hy + (xb.y - hy) * f + Math.sin(f * Math.PI) * -4), 1, 1); }
-  if (xb.flash > 0) { const [tx, ty] = bowTip(); glow(tx, ty, 10 + 18 * xb.flash, `rgba(255,244,176,${0.7 * xb.flash})`); }
+  if (xb.flash > 0) { const [tx, ty] = bowTip(); glowRGB(tx, ty, 10 + 18 * xb.flash, '255,244,176', 0.7 * xb.flash); }
 }
 // Seconds between shots (or mace swings): talents, powers, Wounds and the Hundredfold.
 function fireCdOf(base) {
@@ -10892,10 +10893,10 @@ function drawVDaggerGlow() {
   const V = player.vd; if (!isMelee() || !V || player.hp <= 0) return;
   const F = boltFx(), ready = V.st === 'rest' ? V.n / vdEvery() : 1;
   for (const d of V.d) {
-    glow(d.x, d.y - d.z, 7 + ready * 5, `rgba(${F.trail},${0.15 + ready * 0.3 + (ready >= 1 ? Math.sin(game.time * 10) * 0.1 : 0)})`);
+    glowRGB(d.x, d.y - d.z, 7 + ready * 5, F.trail, 0.15 + ready * 0.3 + (ready >= 1 ? Math.sin(game.time * 10) * 0.1 : 0));
     if (d.trail.length > 1) { ctx.strokeStyle = `rgba(${F.trail},0.55)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(d.trail[0][0], d.trail[0][1]); for (const [x, y] of d.trail) ctx.lineTo(x, y); ctx.stroke(); }
   }
-  if (V.st === 'storm') glow(V.cx, V.cy - 10, VDAG.r * 0.9, `rgba(${F.trail},0.18)`);
+  if (V.st === 'storm') glowRGB(V.cx, V.cy - 10, VDAG.r * 0.9, F.trail, 0.18);
 }
 // The blades' light as they cut (glow pass): a thin quick arc per cut, the
 // front blade sweeping down and the back blade back up.
@@ -12523,19 +12524,35 @@ function glowSprite(rgb, r) {
   }
   return c;
 }
-let GLOW_TO = null, LOWFX = false; // LOWFX: settings "effects: low" skips the soft glow layer
+let GLOW_TO = null, LITE = false, LOWFX = false; // LOWFX: settings "effects: low" skips the soft glow layer
 const glowLayer = document.createElement('canvas'), gctx = glowLayer.getContext('2d');
 // Round 191: glow() with the colour as 'r,g,b' and the alpha apart, for callers whose alpha changes every frame.
-function glowRGB(x, y, r, rgb, a, g2 = GLOW_TO || ctx) {
-  if (!(r > 0.5) || a <= 0.003 || (GLOW_TO && LOWFX)) return;
+// Round 198: every glow of the glow layer comes from one sheet (a cell a colour with the same soft disc in three sizes),
+// so a frame draws from one picture instead of a hundred small ones, and what is out of the view is skipped here.
+const GA = { c: null, g: null, at: new Map(), n: 0, COLS: 9, ROWS: 15 };
+function glowCell(rgb) {
+  let q = GA.at.get(rgb); if (q) return q;
+  if (!GA.c) { GA.c = document.createElement('canvas'); GA.c.width = 1008; GA.c.height = 1005; GA.g = GA.c.getContext('2d'); }
+  if (GA.n >= GA.COLS * GA.ROWS) { GA.g.clearRect(0, 0, GA.c.width, GA.c.height); GA.at.clear(); GA.n = 0; }
+  q = [(GA.n % GA.COLS) * 112, Math.floor(GA.n / GA.COLS) * 67]; GA.n++;
+  for (const [ox, R] of [[0, 32], [66, 12], [92, 4]]) { const X = q[0] + ox + R + 1, Y = q[1] + R + 1, g = GA.g.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`); GA.g.fillStyle = g; GA.g.fillRect(X - R, Y - R, R * 2, R * 2); }
+  GA.at.set(rgb, q); return q;
+}
+function glowTo(x, y, r, rgb, a) {
+  if (LOWFX || !(a > 0.003) || x + r < cam.x - 8 || x - r > cam.x + W + 8 || y + r < cam.y - 8 || y - r > cam.y + H + 8) return;
+  const q = glowCell(rgb), R = r > 32 ? 32 : r > 10 ? 12 : 4, ox = R === 32 ? 1 : R === 12 ? 67 : 93;
+  GLOW_TO.globalAlpha = a > 1 ? 1 : a; GLOW_TO.drawImage(GA.c, q[0] + ox, q[1] + 1, R * 2, R * 2, x - r, y - r, r * 2, r * 2);
+}
+function glowRGB(x, y, r, rgb, a, g2) {
+  if (!(r > 0.5) || a <= 0.003) return; a = +a; if (GLOW_TO && !g2) return glowTo(x, y, r, rgb, a); g2 = g2 || ctx;
   const R = Math.min(256, Math.max(4, 2 ** Math.ceil(Math.log2(r)))), img = glowSprite(rgb, R), a0 = g2.globalAlpha;
   g2.globalAlpha = a0 * Math.min(1, a); g2.drawImage(img, x - r, y - r, r * 2, r * 2); g2.globalAlpha = a0;
 }
-function glow(x, y, r, c, g2 = GLOW_TO || ctx) {
-  if (!(r > 0.5) || (GLOW_TO && LOWFX)) return;
+function glow(x, y, r, c, g2) {
+  if (!(r > 0.5) || (GLOW_TO && !g2 && LOWFX)) return;
   let sp = COLOR_SPLIT.get(c);
   if (!sp) { const m = /rgba?\(([^)]+)\)/.exec(c), v = m ? m[1].split(',').map((q) => q.trim()) : ['255', '255', '255', '1']; sp = [v.slice(0, 3).join(','), v[3] === undefined ? 1 : +v[3]]; if (COLOR_SPLIT.size > 2000) COLOR_SPLIT.clear(); COLOR_SPLIT.set(c, sp); }
-  if (sp[1] <= 0.003) return;
+  if (sp[1] <= 0.003) return; if (GLOW_TO && !g2) return glowTo(x, y, r, sp[0], sp[1]); g2 = g2 || ctx;
   // Round 191: the texture is drawn at the true radius anyway, so cache one per power of two (never smaller than the
   // glow, so no blocky upscaling); a crowd made 159 glow canvases in 20 s with the old 6 px buckets.
   const R = Math.min(256, Math.max(4, 2 ** Math.ceil(Math.log2(r)))), img = glowSprite(sp[0], R), a0 = g2.globalAlpha;
@@ -12550,11 +12567,14 @@ const onScreen = (x, y, cx, cy, m) => x > cx - m && x < cx + W + m && y > cy - m
 let markT = 0;
 function mark(k) { if (!PROFON) return; const t = performance.now(); if (k) PROF['r:' + k] = (PROF['r:' + k] || 0) * 0.98 + (t - markT); markT = t; }
 function render() {
-  mark(); LOWFX = opt('fx') === 'low'; UI_SOFT = false;
+  mark(); LOWFX = opt('fx') === 'low'; LITE = opt('fx') === 'auto' && AFX.on; UI_SOFT = false;
   { const k = TEXT_SIZES[opt('text')] || 1; if (k !== TEXT_K) { TEXT_K = k; TEXT_W.clear(); } }
   ctx.fillStyle = '#0b0710'; ctx.fillRect(0, 0, W, H);
   if (game.state === 'designer' && DES) { renderDesigner(); if (game.ask) { layerBreak(); renderAsk(); } if (game.toast) text(game.toast.msg, W / 2, Math.round(H * 0.4), game.toastColor || PAL.gold1, { align: 'center' }); blit(); flushText(); return; }
   if (game.state === 'title' || game.state === 'chars' || game.state === 'create' || !player) { UI_SOFT = true; if (game.state === 'chars') renderChars(); else if (game.state === 'create') renderCreate(); else renderTitle(); if (game.ask) { layerBreak(); renderAsk(); } blit(); flushText(); return; }
+  // Round 198: behind a full-screen page nothing shows, so the world and the HUD rest until it closes.
+  const paged = PAGE_AT === game.state && UI_LAST === game.state && game.real - UI_OPEN > 0.4; PAGE_AT = '';
+  if (paged) { ctx.fillStyle = '#0b0710'; ctx.fillRect(0, 0, W, H); UI_SOFT = true; } else {
   const shk = opt('shake') ? game.shake : 0;
   const sx = shk ? Math.round(rand(-shk, shk)) : 0, sy = shk ? Math.round(rand(-shk, shk)) : 0;
   const cx = Math.round(cam.x) + sx, cy = Math.round(cam.y) + sy;
@@ -12685,7 +12705,7 @@ function render() {
 
   // Additive glow (VFX layer). Soft glows go to a half-size layer that is
   // added to the screen once; additive blending does not care about order.
-  if (glowLayer.width !== dark.width || glowLayer.height !== dark.height) { glowLayer.width = dark.width; glowLayer.height = dark.height; }
+  { const gw = Math.ceil(W / 2), gh = Math.ceil(H / 2); if (glowLayer.width !== gw || glowLayer.height !== gh) { glowLayer.width = gw; glowLayer.height = gh; } }
   gctx.setTransform(1, 0, 0, 1, 0, 0); gctx.clearRect(0, 0, glowLayer.width, glowLayer.height);
   gctx.setTransform(0.5, 0, 0, 0.5, -cx * 0.5, -cy * 0.5); gctx.globalCompositeOperation = 'lighter';
   GLOW_TO = gctx;
@@ -12695,20 +12715,20 @@ function render() {
     if (l.torch || l.sconce) {
       // A warm pool on the floor and a hot bloom around the flame.
       const tc = room.torch || ['255,122,31', '255,192,74'];
-      if (game.scene === 'wound') glow(l.x, l.y + (l.torch ? 62 : 52), l.r * 0.85 + fl, `rgba(${tc[0]},0.2)`);
-      glow(l.x, l.y, 22 + fl, `rgba(${tc[1]},0.38)`);
-    } else glow(l.x, l.y, l.r * 0.45 + fl, `rgba(${LIGHT_RGB[l.c]},0.22)`);
+      if (game.scene === 'wound') glowRGB(l.x, l.y + (l.torch ? 62 : 52), l.r * 0.85 + fl, tc[0], 0.2);
+      glowRGB(l.x, l.y, 22 + fl, tc[1], 0.38);
+    } else glowRGB(l.x, l.y, l.r * 0.45 + fl, LIGHT_RGB[l.c], 0.22);
   }
   glow(player.x, player.y - 54, 20, 'rgba(255,209,85,0.25)');
   if (game.scene === 'wound' && lanternLit()) { const fl = Math.sin(game.real * 7) * 3; glow(player.x + 10, player.y - 26, 70 + fl, 'rgba(255,209,85,0.16)'); glow(player.x + 10, player.y - 26, 14 + fl * 0.3, 'rgba(255,233,160,0.45)'); } // round 175: Osanne's lantern
-  if (game.scene === 'wound' && room.lamp) { const a = game.real * 0.45, L0 = room.lamp; for (let k = 1; k <= 7; k++) glow(L0.x + Math.cos(a) * k * 42, L0.y + Math.sin(a) * k * 22, 22 + k * 7, `rgba(255,233,160,${0.13 - k * 0.012})`); glow(L0.x, L0.y, 40, 'rgba(255,209,85,0.35)'); } // round 175: the chapel's lamp sweeping the cliff
+  if (game.scene === 'wound' && room.lamp) { const a = game.real * 0.45, L0 = room.lamp; for (let k = 1; k <= 7; k++) glowRGB(L0.x + Math.cos(a) * k * 42, L0.y + Math.sin(a) * k * 22, 22 + k * 7, '255,233,160', 0.13 - k * 0.012); glow(L0.x, L0.y, 40, 'rgba(255,209,85,0.35)'); } // round 175: the chapel's lamp sweeping the cliff
   if (game.scene === 'wound') {
     drawDropGlow(); if (game.scene === 'wound' && room.region) drawShafts(cx, cy); drawAmbientGlow(cx, cy); drawLootBeams(cx, cy); // additive, over the darkness
     for (const z of game.zaps || []) { ctx.strokeStyle = `rgba(216,247,255,${1 - z.t / 0.14})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(z.x0, z.y0); for (let i = 1; i < 6; i++) { const k = i / 6; ctx.lineTo(z.x0 + (z.x1 - z.x0) * k + rand(-6, 6), z.y0 + (z.y1 - z.y0) * k + rand(-6, 6)); } ctx.lineTo(z.x1, z.y1); ctx.stroke(); glow(z.x1, z.y1, 14, 'rgba(216,247,255,0.6)'); }
     for (const e of enemies) if (!e.dead && e.elite && !e.under && e.state !== 'spawn' && onScreen(e.x, e.y, cx, cy, 40)) glow(e.x, e.y - e.hy, e.hr * 2.2, e.tier === 'elite' ? 'rgba(255,209,85,0.22)' : e.tier === 'rare' ? 'rgba(90,180,255,0.22)' : 'rgba(255,209,85,0.2)');
     for (const s of shots) if (s.kind !== 'wsickle' && s.kind !== 'wpage' && onScreen(s.x, s.y, cx, cy, 12)) glow(s.x, s.y, 8, s.kind === 'tear' || s.kind === 'frost' ? 'rgba(138,224,255,0.5)' : s.kind === 'spit' ? 'rgba(127,165,72,0.5)' : s.kind === 'violet' ? 'rgba(154,106,230,0.6)' : s.kind === 'weel' ? 'rgba(63,164,240,0.4)' : 'rgba(255,122,31,0.5)');
-    for (const h of hazards) if (h.kind === 'pool' && onScreen(h.x, h.y, cx, cy, h.r * 1.2)) glow(h.x, h.y, h.r * 1.2, `rgba(${POOL_RGB[h.pool] || POOL_RGB.blood},0.18)`);
-    for (const r of room.rooms) if (r.shrine && !r.shrine.used) glow(r.shrine.x, r.shrine.y - 26, 26, `rgba(${SHRINES[r.shrine.shrineKind].rgb},0.4)`);
+    for (const h of hazards) if (h.kind === 'pool' && onScreen(h.x, h.y, cx, cy, h.r * 1.2)) glowRGB(h.x, h.y, h.r * 1.2, POOL_RGB[h.pool] || POOL_RGB.blood, 0.18);
+    for (const r of room.rooms) if (r.shrine && !r.shrine.used) glowRGB(r.shrine.x, r.shrine.y - 26, 26, SHRINES[r.shrine.shrineKind].rgb, 0.4);
   }
   drawAbilitiesGlow();
   drawFloatBowGlow(); drawSwingGlow(); drawVDaggerGlow(); drawPfxGlow();
@@ -12716,11 +12736,11 @@ function render() {
   glowVparts();
   const BF = boltFx();
   for (const b of bolts) {
-    if (b.shard) { glow(b.x, b.y, b.crit ? 12 : 8, `rgba(150,215,255,${b.crit ? 0.4 : 0.25})`); continue; } // round 77: no line behind a shard, only a soft ice glow
+    if (b.shard) { glowRGB(b.x, b.y, b.crit ? 12 : 8, '150,215,255', b.crit ? 0.4 : 0.25); continue; } // round 77: no line behind a shard, only a soft ice glow
     const c = b.crit ? BF.crit : BF.trail;
     ctx.strokeStyle = `rgba(${c},${b.crit ? 0.8 : 0.55})`; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(b.x, b.y); for (const [x, y] of b.trail) ctx.lineTo(x, y); ctx.stroke();
-    glow(b.x, b.y, b.crit ? 14 : 9, `rgba(${c},${b.crit ? 0.6 : 0.35})`);
+    glowRGB(b.x, b.y, b.crit ? 14 : 9, c, b.crit ? 0.6 : 0.35);
   }
   for (const p of parts) if (p.kind === 'spark' && onScreen(p.x, p.y, cx, cy, 6)) glow(p.x, p.y, 4, 'rgba(255,192,74,0.5)');
   for (const f of fxs) if (f.anim === 'impact' && !f.small) glow(f.x, f.y, 18 * (1 - f.t * f.fps / f.n), 'rgba(255,209,85,0.35)');
@@ -12730,9 +12750,9 @@ function render() {
     const q = 6 + r.r * k, sq = r.flat ? 0.6 : 1, R = [r.color]; hzRim(r.x, r.y, q, sq, R, 0, 1.05 - k * 0.6, 1 - k * 0.7); if (k < 0.6) hzRim(r.x, r.y, q - 1, sq, R, 0, 1 - k, 1 - k); if (k < 0.3) hzRim(r.x, r.y, q - 2, sq, R, 0, 0.8 - k, 0.8 - k); // round 197: hard pixels, breaking up as it spreads
   }
   ctx.restore();
-  GLOW_TO = null;
+  GLOW_TO = null; gctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(glowLayer, 0, 0, glowLayer.width * 2, glowLayer.height * 2);
+  if (!LOWFX) ctx.drawImage(glowLayer, 0, 0, glowLayer.width * 2, glowLayer.height * 2);
   ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'source-over';
   if (game.scene === 'wound' && room.region) drawWeather(cx, cy); // round 179: over the darkness, so rain and ash read at night
   mark('glow');
@@ -12765,7 +12785,8 @@ function render() {
   mark('hud');
   UI_SOFT = game.state !== 'play';
   if (game.state === 'pause') { layerBreak(); renderPause(); }
-  layerBreak(); // menu windows cover the HUD and its text
+  if (game.state !== 'play' || game.statTip || game.hold) layerBreak(); // menu windows cover the HUD and its text; round 198: in play nothing does, so the screen is copied once a frame, not twice
+  }
   TIPS.length = 0; HOLD_TIPS.length = 0; if (game.state === 'play') HOLD_TIPS.push(...BUFF_TIPS); // round 98: stat lines a window draws this frame (tap one for its tip; HOLD_TIPS: hold one, round 99)
   // Round 68: switching hub tabs slides the new page in from the side it lies on, and fades it up.
   const hubK = HUB_STATES.includes(game.state) && game.hubT ? Math.min(1, (game.real - game.hubT) / 0.18) : 1, hubDx = hubK < 1 ? Math.round((1 - hubK) * (1 - hubK) * 14 * (game.hubDir || 1)) : 0;
@@ -12823,7 +12844,7 @@ function render() {
   const ua = !['play', 'title', 'chars', 'create'].includes(game.state) ? 1 - (game.real - UI_OPEN) / 0.14 : 0;
   if (ua > 0) { sctx.save(); sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.fillStyle = `rgba(11,7,16,${0.55 * ua})`; sctx.fillRect(0, 0, sctx.canvas.width, sctx.canvas.height); sctx.restore(); }
 }
-let UI_LAST = '', UI_OPEN = 0;
+let UI_LAST = '', UI_OPEN = 0, PAGE_AT = '';
 
 function bigFlame(x, y, ph = 0) {
   const k = Math.floor(game.real * 10 + ph) % 4, d = game.scene === 'wound' ? draftK() : 0, s = [0, 1, 0, -1][k] + Math.round(d * 6), t = [0, 2, 1, 3][k] - Math.round(Math.abs(d) * 2); // a draught leans and flattens the flame
@@ -12866,6 +12887,7 @@ function holeSprite(r) {
   }
   return c;
 }
+const HOLE_AT = new Uint32Array(8192); let HOLE_N = 0;
 function renderLight(cx, cy) {
   // Darkness with light radii cut out (GDD: darkness per Stratum, candle radii).
   // Ambient darkness plus vignette, built once per size and ambient.
@@ -12873,7 +12895,7 @@ function renderLight(cx, cy) {
   const lk = opt('light') === 'bright' ? 0.55 : opt('light') === 'dark' ? 1.2 : 1, amb = room.ambient + lk;
   if (!darkBase || darkBase.amb !== amb) {
     darkBase = document.createElement('canvas'); darkBase.width = dark.width; darkBase.height = dark.height; darkBase.amb = amb;
-    const b = darkBase.getContext('2d'); b.scale(0.5, 0.5);
+    const b = darkBase.getContext('2d'); b.scale(1 / DARK_K, 1 / DARK_K);
     b.fillStyle = room.ambient.replace(/([\d.]+)\)$/, (m, a) => `${Math.min(0.9, a * lk).toFixed(3)})`); b.fillRect(0, 0, W, H);
     const v = b.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.7);
     v.addColorStop(0, 'rgba(10,6,26,0)'); const rim = lk * (room.region || (game.run && game.run.stratum === 4) ? 0.42 : 0.58); v.addColorStop(0.6, `rgba(10,6,26,${(rim * 0.3).toFixed(3)})`); v.addColorStop(1, `rgba(8,5,22,${rim.toFixed(3)})`); // round 192: a cooler, deeper edge
@@ -12881,12 +12903,15 @@ function renderLight(cx, cy) {
   }
   dctx.setTransform(1, 0, 0, 1, 0, 0);
   dctx.globalCompositeOperation = 'copy'; dctx.drawImage(darkBase, 0, 0);
-  dctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+  dctx.setTransform(1 / DARK_K, 0, 0, 1 / DARK_K, 0, 0);
   if (game.enter && game.enter.dark > 0.01 && game.scene === 'wound') { dctx.globalCompositeOperation = 'source-over'; dctx.fillStyle = `rgba(6,4,14,${game.enter.dark.toFixed(3)})`; dctx.fillRect(0, 0, W, H); } // round 195: the lights go out
   if (room.night && room.night.dark > 0.01) { dctx.globalCompositeOperation = 'source-over'; dctx.fillStyle = `rgba(6,4,18,${room.night.dark.toFixed(3)})`; dctx.fillRect(0, 0, W, H); } // round 198: the night closes in round a procession
   dctx.globalCompositeOperation = 'destination-out';
+  // Round 198: small lights (foes, shots) take turns: one per 16 px of the view a frame, so a packed crowd cuts one hole, not forty.
+  const cols = (W >> 4) + 8, seen = HOLE_AT; HOLE_N++;
   const hole = (x, y, r, a = 1) => {
     if (r < 1 || x - cx + r < 0 || y - cy + r < 0 || x - cx - r > W || y - cy - r > H) return;
+    if (r < 40) { const k = (((y - cy) >> 4) + 4) * cols + ((x - cx) >> 4) + 4; if (seen[k] === HOLE_N) return; seen[k] = HOLE_N; }
     dctx.globalAlpha = Math.min(1, a); dctx.drawImage(holeSprite(Math.max(4, Math.round(r / 4) * 4)), x - cx - r, y - cy - r, r * 2, r * 2); dctx.globalAlpha = 1;
   };
   hole(player.x, player.y - 18, 150 + fervorTier() * 10);
@@ -12900,7 +12925,7 @@ function renderLight(cx, cy) {
   for (const e of enemies) if (!e.dead && !(e.arr && e.spawnDelay > 0) && onScreen(e.x, e.y, cx, cy, 60)) { if (e.tier === 'elite') hole(e.x, e.y - e.hy, 52, 0.7); else hole(e.x, e.y - e.hy, 32, 0.55); }
   for (const f of fxs) if (f.anim === 'impact' || f.anim === 'burst') hole(f.x, f.y, 26, 0.6);
   dctx.globalCompositeOperation = 'source-over'; dctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(dark, 0, 0, dark.width * 2, dark.height * 2); ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(dark, 0, 0, dark.width * DARK_K, dark.height * DARK_K); ctx.imageSmoothingEnabled = false;
 }
 
 // One reliquary shard: a soft shadow on the floor, the turning crystal above it (lit with fire during Ember Relic).
@@ -13311,17 +13336,17 @@ function drawAbilitiesAir() {
 function drawAbilitiesGlow() {
   { const gc = `rgba(${thGlow()},${pskin() === 'void' || pskin() === 'dread' ? 0.6 : 0.4})`; /* round 128: the two dark censers glow brighter */ for (let ci = 0; ci < censers(); ci++) { const t = thuriblePos(ci); glow(t.x, t.y, 18, gc); } }
   const RF = riteFx();
-  for (const pl of pools) glow(pl.x, pl.y, pl.r * 1.3, `rgba(${RF.glow},${0.3 * Math.min(1, (T.flask.time - pl.t) / 0.5)})`);
-  for (const f of flasks) { const k = f.t / T.flask.flight; glow(f.sx + (f.tx - f.sx) * k, f.sy + (f.ty - f.sy) * k - Math.sin(k * Math.PI) * 36, 10, `rgba(${RF.glow},0.6)`); }
-  for (const l of lashes) if (l.hit) glow(l.x, l.y, 28, `rgba(${RF.rain},${0.8 * (1 - (l.t - 0.12) / 0.18)})`);
-  for (const f of skillFx) if (f.kind === 'flare') { const k = f.t / f.max; glow(f.x, f.y, f.r * (0.5 + k), `rgba(${f.rgb},${0.5 * (1 - k)})`); glow(f.x, f.y, f.r * 0.3 * (1 - k) + 4, `rgba(255,244,176,${0.4 * (1 - k)})`); }
+  for (const pl of pools) glowRGB(pl.x, pl.y, pl.r * 1.3, RF.glow, 0.3 * Math.min(1, (T.flask.time - pl.t) / 0.5));
+  for (const f of flasks) { const k = f.t / T.flask.flight; glowRGB(f.sx + (f.tx - f.sx) * k, f.sy + (f.ty - f.sy) * k - Math.sin(k * Math.PI) * 36, 10, RF.glow, 0.6); }
+  for (const l of lashes) if (l.hit) glowRGB(l.x, l.y, 28, RF.rain, 0.8 * (1 - (l.t - 0.12) / 0.18));
+  for (const f of skillFx) if (f.kind === 'flare') { const k = f.t / f.max; glowRGB(f.x, f.y, f.r * (0.5 + k), f.rgb, 0.5 * (1 - k)); glowRGB(f.x, f.y, f.r * 0.3 * (1 - k) + 4, '255,244,176', 0.4 * (1 - k)); }
   if (isAnch() && player.shards) { const em = (player.emberRelicT || 0) > game.time; for (const sh of player.shards) glow(sh.x, sh.y - sh.z, 10, em ? 'rgba(255,140,60,0.5)' : 'rgba(138,224,255,0.42)'); if ((player.swardT || 0) > game.time) glow(player.x, player.y - 16, 40, 'rgba(190,130,255,0.3)'); }
-  if ((player.wardT || 0) > game.time) { const pu = 0.5 + Math.sin(game.real * 9) * 0.15; glow(player.x, player.y - 22, 34, `rgba(255,209,85,${pu})`); }
-  if (player.rainT > 0) { const rgb = SET_RGB[(RITE_BY[player.penKind] || {}).set] || '224,32,46'; glow(player.x, player.y - 10, 46 + Math.sin(game.real * 7) * 6, `rgba(${rgb},0.4)`); }
+  if ((player.wardT || 0) > game.time) { const pu = 0.5 + Math.sin(game.real * 9) * 0.15; glowRGB(player.x, player.y - 22, 34, '255,209,85', pu); }
+  if (player.rainT > 0) { const rgb = SET_RGB[(RITE_BY[player.penKind] || {}).set] || '224,32,46'; glowRGB(player.x, player.y - 10, 46 + Math.sin(game.real * 7) * 6, rgb, 0.4); }
   for (const f of skillFx) if (f.kind === 'hymn' && f.t < f.max) { const d = f.L * Math.min(1, f.t / f.max); glow(f.x + Math.cos(f.a) * d, f.y + Math.sin(f.a) * d * 0.8 - 6, 30, 'rgba(255,122,31,0.55)'); }
   for (const c of chains) {
-    if (c.phase === 'fly') glow(c.x, c.y, 10, `rgba(${RF.chain},0.5)`);
-    else if (c.phase === 'bind' && RF.chain !== '238,242,247') for (const e of c.links) if (!e.dead) glow(e.x, e.y - e.hy, 12, `rgba(${RF.chain},0.45)`);
+    if (c.phase === 'fly') glowRGB(c.x, c.y, 10, RF.chain, 0.5);
+    else if (c.phase === 'bind' && RF.chain !== '238,242,247') for (const e of c.links) if (!e.dead) glowRGB(e.x, e.y - e.hy, 12, RF.chain, 0.45);
   }
 }
 
@@ -13338,10 +13363,11 @@ function renderScreenFx() {
   if (game.slowmo > 0) { ctx.fillStyle = 'rgba(216,247,255,0.08)'; ctx.fillRect(0, 0, W, H); }
   if (game.flash > 0) { ctx.fillStyle = `rgba(255,251,234,${game.flash * 3})`; ctx.fillRect(0, 0, W, H); }
 }
+const EDGE_C = new Map(); // round 198: each edge colour is drawn once, small, and laid over with its strength
 function edge(rgb, a) {
-  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62);
-  g.addColorStop(0, rgb + '0)'); g.addColorStop(1, rgb + Math.max(0, Math.min(1, a)) + ')');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  let c = EDGE_C.get(rgb); if (c && (c.vw !== W || c.vh !== H)) c = null;
+  if (!c) { c = document.createElement('canvas'); c.width = Math.ceil(W / 4); c.height = Math.ceil(H / 4); c.vw = W; c.vh = H; const x = c.getContext('2d'); x.scale(0.25, 0.25); const g = x.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); g.addColorStop(0, rgb + '0)'); g.addColorStop(1, rgb + '1)'); x.fillStyle = g; x.fillRect(0, 0, W, H); if (EDGE_C.size > 20) EDGE_C.clear(); EDGE_C.set(rgb, c); }
+  const a0 = ctx.globalAlpha; ctx.globalAlpha = Math.max(0, Math.min(1, a)); ctx.imageSmoothingEnabled = true; ctx.drawImage(c, 0, 0, c.width * 4, c.height * 4); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a0;
 }
 
 // ----------------------------------------------------------------- HUD ---
@@ -13412,7 +13438,7 @@ function plate(x, y, w, h, P, down = false) {
 function panelFrame(x, y, w, h, style = '') {
   const full = w >= W * 0.75 && h >= H * 0.75;
   FRAME = { x, y, w, h, style, full };
-  if (full) { ctx.drawImage(backdrop(style), 0, 0); return; }
+  if (full) { ctx.drawImage(backdrop(style), 0, 0); if (ctx.globalAlpha === 1) PAGE_AT = game.state; return; }
   const [a0] = UI_ACC[style] || UI_ACC[''], back = backdrop(style), sx = Math.max(0, Math.min(W - w, Math.round(x))), sy = Math.max(0, Math.min(H - h, Math.round(y)));
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + 3, y + 4, w, h);
   ctx.fillStyle = '#0a0d17'; ctx.fillRect(x, y, w, h); ctx.globalAlpha *= 0.8; ctx.drawImage(back, sx, sy, Math.min(w, W), Math.min(h, H), x, y, Math.min(w, W), Math.min(h, H)); ctx.globalAlpha /= 0.8;
@@ -13958,7 +13984,7 @@ function renderHud() {
   if (game.interact) { HUD.act.icon = game.interact.icon; button(HUD.act); text(game.interact.label, HUD.act.x, HUD.act.y + HUD.act.r + 4, PAL.cloth0, { align: 'center' }); }
   // Bottom-left: joystick.
   const jx = stick.active ? stick.ox : HUD.joy.x, jy = stick.active ? stick.oy : HUD.joy.y;
-  if (opt('stick') !== 'follow') glow(jx, jy, 40, `rgba(255,209,85,${stick.active ? 0.22 : 0.09})`, ctx); // round 168: a locked base glows faintly so you can see where it is
+  if (opt('stick') !== 'follow') glowRGB(jx, jy, 40, '255,209,85', stick.active ? 0.22 : 0.09, ctx); // round 168: a locked base glows faintly so you can see where it is
   // Round 169: a dark rim round the base so it reads on bright floors, and a gold ring while the thumb is on it.
   if (opt('stick') !== 'follow') { ctx.strokeStyle = 'rgba(5,8,14,0.45)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(jx, jy, 39.5, 0, Math.PI * 2); ctx.stroke(); }
   sprC('ui', 'ring', 0, jx, jy, { alpha: stick.active ? 0.85 : 0.4 });
@@ -14972,7 +14998,7 @@ function renderSacrifice() {
   const S = game.stig, A = S.sac, n = A.tiles.length, cx = W / 2, cy = Math.round(H / 2) - 6, m = S.cards[0];
   ctx.fillStyle = 'rgba(6,10,18,0.92)'; ctx.fillRect(0, 0, W, H);
   const grow = Math.max(0, Math.min(1, (A.t - 0.15) / 0.75));
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(cx, cy, 14 + grow * 44, `rgba(255,106,138,${0.12 + grow * 0.3})`); ctx.restore();
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowRGB(cx, cy, 14 + grow * 44, '255,106,138', 0.12 + grow * 0.3); ctx.restore();
   A.tiles.forEach((w, i) => {
     const t0 = 0.05 + i * 0.1, u = (A.t - t0) / 0.2, a = -Math.PI / 2 + i * Math.PI * 2 / n, R = Math.min(H * 0.36, 92);
     if (u >= 1) { if (i >= A.broke) { A.broke = i + 1; game.shake = Math.max(game.shake, 1.5); const rgb = hexRgb(WOUND_RARITY[w.r].col); for (let q = 0; q < (LOWFX ? 5 : 12); q++) { const d = Math.random() * 6.28, v = 40 + Math.random() * 90; A.bits.push({ x: cx, y: cy, vx: Math.cos(d) * v, vy: Math.sin(d) * v * 0.8 - 20, t: 0, max: 0.35 + Math.random() * 0.3, rgb }); } } return; }
@@ -15191,21 +15217,21 @@ function drawSkillsGlow() {
       ctx.fillStyle = g; ctx.fillRect(Math.round(f.x - w / 2), top, Math.round(w), f.y - top);
       if (strike) { ctx.fillStyle = `rgba(255,244,176,${0.45 * (1 - k)})`; ctx.fillRect(Math.round(f.x - w / 6), top, Math.max(1, Math.round(w / 3)), f.y - top); glow(f.x, f.y - 6, 40 * (1 - k) + 12, 'rgba(255,209,85,0.5)'); }
     }
-    if (f.kind === 'blaze') glow(f.x, f.y - 6, f.r * (0.6 + f.t / f.max * 0.6), `rgba(255,122,31,${0.5 * (1 - f.t / f.max)})`);
+    if (f.kind === 'blaze') glowRGB(f.x, f.y - 6, f.r * (0.6 + f.t / f.max * 0.6), '255,122,31', 0.5 * (1 - f.t / f.max));
     if (f.kind === 'brand' && !f.hit) { const q = Math.min(1, f.t / f.max); glow(f.sx + (f.x - f.sx) * q, f.sy + (f.y - f.sy) * q - Math.sin(q * Math.PI) * 40, 16, 'rgba(255,122,31,0.7)'); }
-    if (f.kind === 'trail') { const fade = Math.min(1, (f.max - f.t) / 0.7), n = Math.max(1, Math.round(Math.hypot(f.x1 - f.x0, f.y1 - f.y0) / 14)); for (let q = 0; q <= n; q++) glow(f.x0 + (f.x1 - f.x0) * q / n, f.y0 + (f.y1 - f.y0) * q / n - 5, 16, `rgba(255,122,31,${0.45 * fade})`); }
-    if (f.kind === 'arc') { lightning(f.x0, f.y0, f.x1, f.y1, f.seed, 1 - k, '170,235,255'); glow(f.x1, f.y1, 14, `rgba(138,224,255,${0.6 * (1 - k)})`); glow(f.x0, f.y0, 8, `rgba(170,235,255,${0.6 * (1 - k)})`); }
+    if (f.kind === 'trail') { const fade = Math.min(1, (f.max - f.t) / 0.7), n = Math.max(1, Math.round(Math.hypot(f.x1 - f.x0, f.y1 - f.y0) / 14)); for (let q = 0; q <= n; q++) glowRGB(f.x0 + (f.x1 - f.x0) * q / n, f.y0 + (f.y1 - f.y0) * q / n - 5, 16, '255,122,31', 0.45 * fade); }
+    if (f.kind === 'arc') { lightning(f.x0, f.y0, f.x1, f.y1, f.seed, 1 - k, '170,235,255'); glowRGB(f.x1, f.y1, 14, '138,224,255', 0.6 * (1 - k)); glowRGB(f.x0, f.y0, 8, '170,235,255', 0.6 * (1 - k)); }
     if (f.kind === 'nova') { // a hot flash, a thick bright shock ring with a white edge, and a fainter inner ring
       const R0 = FXR[f.ramp || 'gold'], r = f.r * Math.min(1, k * 1.2), a = 1 - k;
-      glow(f.x, f.y - 6, f.r * 0.55 * a + 8, `rgba(${R0[1]},${0.8 * a})`);
+      glowRGB(f.x, f.y - 6, f.r * 0.55 * a + 8, R0[1], 0.8 * a);
       for (const [rr, lw, c, al] of [[r, 8 * a + 2, R0[3], 0.7], [r, 2, R0[0], 1], [r * 0.72, 3 * a + 1, R0[2], 0.6]]) { ctx.strokeStyle = `rgba(${c},${al * a})`; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(f.x, f.y - 6, rr, rr * 0.65, 0, 0, Math.PI * 2); ctx.stroke(); }
     }
-    if (f.kind === 'choir') { if (f.hit) glow(f.x, f.y - 10, f.r * (0.6 + (f.t - 0.55)), `rgba(255,209,85,${0.6 * (1 - (f.t - 0.55) / 0.45)})`); else glow(f.x, f.y - 10, 20 + f.t * 30, 'rgba(255,209,85,0.25)'); }
+    if (f.kind === 'choir') { if (f.hit) glowRGB(f.x, f.y - 10, f.r * (0.6 + (f.t - 0.55)), '255,209,85', 0.6 * (1 - (f.t - 0.55) / 0.45)); else glow(f.x, f.y - 10, 20 + f.t * 30, 'rgba(255,209,85,0.25)'); }
     if (f.kind === 'levelup') {
       const w = 26 * (1 - k) + 4, top = f.y - 220, g = ctx.createLinearGradient(0, top, 0, f.y);
       g.addColorStop(0, 'rgba(255,209,85,0)'); g.addColorStop(1, `rgba(255,209,85,${0.5 * (1 - k)})`);
       ctx.fillStyle = g; ctx.fillRect(Math.round(player.x - w / 2), top, Math.round(w), player.y - top);
-      glow(player.x, player.y - 20, 34 * (1 - k) + 12, `rgba(255,209,85,${0.4 * (1 - k)})`);
+      glowRGB(player.x, player.y - 20, 34 * (1 - k) + 12, '255,209,85', 0.4 * (1 - k));
     }
   }
 }
@@ -15223,7 +15249,7 @@ function renderSaintBar() {
   // Round 168: a level gained flashes the bar for 2.4 s: the whole track lights, a glow swells, and in a descent the
   // new level shows over it (above the run's LEVEL UP! when that is up too).
   { const U = game.saintUp, a = U ? (game.real - U.t) : 99; if (a < 2.4) { const f = a < 0.25 ? a / 0.25 : Math.max(0, 1 - (a - 0.25) / 2.15), blink = Math.floor(a * 6) % 2 === 0;
-    ctx.fillStyle = `rgba(255,244,176,${0.75 * f})`; ctx.fillRect(x0, y, bw, th); glow(W / 2, y + 1, bw * 0.6, `rgba(255,209,85,${0.35 * f})`, ctx);
+    ctx.fillStyle = `rgba(255,244,176,${0.75 * f})`; ctx.fillRect(x0, y, bw, th); glowRGB(W / 2, y + 1, bw * 0.6, '255,209,85', 0.35 * f, ctx);
     if (!town) text(`SAINT LEVEL ${U.lv}!`, W / 2, y - (game.run && game.run.pending > 0 ? 44 : 33), blink ? PAL.gold0 : PAL.white, { align: 'center', small: true }); } }
   const toNext = max ? `SAINT LEVEL ${lv} IS THE HIGHEST.` : `SAINT LEVEL ${lv}: ${xp.toLocaleString('en-US')} OF ${need.toLocaleString('en-US')} XP TO LEVEL ${lv + 1}.`;
   // Round 170: in Vael the tip also names the next two things a level opens (a rite, a passive slot, a gift, a title).
@@ -16001,11 +16027,20 @@ function logError(where, err) {
 const PROF = {}; // per-system ms, filled only with ?prof
 let PROFON = location.search.includes('prof');
 function safe(where, fn, onFail) { const t0 = PROFON ? performance.now() : 0; try { fn(); if (PROFON) { const k = where.startsWith('enemy') ? 'enemies' : where; PROF[k] = (PROF[k] || 0) * 0.98 + (performance.now() - t0); } } catch (err) { logError(where, err); if (onFail) try { onFail(); } catch { /* give up quietly */ } } }
+// Round 198: EFFECTS on AUTO: if a descent cannot hold about 45 frames a second for four seconds, particles are thinned
+// (LITE). If that does not help (a phone in low power mode is held to 30 anyway) they come back for good.
+const AFX = { on: false, done: false, was: 0, last: 0, f: [], off: !!navigator.webdriver };
+function autoFx(t) {
+  const d = t - AFX.last; AFX.last = t; if (AFX.off || AFX.done || game.state !== 'play' || game.scene !== 'wound' || d > 250) return;
+  AFX.f.push(d); if (AFX.f.length < 180) return; const m = AFX.f.sort((a, b) => a - b)[90]; AFX.f.length = 0;
+  if (AFX.on) { AFX.done = true; if (m > AFX.was * 0.9) AFX.on = false; } else if (m > 22) { AFX.on = true; AFX.was = m; }
+}
 function frame(t) {
   requestAnimationFrame(frame);
   const dt = Math.min(1 / 30, (t - last) / 1000 || 0);
   last = t;
   if (dt > 0) fpsAvg = fpsAvg * 0.95 + (1 / dt) * 0.05;
+  autoFx(t);
   const t0 = performance.now();
   safe('update', () => update(dt));
   const tr = PROFON ? performance.now() : 0;
@@ -16076,7 +16111,7 @@ function propClash() {
   for (const sp of room.interact.filter((q) => !q.who)) for (const n of room.npcs) { if (n.path || n.circle) continue; const d = Math.hypot(sp.x - n.x, sp.y - n.y); if (d < sp.r + 8) out.push(`${n.npc}@${Math.round(n.x)},${Math.round(n.y)} on the ${sp.site ? sp.site.id : sp.label} spot (${Math.round(d)} px)`); }
   return out;
 }
-window.HS = { nightBuild, nightAttack, NIGHT, NIGHT_KIND, DEV, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, enchRow, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openMartyr, martyrTap, martyrGeo, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarRow, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, bountyRow, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
+window.HS = { AFX, autoFx, GA, nightBuild, nightAttack, NIGHT, NIGHT_KIND, DEV, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, enchRow, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openMartyr, martyrTap, martyrGeo, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarRow, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, bountyRow, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
 </script>
 </body>
 </html>
