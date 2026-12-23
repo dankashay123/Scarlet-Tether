@@ -14,7 +14,7 @@ const out = {};
   const until = async (fn, a, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn, a)); i++) await p.waitForTimeout(100); };
   const inRegion = (r) => until((r0) => HS.game.scene === 'wound' && HS.game.state === 'play' && HS.room && HS.room.region === r0, r);
   const calm = () => p.evaluate(() => { HS.game.banner = null; HS.game.toast = null; HS.game.dialog = null; if (HS.game.state === 'dialog') HS.game.state = 'play'; for (const e of HS.enemies) if (Math.hypot(e.x - HS.player.x, e.y - HS.player.y) < 320) e.dead = true; });
-  const closeDialog = async () => { const seen = []; for (let i = 0; i < 80 && (await p.evaluate(() => HS.game.state === 'dialog')); i++) { seen.push(await p.evaluate(() => HS.game.dialog && HS.game.dialog.who[HS.game.dialog.i])); await p.mouse.click(vw / 2, vh / 2); await p.waitForTimeout(140); } return [...new Set(seen)]; };
+  const closeDialog = async () => { const seen = []; for (let i = 0; i < 80 && (await p.evaluate(() => HS.game.state === 'dialog')); i++) { seen.push(await p.evaluate(() => HS.game.dialog && HS.game.dialog.who && HS.game.dialog.who[HS.game.dialog.i])); await p.mouse.click(vw / 2, vh / 2); await p.waitForTimeout(140); } return [...new Set(seen)]; };
   await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1500);
   await p.mouse.click(vw / 2, vh / 2); await p.waitForTimeout(200); // unlock audio
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 6; HS.SAVE.cleared = 29; HS.SAVE.ending = 0; HS.SAVE.eliteKills = 12; HS.SAVE.lvl = 60; HS.SAVE.god = 1; HS.DEV.god = true; HS.ensureQuests(); });

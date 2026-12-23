@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-23, after round 198 (build 198, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-23, after round 199 (build 199, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -398,7 +398,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 198:** (1) the new shading is on monsters only: heroes, townsfolk and pets still have the flatter light
+- **After round 199:** (1) the hunts (`HUNT`) end in Vael's Plush stall, but nothing in Vael speaks of them: the Crier and the
+  travel map could. (2) Ask the owner whether a woken grave (34% of followed processions, `NIGHT.wakeShare`) is hard enough
+  at their Station. (3) Eight stacked Sutures are worth about a third more damage against a Warden (it was 40 to 65% before
+  the cut); fewer, much less. (4) The hunts' elites use their usual attacks with more health: a new one each at half health
+  would set them apart. (5) `AUTO_CUT` is still off (reminded in round 198).
+- **After round 198 (1, 4 done in round 199):** (1) the new shading is on monsters only: heroes, townsfolk and pets still have the flatter light
   (`setForm` in `sprites.mjs`). (2) Ask the owner whether night events come up often enough (`NIGHT.share`, 30% of trips) and
   whether the region elites hit too hard. (3) Speed was measured here in software; ask how an older iPhone runs with EFFECTS
   on AUTO. (4) Sutures are new numbers: check a full run's damage with several at once. (5) `AUTO_CUT` is still off: remind
@@ -888,6 +893,15 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 199:** the owner: "All" (round 198's five). (A) The rounded shading on heroes, skins, busts, the Hollow Saint,
+  townsfolk and pets (`.soft()` on a `Fig`). (B) Sutures measured with eight held at once (`setbal.cjs`, `WOUNDS=`, new
+  `NOSUT=1`): 3 to 20% more kills in a crowd, but 40 to 65% more damage against a Warden, so 13 were cut (now about a
+  third); two new ones a class that only its weapon can use (`sutK`). (C) The windows: a robe with no one in it, a nailed
+  heart, a bell, a chalice and a rose, mirrored along a wall; the Choir's sign in Vael is a ring with a nail through it.
+  (D) The dead wake at some processions' graves (`nightWakes`, `wakeTick`): bearers dragged down, three waves and the
+  region's elite, better pay. (E) A hunt per region (`HUNT`, `huntChain`, `hunt.mjs`): find three tracks, earn the bait, lay
+  it and kill a named elite that calls the dead at half health; the looks Cage Rust, Eelskin, Stubble Fire, Lisbet's Blue and
+  Loose Pages. Bug: a hunt spot beside a lore spot lost the button. Test: `round199.cjs`.
 - **Round 198:** the owner: "All. Menus, wounds, talents, etc should get a revamp and improved too please", then mid-round:
   icons must be symmetrical, and better shading on monsters without lines or parted limbs. (A) A picture for every Wound
   (`wounds.mjs`), drawn per class where it is about the weapon. (B) The level-up screen, the Wounds page, the talent trees and

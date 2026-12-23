@@ -274,3 +274,4 @@ const SETS = { gibbeted, eelkeeper, fieldhand, saltbride, bookbinder };
 const mon_wilds = {}, four = (f) => () => [0, 1, 2, 3].map(f);
 for (const [id, fn] of Object.entries(SETS)) { const r = reactions(() => fn(0), 0.8); mon_wilds[`${id}_walk`] = () => HALF.map((t) => fn(t)); mon_wilds[`${id}_attack`] = () => [fn(0, 0), fn(0, 1), fn(0, 2)]; mon_wilds[`${id}_hit`] = r.hit; mon_wilds[`${id}_die`] = r.die; mon_wilds[`${id}_end`] = () => [0, 1, 2, 3, 4].map(ends[id]); }
 export default { mon_wilds, arrive: { gibbet: four(gibbet), creel: four(creel), scarecrow: four(scarecrow), saltcairn: four(saltcairn), lectern: four(lectern), wcage: () => [wcage()], weel: four(weel), wsickle: () => [0, 1, 2, 3, 4, 5, 6, 7].map(wsickle), wpage: four(wpage) } };
+export { eel, sickle, spar, straw, leaf, cageBars, RUST, RUSTD, SALT, SALTD, PAGE, PAGED, WICK, WICKD, EARTH, PIT }; // round 199: for models/hunt.mjs

@@ -16,7 +16,7 @@ const SKM = { skin: C.skin, pale: C.skin, red: mat('skin', 1, 2, 3, 5), old: mat
 // belly, head (HEAD name), skin, hair, hairCut, hat, beard, apron, tabard, stole, belt, collar, prop, hunch, body(J).
 const W = 84, H = 84, G = 76, CX = 38;
 function person(sp, pose = {}) {
-  const { bob = 0, swing = 0, t = 0, legs = null, lift = [0, 0] } = pose, F = new Fig(W, H), B = bob, k = sp.wide || 1, hu = sp.hunch || 0, cx = CX - hu;
+  const { bob = 0, swing = 0, t = 0, legs = null, lift = [0, 0] } = pose, F = new Fig(W, H).soft(), B = bob, k = sp.wide || 1, hu = sp.hunch || 0, cx = CX - hu;
   const skin = SKM[sp.skin || 'skin'], robeM = sp.robe, sl = sp.sleeve || robeM, lean = hu * 1.7, tx = cx + lean, sh = G - 30 + B + hu * 0.8, hip = G - 17 + B;
   const J = { F, cx, tx, sh, hip, B, G, t, sp, k, hair: HAIR[sp.hair || 'dark'], swing };
   const hold = (HOLD[sp.prop] || (() => [tx + 7.5 + swing * 3, hip + 0.5]))(J), back = sp.both ? [hold[0] - 3, hold[1] + 1.4] : [tx - 7.4 * k - swing * 3, hip + 0.6];
@@ -115,7 +115,7 @@ function walk(id) {
 // ---------------------------------------------------------- children ---
 // Two children playing Saint and Bellwright.
 function child(t, v) {
-  const F = new Fig(44, 50), g = 44, cx = 20, B = t % 2 ? -1 : 0, st = [-1, 0, 1, 0][t], robeM = v ? C.moss : C.crimson;
+  const F = new Fig(44, 50).soft(), g = 44, cx = 20, B = t % 2 ? -1 : 0, st = [-1, 0, 1, 0][t], robeM = v ? C.moss : C.crimson;
   F.piece(chain([[cx + 3.4, g - 15 + B, 1.9], [cx + 5 + st, g - 10 + B, 1.7]]), robeM, { shift: 1 });
   for (const s of [-1, 1]) leg(F, [cx + s * 1.4, g - 9 + B], [cx + s * 1 + s * st * 2.4 + s * 0.8, g - 2.6], { thigh: C.brownD, shin: C.brownD, boot: C.leatherD, foot: C.leatherD, r: [2, 1.7, 1.5], len: [4, 4], shift: s < 0 ? 1 : 0, toe: 3.6 });
   robe(F, cx, g - 13 + B, g - 5.6 + B * 0.6, 3.2, 5.4, robeM, { n: 4, sway: -st * 0.6 }); F.piece(poly([[cx - 4.2, g - 16 + B], [cx - 2, g - 18 + B], [cx + 3, g - 18 + B], [cx + 4.4, g - 16 + B], [cx + 3.4, g - 10 + B], [cx - 3.2, g - 10 + B]], { r: 0.6 }), robeM); F.piece(chain([[cx - 3.4, g - 11 + B, 0.9], [cx + 3.6, g - 11 + B, 0.9]]), C.rope);
@@ -132,7 +132,7 @@ function child(t, v) {
 // Frames 0-1 perched (1 pecks), 2-3 in flight (wings up, wings down).
 const CK = { a: 'ink5', b: 'ink4', c: 'ink3', d: 'ink2', y: 'gold1', Y: 'gold3', e: 'bone0' };
 function crow(i) {
-  const F = new Fig(26, 22), A = [
+  const F = new Fig(26, 22).soft(), A = [
     ['........bbb..', '.......baeb..', '.......bbbbyy', '......bbbb.Y.', '...bbbbbbb...', '..babcbbbb...', '.baabccbbb...', '.babccccb....', 'bbbccccb.....', 'bb..dcd......', 'b...Y.Y......', '....YYYY.....'],
     ['.............', '....bbb......', '..bbabbb.....', '.babcbbbb....', '.bbccccbbb...', 'bbccccccbbb..', 'bb.cccccbaeb.', 'b...dcd..bbyy', '....Y.Y...by.', '....YYYY..Y..'],
     ['...bb.......', '..babb......', '..abbbb.....', '...abbbb....', '....abbbb...', '....cbbbbbb.', '.bbccbbbbaeb', 'bbbcccbbbbbyy', '.bb.cccccc.Y', '......cc....'],

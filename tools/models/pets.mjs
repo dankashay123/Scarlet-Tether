@@ -3,7 +3,7 @@
 // fliers bob in whole 2 px steps and beat their wings, walkers swap their legs.
 import { Fig, chain, ell, poly, rect, ring, mat, glow, bands, C, sin, cos, PI, eyes } from './kit.mjs';
 
-const four = (draw) => () => [0, 1, 2, 3].map((i) => { const F = new Fig(36, 36); draw(F, i % 2, i === 1 || i === 2 ? -2 : 0, i); return F.frame(18, 33); });
+const four = (draw) => () => [0, 1, 2, 3].map((i) => { const F = new Fig(36, 36).soft(); draw(F, i % 2, i === 1 || i === 2 ? -2 : 0, i); return F.frame(18, 33); });
 const COAL = mat('ink', 2, 4, 6, 7), GREY = mat('slate', 1, 2, 4, 6), FUR = mat('wood', 1, 2, 4, 6), SAND = mat('sand', 0, 1, 3, 5), FOX = mat('ember', 2, 3, 4, 6), RED = mat('crimson', 2, 3, 5, 7), WOOL = C.white, TOAD = mat('moss', 1, 2, 4, 6), SNAIL = mat('skin', 1, 2, 3, 5);
 // The dark in a head, with something looking out of it (nobody here has a face: see faces.mjs).
 const DARK = mat('ink', 1, 0, 0, 0, 0);

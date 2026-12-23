@@ -78,7 +78,7 @@ export const pleats = (cx, y0, y1, w0, w1, n = 5, ph = 0, k = 1) => (x, y) => { 
 export const bands = (gap, sl = 0, ph = 0, k = 1) => (x, y) => { const v = ((y + x * sl + ph) % gap + gap) % gap; return v < 1 ? k : 0; };
 
 // Round 198: monsters are shaded as one rounded body (FORM on: `mon_` sheets). See Fig.form().
-let FORM = false; export const setForm = (v) => { FORM = v; };
+const NOSOFT = typeof process !== 'undefined' && !!process.env.NOSOFT; let FORM = false; export const setForm = (v) => { FORM = v; };
 // -------------------------------------------------------------- figure ---
 export class Fig {
   constructor(w, h) {
@@ -87,6 +87,7 @@ export class Fig {
     const n = this.w * this.h; this.px = new Int16Array(n).fill(-1); this.id = new Int16Array(n); this.tone = new Int8Array(n).fill(-1); this.mt = [null]; this.n = 0;
     this.ln = new Uint16Array(n); this.gr = [0]; this.grp = 0; this.gn = 0; // ln: which piece's outline a pixel is; gr: the limb a piece belongs to
   }
+  soft() { this.body = !NOSOFT; return this; } // round 199: this figure takes form() whatever the sheet (heroes, townsfolk, pets)
   // Pieces laid down inside limb() are one limb: where two of them share a cloth or a skin, no line parts them.
   limb(fn) { const g = this.grp; this.grp = ++this.gn; const r = fn(); this.grp = g; return r; }
   // Model point to pixel space and back (the pose turns the whole figure about its feet).
@@ -173,7 +174,7 @@ export class Fig {
       else if (same) { const t = below ? 4 : 3; out[i] = M.t[t]; tone[i] = t; id[i] = own; }
       else { const D = below ? this.mt[other[0]] : M; if (D.ramp !== 'ink') { out[i] = IDX[FINE[D.ramp]?.[8]] ?? OUT; } }
     }
-    if (FORM && this.light !== false) { this.form(out, tone, id, [x0, y0, x1, y1]); this.px = out; return; }
+    if ((FORM || this.body) && this.light !== false) { this.form(out, tone, id, [x0, y0, x1, y1]); this.px = out; return; }
     const H = y1 - y0 || 1;
     if (this.light !== false) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x; if (tone[i] < 0) continue; const M = this.mt[id[i]]; if (!M || M.lamp || !STEP[out[i]]) continue;

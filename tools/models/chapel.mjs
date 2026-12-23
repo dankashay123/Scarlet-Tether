@@ -76,11 +76,34 @@ const plank = (v) => { const A = new Art(28, 17); A.beam(v ? [3, 12] : [2, 5], v
 function kelp(i) { const A = new Art(20, 32); for (const [x, h, k] of [[6, 22, 0], [14, 18, 2], [10, 29, 1]]) for (let j = 0; j < h; j++) { const t = j / h, w = 1.8 * (1 - t) + 0.6, X = x + sin(j * 0.32 + k * 2 + i * PI / 2) * (0.6 + t * 2.4); for (let u = -3; u <= 3; u++) if (abs(u) <= w) A.set(X + u, 30 - j, 'moss', 4.4 + k * 0.7 + u * 0.7 + (j % 5 === 0 ? 1.4 : 0) - t); if (j % 6 === 3) A.set(X + (j % 12 === 3 ? w + 1 : -w - 1), 30 - j, 'moss', 4); } return A.frame(); }
 const weedmat = () => { const A = new Art(26, 14); A.leaves([[8, 7, 5, 1], [16, 6, 6, 0.4], [20, 9, 4, 1.4], [12, 9, 5, 0]], { ramp: 'moss', base: 5.4, seed: 3, size: 3 }); return A.frame(); };
 
-// Wall pieces: a window, the Choir's banner, a small shrine to a hooded figure.
+// Stained glass (round 199): five windows, each a picture in leaded panes, the same on both sides. No heads with eyes in
+// them: the robe is empty and holds one line of light. pic(a, y) answers [ramp, step, pane] for a pixel, a = distance from
+// the middle line; a dark lead line runs wherever two panes meet.
+const ell2 = (a, y, cy, rx, ry) => (a / rx) ** 2 + ((y - cy) / ry) ** 2;
+const rays = (a, y, cy, n, r1, r2) => { const t = floor(Math.atan2(a, cy - y) / PI * n); return [t % 2 ? r1 : r2, 5 + (t % 3) * 0.5 + (hypot(a, y - cy) > 15 ? 1 : 0), 100 + t + (hypot(a, y - cy) > 15 ? 40 : 0)]; };
+const WINDOW = [
+  // The empty robe, a ring of gold behind the hood.
+  (a, y) => { const hd = ell2(a, y, 16, 4.6, 6.4); if (ell2(a, y, 16.6, 2.6, 4.2) <= 1) return a < 1 && y > 14 && y < 20 ? ['gold', 0, 1] : ['ink', 0, 1]; if (hd <= 1 && y < 23) return ['crimson', 3 + a * 0.3, 2]; const w = 4 + (y - 21) * 0.3; if (y >= 21 && a <= w) { if (a < 1.6 && y > 24) return ['gold', 2 + (y > 33 ? 1 : 0), y > 33 ? 5 : 4]; return ['crimson', 4.4 + a * 0.24 + (y > 32 ? 1 : 0), y > 32 ? 6 : 3]; } if (ell2(a, y, 15, 8, 8.6) <= 1) return ['gold', 3 + (y > 15 ? 1 : 0), 7 + (y > 15 ? 1 : 0)]; return rays(a, y, 20, 7, 'violet', 'holy'); },
+  // The heart and the three nails.
+  (a, y) => { const u = a / 7.2, v = (24 - y) / 7.2, hv = (u * u + v * v - 1) ** 3 - u * u * v ** 3; if (a < 1 && y > 6 && y < 20) return ['iron', y < 8 ? 0 : 1.6, 1]; if (a < 2.6 && y > 5 && y < 8) return ['iron', 1, 1]; if (hv <= 0 && y > 21.4 - a * 1.3) return a < 1 && y > 27 ? ['blood', 2, 5] : ['crimson', 2.6 + a * 0.24 + (y > 25 ? 1.4 : 0), y > 25 ? 4 : 3]; { const l = (a - 6) * 0.7 + (18 - y) * -0.7, n = (a - 6) * 0.7 - (18 - y) * 0.7; void l; if (abs(n) < 0.8 && y < 18 && y > 11) return ['iron', 2, 2]; } if (a < 1.2 && y > 31 && y < 41) return ['blood', 2 + (y - 31) * 0.2, 5]; if (y > 37 && a < 6) return ['blood', 4.4, 6]; return rays(a, y, 24, 7, 'violet', 'holy'); },
+  // The bell, and its sound going out.
+  (a, y) => { const w = y < 15 ? 0 : y < 25 ? 3.6 + (y - 15) * 0.16 : 5.2 + (y - 25) * 0.7; if (y > 10 && y < 15 && a < 2 && !(a < 1 && y > 11.5 && y < 14)) return ['gold', 3, 1]; if (y >= 15 && y < 31 && a <= w) return ['gold', 2.4 + a * 0.36 + (y > 27 ? 1.2 : 0), y > 27 ? 3 : 2]; if (y >= 31 && y < 35 && a < 2) return ['crimson', 3, 4]; const d = hypot(a, y - 30), n = floor(d / 5); return [n % 2 ? 'holy' : 'violet', 4.6 + n * 0.5, 10 + n + (a > (y - 30) * 0.9 && y > 30 ? 20 : 0)]; },
+  // The chalice that runs over.
+  (a, y) => { if (y >= 18 && y < 27 && a <= 6.6 - ((y - 18) / 9) ** 2 * 4.4) return y < 20 ? ['blood', 2, 1] : ['gold', 2.6 + a * 0.3 + (y > 23 ? 0.8 : 0), 2]; if (y >= 27 && y < 34 && a < (y > 29 && y < 32 ? 2.4 : 1.4)) return ['gold', 4, 3]; if (y >= 34 && y < 37 && a < 1.6 + (y - 33) * 1.6) return ['gold', 3.4 + a * 0.3, 4]; if (abs(a - 7.2) < 1.2 && y > 18 && y < 38 - (floor(a) % 2) * 2) return ['blood', 3 + (y > 28 ? 1 : 0), 5]; if (y >= 37) return ['blood', 4 + (a > 5 ? 1 : 0), 6]; if (a < 3 && y > 7 && y < 17 && a < 0.6 + (y - 7) * 0.24) return ['crimson', 2.6, 7]; return rays(a, y, 17, 8, 'holy', 'violet'); },
+  // The rose above, and thorns below it.
+  (a, y) => { const d = hypot(a, y - 16), t = Math.atan2(a, 16 - y) / PI * 5; if (d < 2.2) return ['gold', 1.6, 1]; if (d < 5) return ['crimson', 3 + (floor(t) % 2), 2 + floor(t)]; if (d < 8.4) return [floor(t + 0.5) % 2 ? 'rose' : 'crimson', 4.6, 10 + floor(t + 0.5)]; if (y > 24) { const c = abs(((y - 24 + a) % 8) - 4) < 1.1 || abs(((y - 24 - a + 40) % 8) - 4) < 1.1; if (a < 1) return ['moss', 4, 30]; if (c) return ['moss', 5, 30]; const k = floor((y - 24 + a) / 8) * 7 + floor((y + 16 - a) / 8); return [k % 2 ? 'violet' : 'holy', 5.4 + (k % 3) * 0.4, 40 + k]; } return ['violet', 6, 20]; },
+];
+function stained(k) {
+  const A = new Art(32, 48), f = arch(16, 42, 10, 39), g = arch(16, 41, 9, 37), at = (x, y) => WINDOW[k](abs(x - 16), y); A.surround(f, { w: 3, base: 3, seed: 3, seg: 6 }); A.fill(f, 'ink', 0);
+  const gone = [[21, 34], [10, 28], [22, 26], [11, 35], [9, 38]][k], gp = at(...gone)[2];
+  A.each(g, (x, y) => { const [r, s, p] = at(x, y), q = (X, Y) => g(X, Y) && at(X, Y)[2] !== p; if (r !== 'ink' && (x < 16 ? q(x - 1, y) : x > 16 && q(x + 1, y)) || (r !== 'ink' && q(x, y - 1))) return; if (p === gp && hypot(x - gone[0], y - gone[1]) < 3.4) { if (hh(x, y, k) > 0.8) A.set(x, y, r, s + 2.4); return; } A.set(x, y, r, s + (hh(floor(x / 2), floor(y / 3), k) - 0.5) * 0.9 + (hh(p, k) - 0.5) * 0.8 + (y > 32 ? 0.5 : 0)); });
+  slab(A, 3, 29, 43, 3, 2.6); return A.frame();
+}
+// Wall pieces: a window (frames 0 and 3 to 6), the Choir's banner, a small shrine to a hooded figure.
 function decor(k) {
   const A = new Art(32, 48); if (k === 1) { A.beam([1, 4], [30, 4], 3, { ramp: 'gold', base: 5 }); for (const x of [1, 30]) { const q = oval(x, 4, 2, 2.4); A.rim(q); A.fill(q, 'gold', 3.6); } const c = A.cloth(5, 26, 6, 46, { ramp: 'crimson', base: 6.4, seed: 3, torn: 9 }); const em = (x, y) => c(x, y) && ((abs(x - 15.5) < 1.2 && y > 20 && y < 36) || (abs(y - 25) < 1.2 && abs(x - 15.5) < 5) || abs(hypot(x - 15.5, y - 15.5) - 4) < 0.9); em.bb = [8, 9, 24, 38]; A.fill(em, 'gold', 5, (x) => (x - 15) * 0.12); A.each(c, (x, y) => { if ((x === 6 || x === 25) && c(x, y)) A.set(x, y, 'gold', 6); }); return A.frame(); }
   if (k === 2) { const n = arch(16, 40, 8, 28); A.surround(n, { w: 3, base: 3, seed: 2 }); A.fill(n, 'ink', 1); statue(A, 16, 40, 25, { col: 'gold0', seed: 1 }); slab(A, 5, 27, 41, 3, 2.6); candle(A, 8, 40, 3); return A.frame(); }
-  const f = arch(16, 42, 10, 39); A.surround(f, { w: 3, base: 3, seed: 3, seg: 6 }); A.fill(f, 'ink', 0); A.each(arch(16, 41, 9, 37), (x, y) => { const X = floor((x - 6) / 4), Y = floor(y / 5); if ((x - 6) % 4 === 3 || y % 5 === 4) return; const t = hh(X, Y, 6); if (t > 0.9) return; A.set(x, y, ['crimson', 'violet', 'crimson', 'holy', 'violet'][floor(t * 5.5)], 4.6 + hh(X, Y, 8) * 2 + (y > 30 ? 0.8 : 0)); }); hood(A, 16, 17, 6, 'gold0'); slab(A, 3, 29, 43, 3, 2.6); return A.frame();
+  return stained(k > 2 ? k - 2 : 0);
 }
 
 // ============================================================ the Anchoress's arms: a relic casket and a shard case ===
@@ -91,7 +114,7 @@ function shardcase(m, g2) { const A = new Art(24, 24); for (const [x, h, k] of [
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));
 export default {
   props: { column: () => [column()], statue: () => TURN(statue2), sarcophagus: () => [sarcophagus()], urn: () => [urn(0)], bonepile: () => [bonepile()], candelabra: K(4, candelabra), candles: K(2, candles), organ: () => [organ()], sunkpew: () => [pew(1)], kelp: K(4, kelp), weedmat: () => [weedmat()], boneshelf: () => [boneshelf()], skullheap: () => [skullheap()], cairn: K(2, cairn), bonepew: () => [pew2()], bonestrew: K(2, bonestrew), skullpillar: () => [skullpillar()], stonewall: K(2, stonewall), plank: K(2, plank), fallencol: () => [fallencol()], drywell: () => [drywell()], gravestone: K(2, gravestone) },
-  hall: { decor: K(3, decor), statue_saint: () => TURN(statueSaint), statue_angel: () => TURN(statueAngel), statue_knight: () => TURN(statueKnight), skullcandle: K(2, skullcandle), crate: () => [crate()], urn: K(2, urn), pilaster: () => [pilaster()], pillar: K(2, pillar) },
+  hall: { decor: K(7, decor), statue_saint: () => TURN(statueSaint), statue_angel: () => TURN(statueAngel), statue_knight: () => TURN(statueKnight), skullcandle: K(2, skullcandle), crate: () => [crate()], urn: K(2, urn), pilaster: () => [pilaster()], pillar: K(2, pillar) },
   loot: { coffin: K(2, coffin), globe: K(2, (v) => mir(globe(v))), gate: () => [gateBars()], chest: () => [chest(0), chest(1)], shrine: K(4, shrine), pew: () => [pew(0)], altar: () => [altar()], maiden: () => [maiden()], cage: () => [cage()], skullwall: () => [skullwall()] },
 };
 // The bone pew keeps the sunken pew's taller frame.

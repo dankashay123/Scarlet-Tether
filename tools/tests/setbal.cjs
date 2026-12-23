@@ -36,6 +36,7 @@ const BUILDS = [['none', null, null], ...SETS.map((k) => [k, k, null]), ...SETS.
   await p.evaluate((k) => { window.__STR = k; }, +(process.env.STRATUM || 1));
   await p.evaluate((A) => { window.__ALT = A; }, (process.env.ALTAR || '').split(',').filter(Boolean));
   await p.evaluate(([P, T, L, RB]) => { window.__PAS = P; window.__TAL = T; window.__LVL = L; window.__RUB = RB; }, [(process.env.PASSIVES || '').split(',').filter(Boolean), JSON.parse(process.env.TALENTS || '{}'), +(process.env.LVL || 60), (process.env.RUB || '').split(',').filter(Boolean)]);
+  if (process.env.NOSUT) await p.evaluate(() => { HS.SUTURES.length = 0; }); // round 199: NOSUT=1 runs the same WOUNDS with no Sutures, to see what the Sutures add
   const rows = [];
   for (const [name, main, second] of BUILDS.filter(([n]) => !ONLY.length || ONLY.includes(n))) for (const seed of seeds) {
     await p.evaluate(([st, main, second, R, seed, ENCH, ENCHT, HERO, WOUNDS, HPK, WARDEN]) => {
