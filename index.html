@@ -3889,7 +3889,7 @@ function sanctPill(it, worn, x, y, room) {
   const a = playerSanctity(), b = sanctIfWorn(it), r = b == null ? null : b / Math.max(1, a);
   const d = r == null ? (worn ? itemScore(it) - itemScore(worn) : 1) : r > 1.005 ? 1 : r < 0.995 ? -1 : 0, word = d > 0.2 ? 'BETTER' : d < -0.2 ? 'WORSE' : 'SIDEGRADE';
   const nums = b == null ? '' : `SANCTITY ${a.toLocaleString('en-US')} TO ${b.toLocaleString('en-US')}`;
-  const t0 = !nums ? (d > 0.2 ? 'BETTER THAN WORN' : d < -0.2 ? 'WORSE THAN WORN' : 'SIDEGRADE') : textW(`${word}: ${nums}`, 1, true) <= room ? `${word}: ${nums}` : nums;
+  const t0 = !nums ? (d > 0.2 ? 'BETTER THAN WORN' : d < -0.2 ? 'WORSE THAN WORN' : 'SIDEGRADE') : textW(`${word}: ${nums}`, 1, true) <= room ? `${word}: ${nums}` : textW(nums, 1, true) <= room ? nums : nums.slice(9);
   const col = d > 0.2 ? PAL.flame1 : d < -0.2 ? PAL.blood0 : PAL.stone1, bw = textW(t0, 1, true) + 12 + (d ? 4 : 0);
   ctx.fillStyle = `rgba(${hexRgb(col)},0.16)`; ctx.fillRect(x, y, bw, 13); ctx.fillStyle = `rgba(${hexRgb(col)},0.6)`; ctx.fillRect(x, y, 2, 13);
   if (d > 0.2 || d < -0.2) cmpArrow(x + 4, y + 3, d > 0.2);
@@ -5229,11 +5229,11 @@ function yardKey() {
 function yardDps() { const Y = game.yard; if (!Y || !Y.hits.length) return 0; const span = Math.max(1, Math.min(5, game.time - Y.hits[0][0])); return Math.round(Y.hits.reduce((a, h) => a + h[1], 0) / span); }
 function openYardPanel() { game.state = 'yard'; sfx('tap'); }
 function yardGeo() {
-  const L = featLayout(), tw = Math.floor((L.pw - 20 - 3 * (YARD_TABS.length - 1)) / YARD_TABS.length), cw = Math.floor((L.pw - 20 - 8) / 3);
+  const L = featLayout(), tw = Math.floor((L.pw - 20 - 3 * (YARD_TABS.length - 1)) / YARD_TABS.length), cols = yardList(game.yard.tab).length > 18 ? 4 : 3, cw = Math.floor((L.pw - 20 - 4 * (cols - 1)) / cols);
   const by = L.y0 + L.ph - 30, bw = Math.floor((L.pw - 20 - 12) / 4);
   // Round 182: rows as many as the longest list needs (the Cinder Moth made six), pitch shrunk to fit above the notes.
-  const rows = Math.max(5, ...[0, 1, 2, 3].map((t) => Math.ceil(yardList(t).length / 3))), rp = Math.max(16, Math.min(20, Math.floor((by - 6 - 36 - (L.y0 + 56)) / rows))), nY = L.y0 + 56 + rows * rp;
-  return { ...L, tab: (i) => ({ x: L.x0 + 10 + i * (tw + 3), y: L.y0 + 32, w: tw, h: 18 }), cell: (i) => ({ x: L.x0 + 10 + (i % 3) * (cw + 4), y: L.y0 + 56 + Math.floor(i / 3) * rp, w: cw, h: rp - 3 }),
+  const rows = Math.max(5, ...[0, 1, 2, 3].map((t) => { const n = yardList(t).length; return Math.ceil(n / (n > 18 ? 4 : 3)); })), rp = Math.max(16, Math.min(20, Math.floor((by - 6 - 36 - (L.y0 + 56)) / rows))), nY = L.y0 + 56 + rows * rp;
+  return { ...L, tab: (i) => ({ x: L.x0 + 10 + i * (tw + 3), y: L.y0 + 32, w: tw, h: 18 }), cell: (i) => ({ x: L.x0 + 10 + (i % cols) * (cw + 4), y: L.y0 + 56 + Math.floor(i / cols) * rp, w: cw, h: rp - 3 }),
     btn: (i) => ({ x: L.x0 + 10 + i * (bw + 4), y: by, w: bw, h: 20 }), death: { x: L.x0 + L.pw - 10 - 136, y: nY, w: 136, h: 16 }, note: nY + 4, rec: (i) => ({ x: L.x0 + 10, y: L.y0 + 56 + i * 20, w: L.pw - 20, h: 17 }) };
 }
 function renderYardPanel() {
@@ -15672,7 +15672,7 @@ function renderInventory() {
     for (const l of wrapW('TAP A PIECE TO READ IT. WORN GEAR IS SAFE IF YOU DIE.', D.w - 10, true)) { if (y > D.y + D.h - 12) break; text(l, D.x + 5, y, PAL.stone1, sm); y += 10; }
     return; }
   cardPlate(it, C);
-  if (L.narrow) text('TAP THE CARD TO GO BACK', C.x + C.w - 6, worn0(it) ? C.y + C.h - 40 : L.btnA.y - 12, PAL.stone2, { small: true, outline: null, align: 'right' }); // right: the worn verdict sits on the left
+  if (L.narrow) text('TAP TO GO BACK', C.x + C.w - 6, worn0(it) ? C.y + C.h - 40 : L.btnA.y - 12, PAL.stone2, { small: true, outline: null, align: 'right' }); // right: the worn verdict sits on the left
   if (!it) { if (C.w < 100) return; goldRule(C.x + 10, C.y + C.h / 2 - 16, C.w - 20); wrap('TAP A PIECE TO READ IT. WORN GEAR IS SAFE IF YOU DIE.', Math.floor((C.w - 12) / 6)).forEach((l, i) => text(l, C.x + C.w / 2, C.y + C.h / 2 - 8 + i * 10, PAL.stone1, { small: true, outline: null, align: 'center' })); return; }
   const R0 = RARITY[it.ri];
   let y = C.y + 7;
@@ -15705,7 +15705,7 @@ function renderInventory() {
     for (const [ws, col, , tap] of lines) { const y0 = y; for (const l of ws) { if (y + 9 > stop) break; text(l, C.x + 6, y, col, { small: true, outline: null }); y += 9; } if (tap) game.inv.setTap = { x: C.x, y: y0 - 3, w: C.w, h: y - y0 + 6, it }; }
   }
   // Round 141: the verdict comes from your Sanctity with and without the piece (gear times Might), and says both.
-  if (worn) sanctPill(it, worn, C.x + 6, C.y + C.h - 43, C.w - 12 - (L.narrow ? textW('TAP THE CARD TO GO BACK', 1, true) + 10 : 0) - 16);
+  if (worn) sanctPill(it, worn, C.x + 6, C.y + C.h - 43, C.w - 12 - (L.narrow ? textW('TAP TO GO BACK', 1, true) + 10 : 0) - 16);
   if (game.inv.sel.from === 'bag') { invButton(L.btnA, 'WEAR', PAL.gold3); invButton(L.btnB, `SELL ${SALVAGE[it.ri]}`, PAL.crimson3); }
   else invButton(L.btnA, 'TAKE OFF', PAL.stone4, SAVE.bag.length < BAG_SIZE);
 }

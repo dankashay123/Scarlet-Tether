@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-23, after round 197 (build 197, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-23, after round 198 (build 198, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -398,7 +398,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 197:** (1) ask the owner whether the attack marks read well on the phone (13 materials; the red wash inside a
+- **After round 198:** (1) the new shading is on monsters only: heroes, townsfolk and pets still have the flatter light
+  (`setForm` in `sprites.mjs`). (2) Ask the owner whether night events come up often enough (`NIGHT.share`, 30% of trips) and
+  whether the region elites hit too hard. (3) Speed was measured here in software; ask how an older iPhone runs with EFFECTS
+  on AUTO. (4) Sutures are new numbers: check a full run's damage with several at once. (5) `AUTO_CUT` is still off: remind
+  the owner.
+- **After round 197 (2, 4 done in round 198):** (1) ask the owner whether the attack marks read well on the phone (13 materials; the red wash inside a
   circle always means danger) and whether the hidden packs' sounds are at the right level (`VOL`: knock, above, dig, breath).
   (2) Most common Wounds share the crossbow picture on their cards: give each its own. (3) `monkey.cjs` covers the menus;
   the front screens, the dev menu and the yard are not in its list yet. (4) A drag ends the same way for every body; the
@@ -883,6 +888,17 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 198:** the owner: "All. Menus, wounds, talents, etc should get a revamp and improved too please", then mid-round:
+  icons must be symmetrical, and better shading on monsters without lines or parted limbs. (A) A picture for every Wound
+  (`wounds.mjs`), drawn per class where it is about the weapon. (B) The level-up screen, the Wounds page, the talent trees and
+  the menus redrawn; Sutures (pairs of Wounds that add an effect); UNDO, LEARN several and TOTALS for talents. (C) Every icon
+  mirrored (`glyphs.mjs`, `symcheck.mjs`: 874 icons, none uneven). (D) A coffin rattles and bleeds after it takes a body back;
+  pits, wells, tombs, reeds and the rest have their own endings. (E) One elite per region (`wilds.mjs`). (F) Night events: a
+  procession in each region to follow or attack (`night.mjs`). (G) Speed: one copy to the screen, a glow atlas, a smaller
+  darkness layer, nothing drawn behind full-screen pages; mean frame 32.9 to 27.5 ms in `ab.cjs`. EFFECTS on AUTO. (H) Monster
+  shading (`Fig.form`). Bugs: three Wounds (Swift Sandals, Zealous, Blood Meal) and the Rite Power talent did nothing because a
+  comment cut their code off (`swallow.mjs` finds these); mirrored props were measured on the wrong side in the clip check.
+  Test: `round198.cjs`.
 - **Round 197:** the owner: "All" (round 196's five), and mid-round "Also do a full game pass for bugs, optimization and
   polish". (A) No-faces rule: eye shapes that could read as a face redrawn (`spider`, `odd`, `halves`, `moons`, new `twin`, `pipes`,
   `ash`, `broken`), skulls, jaws and eyespots taken off seven monsters. (B) Attack marks by material (`HZ`, sheet `hazard`).
