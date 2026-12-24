@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-24, after round 205 (build 205, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-24, after build 206 (a fix build on `master`; round 207, the owner's "2-5", is under way on the branch). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -9,6 +9,12 @@ and 5 suggestions for what to do next, at least 2 of them revisiting
 things already built.** (The owner's standing request;
 see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
+
+**Build 206 (fixes the owner reported while round 207 was being made):** dry-stone walls and stones could close off parts of a region,
+with landmarks behind them: `clearWays` in `makeRegion` now takes away what blocks a way (`tools/tests/ways.cjs` and `marks.cjs`, keep both
+at 0). Once three landmarks are left the maps mark them (`marksHint`). `questInfo` handles region quests and the walk (their pages were
+blank); `trackList` orders the tracker, a new quest first. Sheep, scarecrows, the bell and the strongbox start their owner's quest when used
+(`rsideFind`) and lose their button when it no longer counts (`rsideWants`). `round206.cjs` checks all of it.
 
 ## Starting a new session
 
