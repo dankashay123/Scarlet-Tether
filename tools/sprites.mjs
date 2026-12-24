@@ -6,6 +6,7 @@
 // (sphere, cylinder or bevel), mapped onto a 5-step hue-shifted ramp with a
 // light ordered dither. Characters get a 1 px dark outline; tiles do not.
 // Every pixel is checked against the master palette on export.
+import { fall, FALLS } from './snow.mjs';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
@@ -31,7 +32,7 @@ const SOFT_SHEETS = new Set(['ui']);
 setRes(1);
 // v5: sculpted models (tools/sdf.mjs) replace hand-drawn animations by name.
 const OVR = {};
-for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'street', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'window', 'gaol']) {
+for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'street', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'guests', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'season', 'window', 'gaol']) {
   let set;
   try { set = (await import(`./models/${m}.mjs`)).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') console.warn(`models/${m}.mjs failed to load: ${e.message}`); continue; }
   for (const [sh, anims] of Object.entries(set)) OVR[sh] = { ...OVR[sh], ...anims };
@@ -196,12 +197,12 @@ function sheet(name, anims, extra = {}) {
   if (GOT) return GOT.get(name);
   if (CLAIM && Atomics.compareExchange(CLAIM, CALL++, 0, 1)) return { name };
   const s = drawSheet(name, anims, extra);
-  if (CLAIM) parentPort.postMessage({ name, w: s.frame.w, h: s.frame.h, px: s.frame.px, json: s.json });
+  if (CLAIM) { parentPort.postMessage({ name, w: s.frame.w, h: s.frame.h, px: s.frame.px, json: s.json }); for (const [k, f] of Object.entries(s.falls || {})) parentPort.postMessage({ name: k, w: f.w, h: f.h, px: f.px, json: null }); }
   return s;
 }
 // Round 203: things that stand on the ground end where the ground begins: the dark line under the foot is taken off (the
 // game lays a shadow there, on whatever ground it is), so nothing looks cut out and stuck on.
-const SEATED = new Set(['hall', 'props', 'loot', 'town', 'town2', 'street', 'moor', 'fen', 'ash', 'salt', 'arrive', 'hunt', 'arena', 'trade', 'wild', 'night', 'grave', 'captive', 'city', 'rare', 'home', 'camp', 'errand']);
+const SEATED = new Set(['hall', 'props', 'loot', 'town', 'town2', 'street', 'moor', 'fen', 'ash', 'salt', 'arrive', 'hunt', 'arena', 'trade', 'wild', 'night', 'grave', 'captive', 'city', 'rare', 'home', 'camp', 'errand', 'season']);
 const UNSEATED = /^(beds|bed|boards|chalk|coats|pane|rug|icon|gear|slot|legend|setitem|mythic|ingr|marms|aarms|coin|orb|key|vial|gem|rub|test|indul|tear|ember|wall|decor|pilaster|web|hangchain|quill|bait|sign)/;
 function seat(f) {
   const px = f.px || (f.frame && f.frame.px); if (!px || !f.w) return f; const ink = IDX.outline, w = f.w, h = f.h; let foot = -1;
@@ -245,17 +246,18 @@ function drawSheet(name, anims, extra = {}) {
   const at = []; let sx = 0, sy = 0, shelfH = 0;
   rows.forEach((_, r) => { if (sx + stripW[r] > W) { sx = 0; sy += shelfH; shelfH = 0; } at.push([sx, sy]); sx += stripW[r]; shelfH = Math.max(shelfH, cellH[r]); });
   const H = sy + shelfH;
-  const big = new Frame(W, H);
+  const big = new Frame(W, H), falls = FALLS.includes(name) ? { [`${name}_s`]: new Frame(W, H), [`${name}_a`]: new Frame(W, H) } : null; // round 211: what a season lays on them
   const json = { image: `${name}.png`, ...extra, anims: {} };
   rows.forEach(([anim, frames], r) => {
     const [ox, oy] = at[r];
     json.anims[anim] = frames.map((f, c) => {
       const x0 = ox + c * cellW[r];
       for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) big.px[(oy + y) * W + x0 + x] = f.px[y * f.w + x];
+      if (falls) for (const k in falls) { const q = fall(anim, f, k.slice(-1)); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) falls[k].px[(oy + y) * W + x0 + x] = q.px[y * f.w + x]; }
       return f.ax !== undefined ? { x: x0, y: oy, w: f.w, h: f.h, ax: f.ax, ay: f.ay, ...live(f) } : { x: x0, y: oy, w: f.w, h: f.h, ...(f.win ? { win: f.win } : {}), ...live(f) };
     });
   });
-  return { name, frame: big, json };
+  return { name, frame: big, json, falls };
 }
 
 // ============================================================= the Saint ===
@@ -2150,11 +2152,12 @@ for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
   }
   sheets.push({ name: `${name}_h`, frame: f, json: { ...src.json, image: `${name}_h.png` } });
 }
+for (const n of FALLS) for (const k of ['_s', '_a']) if (GOT && GOT.has(n + k)) sheets.push({ name: n + k, frame: GOT.get(n + k).frame, json: null });
 mkdirSync(OUT, { recursive: true });
 const manifest = SOME.size ? { ...JSON.parse(readFileSync(join(OUT, 'sprites.json'), 'utf8')), palette: PALETTE } : { palette: PALETTE };
 for (const s of sheets) {
   writeFileSync(join(OUT, `${s.name}.png`), png(s.frame));
-  manifest[s.name] = s.json;
+  if (s.json) manifest[s.name] = s.json;
 }
 writeFileSync(join(OUT, 'sprites.json'), JSON.stringify(manifest));
 

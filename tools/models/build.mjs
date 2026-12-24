@@ -53,16 +53,17 @@ export class Art {
       this.set(x, y, ramp, s + (k ? k(x, y) : 0)); });
   }
   // Slates or tiles in overlapping rows counted up from the eave; sag bends the rows, gone leaves holes to the dark.
+  roofed(f, ramp) { this.up ||= new Array(this.w * this.h).fill(null); this.each(f, (x, y, i) => { this.up[i] = ramp; }); } // where snow can lie (round 211, tools/snow.mjs)
   shingles(f, { ramp = 'slate', row = 5, w = 6, base = 4, seed = 0, gone = 0.02, k = null, sag = () => 0, slant = () => 0, round_ = true } = {}) {
     const [x0, , , y1] = f.bb;
-    return this.each(f, (x, y) => { const Y = y1 - y + sag(x), j = floor(Y / row), v = row - 1 - (floor(Y) - j * row), X = x - x0 + slant(x, y) + (j % 2 ? w / 2 : 0) + 400, n = floor(X / w), u = floor(X - n * w), t = base + (hash(n, j, seed) - 0.5) * 1.7, end = round_ && (u === 0 || u === w - 1) ? row - 2 : row - 1;
+    this.roofed(f, ramp); return this.each(f, (x, y) => { const Y = y1 - y + sag(x), j = floor(Y / row), v = row - 1 - (floor(Y) - j * row), X = x - x0 + slant(x, y) + (j % 2 ? w / 2 : 0) + 400, n = floor(X / w), u = floor(X - n * w), t = base + (hash(n, j, seed) - 0.5) * 1.7, end = round_ && (u === 0 || u === w - 1) ? row - 2 : row - 1;
       let s = t; if (hash(n, j, seed + 3) < gone) s = 7.6; else if (v >= end) s = base + 2.4; else if (u === w - 1) s = base + 1.6; else if (v === 0) s += 0.9; else if (v === end - 1) s -= 0.9; else if (u === 0) s -= 0.3;
       this.set(x, y, ramp, s + (k ? k(x, y) : 0)); });
   }
   // Thatch, turf or hay: bundles hanging in courses, strand by strand, ragged at every lower edge.
   thatch(f, { ramp = 'sand', row = 11, base = 5, seed = 0, k = null, sag = () => 0, slant = () => 0, strand = 1.2 } = {}) {
     const [x0, , , y1] = f.bb;
-    return this.each(f, (x, y) => { const c = round(x - x0 + slant(x, y)) + 300, Y = y1 - y + sag(x) + hash(c, 1, seed) * 5 + noise(c * 0.2, 2, seed) * 4, j = floor(Y / row), v = Y - j * row, g = hash(c, j, seed + 1);
+    this.roofed(f, ramp); return this.each(f, (x, y) => { const c = round(x - x0 + slant(x, y)) + 300, Y = y1 - y + sag(x) + hash(c, 1, seed) * 5 + noise(c * 0.2, 2, seed) * 4, j = floor(Y / row), v = Y - j * row, g = hash(c, j, seed + 1);
       let s = base + (noise(c * 0.35, j * 3, seed + 2) - 0.5) * 1.6 + (g > 0.76 ? 1.3 : g < 0.2 ? -1 : 0) * (strand / 1.2); if (v < 1.4) s = base + 2.8; else if (v < 3) s -= 1; else if (v > row - 2.5) s += 1;
       this.set(x, y, ramp, s + (k ? k(x, y) : 0)); });
   }
@@ -139,7 +140,7 @@ export class Art {
   part(kind, draw, { n = 1, still = false, line = true } = {}) { const fr = []; for (let i = 0; i < n; i++) { const B = new Art(this.w, this.h); draw(B, i); fr.push(B.frame({ line })); } (this.parts ||= []).push({ kind, fr }); if (still) draw(this, 0); return this; }
   wick(x, y) { (this.wicks ||= []).push([round(x), round(y)]); return this; }
   frame(o = {}) {
-    const { w, h } = this, px = new Int16Array(w * h).fill(-1), X = { ...(this.parts ? { parts: this.parts } : {}), ...(this.wicks ? { wicks: this.wicks } : {}) };
+    const { w, h } = this, px = new Int16Array(w * h).fill(-1), X = { ...(this.up ? { up: Uint8Array.from(this.up, (q, i) => (q && (this.r[i] === q || /^(grass|moss)$/.test(this.r[i])) ? 1 : 0)) } : {}), ...(this.parts ? { parts: this.parts } : {}), ...(this.wicks ? { wicks: this.wicks } : {}) };
     for (let i = 0; i < w * h; i++) if (this.r[i] != null) px[i] = IDX[this.r[i]] !== undefined ? IDX[this.r[i]] : IDX[FINE[this.r[i]][clamp(round(this.s[i]), 0, 8)]];
     if (o.line !== false) { const out = Int16Array.from(px); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (px[y * w + x] >= 0) continue; if ((x && px[y * w + x - 1] >= 0) || (x < w - 1 && px[y * w + x + 1] >= 0) || (y && px[(y - 1) * w + x] >= 0) || (y < h - 1 && px[(y + 1) * w + x] >= 0)) out[y * w + x] = IDX.outline; } return { w, h, px: out, ...X }; }
     return { w, h, px, ...X };
