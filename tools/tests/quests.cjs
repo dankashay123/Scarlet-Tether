@@ -18,7 +18,7 @@ const fs = require('fs'), out = process.argv[2] || '/tmp/quests', [VW, VH] = (pr
   const quest = (id) => p.evaluate((id) => { const q = HS.SAVE.q[id]; return q ? { st: q.st, step: q.step, c: { ...q.c } } : null; }, id);
   const st = () => p.evaluate(() => ({ state: HS.game.state, gold: HS.SAVE.gold, bag: HS.SAVE.bag.length, toast: HS.game.toast && HS.game.toast.msg, probs: HS.textProblems() }));
   if (parts.includes('side')) for (const k of await p.evaluate(() => Object.keys(HS.SIDE))) {
-    if (k === 'leech') continue; // round202.cjs leech
+    if (k === 'leech' || k === 'chore' || k.startsWith('err_')) continue; // round202.cjs leech, round209.cjs errands
     const D = await p.evaluate((k) => { const S = HS.SAVE, D = HS.SIDE[k]; S.q = { [`side_${k}`]: { st: 'offer', step: 0, c: {} } }; S.gold = 1000; while (S.bag.length < 30) S.bag.push(HS.rollItem(2, 3)); for (const sl of ['hood', 'mantle', 'gloves', 'girdle', 'bow', 'rosary', 'seal', 'relic', 'greaves', 'quiver']) if (!S.equip[sl]) { const it = HS.rollItem(2, 3); it.slot = sl; S.equip[sl] = it; } HS.enterTown(false); HS.game.state = 'play'; return { giver: D.giver, turn: D.turn, goals: D.goals, gold: D.reward.gold, ri: D.reward.ri, look: D.reward.look }; }, k);
     await p.waitForTimeout(350); const a = await p.evaluate((who) => walkTo((q) => q.who && (q.who.talk || q.who.npc) === who), D.giver); await use(); const n1 = await read(), q1 = await quest(`side_${k}`);
     const tr = await p.evaluate((id) => HS.trackList().some((t) => (t.id || t) === id || (t.id && t.id === id)), `side_${k}`);

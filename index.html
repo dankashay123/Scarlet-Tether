@@ -529,6 +529,7 @@ const DASHES = [
   { id: 'oldash', name: "THE OLD SAINT'S ASH", short: 'OLD ASH', earn: 'q:barnaby', rgb: '178,168,150' }, { id: 'forge', name: 'FORGE SPARKS', short: 'SPARKS', earn: 'q:hollis', rgb: '255,150,60' }, // side quests (round 153)
   { id: 'gibbet', name: 'CAGE RUST', short: 'RUST', earn: 'q:h_moor', rgb: '186,92,58', bits: 'iron', snd: 'chain' }, // a hunt (round 199); bits and snd: what a dash shakes loose
   { id: 'wicks', name: 'SPARE WICKS', short: 'WICKS', earn: 'q:homes', rgb: '255,196,92', bits: 'gold' }, // the lamplighter's (round 207)
+  { id: 'wool', name: 'LOOSE WOOL', short: 'WOOL', earn: 'q:err_7', rgb: '232,224,204', bits: 'bone' }, // the lodging house (round 209)
   { id: 'tally', name: 'CAGED LIGHTS', short: 'LIGHTS', earn: 'q:tally', rgb: '232,190,110', bits: 'gold' }, // the sixth hunt (round 200)
 ];
 // A tinted silhouette of a sheet (one canvas per sheet and colour, kept).
@@ -3867,7 +3868,7 @@ function newRun() {
   // Round 194: from Station II a few common foes are still ones (a hash of the seed, so a resumed run has the same).
   if (!tut.on && R0.story == null && !R0.region && curDiff().n >= 2) enemies.forEach((e, i) => { if (!e.elite && !e.pack && !e.boss && !e.def.attacks.some((a) => a.type === 'summon' || a.type === 'heal') && whash(seed, i, 5) < STILL_SHARE) e.still = true; });
   rng = Math.random;
-  arenaBuild(resume); arrivalsBuild(seed); packSpread(); nightBuild(seed); game.ally = null; room.captive = room.fed = null; safe('trade', () => tradeBuild(seed, resume), () => { room.trade = null; }); safe('fed', () => fedBuild(seed, resume), () => { room.fed = null; }); safe('rare', () => rareBuild(resume), () => { room.rare = null; }); safe('captive', () => captiveBuild(seed, resume), () => { room.captive = null; }); if (room.region) safe('hunt', huntShow, () => { room.hunt = null; });
+  arenaBuild(resume); arrivalsBuild(seed); packSpread(); nightBuild(seed); game.ally = null; room.captive = room.fed = null; safe('trade', () => tradeBuild(seed, resume), () => { room.trade = null; }); safe('fed', () => fedBuild(seed, resume), () => { room.fed = null; }); safe('rare', () => rareBuild(resume), () => { room.rare = null; }); safe('captive', () => captiveBuild(seed, resume), () => { room.captive = null; }); safe('seek', () => seekBuild(seed, resume), () => {}); if (room.region) { safe('hunt', huntShow, () => { room.hunt = null; }); safe('seek', seekShow, () => {}); }
   // Round 157: each chapter opens with a hint for its one new objective (after the stratum card has gone).
   if (R0.story != null && !resume && !R0.region) { const k = R0.story, tip = STORY_HINT[k]; if (tip) setTimeout(() => { if (game.scene === 'wound' && game.run && game.run.story === k && game.state === 'play') { toast(tip, 4.5); game.toastColor = PAL.rose1; } }, 3800); }
   if (R0.story != null && !R0.region) { storyPlace(); if (resume && resume.storyRead) { game.storyFind.read = true; const it = room.interact.find((q) => q.label === 'READ'); if (it) it.done = true; } }
@@ -4061,7 +4062,7 @@ const HOMES = {
     note: ['FIVE CHILDREN SLEEP HERE. SINCE THE HOODS WENT DARK I COUNT THEM BY THEIR COATS.', 'LAST NIGHT I COUNTED SIX. I TOOK THE FIVE I WAS SURE OF AND I DID NOT LOOK BACK AT THE PEG.'],
     lay(H) {
       H.bake('chalk', 250, 78); H.coats = H.put('coats', 126, 92, { frame: 0 }); H.bake('pane', 208, 84, 1); H.put('bed', 72, 150, { frame: 2, w: 60, d: 12 }); H.put('bed', 72, 206, { frame: 2, w: 60, d: 12 }); H.put('bed', 286, 206, { frame: 2, w: 60, d: 12, flip: true });
-      H.cradle = H.put('cradle', 284, 142, { frame: 0, w: 40, d: 8 }); H.bake('rug', 176, 206, 0); H.put('toy', 212, 208, { frame: 0, w: 26, d: 6 }); H.put('toy', 138, 214, { frame: 1 }); H.put('toy', 188, 222, { frame: 2 }); H.box = H.put('musicbox', 176, 166, { frame: 0, w: 20, d: 6 });
+      H.cradle = H.put('cradle', 284, 142, { frame: 0, w: 40, d: 8 }); H.bake('rug', 176, 206, 0); { const q = qOf('side_err_6'), want = q && q.st === 'active' && q.step === 0; if (!q || q.st === 'offer' || want) { const h = H.put('toy', 212, 208, { frame: 0, w: 26, d: 6 }); if (want) { const it = H.look(212, 212, 'TAKE', 30, () => { it.done = true; h.gone = true; sfx('equip', { vol: 0.8, gap: 0 }); playScene([['see', 'A WOODEN HORSE. ONE OF ITS LEGS HAS BEEN GLUED BACK ON.']], () => questBump('horse')); }); it.hunt = true; } } } H.put('toy', 138, 214, { frame: 1 }); H.put('toy', 188, 222, { frame: 2 }); H.box = H.put('musicbox', 176, 166, { frame: 0, w: 20, d: 6 });
       H.L = H.light(176, 130, 130, 'violet', 0.85, 166); H.light(208, 60, 44, 'holy', 0.5);
       H.wind = H.look(176, 178, 'WIND IT', 30, () => { if (H.play || H.sat) return; H.play = game.real; H.wind.done = true; sfx('musicbox', { gap: 0 }); });
       H.see = H.look(126, 104, 'LOOK', 26, () => (H.sat ? null : H.say(['FIVE COATS, FIVE PAIRS OF SHOES. ONE PEG IS EMPTY.'])));
@@ -4112,10 +4113,12 @@ const HOMES = {
     note: ['TAKE ANY BED. LEAVE THE KEY ON THE HOOK. I STOPPED CHARGING WHEN THE LAST OF THEM WENT DOWN TO LOOK FOR THE OTHERS.', 'IF ANYBODY COMES IN FROM THE ROADS, LIGHT THE FIRE FOR THEM. THAT IS ALL A HOUSE IS FOR.'],
     news: ['FOUR BEDS, TWO OF THEM MADE. THERE IS DUST IN THE FOLDS OF THE BLANKETS. NOBODY HAS COME IN FROM THE ROADS FOR FORTY-FOUR YEARS.'],
     lay(H) {
-      const n = Math.min(4, H.st); H.bake('stairs', 278, 97); H.bake('pane', 72, 84, n ? 1 : 0); H.fire = H.put('hearth', 176, 100, { w: 74, d: 4 }); H.fire.frame = 0; if (n) delete H.fire.frame, H.fire.kind = 'lodgefire'; H.bake('rug', 176, 162, 1);
+      const n = Math.min(4, H.st); const N = lodgerN(), E0 = errDone(), did = (i) => (qOf(`side_err_${i}`) || {}).st === 'done'; H.bake('stairs', 278, 97, N > 4 ? 1 : 0); H.bake('pane', 72, 84, n ? 1 : 0); H.fire = H.put('hearth', 176, 100, { w: 74, d: 4 }); H.fire.frame = 0; if (n) delete H.fire.frame, H.fire.kind = 'lodgefire'; H.bake('rug', 176, 162, 1);
       H.put('bed', 80, 152, { frame: 0, w: 86, d: 12 }); H.put('bed', 80, 212, { frame: n > 1 ? 0 : 1, w: 86, d: 12 }); H.put('bed', 274, 152, { frame: 0, w: 86, d: 12, flip: true }); H.put('bed', 274, 212, { frame: n > 3 ? 0 : 1, w: 86, d: 12, flip: true });
       H.light(176, 84, n ? 150 : 70, 'ember', n ? 1.1 : 0.45, 100); H.light(72, 60, 44, 'holy', 0.45); if (n > 1) H.light(140, 150, 70, 'gold', 0.7, 178);
-      H.who = [[140, 128, 1], [136, 182, 1], [214, 130, -1], [216, 186, -1]].slice(0, n).map(([x, y, f], i) => { const p = H.put(`lodge${i}`, x, y, { frame: 0, flip: f < 0, w: 12, d: 4 }); H.look(x, y + 4, 'TALK', 26, () => { const L = LODGERS[i], last = H.st > 4; playScene((last ? L.end : L.lines).map((q) => [`lodge${i}`, q]), () => { if (i === n - 1) H.more(); }); }).lift = 60; return p; });
+      // round 209: what the errands brought into the house
+      if (E0) H.put('washing', 117, 66, { frame: 0 }).flat = true; if (E0 > 1) H.bake('meal', 176, 160); if (N > 4) H.light(278, 60, 74, 'ember', 0.7, 98); if (did(0)) H.put('bell', 124, 106, { sheet: 'errand', kind: 'oldbell', frame: 0 }); if (did(3)) { H.put('floorlamp', 104, 108, { w: 12, d: 4 }); H.light(104, 96, 84, 'gold', 0.9, 108); } if (did(5)) H.put('taper', 270, 116, { frame: 1, w: 10, d: 4 }); if (did(6)) H.put('toy', 194, 178, { frame: 0 });
+      H.who = [[140, 128, 1], [136, 182, 1], [202, 130, -1], [216, 186, -1], [108, 232, 1], [248, 118, -1], [150, 206, 1], [286, 233, 1]].map(([x, y, f], i) => { if (!lodgerIn(i)) return null; const p = H.put(`lodge${i}`, x, y, { frame: 0, flip: f < 0, w: 12, d: 4 }); H.look(x, y + 4, 'TALK', 26, () => { const L = LODGERS[i], last = H.st > 4, q = qOf(`side_err_${i}`); if (questTalk(`lodge${i}`)) return; if (q && q.st === 'active') { playScene(SIDE[`err_${i}`].wait.map((t) => [`lodge${i}`, t])); return; } playScene((last ? L.end : L.lines).map((q) => [`lodge${i}`, q]), () => { if (i === n - 1) H.more(); }); }).lift = 60; return p; }).filter(Boolean);
       if (!H.got) H.find(150, 196, 'READ', 150, 204); if (!n) H.look(80, 172, 'LOOK', 30, () => H.say(D0(H).news));
     },
     tick(H) { H.who.forEach((p, i) => { p.frame = Math.floor(game.real * 0.9 + i * 0.6) % 2; }); } },
@@ -4147,7 +4150,15 @@ const LODGERS = [
   { name: 'A NET MENDER', lines: ['MY HOUSE CAME UP OUT OF THE FEN WHEN THE WATER WENT DOWN. THE TABLE WAS STILL LAID. I DID NOT STAY.', 'THERE IS ROOM HERE. THERE ARE STREETS AND STREETS OF ROOM HERE.'], end: ['I HAVE HUNG A NET IN THE WINDOW ACROSS THE WAY. SO PEOPLE WILL THINK SOMEBODY LIVES THERE. SOON SOMEBODY WILL.'] },
   { name: 'A PLOUGHHAND', lines: ['I READ MY NAME ON THAT WALL DOWN THERE. IT HAD NOT BEEN CROSSED OUT YET.', 'SO I PUT MY PLOUGH IN THE BARN AND WALKED THE OTHER WAY. IS THERE ANY WORK HERE?'], end: ['HOLLIS HAS GIVEN ME WORK. PLOUGHSHARES. HE SAYS NOBODY HAS ASKED HIM FOR ONE SINCE HE WAS A BOY.'] },
   { name: 'A LAMP CARRIER', lines: ['THE KEEPER SENT ME WITH A LAMP FROM THE SHORE. SHE SAID THE CITY WOULD WANT ONE.', 'THE OTHERS HERE TOLD ME ABOUT YOU. YOU ARE SHORTER IN THEIR STORIES.'], end: ['I CAME TO WATCH FOR SOMEBODY COMING BACK UP. I NEVER THOUGHT I WOULD SEE IT.', 'SIT BY THE FIRE A WHILE. IT IS YOUR HOUSE AS MUCH AS ANYONE\'S.'] },
+  // Round 209: these four come as the errands get done (LODGE_NEED).
+  { name: 'A FERRY HAND', lines: ['I ROWED THE LAST BOAT OFF THE ISLE. THERE WAS NOBODY IN IT BUT ME.', 'I HEARD THERE WAS SOUP HERE.'], end: ['THE FERRY RUNS TWICE A WEEK NOW. PEOPLE ASK FOR THE SEAT BY THE LAMP.'] },
+  { name: 'A WASHER OF THE DEAD', lines: ['I WASHED THEM AT THE CATHEDRAL, BEFORE THEY WENT UP TO THE CHOIR. NONE OF THEM STAYED CLEAN.', 'I SLEEP UPSTAIRS. IT IS WARM UP THERE. I AM NOT USED TO IT.'], end: ['NOBODY HAS BEEN BROUGHT TO ME FOR NINE DAYS. I WASHED THE FLOOR.'] },
+  { name: 'A MOTHER', lines: ['WE HID IN SIX HOUSES. THIS IS THE FIRST ONE WITH A LIGHT IN IT.', 'THE LITTLE ONE IS UPSTAIRS. SHE LISTENS TO YOU THROUGH THE FLOOR.'], end: ['SHE CAME DOWN THE STAIRS THIS MORNING, BY HERSELF. SHE WANTED TO KNOW IF YOU WERE HERE.'] },
+  { name: 'ONE WHO CAME UP', lines: ['THEY GAVE ME A BED. I LIE ON IT. I DO NOT SLEEP YET.', 'THE OTHERS DO NOT ASK WHERE I CAME FROM. THEY MOVED UP AND MADE ROOM.'], end: ['I SLEPT. I WOKE UP, AND I WAS STILL HERE.'] },
 ];
+// Round 209: who is in the lodging house. The first four come with the story, the rest once this many errands are done.
+const LODGE_NEED = [1, 3, 4, 7], errDone = () => LODGERS.filter((_, i) => (qOf(`side_err_${i}`) || {}).st === 'done').length;
+const lodgerIn = (i) => i < 4 ? homeSt('lodge') > i : homeSt('lodge') > 3 && errDone() >= LODGE_NEED[i - 4] && (i < 7 || storyN() >= 10), lodgerN = () => LODGERS.filter((_, i) => lodgerIn(i)).length;
 // The painter's canvas, 44 x 54, with the Saint as they look now. k is how far the story has come.
 function homePainting(k) {
   const cv = document.createElement('canvas'); cv.width = 44; cv.height = 54; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; const F = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, sh = saintSheet(), f = frameOf(sh, 'idle', 0), fx0 = f.ax ?? f.w / 2, fy0 = f.ay ?? f.h - 1;
@@ -5039,7 +5050,7 @@ function pieceFrame(S0, it, rgb, draw = null, forge = false) {
 }
 function renderForgeList(L, items, tab, F = game.forge, acc = '255,128,48', sub = `${items.length} PIECES`) {
   const Gm = gearGeo(L, F, items.length), B = Gm.box, small = { small: true, outline: null };
-  listPanel(L, acc, 'YOUR GEAR', sub); if (F === game.forge) whereBtn(L.list.x + 24 + textW('YOUR GEAR', 1, true, true), L.list.y - 5, tab === 1 ? 'tear' : 'ember', 0);
+  listPanel(L, acc, 'YOUR GEAR', sub); if (F === game.forge) whereBtn(L.list.x + 24 + textW('YOUR GEAR', 1, true, true), L.list.y - 4, tab === 1 ? 'tear' : 'ember', 0);
   ctx.save(); ctx.beginPath(); ctx.rect(B.x - 2, B.y - 1, B.w + 4, B.h + 2); ctx.clip();
   items.forEach((it, i) => {
     const r = Gm.row(i); if (r.y + r.h < B.y || r.y > B.y + B.h) return;
@@ -7356,7 +7367,7 @@ function snapRun() {
   if (game.scene === 'wound' && R && (R.region || R.vigil) && !R.yard && player && player.hp > 0 && !['dead', 'tally'].includes(game.state)) { if (SAVE.tripGold !== R.gold) { SAVE.tripGold = R.gold; persist(); } return; } // round 207: a trip or a Vigil cannot be taken up again, but its gold is not lost with it
   if (game.scene !== 'wound' || !R || R.vigil || R.cell || R.yard || R.region || tut.on || game.state === 'dead' || game.state === 'tally' || !player || player.hp <= 0) return;
   SAVE.suspend = { seed: R.seed, map: room.open ? 'open' : 'rooms', diff: R.diff, stratum: R.stratum, omens: R.omens, gold: R.gold, level: R.level, xp: R.xp, pending: R.pending, wounds: R.wounds, kills: game.kills,
-    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, rare: R.rare || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
+    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, rare: R.rare || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, seek: R.seek || null, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
     px: Math.round(player.x), py: Math.round(player.y), hpK: player.hp / player.maxHp, dead: R.dead, seen: room.seen ? rle(room.seen) : '', used: room.rooms.flatMap((q, i) => [q.chest && q.chest.open ? `c${i}` : 0, q.shrine && q.shrine.used ? `s${i}` : 0]).filter(Boolean), items: SAVE.bag.filter((it) => it.run).map((it) => it.id), at: Date.now() };
   persist();
 }
@@ -8239,12 +8250,12 @@ function tradeBuild(seed, S) {
 // tiles either side, away from anything that can be used (salt: which hash orders the rooms, so two visitors never share
 // one). mk(x, y, dx) makes the prop; it is laid, made solid and returned with its room in `room0`.
 function quietSpot(seed, salt, S, mk, w = 3) {
-  const taken = new Set([room.trade, room.captive, room.fed].filter(Boolean).map((q) => q.room)), rs = room.rooms.filter((r) => r !== room.start && r.type === 'combat' && !r.rare && !(room.arena && room.arena.room === r) && !taken.has(r)).sort((a, b) => whash(seed, a.id, salt) - whash(seed, b.id, salt));
+  const taken = new Set([room.trade, room.captive, room.fed, ...(room.seeks || [])].filter(Boolean).map((q) => q.room)), rs = room.rooms.filter((r) => r !== room.start && r.type === 'combat' && !r.rare && !(room.arena && room.arena.room === r) && !taken.has(r)).sort((a, b) => whash(seed, a.id, salt) - whash(seed, b.id, salt));
   for (const dry of [true, false]) for (const r of rs) for (const [dx, dy] of [[0, -3], [-4, -2], [4, -2], [-5, 1], [5, 1], [0, 3], [-3, 3], [3, 3], [-7, 0], [7, 0], [0, 0]]) {
     const tx = r.cx + dx, ty = r.cy + dy; let ok = true; for (let y = -2; y <= 1 && ok; y++) for (let x = -w; x <= w; x++) if (room.isSolid(tx + x, ty + y) || (dry && inWater((tx + x + 0.5) * TILE, (ty + y + 0.5) * TILE)) || roomOf((tx + x + 0.5) * TILE, (ty + y + 0.5) * TILE) !== r) { ok = false; break; }
     if (!ok || (room.reach && !room.reach[(ty + 1) * room.w + tx])) continue;
     const p = mk((tx + 0.5) * TILE, (ty + 1) * TILE - 2, dx); p.tiles = p.tiles || [[tx - 1, ty], [tx, ty], [tx + 1, ty]]; p.room0 = r;
-    if (picHits(picOf(p), picsNear(p.x, p.y)) || room.interact.some((i) => Math.hypot(i.x - p.x, i.y - p.y) < 60) || (S && Math.hypot(S.px - p.x, S.py - p.y) < 30)) continue;
+    if (picHits(picOf(p), picsNear(p.x, p.y)) || room.interact.some((i) => Math.hypot(i.x - p.x, i.y - p.y) < 60) || (S && p.tiles.some(([x, y]) => Math.floor(S.px / TILE) === x && Math.floor(S.py / TILE) === y))) continue; // round 209: only if the Saint would stand inside it; a run saved beside it used to move it
     room.props.push(p); for (const [i, j] of p.tiles) room.solid[j][i] = true; for (const e of enemies) if (Math.hypot(e.x - p.x, e.y - p.y) < 30) unstick(e, e.r || 8); return p;
   }
   return null;
@@ -8574,7 +8585,7 @@ const SPEAKER = {
   leechwife: { name: 'THE LEECHWIFE', sheet: 'trade', anim: 'wife', head: [55, 57] }, get fed() { return { name: 'THE THIRSTY ONE', sheet: 'trade', anim: `fed_${heroId()}`, fr: 1, head: [38, 23] }; }, // round 202
   odo: { name: 'ODO', sheet: 'captive', anim: 'odo_walk', head: [61, 36] }, merrin: { name: 'MERRIN', sheet: 'captive', anim: 'merrin_walk', head: [61, 36] }, tamsin: { name: 'TAMSIN', sheet: 'captive', anim: 'tamsin_walk', head: [61, 36] },
   odile: { name: 'SISTER ODILE', sheet: 'town', anim: 'odile' }, vane: { name: 'ARCHDEACON VANE', sheet: 'town2', anim: 'vane' },
-  ...Object.fromEntries([0, 1, 2, 3].map((i) => [`lodge${i}`, { name: LODGERS[i].name, sheet: 'home', anim: `lodge${i}` }])),
+  ...Object.fromEntries(LODGERS.map((_, i) => i).map((i) => [`lodge${i}`, { name: LODGERS[i].name, sheet: 'home', anim: `lodge${i}` }])),
   barkeep: { name: 'THE BOOKIE', sheet: 'town', anim: 'barkeep' }, crier: { name: 'THE TOWN CRIER', sheet: 'town', anim: 'crier' },
   hollis: { name: 'HOLLIS THE SMITH', sheet: 'town', anim: 'hollis' }, pell: { name: 'BROTHER PELL', sheet: 'town', anim: 'pell' },
   cinder: { name: 'BROTHER CINDER', sheet: 'town2', anim: 'priest_walk' }, plushseller: { name: 'THE PLUSH SELLER', sheet: 'town2', anim: 'plushseller' }, guard: { name: 'GATE GUARD', sheet: 'town2', anim: 'guard_walk' }, lamplighter: { name: 'THE LAMPLIGHTER', sheet: 'town2', anim: 'lamplighter_walk' }, enchanter: { name: 'THE ENCHANTER', sheet: 'town2', anim: 'enchanter' },
@@ -8907,6 +8918,68 @@ SIDE.leech = { need: () => !!SAVE.leechMet, below: true, giver: 'leechwife', tur
     ['leechwife', 'THEY WILL NOT TAKE MY BLOOD. I HAVE TRIED EVERYBODY\'S. THEY WILL ONLY TAKE YOURS.'], ['leechwife', 'THERE IS ONE IN EVERY PLACE YOU GO DOWN INTO. FIND THREE AND GIVE THEM A LITTLE. THEN COME AND TELL ME WHAT THEY WORE.']],
   outro: [['leechwife', 'SO. YOU SAW WHAT THEY WORE.'], ['leechwife', 'YOU HAVE GONE DOWN FORTY-FOUR TIMES AND COME UP IN A NEW BODY EVERY TIME. DID NOBODY TELL YOU WHAT HAPPENED TO THE OLD ONES?'],
     ['leechwife', 'NOBODY CARRIED THEM OUT. SO I CAME DOWN WITH MY JARS. ONE DAY THEY WILL ALL BE ALLOWED TO SLEEP. UNTIL THEN THEY DRINK.'], ['leechwife', 'TAKE THIS. I SEWED IT FROM WHAT THEY WORE. IT IS BLACK BECAUSE OF HOW LONG THEY LAY THERE. AND I WILL TAKE LESS FROM YOU NOW.']] };
+// Round 209: the errands of the people in the lodging house (LODGERS), one each, then a small one a day (`chore`). `house`:
+// given and handed in there. `wait`: what they say meanwhile. `seek`: what lies out in a region (`region`) or down in the
+// descents, one in each (`down`, a stratum or true for any), placed by seekShow and seekBuild; `lines` one for each found.
+const err = (i, D) => { const w = `lodge${i}`, L = (a) => a.map((t) => [w, t]); SIDE[`err_${i}`] = { ...D, house: true, giver: w, turn: w, intro: L(D.intro), outro: L(D.outro), need: () => lodgerIn(i) && !LODGERS.some((_, k) => (qOf(`side_err_${k}`) || {}).st === 'offer') }; };
+err(0, { title: 'THREE BELLS', goals: [['ewebell', 3, 'FIND SHEEP BELLS']], reward: { gold: 1500, gem: 1 }, sum: 'THE SHEPHERD LEFT A FLOCK ON THE HOLLOW MOOR. THREE OF THE SHEEP WORE BELLS. THE BELLS ARE STILL OUT THERE.',
+  intro: ['I HAD ELEVEN SHEEP WHEN I LEFT THE MOOR. I HAVE A CROOK NOW, AND THAT IS ALL.', 'THREE OF THEM WORE BELLS. AT NIGHT I STILL HEAR THEM. I WOULD LIKE TO KNOW IF THAT IS ME OR THE BELLS.', 'IF YOU GO OUT THAT WAY, PICK THEM UP. I WILL HANG THEM WHERE I CAN SEE THEM.'], wait: ['THREE BELLS, OUT ON THE MOOR. LOOK IN THE HEATHER NEAR THE OLD PLACES.'],
+  outro: ['THIS ONE WAS THE OLD EWE. LISTEN. SHE SOUNDS CROSS.', 'I WILL PUT THEM BY THE FIRE. NOW IF I HEAR THEM I WILL KNOW WHERE THEY ARE.'],
+  seek: { region: 'moor', anim: 'bell', label: 'TAKE', snd: 'chime', gone: true, lines: ['A SHEEP BELL ON A BUCKLED COLLAR. THERE IS WOOL ON THE BUCKLE.', 'THE COLLAR IS STILL BUCKLED. NOTHING HAS BEEN PULLED OUT OF IT.', 'IT RINGS ONCE BEFORE YOU TOUCH IT.'] } });
+err(1, { title: 'HER MOTHER\'S NEEDLE', goals: [['netneedle', 1, 'FIND THE NETTING NEEDLE']], reward: { gold: 1500, embers: 5, gem: 1 }, sum: 'THE NET MENDER LEFT A BONE NEEDLE HANGING ON A FRAME IN THE SALLOW FEN.',
+  intro: ['I MEND NETS. I HAVE BEEN MENDING THIS SHAWL FOR A WEEK, BECAUSE THERE ARE NO NETS.', 'MY MOTHER\'S NEEDLE IS STILL OUT IN THE FEN, ON THE FRAME, WHERE I HUNG IT WHEN THE WATER CAME UP.', 'IT IS BONE. SHE NEVER SAID WHOSE.'], wait: ['IT HANGS ON A DRYING FRAME, SOMEWHERE NEAR THE WATER. THE NET WILL BE ON IT STILL.'],
+  outro: ['YES. LOOK AT THE GROOVE IN IT. THAT IS HER THUMB.', 'I WILL START WITH THE CURTAINS. THEN WE WILL SEE.'],
+  seek: { region: 'fen', anim: 'needle', label: 'TAKE', snd: 'rustle', gone: true, lines: ['A BONE NEEDLE WITH RED THREAD ON IT, STILL TIED TO THE LAST KNOT SHE MADE.'] } });
+err(2, { title: 'NAMES OFF THE LIST', goals: [['ledger', 3, 'TEAR DOWN LEDGER PAGES']], reward: { gold: 2000, embers: 6, gem: 1 }, tip: 'ONE HANGS IN EVERY DESCENT', sum: 'PAGES OF THE COLLECTOR\'S LEDGER HANG IN THE STATIONS. ONE HANGS IN EVERY DESCENT. TEAR DOWN THREE OF THEM.',
+  intro: ['THE COLLECTOR WROTE US ALL DOWN. THE WHOLE VALLEY. WHO OWED, AND WHO WOULD BE SENT.', 'THE PAGES ARE NAILED UP DOWN THERE, SO THE DEAD KNOW WHO IS LATE.', 'TEAR THEM DOWN. I CANNOT READ, BUT I KNOW WHAT MY NAME LOOKS LIKE.'], wait: ['THE PAGES ARE NAILED TO BOARDS. THERE IS ONE IN EVERY DESCENT.'],
+  outro: ['THAT IS IT. THAT SHAPE THERE IS ME.', 'I WILL LIGHT THE FIRE WITH IT TONIGHT. WE WILL ALL WATCH.'],
+  seek: { down: true, anim: 'page', label: 'TEAR IT DOWN', snd: 'rustle', lines: ['FORTY NAMES FROM THE VALLEY. THIRTY-ONE ARE CROSSED OUT.', 'THE NAMES OF ONE FAMILY. THE YOUNGEST HAS NO NAME YET, ONLY A DATE.', 'THE LAST LINE IS NOT FINISHED. THE INK IS WET.'] } });
+err(3, { title: 'THE SHORE ROAD', goals: [['shorelamp', 3, 'LIGHT ROAD LAMPS']], reward: { gold: 2000, embers: 6, gem: 2 }, sum: 'THREE LAMPS ON THE SHORE ROAD HAVE GONE OUT. LIGHT THEM, SO PEOPLE CAN FIND THE CITY.',
+  intro: ['THERE ARE LAMPS ALL ALONG THE SHORE ROAD. I LIT THEM ON MY WAY HERE, SO THE NEXT ONES COULD FOLLOW.', 'NOBODY HAS FOLLOWED. SO I THINK THEY HAVE GONE OUT.', 'TAKE A FLAME FROM THIS FIRE. IT CARRIES WELL.'], wait: ['THREE LAMPS ON THE SHORE ROAD. IF ONE IS LIT ALREADY, DO NOT GO NEAR IT. I ONLY EVER LIT THREE.'],
+  outro: ['I SAW THEM FROM THE WALL. THREE LIGHTS, AND SOMEBODY WALKING BETWEEN THEM.', 'WE SHOULD PUT ANOTHER BED OUT.'],
+  seek: { region: 'salt', anim: 'lamp', label: 'LIGHT IT', snd: 'fire_up', light: [31, -62], lines: ['THE WICK TAKES THE FLAME AT ONCE.', 'THERE ARE FOOTPRINTS ROUND THE POST, AND THEY STOP HERE.', 'BEHIND YOU, THE FIRST ONE IS STILL BURNING.'] } });
+err(4, { title: 'THE OAR LOCK', goals: [['chest', 5, 'OPEN CHESTS IN DESCENTS']], reward: { gold: 2500, embers: 8, gem: 2 }, tip: 'LOOK IN THE DESCENTS', sum: 'THE FERRY HAND NEEDS THE KEY OF THE CHAIN ON THE BOAT. THE CHOIR LOCKED IT IN A CHEST SOMEWHERE BELOW.',
+  intro: ['I CAME OVER FROM THE ISLE ON THE LAST BOAT. THE CHOIR PUT A CHAIN ON IT WHILE I WAS TYING UP.', 'THE KEY WENT DOWN IN ONE OF THEIR CHESTS. THEY PUT EVERYTHING IN CHESTS AND THEN THEY FORGET WHICH.', 'OPEN ANY YOU COME ACROSS. IT IS A SMALL KEY, WITH A FISH ON IT.'], wait: ['A SMALL KEY WITH A FISH ON IT. TRY THE CHESTS DOWN THERE.'],
+  outro: ['THAT IS THE ONE. LOOK, THEY SCRATCHED THE FISH\'S HEAD OFF.', 'I WILL ROW ACROSS ON FRIDAY AND SEE IF ANYBODY IS WAITING ON THE OTHER SIDE.'] });
+err(5, { title: 'TWO SHEETS', goals: [['cover', 2, 'COVER THE UNBURIED']], reward: { gold: 3000, embers: 8, gem: 2 }, tip: 'ONE LIES IN EVERY DESCENT', sum: 'THE WASHER OF THE DEAD HAS TWO SHEETS LEFT, FOR TWO PEOPLE NOBODY BURIED. ONE LIES IN EVERY DESCENT.',
+  intro: ['I WASHED THE DEAD FOR THE CATHEDRAL. THIRTY YEARS. THEN THEY BEGAN TO SAY THANK YOU, AND I LEFT.', 'SOME OF THEM NEVER CAME TO ME AT ALL. THEY WENT DOWN TO LOOK FOR SOMEBODY AND LAY DOWN ON THE FLOOR.', 'I HAVE TWO SHEETS LEFT. COVER TWO OF THEM. LEAVE A LIGHT BY THE FEET, SO THEY KNOW IT WAS MEANT KINDLY.'], wait: ['THERE IS ONE IN EVERY DESCENT. A SHEET, AND A LIGHT BY THE FEET.'],
+  outro: ['BOTH OF THEM. GOOD.', 'DID THEY MOVE? NO. DO NOT TELL ME. SIT DOWN, THERE IS SOUP.'],
+  seek: { down: true, anim: 'body', label: 'COVER IT', snd: 'rustle', light: [36, -8], lines: ['A TOWNSMAN\'S COAT, AND ONE ARM STRETCHED OUT TOWARDS THE STAIR. YOU LAY THE SHEET OVER IT.', 'THERE IS A LETTER IN ITS HAND, ADDRESSED TO SOMEBODY FURTHER DOWN. YOU LEAVE IT THERE.'] } });
+err(6, { title: 'THE WOODEN HORSE', goals: [['horse', 1, 'FETCH THE WOODEN HORSE']], reward: { gold: 2500, gem: 3 }, door: 'nursery', tip: 'IT IS IN THE NIGHT NURSERY', sum: 'A CHILD UPSTAIRS WILL NOT COME DOWN WITHOUT HER WOODEN HORSE. IT IS IN THE NIGHT NURSERY, ONE OF THE EMPTY HOUSES IN VAEL.',
+  intro: ['MY DAUGHTER IS UPSTAIRS. SHE WILL NOT COME DOWN. SHE SAYS SHE LEFT HER HORSE AT THE OTHER HOUSE.', 'IT WAS ONLY A FEW NIGHTS, IN THAT NURSERY, WHEN WE WERE HIDING. FIVE BEDS, AND THE CRADLE.', 'I WILL NOT GO BACK IN THERE. I ONLY HAVE THE ONE CHILD, AND I PUT TWO TO BED.'], wait: ['IT IS A WOODEN HORSE, IN THE NIGHT NURSERY. IF ANYTHING ELSE IN THERE ASKS TO COME ALONG, SAY NO.'],
+  outro: ['THAT IS HIM. SHE GLUED THE LEG HERSELF.', 'I HEARD HER LAUGH JUST NOW. I COUNTED. IT WAS ONLY HER.'] });
+err(7, { title: 'WHAT THEY CALLED ME', goals: [['cutname', 1, 'FIND THE NAME STONE']], reward: { gold: 5000, embers: 12, gem: 4, look: 's:wool' }, tip: 'IT STANDS IN STRATUM IV', sum: 'SOMEBODY CAME UP OUT OF THE HOLLOW BELOW WITHOUT A NAME. IT IS CUT IN A STONE DOWN THERE. EVERY DESCENT IN STRATUM IV HAS ONE.',
+  intro: ['I CAME UP BEHIND YOU. I KEPT THREE STEPS BACK. I DID NOT WANT YOU TO TURN ROUND.', 'I WAS DOWN THERE A LONG TIME. THE OTHERS HAVE BEEN KIND. THEY ASK ME WHAT I AM CALLED.', 'THERE IS A STONE, IN THE HOLLOW BELOW. MY NAME IS ON IT. I COULD NEVER READ IT, BECAUSE OF THE DUST.'], wait: ['A STONE IN THE HOLLOW BELOW. WIPE IT CLEAN AND READ ME THE FIFTH LINE.'],
+  outro: ['SAY IT AGAIN.', 'YES. SHE USED TO SHOUT IT DOWN THE STREET WHEN SUPPER WAS READY.', 'THAT IS EVERYBODY, THEN. EVERY BED IS FULL. THE SHEPHERD HAS SPUN THIS FOR YOU. IT COMES LOOSE, BUT IT IS WARM.'],
+  seek: { down: 4, anim: 'name', label: 'WIPE IT CLEAN', snd: 'scrape', light: [0, -8], lines: ['SEVEN NAMES. THE DUST COMES OFF THE FIFTH ONE FIRST, AND THE LETTERS ARE WARM.'] } });
+// The small errand of the day: from one of those whose own errand is done. SAVE.chore = { day, k, who }.
+const CHORES = [
+  ['kills', 150, 'KILL FOES IN DESCENTS', 'A QUIETER FLOOR', 'THEY WERE LOUD UNDER THE FLOOR LAST NIGHT. NOBODY SLEPT. GO DOWN AND THIN THEM OUT.', 'WE ALL SLEPT. EVEN THE STAIRS STOPPED CREAKING.'],
+  ['elites', 8, 'KILL RARE OR ELITE FOES', 'THE BIG ONES', 'SOMETHING BIG WALKED UP AND DOWN UNDER THE KITCHEN. MORE THAN ONE, I THINK. I COUNTED EIGHT.', 'EIGHT. I STOPPED HEARING THEM ONE BY ONE.'],
+  ['chest', 3, 'OPEN CHESTS IN DESCENTS', 'BLANKETS', 'WE ARE SHORT OF BLANKETS. THE CHOIR LOCKED GOOD ONES AWAY BELOW. LOOK IN THE CHESTS, WOULD YOU?', 'THESE WILL DO. THIS ONE STILL SMELLS OF INCENSE.'],
+  ['warden', 1, 'KILL A WARDEN', 'THE KNOCKING', 'SOMETHING BELOW IS KNOCKING IN TIME WITH THE CLOCK. ONE OF THE WARDENS. MAKE IT STOP.', 'IT STOPPED AT HALF PAST. I HEARD IT FALL.'],
+  ['rites', 50, 'USE YOUR RITES', 'LIGHTS IN THE DARK', 'THE LITTLE ONE WATCHES FOR YOUR LIGHTS THROUGH THE CRACK IN THE BOARDS. MAKE IT A GOOD NIGHT FOR HER.', 'SHE COUNTED ALL FIFTY. SHE SAYS THE BLUE ONES ARE BEST.'],
+  ['dash', 60, 'DASH', 'NEW SHOES', 'I HAVE MENDED YOUR SHOES WHILE YOU SAT THERE. RUN ABOUT IN THEM AND TELL ME IF THE SOLES HOLD.', 'STILL ON YOUR FEET. GOOD. I WAS NOT SURE ABOUT THE LEFT ONE.'] ];
+const choreOf = () => { const S = SAVE.chore || { k: 0, who: 0 }; return { C: CHORES[S.k % CHORES.length], who: `lodge${S.who}` }; };
+SIDE.chore = { house: true, need: () => false, reward: { gold: 700, embers: 2, gem: 'any' }, sum: 'A SMALL ERRAND FOR THE LODGING HOUSE. THERE IS A NEW ONE EACH DAY.', get giver() { return choreOf().who; }, get turn() { return choreOf().who; }, get title() { return choreOf().C[3]; }, get goals() { return [choreOf().C.slice(0, 3)]; }, get intro() { const q = choreOf(); return [[q.who, q.C[4]]]; }, get outro() { const q = choreOf(); return [[q.who, q.C[5]]]; } };
+function ensureChore() {
+  const q = qOf('side_chore'), day = dayKey(), own = LODGERS.map((_, i) => i).filter((i) => (qOf(`side_err_${i}`) || {}).st === 'done'); if (!storyDone() || !own.length || (q && q.st !== 'done') || (SAVE.chore && SAVE.chore.day === day)) return;
+  SAVE.chore = { day, k: Math.floor(whash(day, 3, 77) * CHORES.length), who: own[Math.floor(whash(day, 4, 77) * own.length)] }; QS().side_chore = { st: 'offer', step: 0, c: {} }; persist();
+}
+// Things to find for an errand: out in a region (as many as are still missing), or one in a descent.
+const seekOn = (q) => q && q.st === 'active' && q.step === 0;
+function seekPut(k, p, i, used) {
+  const D = SIDE[k], S = D.seek, key = D.goals[0][0], M = { k, p, x: p.x, y: p.y, room: p.room0, done: !!used }, glow = () => { if (S.light) room.lights.push({ x: p.x + S.light[0] * (p.flip ? -1 : 1), y: p.y + S.light[1], r: 78, c: 'gold', a: 0.8, flick: 2, gy: p.y }); }; (room.seeks ||= []).push(M); if (used) { p.frame = 1; glow(); return; }
+  const it = { x: p.x, y: p.y + 8, r: 36, lift: S.anim === 'lamp' ? 74 : S.anim === 'body' || S.anim === 'bell' ? 34 : 56, label: S.label, icon: 'use', hunt: true, get done() { return M.done; }, use: () => { M.done = true; if (S.down) { (game.run.seek ||= {})[k] = 1; } if (S.gone) { p.gone = true; for (const [x, y] of p.tiles || []) room.solid[y][x] = false; } else p.frame = 1; glow(); sfx(S.snd, { vol: 0.9, gap: 0 }); vemit(p.x, p.y - 18, { n: LOWFX ? 4 : 10, ramp: S.light ? 'gold' : 'dust', sp: 30, up: 40, life: 0.6, glow: S.light ? 4 : 0 }); const n = (qOf(`side_${k}`).c[key] || 0); playScene([['see', S.lines[Math.min(n, S.lines.length - 1)]]], () => questBump(key)); persist(); } }; if (!S.down) spotReach(it); room.interact.push(it);
+}
+function seekShow() { // regions
+  const rg = room.region, sd = (game.run && game.run.seed) || 1; for (const k in SIDE) { const S = SIDE[k].seek, q = qOf(`side_${k}`); if (!S || S.region !== rg || !seekOn(q)) continue; const n = SIDE[k].goals[0][1] - (q.c[SIDE[k].goals[0][0]] || 0), L = room.marks.filter((m) => m.kind !== 'door' && !WORLD_BOSSES.some((b) => b[1] === rg && b[0] === m.kind)).map((m, i) => [whash(sd, i, 96), m]).sort((a, b) => a[0] - b[0]).map((z) => z[1]); let c = 0;
+    for (const m of [...L, ...L]) { if (c >= n) break; const p = huntSpot(m.x, m.y, 41 + c, { kind: 'seek', sheet: 'errand', anim: S.anim }); if (!p) continue; room.props.push(p); seekPut(k, p, c++, false); } }
+}
+function seekBuild(seed, S0) { // descents
+  const R0 = game.run; if (tut.on || R0.story != null || R0.region || R0.vigil || R0.under || R0.cell || R0.yard) return; if (S0 && S0.seek) R0.seek = { ...S0.seek }; let i = 0;
+  for (const k in SIDE) { const S = SIDE[k].seek; if (!S || !S.down) continue; i++; const used = !!(R0.seek && R0.seek[k]); if ((!used && !seekOn(qOf(`side_${k}`))) || (S.down !== true && S.down !== R0.stratum)) continue; const wide = S.anim === 'body', p = quietSpot(seed, 100 + i, S0, (x, y, dx) => ({ kind: 'seek', sheet: 'errand', anim: S.anim, frame: 0, x, y, flip: wide && dx < 0, solid: true }), wide ? 3 : 2); if (p) seekPut(k, p, 0, used); }
+}
 const leechCalls = () => { const q = qOf('side_leech'); return !!q && (q.st === 'offer' || (q.st === 'active' && q.step === 1)); };
 // What the three say, in order. The first line of each is what the Saint sees.
 const FED_SAY = [[['note', 'IT IS SITTING AGAINST THE WALL IN A ROBE LIKE YOURS. THE TEAR OVER THE HEART IS WHERE YOURS WAS SEWN SHUT.'], ['fed', 'WARM. I HAD FORGOTTEN WARM.'], ['fed', 'I GOT THIS FAR. I REMEMBER A DOOR, AND A BELL, AND THEN THE FLOOR.']],
@@ -8931,7 +9004,7 @@ function qDef(id) {
   if (id.startsWith('weekly_')) { const q = qOf(id); return { id, title: `WEEKLY: ${q.g[2]}`, daily: true, weekly: true, goals: [q.g] }; }
   const s0 = id.slice(5), D = QSITE[s0]; return { id, title: D.title, site: s0, goals: [D.goal] };
 }
-const qName = (who) => (SPEAKER[who] || {}).name || who;
+const qName = (who) => (SPEAKER[who] || {}).name || who, qPlace = (who) => /^lodge/.test(who) ? ' AT THE LODGING HOUSE' : ''; // round 209
 // ------------------------------------------------- round 171: the campaign (docs/STORY.md) ---
 // The narrated opening: seven still pictures drawn from the game's own sprites, a narrator's line under each. New
 // characters see it before the Vestry; SKIP (top right) jumps to the end.
@@ -9304,10 +9377,10 @@ const crierNews = () => (game.scene === 'town' && ((SAVE.crierDay !== dayKey() &
 // Round 165: news the Crier calls once, the next time the Saint passes him: a stratum opened, a deeper Station's Warden
 // killed, a new Vigil record. SAVE.crierSeen holds what he has already called (set quietly the first time).
 function crierEvents(take) {
-  const now = { n: Object.keys(HOMES).filter(homeFresh).map((k) => `${k}${homeSt(k)}`), c: SAVE.cleared ?? -1, v: SAVE.vigilBest || 0, d: doorShut() ? 1 : 0, h: Object.keys(HUNT).filter((rg) => huntState(rg).st === 'done'), o: Object.keys(HUNT).filter((rg) => ['ask', 'on', 'done'].includes(huntState(rg).st)) }, was = SAVE.crierSeen;
+  const now = { n: Object.keys(HOMES).filter(homeFresh).map((k) => `${k}${homeSt(k)}`), c: SAVE.cleared ?? -1, v: SAVE.vigilBest || 0, d: doorShut() ? 1 : 0, l: lodgerN(), h: Object.keys(HUNT).filter((rg) => huntState(rg).st === 'done'), o: Object.keys(HUNT).filter((rg) => ['ask', 'on', 'done'].includes(huntState(rg).st)) }, was = SAVE.crierSeen;
   if (!was) { SAVE.crierSeen = now; persist(); return []; }
   const kept = now.h.filter((rg) => !(was.h || []).includes(rg)), heard = now.o.filter((rg) => !(was.o || []).includes(rg) && huntState(rg).st === 'ask'), odd = now.n.filter((k) => !(was.n || []).includes(k)); // round 200: hunts finished, and ones somebody is asking for
-  if (now.c <= was.c && now.v <= was.v && now.d <= (was.d || 0) && !kept.length && !heard.length && !odd.length) return [];
+  if (now.c <= was.c && now.v <= was.v && now.d <= (was.d || 0) && !kept.length && !heard.length && !odd.length && now.l <= (was.l ?? now.l)) return [];
   const nm0 = String(SAVE.name || 'THE PILGRIM').toLowerCase().replace(/(^|[\s'-])\S/g, (c) => c.toUpperCase()), say = (s) => caseOf(`XNAMEX ${s}`).replace(/xnamex/i, nm0), L = [];
   for (const k of [2, 3]) if (now.c >= STRATA_NEED[k] && was.c < STRATA_NEED[k]) L.push(say(`HAS OPENED ${STRATA[k].name}!`));
   if (now.c > was.c && now.c >= 0 && ROMAN[now.c]) L.push(say(`KILLED THE WARDEN OF STATION ${ROMAN[now.c]}!`));
@@ -9318,6 +9391,7 @@ function crierEvents(take) {
   if (kept.length) L.push(`THE GRAVE IS IN THE QUIET ACRE. GO AND SEE!`);
   for (const rg of heard.slice(0, 2)) L.push(`${HUNT[rg].cry} ASK ${qName(RSIDE[`t_${rg}`].giver)} ON ${REGIONS[rg].name}!`);
   if (odd.length) L.push(`SOMETHING HAS CHANGED IN ${big(HOMES[odd[0].replace(/\d+$/, '')].name)}!`); // round 208
+  if (now.l > (was.l ?? now.l)) L.push('SOMEBODY NEW HAS COME TO THE LODGING HOUSE!'); // round 209
   if (take) { SAVE.crierSeen = now; persist(); }
   return L;
 }
@@ -9343,7 +9417,7 @@ function questBump(key, n = 1) {
     else if (d.daily) { q.st = 'done'; SAVE.gold = (SAVE.gold || 0) + DAILY_PAY.gold; SAVE.embers = (SAVE.embers || 0) + DAILY_PAY.embers; toast(`DAILY DONE: ${d.title}. +${DAILY_PAY.gold} GOLD, +${DAILY_PAY.embers} EMBERSTONES`, 3.5); game.toastColor = PAL.gold1; sfx('gold'); }
     else if (d.walk) { /* the walk ends with the night in the Acre (walkTalk) */ }
     else if (d.rside) { q.step = 1; toast(named('XNAMEAX IS DONE. TALK TO XNAMEBX.', d.title, qName(d.turn)), 3.5); game.toastColor = PAL.gold1; }
-    else if (d.story != null || d.side) { q.step = 1; toast(d.side && SIDE[d.side].below ? 'YOU HAVE FED THREE OF THEM. THE LEECHWIFE IS WAITING IN YOUR NEXT DESCENT.' : named('XNAMEAX IS DONE. TALK TO XNAMEBX IN VAEL.', d.title, qName(d.turn)), 4); game.toastColor = PAL.gold1; }
+    else if (d.story != null || d.side) { q.step = 1; toast(d.side && SIDE[d.side].below ? 'YOU HAVE FED THREE OF THEM. THE LEECHWIFE IS WAITING IN YOUR NEXT DESCENT.' : named(SIDE[d.side] && SIDE[d.side].house ? 'XNAMEAX IS DONE. TALK TO XNAMEBX AT THE LODGING HOUSE.' : 'XNAMEAX IS DONE. TALK TO XNAMEBX IN VAEL.', d.title, qName(d.turn)), 4); game.toastColor = PAL.gold1; }
     else { q.st = 'done'; SAVE.gold = (SAVE.gold || 0) + 100; toast(named('QUEST DONE: XNAMEAX. +100 GOLD', d.title), 3); game.toastColor = PAL.gold1; sfx('gold'); }
     persist();
   }
@@ -9352,6 +9426,7 @@ function questBump(key, n = 1) {
 function ensureQuests() {
   if (!storyDone()) { const k = storyN(); if (k === 0 && SAVE.walkStart && !SAVE.walkDone) { if (!qOf('walk_vael')) { QS().walk_vael = { st: 'active', step: 0, c: {} }; persist(); } } else if (!qOf(`story${k}`)) { qOffer(`story${k}`); persist(); } }
   else for (const k in SIDE) if (!qOf(`side_${k}`) && (!SIDE[k].wave || (SAVE.cleared ?? -1) >= 9) && (!SIDE[k].need || SIDE[k].need())) { qOffer(`side_${k}`); persist(); }
+  ensureChore();
   if (storyDone() && storyN() < STORY.length && storyOpenN(storyN()) && !qOf(`story${storyN()}`)) { qOffer(`story${storyN()}`); persist(); } // round 174: the chapters after the main story (THE LANTERN CHAPEL)
   if (ensureDailies()) setTimeout(() => { if (game.scene === 'town') { toast('NEW DAILY QUESTS ON THE BOUNTY BOARD. SEE THE QUEST LOG.', 4); game.toastColor = PAL.gold1; } }, 1600);
   if (!SAVE.siteMet) { SAVE.siteMet = {}; for (const S of SITES) if (siteDone(S)) SAVE.siteMet[S.id] = 1; persist(); return; }
@@ -9371,7 +9446,7 @@ function questTalk(npc) {
   for (const id in QS()) {
     const q = QS()[id]; if (!id.startsWith('side_')) continue;
     const d = qDef(id), D = SIDE[d.side];
-    if (q.st === 'offer' && d.giver === npc) { playScene(D.intro, () => { q.st = 'active'; q.step = 0; q.c = {}; if (D.have) { const n = D.have(), g = D.goals[0]; if (n) { q.c[g[0]] = Math.min(g[1], n) - (n >= g[1] ? 1 : 0); if (n >= g[1]) questBump(g[0]); } } persist(); toast(named('NEW QUEST: XNAMEAX.', D.title), 3); game.toastColor = PAL.gold1; sfx('quest_new', { gap: 0.2 }); }); return true; }
+    if (q.st === 'offer' && d.giver === npc) { playScene(D.intro, () => { q.st = 'active'; q.step = 0; q.c = {}; if (D.have) { const n = D.have(), g = D.goals[0]; if (n) { q.c[g[0]] = Math.min(g[1], n) - (n >= g[1] ? 1 : 0); if (n >= g[1]) questBump(g[0]); } } persist(); toast(named('NEW QUEST: XNAMEAX.', D.title), 3); game.toastColor = PAL.gold1; sfx('quest_new', { gap: 0.2 }); if (D.house) ensureQuests(); }); return true; }
     if (q.st === 'active' && q.step === 1 && d.turn === npc) { playScene(D.outro, () => sideTurnIn(d.side)); return true; }
   }
   return false;
@@ -9391,11 +9466,11 @@ function lookGrant(tag) { const K = looks(), [t, id] = tag.split(':'); if (!K.ow
 function sideTurnIn(k) {
   const q = qOf(`side_${k}`), D = SIDE[k], R = D.reward; q.st = 'done';
   SAVE.gold = (SAVE.gold || 0) + R.gold; if (R.embers) SAVE.embers = (SAVE.embers || 0) + R.embers; if (R.chrism) chrisms()[0] += R.chrism;
-  if (R.look) lookGrant(R.look);
+  if (R.look) lookGrant(R.look); if (R.gem != null) pickGem(gemMake(R.gem === 'any' ? Math.min(3, gemRarity(Math.max(2, (SAVE.cleared ?? 0) + 1))) : R.gem));
   questFanfare(true);
   let it = R.ri != null ? rewardPiece(R.ri, Math.max(1, bestIl())) : null; if (it) bagAdd(it, true);
   persist(); sfx('gold'); sfx('learn', { gap: 0.2 });
-  bannerSoon({ text: `${D.title} COMPLETE`, sub: `+${R.gold} GOLD${R.embers ? `, +${R.embers} EMBERSTONES` : ''}${R.chrism ? ', A CHRISM' : ''}`, color: PAL.gold0, any: !!D.below });
+  bannerSoon({ text: `${D.title} COMPLETE`, sub: `+${R.gold} GOLD${R.embers ? `, +${R.embers} EMBERSTONES` : ''}${R.chrism ? ', A CHRISM' : ''}${R.gem != null ? ', A GEM' : ''}`, color: PAL.gold0, any: !!(D.below || D.house) }); if (D.house) ensureQuests();
   if (it) setTimeout(() => { toast(nm(it), 3); game.toastColor = RARITY[it.ri].color; }, 1200);
 }
 // A finished chapter pays out: gold and a piece of gear.
@@ -9474,9 +9549,11 @@ function questTargets() {
     if (id === 'walk_vael') { for (const [k] of WALK_GOALS) if (!(q.c[k] >= 1)) { const n = room.npcs.find((m) => (m.talk || m.npc) === k.slice(5)); if (n) out.push({ x: n.x, y: n.y, ch: '!', n }); } continue; }
     if (id.startsWith('rside_')) { const d = qDef(id); if (!room.region || room.region !== d.region || q.st !== 'active') continue; if (q.step === 1) { const n = room.npcs.find((m) => m.talk === d.giver); if (n) out.push({ x: n.x, y: n.y, ch: '?', n }); } else for (const it of room.interact) if (it.rk === d.rside && !it.done) out.push({ x: it.x, y: it.y, ch: '!', lore: true }); continue; } // round 206
     if (id === 'side_tally' && q.st === 'active' && q.step === 0) { out.push({ x: GRAVES.sx, y: GRAVES.sy - 60, ch: '!', lore: true }); continue; } // round 200
+    if (id === 'side_err_6' && seekOn(q)) { if (game.scene === 'town') out.push({ x: HOME_DOOR.nursery.x, y: HOME_DOOR.nursery.y - 34, ch: '!', door: true }); continue; }
     const d = qDef(id), who = q.st === 'offer' ? d.giver : q.step === 1 ? d.turn : null;
     if (d.story != null && !who && game.scene === 'town') { const rg = STORY[d.story].region, w = room.interact.find((it) => it.way === (rg === 'isle' ? 'salt' : rg || 'down')); if (w) out.push({ x: w.x, y: w.y - 46, ch: '!', door: true }); } // round 207: where the chapter starts
     if (!who) continue;
+    if (qPlace(who)) { const H = room.home, w = H && H.who && H.who.find((m) => m.anim === who); if (w) out.push({ x: w.x, y: w.y, ch: q.st === 'offer' ? '!' : '?', n: w }); else if (game.scene === 'town' && !out.some((t) => t.lodge)) out.push({ x: HOME_DOOR.lodge.x, y: HOME_DOOR.lodge.y - 34, ch: q.st === 'offer' ? '!' : '?', door: true, lodge: true }); continue; } // round 209
     const n = room.npcs.find((m) => (m.talk || m.npc) === who); if (n) out.push({ x: n.x, y: n.y, ch: q.st === 'offer' ? '!' : '?', n });
   }
   return out;
@@ -9486,9 +9563,9 @@ function drawQuestMarks(cx, cy) {
     const x = t.x - cx;
     if (x < -20 || x > W + 20) continue;
     if (t.lore) continue; // drawn by drawRegionMarks
-    if (t.door) { questMark(x - 1, t.y - cy - 24, '!'); continue; }
+    if (t.door) { questMark(x - 1, t.y - cy - 24, t.ch); continue; }
     if (t.site) { questMark(x - 1, room.top * TILE + t.site.dy - SITE_MARK - (t.site.lift || 0) - cy - 30, '!'); continue; }
-    const lift = game.interact && game.interact.who === t.n && game.state === 'play' ? 14 : 0; // round 154: clear of the name label
+    const lift = game.interact && (game.interact.who === t.n || (game.scene === 'house' && Math.abs(game.interact.x - t.n.x) < 2)) && game.state === 'play' ? 14 : 0; // round 154: clear of the name label
     questMark(x - 1, t.n.y - cy - 62 - lift, t.ch);
   }
 }
@@ -9519,10 +9596,11 @@ function drawQuestTracker(x, y) {
     if (yy + 24 > lim) break; shown++;
     const q = QS()[id], d = qDef(id), rows = [];
     if (!fold && d.rside && q.st === 'active' && q.step !== 1 && !(room && room.region === d.region)) rows.push([`GO TO ${REGIONS[d.region].name}`, false]); // round 206
-    if (q.st === 'offer' && !fold) rows.push([d.site ? `GO TO ${d.title}` : d.side && SIDE[d.side].below && !(game.scene === 'wound' && room.trade) ? 'SHE IS IN YOUR NEXT DESCENT' : `TALK TO ${qName(d.giver)}`, false]);
+    if (!fold && d.side && SIDE[d.side].house && q.st === 'active' && q.step !== 1) { const D = SIDE[d.side], rg = D.seek && D.seek.region; if (rg && !(room && room.region === rg)) rows.push([`GO TO ${REGIONS[rg].name}`, false]); else if (D.tip && game.scene === 'town') rows.push([D.tip, false]); }
+    if (q.st === 'offer' && !fold) rows.push([d.site ? `GO TO ${d.title}` : d.side && SIDE[d.side].below && !(game.scene === 'wound' && room.trade) ? 'SHE IS IN YOUR NEXT DESCENT' : qPlace(d.giver) && game.scene === 'town' ? 'ASK AT THE LODGING HOUSE' : `TALK TO ${qName(d.giver)}`, false]);
     if (fold) { /* folded: titles only */ }
     else if (q.st === 'offer') { /* handled above */ }
-    else if (q.step === 1) rows.push([d.side && SIDE[d.side].below ? (leechCalls() && game.scene === 'wound' && room.trade ? 'TALK TO THE LEECHWIFE' : 'SHE IS IN YOUR NEXT DESCENT') : d.rside ? named(game.scene === 'town' ? 'TALK TO XNAMEAX' : 'TALK TO XNAMEAX AT THE CAMP', qName(d.giver)) : `TALK TO ${qName(d.turn)}${game.scene === 'town' ? '' : ' IN VAEL'}`, false]); // round 170: not 'in Vael' while in Vael
+    else if (q.step === 1) rows.push([d.side && SIDE[d.side].below ? (leechCalls() && game.scene === 'wound' && room.trade ? 'TALK TO THE LEECHWIFE' : 'SHE IS IN YOUR NEXT DESCENT') : d.rside ? named(game.scene === 'town' ? 'TALK TO XNAMEAX' : 'TALK TO XNAMEAX AT THE CAMP', qName(d.giver)) : qPlace(d.turn) && game.scene !== 'house' ? 'GO BACK TO THE LODGING HOUSE' : `TALK TO ${qName(d.turn)}${game.scene === 'town' || game.scene === 'house' ? '' : ' IN VAEL'}`, false]); // round 170: not 'in Vael' while in Vael
     else if (d.story != null && game.scene === 'town') { const rg = STORY[d.story].region; rows.push([rg ? `LEAVE BY ${GATE_OF[rg][0]}` : 'WALK INTO THE CATHEDRAL', false]); rows.push([`${d.goals.length} OBJECTIVES WAIT ${rg ? 'OUT THERE' : 'INSIDE'}.`, true]); } // round 155: the descent's rows show once inside
     else {
       const boss = game.scene === 'wound' && game.warden && !game.warden.dead; // round 152: while a Warden lives, only its row, to keep clear of its speech
@@ -9560,7 +9638,7 @@ function questInfo(id) {
   if (d.walk) return { q, d, status: q.st === 'done' ? 'DONE' : 'IN PROGRESS', sum: 'WALK THROUGH VAEL AND TALK TO THE PEOPLE LISTED BELOW. EACH ONE HAS A GOLD MARK OVER THE HEAD AND ON THE MINIMAP.', lines: null };
   if (d.rside) { const D = RSIDE[d.rside], at = REGIONS[d.region].name; return { q, d, status: q.st === 'done' ? 'DONE' : q.step === 1 ? named('TALK TO XNAMEAX', qName(d.giver)) : 'IN PROGRESS', sum: rsideSum(d.rside, q, at), lines: q.st === 'done' ? [...D.intro, ...D.outro] : D.intro }; } // round 206: these had no page and the log stayed empty
   const S0 = d.site ? SITES.find((t) => t.id === d.site) : null, D = d.side ? SIDE[d.side] : QSITE[d.site];
-  const status = q.st === 'done' ? 'DONE' : q.st === 'offer' ? (d.site ? `GO TO ${d.title}` : D.below ? 'SHE IS IN YOUR NEXT DESCENT' : `TALK TO ${qName(d.giver)}`) : q.step === 1 ? (D.below ? 'SHE IS IN YOUR NEXT DESCENT' : `TALK TO ${qName(d.turn)}`) : 'IN PROGRESS';
+  const status = q.st === 'done' ? 'DONE' : q.st === 'offer' ? (d.site ? `GO TO ${d.title}` : D.below ? 'SHE IS IN YOUR NEXT DESCENT' : `TALK TO ${qName(d.giver)}${qPlace(d.giver)}`) : q.step === 1 ? (D.below ? 'SHE IS IN YOUR NEXT DESCENT' : `TALK TO ${qName(d.turn)}${qPlace(d.turn)}`) : 'IN PROGRESS';
   const lines = d.side ? (q.st === 'done' ? [...D.intro, ...D.outro] : D.intro) : D.lines.map((t) => [D.npc, t]);
   return { q, d, status, sum: d.side ? D.sum : S0 ? S0.what : '', lines: q.st === 'offer' ? null : lines };
 }
@@ -14863,6 +14941,7 @@ function render() {
   if (game.scene === 'town') drawTownOverlay(cx, cy);
   renderLight(cx, cy);
   mark('light');
+  if (game.scene === 'house') drawQuestMarks(cx, cy);
   if (game.scene === 'town') { drawTownForeground(cx, cy); drawSiteMarkers(cx, cy); drawQuestMarks(cx, cy); drawCrierPlates(cx, cy); }
   else if (room.region) drawRegionMarks(cx, cy); // round 171
 
@@ -15991,6 +16070,7 @@ function mapMarks() {
   for (const d of drops) if (d.kind === 'item' && d.item.ri >= 3) out.push(['gem', d.x, d.y, d.item.ri > 3 ? 'flame' : 'gold', d.item.ri > 3 ? 'SET PIECE' : 'HALLOWED PIECE']);
   if (room.trade && !room.trade.gone && (room.trade.met || seen(room.trade.p.x, room.trade.p.y))) out.push(['trade', room.trade.p.x, room.trade.p.y, 0, 'LEECHWIFE']);
   if (room.fed && !room.fed.done && seen(room.fed.x, room.fed.y)) out.push(['bang', room.fed.x, room.fed.y, 0, 'THE THIRSTY ONE']);
+  for (const M of room.seeks || []) if (!M.done && (room.region || seen(M.x, M.y))) out.push(['bang', M.x, M.y, 0, 'FOR AN ERRAND']); // round 209
   if (room.rare && room.rare.met && room.rare.st !== 'done') out.push(['rare', room.rare.x, room.rare.y, 0, 'RARE ROOM']);
   if (room.captive && room.captive.st === 'bound' && (room.captive.met || seen(room.captive.x, room.captive.y))) out.push(['captive', room.captive.x, room.captive.y, 0, 'PRISONER']);
   if (room.night && room.night.met && room.night.st !== 'done') out.push(['walk', room.night.x, room.night.y, 0, 'PROCESSION']);
@@ -16961,7 +17041,7 @@ function spriteBust(sheet, anim) {
 }
 const monBust = (id) => (MON[id] && MON[id].sheet ? spriteBust(MON[id].sheet, MON[id].walk) : null);
 // Round 157: a quiet wordless murmur as each townsperson's line opens (tools/sound/voices.py): register and pitch.
-const VOICE_OF = { lodge0: ['mid', 0.9], lodge1: ['hi', 0.88], lodge2: ['lo', 0.95], lodge3: ['hi', 0.8], leechwife: ['hi', 0.62], fed: ['mid', 0.6], odo: ['lo', 0.85], merrin: ['hi', 0.85], tamsin: ['mid', 0.85], ansel: ['lo', 0.9], hew: ['hi', 0.9], odile: ['hi', 1], plushseller: ['hi', 1.12], enchanter: ['hi', 0.9], vane: ['lo', 0.95], hollis: ['lo', 0.86], cinder: ['lo', 1.1], priest: ['lo', 1.1], guard: ['lo', 1], lamplighter: ['lo', 1.05], beggar: ['lo', 0.8], barkeep: ['mid', 0.9], crier: ['mid', 1.08], pell: ['mid', 1] };
+const VOICE_OF = { lodge0: ['mid', 0.9], lodge1: ['hi', 0.88], lodge2: ['lo', 0.95], lodge3: ['hi', 0.8], lodge4: ['mid', 1.02], lodge5: ['lo', 1.12], lodge6: ['hi', 0.96], lodge7: ['lo', 0.72], leechwife: ['hi', 0.62], fed: ['mid', 0.6], odo: ['lo', 0.85], merrin: ['hi', 0.85], tamsin: ['mid', 0.85], ansel: ['lo', 0.9], hew: ['hi', 0.9], odile: ['hi', 1], plushseller: ['hi', 1.12], enchanter: ['hi', 0.9], vane: ['lo', 0.95], hollis: ['lo', 0.86], cinder: ['lo', 1.1], priest: ['lo', 1.1], guard: ['lo', 1], lamplighter: ['lo', 1.05], beggar: ['lo', 0.8], barkeep: ['mid', 0.9], crier: ['mid', 1.08], pell: ['mid', 1] };
 function renderDialog() {
   const d = game.dialog, x = 70, w = W - 140, who = d.who ? d.who[d.i] : d.id, SP = SPEAKER[who];
   if (who === 'narr') { layerBreak(); try { drawNarration((NARRATION[d.i] || [])[1], d.t); } catch (err) { logError('narration', err); } } // round 171: the opening's pictures
