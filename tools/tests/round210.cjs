@@ -82,6 +82,14 @@ fs.mkdirSync(`${out}/shots`, { recursive: true });
     await p.evaluate(`(() => { for (const w of WOUNDS) codexSee('w', w.id); openCodex(4, 'pause'); game.codex.sel = codexList(4).findIndex((q) => q.id === 'nova'); })()`); await p.waitForTimeout(400); await shot('marks4-codex'); await text('codex');
     { const v = await p.evaluate(`(() => { const b = game.codex.goBtn; return [b.x + 20, b.y + 8, wMark('nova')]; })()`); await p.mouse.click(...(await px(v[0], v[1]))); await p.waitForTimeout(200); if (await p.evaluate(`wMark('nova')`) === v[2]) bad('the mark in the Codex'); }
   }
+  // The Warden's room says what it is for: the message, the Toll bar while the Saint stands there, the marks on both maps.
+  if (parts.includes('lair')) {
+    await open('?town'); await p.evaluate(() => { HS.SAVE.story = 10; HS.SAVE.cleared = 6; Object.assign(HS.game, { nextDiff: 4, nextStratum: 1, nextOmens: [], nextVigil: 0, nextCell: null, nextSeed: 11, nextArena: 'charnelKing', nextMap: 'rooms', state: 'loading', loadT: 0 }); HS.DEV.god = true; });
+    await p.waitForFunction(() => HS.game.scene === 'wound' && HS.game.state === 'play' && HS.room.arena, null, { timeout: 25000 }); await p.waitForTimeout(500);
+    await p.evaluate(`(() => { const A = room.arena; for (const e of enemies) if (Math.hypot(e.x - A.x, e.y - A.y) < 700) e.dead = true; player.x = A.x; player.y = A.y + 40; game.toll.v = game.toll.max * 0.4; game.banner = null; game.dialog = null; })()`); await p.waitForTimeout(1500); await shot('lair0-in'); await text('lair');
+    await p.evaluate(`(() => { player.x -= 90; game.state = 'map'; })()`); await p.waitForTimeout(400); await shot('lair1-map'); await text('lair map'); await p.evaluate(`(() => { game.state = 'play'; })()`); await p.waitForTimeout(6500); await shot('lair2-later'); await text('lair later');
+    await p.evaluate(`(() => { player.x = room.arena.x; player.y = room.arena.y + 40; game.toll.v = game.toll.max; game.toll.done = true; spawnWarden(); })()`); await p.waitForTimeout(700); if (!(await p.evaluate(`game.warden && roomOf(game.warden.x, game.warden.y) === room.arena.room`))) bad('the Warden did not rise in its room'); await text('lair warden');
+  }
   if (parts.includes('rose')) { await open('?town'); await p.evaluate(() => { HS.SAVE.cleared = 25; HS.SAVE.lvl = 60; }); await fill('mix'); await p.evaluate(() => { HS.game.state = 'play'; HS.game.toast = null; HS.player.x = 1440 - 20; HS.player.y += 120; }); await p.waitForTimeout(1600); await shot('rose'); }
   if (parts.includes('glass')) {
     await open('?run'); await p.evaluate(() => { HS.SAVE.cleared = 25; HS.SAVE.lvl = 60; });
