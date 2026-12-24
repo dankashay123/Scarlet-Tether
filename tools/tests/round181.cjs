@@ -58,6 +58,7 @@ const out = {};
   for (let i = 0; i < 40 && !(await p.evaluate(() => !!HS.game.warden)); i++) { await p.mouse.click(vw / 2, vh / 2); await p.waitForTimeout(100); }
   await p.waitForTimeout(800); await shot('king'); await closeDialog();
   out.chWarden = await p.evaluate(() => HS.game.warden && HS.game.warden.type);
+  for (let i = 0; i < 100 && (await p.evaluate(() => { const e = HS.game.warden; return !e || e.spawnDelay > 0 || e.state === 'spawn' || HS.game.state === 'dialog'; })); i++) { await closeDialog(); await p.waitForTimeout(150); } // round 203: he makes his entrance first
   await p.evaluate(() => { for (const [k, n] of HS.STORY[7].goals) if (k !== 'read' && k !== 'warden') HS.questBump(k, n); const e = HS.game.warden; if (e) { e.x = HS.player.x + 70; e.y = HS.player.y; HS.hurtEnemy(e, e.hp + 10); } }); await p.waitForTimeout(2400);
   for (let i = 0; i < 30 && (await p.evaluate(() => HS.game.state === 'stig')); i++) { await p.evaluate(() => { HS.game.state = 'play'; }); await p.waitForTimeout(300); }
   out.death = await closeDialog(); await p.waitForTimeout(1500); await shot('king-mess');
