@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-23, after round 199 (build 199, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-24, after round 200 (build 200, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -398,7 +398,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 199:** (1) the hunts (`HUNT`) end in Vael's Plush stall, but nothing in Vael speaks of them: the Crier and the
+- **After round 200:** (1) the Tallyman comes only under the sixth grave (`goUnder`): the grave can be gone down again at your deepest
+  Station, but nothing there changes from visit to visit. (2) It takes the auto pilot about 50 to 60 s at XII in the Hundred Nails
+  (the Ash Widow 47 s) and hurts about twice as much: ask the owner whether that is right for the last hunt. (3) Loot names
+  show seven at most (`LABEL_MAX`); ask whether the hidden commons are missed. (4) The sixth descent uses the plain Undercroft's
+  walls: its own look (earth, coffin ends, lamps) would set it apart. (5) `AUTO_CUT` is still off: remind the owner.
+- **After round 199 (1, 4 done in round 200):** (1) the hunts (`HUNT`) end in Vael's Plush stall, but nothing in Vael speaks of them: the Crier and the
   travel map could. (2) Ask the owner whether a woken grave (34% of followed processions, `NIGHT.wakeShare`) is hard enough
   at their Station. (3) Eight stacked Sutures are worth about a third more damage against a Warden (it was 40 to 65% before
   the cut); fewer, much less. (4) The hunts' elites use their usual attacks with more health: a new one each at half health
@@ -893,6 +898,16 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 200:** the owner: "All" (round 199's five). (A) Each hunted elite learns one attack of its own at half health
+  (`HUNT_ATK`, `huntAttack`): the Captain's dead rank fires chained shot, the Eel-Keeper's net closes in, Peder burns the
+  field in rows, Lisbet's salt comes up as a wall and Amath's quill writes across the floor. (B) The Crier calls a finished
+  hunt and one that is asked for; the travel map shows where each hunt stands (`huntState`, `huntPlate`). (C) Loot names
+  (`drawDropLabels`): seven at most, never over the HUD (`hudZones`), each other or the damage numbers, and they keep
+  their place while you walk. (D) Five graves in the Quiet Acre (`GRAVES`), empty until a hunt ends, then marked with the cage, the
+  eel trap, the scarecrow, the salted veil or the book. (E) The sixth hunt: with all five done the Crier sends you to a chained
+  slab; under it is a descent held by the five regions' dead and a new Warden, the Tallyman (`run.under`, `tally.mjs`),
+  who sold the graves. It uses all five hunts' attacks and one of its own, four strokes and one across. Reward: the Caged
+  Lights dash, the Tallyman's halo, 10 Emberstones. Also: Emberstones picked up together count up in one line. Test: `round200.cjs`.
 - **Round 199:** the owner: "All" (round 198's five). (A) The rounded shading on heroes, skins, busts, the Hollow Saint,
   townsfolk and pets (`.soft()` on a `Fig`). (B) Sutures measured with eight held at once (`setbal.cjs`, `WOUNDS=`, new
   `NOSUT=1`): 3 to 20% more kills in a crowd, but 40 to 65% more damage against a Warden, so 13 were cut (now about a

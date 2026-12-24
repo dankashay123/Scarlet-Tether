@@ -233,6 +233,7 @@ export const DEATH = {
   organist: (G) => sink(G, { r: 'sea' }),
   cardinal: (G) => hollow(G, { keep: isOf(['gold']) }),
   hollowSaint: (G) => ash(G, { wind: 0.8, light: -2 }), // round 186: the shadow blows away like smoke
+  tallyman: (G) => melt(G, { pool: 'ink', keep: isOf(['flame', 'ember', 'gold', 'holy']), keepOut: 0.8, rows: 3 }), // round 200: he runs like ink; his lights go out last
   doorkeeper: (G) => shatter(G, { force: 0.8, pieces: 16, seed: 5, crackR: 'ember' }), // round 182: the stone breaks; light leaks from the cracks
 };
 // The death frames for one Warden from its standing frame.

@@ -123,3 +123,7 @@ the Saint's cast and the Cardinal's roar (`roar_hollowSaint`); ash, the sacrific
 
 `tools/build-hollowmusic.sh` makes `music_hollow` (and, since round 191, the Warden loop `music_warden_hollow` from the Warden battle loop) from the game's own audio, with no new pack: the Undercroft's loop
 slowed and darkened under the cathedral choir played backwards, folded so it loops cleanly.
+
+## The Tallyman's voice (round 200, made here)
+
+`tools/build-tallyman.sh` mixes `roar_tallyman` and `fall_tallyman` from the game's own sounds, with no new pack.

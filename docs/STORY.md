@@ -235,6 +235,13 @@ Roughly ten a region, each a few short lines: carvings, letters, ledger pages, b
 notes, bells, graves, portraits, the Choir's orders. Each counts toward the Unwritten Gospel.
 A few in each region are hidden off the roads.
 
+## The five graves and the sixth (round 200)
+
+Each region's hunt ends one of the dead the Choir sold twice: they were paid for, never buried, and walk. Their graves stand
+empty in the Quiet Acre until the hunt is done. The one who sold them is the Tallyman, who counted the dead for the Choir and
+was paid for each grave. He kept a sixth grave for the Saint, who has been buried forty-four times. He is found under its
+slab once the other five are filled, and is killed at his own count.
+
 ## Older characters
 
 Characters that finished today's story keep everything. The gate is open for them from the
