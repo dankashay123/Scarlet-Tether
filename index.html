@@ -4763,16 +4763,17 @@ function autoStep(F, items) {
 const forgeCell = (L, i) => { const n = Math.max(4, Math.min(8, Math.floor((L.list.w + 4) / 31))); return { x: L.list.x + (i % n) * 31, y: L.list.y + 14 + Math.floor(i / n) * 31, w: 27, h: 27 }; };
 // Two tabs in the title band, left of the Emberstone and gold counts.
 const FORGE_TW = [48, 46, 44, 30], forgeTabs = (L) => ['REFORGE', 'AFFIXES', 'VALUES', 'BUY'].map((t, i) => ({ t, x: L.close.x - 300 + FORGE_TW.slice(0, i).reduce((a, b) => a + b + 3, 0), y: L.y0 + 5, w: FORGE_TW[i], h: 17 }));
-// Emberstones for gold: steep on purpose, so Wardens stay the main source.
-const EMBER_PRICE = 500, EMBER_PACKS = [1, 10, 50];
+// Emberstones for gold: steep on purpose, so Wardens stay the main source. Round 208: the price follows the deepest Station
+// cleared (500 at I, 1,000 at VI, 1,600 at XII, 3,400 at XXX), so the gold of one descent buys about five anywhere.
+const EMBER_PRICE = 500, EMBER_STEP = 100, emberPrice = () => EMBER_PRICE + EMBER_STEP * (bestIl() - 1), EMBER_PACKS = [1, 10, 50];
 // Round 97: the BUY tab in the forge's style. Left: one row per pack (an Emberstone in a ring, the count, a price plate);
 // tap a row to buy. Right: the Emberstone in the showcase with what you hold and where else they come from.
 const emberBuyRow = (L, i) => ({ x: L.list.x, y: L.list.y + 16 + i * 40, w: L.list.w - 6, h: 36 });
 function renderForgeBuy(L) {
   const small = { small: true, outline: null }, gold = SAVE.gold || 0, C = L.card;
-  listPanel(L, '255,128,48', 'EMBERSTONES', `${EMBER_PRICE} GOLD EACH`);
+  listPanel(L, '255,128,48', 'EMBERSTONES', `${emberPrice().toLocaleString('en-US')} GOLD EACH`);
   EMBER_PACKS.forEach((n, i) => {
-    const r = emberBuyRow(L, i), cost = n * EMBER_PRICE, can = gold >= cost;
+    const r = emberBuyRow(L, i), cost = n * emberPrice(), can = gold >= cost;
     { const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0); g.addColorStop(0, 'rgba(22,30,48,0.92)'); g.addColorStop(1, 'rgba(14,20,34,0.92)'); ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h); }
     ctx.fillStyle = 'rgba(170,190,225,0.16)'; ctx.fillRect(r.x, r.y, r.w, 1); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1);
     const ex = r.x + 17, ey = r.y + r.h / 2; ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(ex, ey + 1, 12, 0, Math.PI * 2); ctx.fill();
@@ -4790,7 +4791,7 @@ function renderForgeBuy(L) {
   text(`OWNED: ${embers()}`, tx, S0.y + 18, PAL.gold1, small);
   text(fitText(`YOUR GOLD: ${gold.toLocaleString('en-US')}`, tw), tx, S0.y + 29, PAL.stone1, small);
   let y = S0.y + S0.h + 12;
-  for (const l of wrapW('WARDENS DROP EMBERSTONES, MORE AT DEEPER STATIONS. BUYING THEM IS THE SLOW WAY.', C.w - 16, true)) { text(l, C.x + 8, y, PAL.cloth0, small); y += 10; }
+  for (const l of wrapW('WARDENS DROP EMBERSTONES, MORE AT DEEPER STATIONS. THE PRICE RISES WITH EACH STATION YOU CLEAR.', C.w - 16, true)) { text(l, C.x + 8, y, PAL.cloth0, small); y += 10; }
   // Round 98: what they pay for and where they come from, one row each.
   const st = bestIl(), rows = [['Reforge one stat', 1, PAL.cloth0], ['Cut a Graven line', AFF_TIER.adv.embers, AFF_TIER.adv.col], ['Cut a Beatified line', AFF_TIER.ult.embers, AFF_TIER.ult.col],
     [`A Warden at Station ${ROMAN[st - 1]} drops`, 2 + Math.floor((st - 1) / 2), PAL.gold1], ['Salvaging a Rubric gives', RUB_SALVAGE.join(', '), PAL.gold1]]; // written in sentence case: four-word labels would turn to title case
@@ -4803,7 +4804,7 @@ function renderForgeBuy(L) {
 function forgeBuyTap(L, x, y) {
   EMBER_PACKS.forEach((n, i) => {
     if (!inRect(emberBuyRow(L, i), x, y)) return;
-    const cost = n * EMBER_PRICE;
+    const cost = n * emberPrice();
     if ((SAVE.gold || 0) < cost) { toast(`NOT ENOUGH GOLD. ${n} COST ${cost.toLocaleString('en-US')}.`, 2); return; }
     const buy = () => { if (!spend(cost)) return; SAVE.embers = embers() + n; persist(); toast(`+${n} EMBERSTONE${n > 1 ? 'S' : ''}`, 1.6); game.toastColor = PAL.ember1; };
     if (n > 1) ask(`BUY ${n} EMBERSTONES FOR ${cost.toLocaleString('en-US')} GOLD?`, buy, 'BUY'); else buy();
@@ -5646,21 +5647,28 @@ function talRing(r, n, max, col, dim) {
 // What the talents in use add up to: each stat's total, then the legendary ends held.
 function talTotals() {
   const held = talTrees().flatMap((T0) => T0.nodes).filter((t) => tal(t.id) > 0), st = {}; for (const t of held) if (!t.legend && t.s) for (const [k, v] of Object.entries(t.s)) st[k] = (st[k] || 0) + v * tal(t.id);
-  const plain = Object.entries(st).filter(([k]) => TAL_TXT[k]).map(([k, v]) => [heroText(TAL_TXT[k](Math.round(v * 10) / 10)), PAL.white]);
-  const other = held.filter((t) => t.legend || !t.s || !Object.keys(t.s).some((k) => TAL_TXT[k])).map((t) => [heroText(t.name), t.legend ? PAL.gold0 : '#d4b0ff']);
+  const plain = Object.entries(st).filter(([k]) => TAL_TXT[k]).map(([k, v]) => [heroText(TAL_TXT[k](Math.round(v * 10) / 10)), INK.line]);
+  const other = held.filter((t) => t.legend || !t.s || !Object.keys(t.s).some((k) => TAL_TXT[k])).map((t) => [heroText(t.name), t.legend ? INK.gold : '#54307a']);
   return [...plain, ...other];
 }
 function renderTalTotals(L) {
   const rows = talTotals(), pw = Math.min(400, W - 24), two = rows.length > 9, cw = two ? (pw - 24) / 2 : pw - 20, lines = rows.flatMap(([s0, col]) => wrapW(s0, cw - 8, true).map((l, i) => [l, col, i])), per = two ? Math.ceil(lines.length / 2) : lines.length, ph = Math.min(H - 16, 40 + Math.max(1, per) * 10), x = Math.round(W / 2 - pw / 2), y = Math.round(H / 2 - ph / 2);
-  layerBreak(); ctx.fillStyle = 'rgba(5,4,12,0.72)'; ctx.fillRect(0, 0, W, H); panelFrame(x, y, pw, ph, '_silver');
-  text(`${talName(talPageNo())}: ALL TALENTS`, W / 2, y + 10, PAL.gold1, { align: 'center', bold: true }); goldRule(x + 20, y + 24, pw - 40, '190,200,214');
-  if (!lines.length) text('NO TALENTS LEARNED YET.', W / 2, y + 30, PAL.stone1, { align: 'center', small: true, outline: null });
+  layerBreak(); ctx.fillStyle = 'rgba(5,4,12,0.72)'; ctx.fillRect(0, 0, W, H); parchment(x, y, pw, ph, { torn: 3, seed: 43 });
+  text(`${talName(talPageNo())}: ALL TALENTS`, W / 2, y + 9, INK.red, { align: 'center', title: true, outline: null }); inkRule(x + 14, y + 24, pw - 28);
+  if (!lines.length) text('NO TALENTS LEARNED YET.', W / 2, y + 30, INK.soft, { align: 'center', small: true, outline: null });
   lines.forEach(([l, col, i], k) => { const c = Math.floor(k / per), yy = y + 30 + (k % per) * 10; if (yy > y + ph - 12) return; text(l, x + 12 + c * (cw + 4) + (i ? 6 : 0), yy, col, { small: true, outline: null }); });
 }
 function talLearn(t, n = 1) {
   SAVE.talents = SAVE.talents || {}; let k = 0; while (k < n && ptsFor(t.tree) > 0 && tal(t.id) < t.max) { SAVE.talents[t.id] = tal(t.id) + 1; (game.talUndo ||= []).push(t.id); questBump('talent'); k++; }
   if (k) { applyGear(); persist(); sfx('learn', { gap: 0.15, vol: 0.55, rate: tal(t.id) >= t.max ? 1.3 : 1.15 }); game.talPulse = { t: game.real, id: t.id }; }
 }
+const discPic = (r, col) => hudPic(`disc|${r}|${col}`, r * 2 + 1, r * 2 + 1, (R) => { for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt((r + 0.4) * (r + 0.4) - y * y)); R(r - w, y + r, w * 2 + 1, 1, col); } });
+const hoopPic = (r, col) => hudPic(`hoop|${r}|${col}`, r * 2 + 1, r * 2 + 1, (R) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.abs(Math.hypot(x, y) - r + 0.1) < 0.6) R(x + r, y + r, 1, 1, col); });
+// Round 208: the window's stone frame, and the web as one picture: leaded cords in hard pixels, lit ones in the tree's colour.
+const talFrame = (w, h) => hudPic(`tfr|${w}|${h}`, w + 10, h + 10, (R) => { for (let Y = 0; Y < h + 10; Y++) for (let X = 0; X < w + 10; X++) { const e = Math.min(X, Y, w + 9 - X, h + 9 - Y); if (e > 4) continue; const along = Math.min(X, w + 9 - X) < 5 && Math.min(Y, h + 9 - Y) >= 5 ? Y : Math.min(X, w + 9 - X), up = (Y < 5 || X < 5), jt = along % 26 === 0; R(X, Y, 1, 1, e === 0 || e === 4 ? PAL.outline : jt ? '#171c2b' : e === 1 ? (up ? '#7a84a0' : '#343b50') : e === 2 ? '#4a5268' : (up ? '#343b50' : '#5b6379')); } });
+const talWeb = (ti, T0, L, wx, wy, ww, wh, rad) => { const lit = T0.nodes.filter((t) => tal(t.id) >= t.max).map((t) => t.id).join(','); return hudPic(`web|${heroId()}|${ti}|${ww}|${wh}|${lit}`, ww, wh, (R) => {
+  for (const pass of [0, 1]) for (const t of T0.nodes) for (const id of t.f || []) { const u = TAL_BY[id], on = tal(id) >= u.max; if (on !== !!pass) continue; const a = L.node(u), b = L.node(t), dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, r0 = rad(u) + 2, r1 = d - rad(t) - 2;
+    for (const [k, c, lift] of [[on ? 2 : 1, PAL.outline, 1], [on ? 1 : 0, on ? `rgb(${shade(T0.rgb, 0.75)})` : '#5a6484', 0], ...(on ? [[0, `rgb(${shade(T0.rgb, 1.4)})`, 0]] : [])]) for (let q = r0; q <= r1; q += 0.5) R(Math.round(a.x + dx / d * q - wx) - k, Math.round(a.y + dy / d * q - wy) - k, k * 2 + 1, k * 2 + 1 + lift, c); } }); };
 // UNDO takes back what was learned since the page was opened, last first, free.
 function talUnlearn() { const id = (game.talUndo || []).pop(); if (!id || !tal(id)) return; if (--SAVE.talents[id] <= 0) delete SAVE.talents[id]; applyGear(); persist(); sfx('tap', { rate: 0.7 }); game.talTab = TAL_BY[id].tree; }
 function renderCanonry() {
@@ -5672,28 +5680,26 @@ function renderCanonry() {
   talTabs(L).forEach((b, i) => {
     const on = i === ti, T1 = talTrees()[i];
     // Round 198: a stone tab in the tree's colour, its emblem in a round boss.
-    { const R = (c, a, d, p, q) => { ctx.fillStyle = c; ctx.fillRect(a, d, p, q); }, k = on ? [0.62, 0.42, 1.25] : [0.2, 0.14, 0.5], h1 = Math.round((b.h - 2) / 2);
-      R(PAL.outline, b.x, b.y, b.w, b.h); R(`rgb(${shade(T1.rgb, k[0])})`, b.x + 1, b.y + 1, b.w - 2, h1); R(`rgb(${shade(T1.rgb, k[1])})`, b.x + 1, b.y + 1 + h1, b.w - 2, b.h - 2 - h1); R(`rgb(${shade(T1.rgb, k[2])})`, b.x + 1, b.y + 1, b.w - 2, 1);
-      if (on) { R('#ffd155', b.x - 1, b.y - 1, b.w + 2, 1); R('#ffd155', b.x - 1, b.y + b.h, b.w + 2, 1); R('#ffd155', b.x - 1, b.y, 1, b.h); R('#ffd155', b.x + b.w, b.y, 1, b.h); }
-      ctx.drawImage(talRing(10, 1, 1, on ? '#ffd155' : `rgb(${shade(T1.rgb, 0.8)})`, PAL.outline), b.x + 2, Math.round(b.y + b.h / 2) - 11); }
-    treeEmblem(i, b.x + 13, Math.round(b.y + b.h / 2), on ? PAL.white : `rgb(${T1.rgb})`, 0.8);
-    text(fitText(T1.name, b.w - 30), b.x + 26, b.y + 3, on ? PAL.white : PAL.cloth1, small);
-    text(`${treeSpent(i)} SPENT`, b.x + 26, b.y + b.h - 13, on ? PAL.cloth0 : PAL.stone2, small);
+    {
+      clothTab(b, T1.rgb, on, true); // round 208: a pennon in the tree's colour
+      ctx.drawImage(discPic(10, PAL.ink0), b.x + 6, Math.round(b.y + b.h / 2) - 10); ctx.drawImage(talRing(10, 1, 1, on ? '#ffd155' : `rgb(${shade(T1.rgb, 0.8)})`, PAL.outline), b.x + 5, Math.round(b.y + b.h / 2) - 11); }
+    treeEmblem(i, b.x + 16, Math.round(b.y + b.h / 2), on ? PAL.white : `rgb(${T1.rgb})`, 0.8);
+    text(fitText(T1.name, b.w - 36), b.x + 30, b.y + 3, on ? PAL.white : PAL.cloth1, small);
+    text(`${treeSpent(i)} SPENT`, b.x + 30, b.y + b.h - 13, on ? '#f0e2c8' : PAL.stone1, small);
   });
-  if (ti === 3) { const R = L.rail, y = R.y + 4 * TAL_PITCH() + 6; // the Calling: Testaments in place of the Saint level
-    testIcon(R.x + 6, y + 5, 0.8); text(`TESTAMENTS ${testaments()} OF ${TEST_MAX}`, R.x + 15, y, '#d4b0ff', small);
-    text(pts ? `${pts} POINT${pts > 1 ? 'S' : ''} TO SPEND` : 'NO POINTS', R.x, y + 12, pts ? PAL.flame1 : PAL.stone2, small);
-    wrapW('WARDENS AND VIGILS RARELY DROP THEM.', R.w, true).forEach((l, i) => text(l, R.x, y + 24 + i * 10, PAL.stone1, small)); }
-  else { const R = L.rail, y = R.y + 4 * TAL_PITCH() + 6, need = lvNeed(lv), full = lv >= MAX_SAINT;
-    text(`SAINT LEVEL ${lv}`, R.x, y, PAL.gold1, small);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(R.x, y + 11, R.w, 4); ctx.fillStyle = PAL.holy1; ctx.fillRect(R.x, y + 11, full ? R.w : Math.round(R.w * (SAVE.lxp || 0) / need), 4);
-    text(full ? 'MAX' : `${Math.floor(SAVE.lxp || 0).toLocaleString('en-US')} / ${need.toLocaleString('en-US')}`, R.x, y + 18, PAL.stone2, small);
-    text(pts ? `${pts} POINT${pts > 1 ? 'S' : ''} TO SPEND` : 'NO POINTS', R.x, y + 30, pts ? PAL.flame1 : PAL.stone2, small);
-    // Round 88: the limit, so players know they must choose.
-    text(`EARNED: ${pts + talSpent()} OF ${TAL_MAX_PTS}`, R.x, y + 41, PAL.stone1, small); }
+  const ptLine = (w) => { if (!pts) return 'NO POINTS'; const a = `${pts} POINT${pts > 1 ? 'S' : ''} TO SPEND`; return textW(a, 1, true, true) <= w ? a : `${pts} TO SPEND`; };
+  { const R = L.rail, y0 = R.y + 4 * TAL_PITCH() + 1, h = Math.min(L.fy + 4 - y0, ti === 3 ? 72 : 64), X = R.x + 6, y = y0 + 6, w = R.w - 12; parchment(R.x, y0, R.w, h, { torn: 2, seed: 41, folds: false }); // a slip of paper under the pennons
+    if (ti === 3) { testIcon(X + 5, y + 5, 0.8); text(textW(`TESTAMENTS ${testaments()}/${TEST_MAX}`, 1, true) <= w - 12 ? `TESTAMENTS ${testaments()}/${TEST_MAX}` : `${testaments()} OF ${TEST_MAX} FOUND`, X + 13, y, '#54307a', small); // the Calling: Testaments in place of the Saint level
+      text(ptLine(w), X, y + 12, pts ? INK.green : INK.soft, { ...small, bold: !!pts });
+      wrapW('WARDENS RARELY DROP THEM.', w, true).forEach((l, i) => { if (y + 24 + i * 10 < y0 + h - 8) text(l, X, y + 24 + i * 10, INK.soft, small); }); }
+    else { const need = lvNeed(lv), full = lv >= MAX_SAINT;
+      text(`SAINT LEVEL ${lv}`, X, y, INK.red, { ...small, bold: true }); inkBar(X, y + 11, w, full ? 1 : (SAVE.lxp || 0) / need, '#3d6a9a');
+      text(full ? 'MAX' : `${Math.floor(SAVE.lxp || 0).toLocaleString('en-US')} / ${need.toLocaleString('en-US')}`, X, y + 19, INK.soft, small);
+      text(ptLine(w), X, y + 30, pts ? INK.green : INK.soft, { ...small, bold: !!pts });
+      if (h >= 60) text(`EARNED: ${pts + talSpent()} OF ${TAL_MAX_PTS}`, X, y + 41, INK.soft, small); } } // round 88: the limit, so players know they must choose
   // The wall behind the web, its unopened columns in the dark, and the points each column needs over it.
   const tx = (c) => Math.round(L.gx + L.cw * (c + 0.5)), last = TAL_COLS - 1, wx = Math.round(L.gx), wy = L.ay + 12, ww = Math.round(L.gw), wh = L.fy - 2 - wy;
-  ctx.fillStyle = PAL.outline; ctx.fillRect(wx - 1, wy - 1, ww + 2, wh + 2); ctx.drawImage(talWall(ti, ww, wh, T0.rgb), wx, wy);
+  ctx.drawImage(talFrame(ww, wh), wx - 5, wy - 5); ctx.drawImage(talWall(ti, ww, wh, T0.rgb), wx, wy);
   let lit = 0; for (let c = 0; c < TAL_COLS; c++) if (spent >= TAL_NEED[c]) lit = c;
   for (let c = lit + 1; c < TAL_COLS; c++) { const x0 = Math.round(L.gx + L.cw * c); ctx.fillStyle = `rgba(5,5,12,${c === lit + 1 ? 0.42 : 0.62})`; ctx.fillRect(x0, wy, Math.round(L.gx + L.cw * (c + 1)) - x0, wh); }
   ctx.fillStyle = PAL.outline; ctx.fillRect(tx(0), L.ay + 3, tx(last) - tx(0), 5); ctx.fillStyle = '#39415a'; ctx.fillRect(tx(0), L.ay + 4, tx(last) - tx(0), 3);
@@ -5701,12 +5707,8 @@ function renderCanonry() {
   for (let c = 0; c < TAL_COLS; c++) { const open = spent >= TAL_NEED[c], s0 = String(TAL_NEED[c]), w = Math.max(15, Math.round(textW(s0, 1, true)) + 7), x0 = Math.round(tx(c) - w / 2); ctx.fillStyle = PAL.outline; ctx.fillRect(x0 - 1, L.ay - 1, w + 2, 13); ctx.fillStyle = open ? `rgb(${T0.rgb})` : '#262d42'; ctx.fillRect(x0, L.ay, w, 11); ctx.fillStyle = open ? 'rgba(255,255,255,0.45)' : '#4a5674'; ctx.fillRect(x0, L.ay, w, 1); text(s0, tx(c), L.ay + 1, open ? '#10131e' : PAL.stone2, { ...small, align: 'center', bold: open }); }
   // The web: a cord from each node to the nodes it opens; at full rank it lights and a spark runs along it.
   const rad = (t) => t.legend ? Math.min(14, L.nr + 2) : L.nr;
-  for (const pass of [0, 1]) for (const t of T0.nodes) for (const id of t.f || []) {
-    const u = TAL_BY[id], on = tal(id) >= u.max; if (on !== !!pass) continue; // lit cords over dim ones
-    const a = L.node(u), b = L.node(t), d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, r0 = rad(u) + 2, r1 = d - rad(t) - 2;
-    for (const [c, w] of [[PAL.outline, on ? 5 : 4], [on ? `rgb(${shade(T0.rgb, 0.75)})` : '#4a5270', on ? 3 : 1.5], ...(on ? [[`rgb(${shade(T0.rgb, 1.35)})`, 1]] : [])]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x + ux * r0, a.y + uy * r0); ctx.lineTo(a.x + ux * r1, a.y + uy * r1); ctx.stroke(); }
-    if (on && !LOWFX) { const q = r0 + (r1 - r0) * ((game.real * 0.7 + t.r * 0.31 + t.c * 0.17) % 1); ctx.fillStyle = PAL.white; ctx.fillRect(Math.round(a.x + ux * q) - 1, Math.round(a.y + uy * q) - 1, 2, 2); }
-  }
+  ctx.drawImage(talWeb(ti, T0, L, wx, wy, ww, wh, rad), wx, wy);
+  if (!LOWFX) for (const t of T0.nodes) for (const id of t.f || []) { const u = TAL_BY[id]; if (tal(id) < u.max) continue; const a = L.node(u), b = L.node(t), d = Math.hypot(b.x - a.x, b.y - a.y) || 1, r0 = rad(u) + 3, q = (r0 + (d - rad(t) - 3 - r0) * ((game.real * 0.7 + t.r * 0.31 + t.c * 0.17) % 1)) / d; ctx.fillStyle = PAL.white; ctx.fillRect(Math.round(a.x + (b.x - a.x) * q) - 1, Math.round(a.y + (b.y - a.y) * q) - 1, 2, 2); }
   const named = talNamed(L, T0), pulse = game.talPulse && game.real - game.talPulse.t < 0.45 ? game.talPulse : null;
   for (const t of T0.nodes) {
     const p = L.node(t), n = tal(t.id), open = talOpen(t), sel = game.talSel === t.id, r = rad(t), can = open && n < t.max && pts > 0;
@@ -5716,9 +5718,9 @@ function renderCanonry() {
     const col = n >= t.max || t.legend ? '#ffd155' : `rgb(${shade(T0.rgb, 1.2)})`, ring = talRing(r + 2.5, n, t.max, col, open ? '#59627e' : '#2b3144'), o = (ring.width - 1) / 2;
     if (t.legend) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const X = p.x + ox * (r + 4), Y = p.y + oy * (r + 4); ctx.fillStyle = PAL.outline; ctx.fillRect(X - 2, Y - 2, 5, 5); ctx.fillStyle = n ? '#ffd155' : open ? '#b08a2e' : '#5c4f2c'; ctx.fillRect(X - 1, Y - 1, 3, 3); }
     ctx.drawImage(ring, p.x - Math.floor(o), p.y - Math.floor(o));
-    ctx.fillStyle = PAL.ink1 || '#0b0f18'; ctx.beginPath(); ctx.arc(p.x + 0.5, p.y + 0.5, r - 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.drawImage(discPic(r, PAL.ink1 || '#0b0f18'), p.x - r, p.y - r);
     if (!talIcon(t.id, p.x, p.y, r, n ? 1 : open ? 0.9 : 0.42)) treeEmblem(ti, p.x, p.y, n ? PAL.white : open ? '#c9ced8' : '#4a5264', r / 12);
-    if (sel) { ctx.strokeStyle = Math.floor(game.real * 4) % 2 ? PAL.white : PAL.gold0; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x + 0.5, p.y + 0.5, r + 5, 0, Math.PI * 2); ctx.stroke(); }
+    if (sel) ctx.drawImage(hoopPic(r + 5, Math.floor(game.real * 4) % 2 ? PAL.white : PAL.gold0), p.x - r - 5, p.y - r - 5);
     if (pulse && pulse.id === t.id) { const q = (game.real - pulse.t) / 0.45; ctx.fillStyle = `rgba(255,236,170,${(1 - q).toFixed(2)})`; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, R = r + 3 + q * 16; ctx.fillRect(Math.round(p.x + Math.cos(a) * R) - 1, Math.round(p.y + Math.sin(a) * R) - 1, 2, 2); } }
     if (named) text(heroText(t.name), p.x, p.y + r + (t.legend ? 6 : 4), sel ? PAL.gold1 : t.legend && open ? PAL.gold0 : n ? PAL.white : open ? PAL.cloth1 : PAL.stone2, { small: true, align: 'center', soft: false });
   }
@@ -5732,18 +5734,17 @@ function renderCanonry() {
     // The card.
     const p = L.node(t), cw = Math.min(160, Math.max(120, Math.round(L.gw * 0.4)));
     const lines = []; const add = (s0, col) => { for (const l of wrapW(s0, cw - 14, true)) lines.push([l, col]); };
-    if (n) add(`NOW: ${heroText(t.text(n))}`, PAL.cloth0);
-    if (n < t.max) add(`${n ? 'NEXT' : 'AT RANK 1'}: ${heroText(t.text(n + 1))}`, open ? PAL.flame1 : PAL.stone2);
+    if (n) add(`NOW: ${heroText(t.text(n))}`, INK.line);
+    if (n < t.max) add(`${n ? 'NEXT' : 'AT RANK 1'}: ${heroText(t.text(n + 1))}`, open ? INK.green : INK.soft);
     const ch = 30 + lines.length * 9;
     let cx0 = p.x + L.nr + 10; if (cx0 + cw > L.x0 + L.pw - 6) cx0 = p.x - L.nr - 10 - cw;
     const cy0 = Math.max(L.ay + 14, Math.min(L.fy - 4 - ch, p.y - 18));
     layerBreak();
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(cx0 + 2, cy0 + 3, cw, ch);
-    inset(cx0, cy0, cw, ch, T1.rgb); ctx.fillStyle = '#0c0e19'; ctx.fillRect(cx0 + 2, cy0 + 15, cw - 4, ch - 18);
+    parchment(cx0, cy0, cw, ch, { tone: 'slip', torn: 1, seed: 42, folds: false }); inkRule(cx0 + 5, cy0 + 16, cw - 10, inkRgb(T1.rgb));
     // A small pointer towards the node.
-    { const left = cx0 > p.x, ex = left ? cx0 : cx0 + cw, ay = Math.max(cy0 + 8, Math.min(cy0 + ch - 8, p.y)); ctx.fillStyle = '#7a88aa'; ctx.beginPath(); ctx.moveTo(ex, ay - 5); ctx.lineTo(ex + (left ? -6 : 6), ay); ctx.lineTo(ex, ay + 5); ctx.fill(); }
-    text(heroText(t.name), cx0 + 7, cy0 + 3, t.legend ? PAL.gold0 : PAL.white, { bold: true });
-    text(t.legend ? 'LEGENDARY' : `RANK ${n}/${t.max}`, cx0 + cw - 7, cy0 + 3, n >= t.max ? PAL.gold1 : PAL.stone1, { ...small, align: 'right' });
+    { const left = cx0 > p.x, ex = left ? cx0 : cx0 + cw, ay = Math.max(cy0 + 8, Math.min(cy0 + ch - 8, p.y)); for (let k = 0; k < 6; k++) { const X = left ? ex - k : ex + k - 1; ctx.fillStyle = PARCH.slip[3]; ctx.fillRect(X, ay - 6 + k, 1, 13 - k * 2); ctx.fillStyle = PARCH.slip[1]; ctx.fillRect(X, ay - 5 + k, 1, Math.max(0, 11 - k * 2)); } }
+    text(heroText(t.name), cx0 + 7, cy0 + 4, t.legend ? INK.gold : INK.red, { bold: true, outline: null });
+    text(t.legend ? 'LEGENDARY' : `RANK ${n}/${t.max}`, cx0 + cw - 7, cy0 + 5, n >= t.max ? INK.gold : INK.soft, { ...small, align: 'right' });
     lines.forEach(([l, col], i) => text(l, cx0 + 7, cy0 + 22 + i * 9, col, small));
   } else { invButton(L.fill, 'UNDO', PAL.stone4, !!(game.talUndo && game.talUndo.length)); invButton(L.learn, 'TOTALS', PAL.stone4); hint(pts ? 'TAP A TALENT TO READ IT. TAP YOUR BUILD TO RENAME IT.' : 'TAP YOUR ACTIVE BUILD TO RENAME IT.', PAL.stone2); }
   [0, 1].forEach((i) => invButton(L.page(i), talName(i), i === talPageNo() ? PAL.gold3 : PAL.stone4, true));
@@ -6080,6 +6081,7 @@ function riteLayout() {
     // card(_, i): the i-th rite of the open slot.
     card: (c, i) => ({ x: mid.x + (i % 3) * cw, y: gy + Math.floor(i / 3) * chh, w: cw - 3, h: chh - 3 }) };
 }
+const RITE_CLOTH = ['200,46,58', '64,112,196', '214,160,60', '92,150,92']; // the banners of the Rites page
 const RITE_SLOTS = [['m1', 'RITE I'], ['m2', 'RITE II'], ['pen', 'RECKONING']];
 // What each rite gains from its set, and the Hallowed power that bends it.
 const RITE_MORE = {
@@ -6192,32 +6194,33 @@ function renderRites() {
   headerBar(L.x0, L.y0, L.pw, 26);
   drawHub(L);
   sprC('ui', 'close', 0, L.close.x, L.close.y);
-  // The rail: one tile per slot, showing the rite chosen for it.
+  // The rail: a banner per slot, showing the rite chosen for it.
   [...RITE_SLOTS, ['passive', 'PASSIVES']].forEach(([slot, label], c) => {
-    const t = L.tab(c), on = slot === focus, cx = t.x + t.w / 2;
-    ctx.fillStyle = on ? 'rgba(255,200,80,0.16)' : 'rgba(4,7,13,0.55)'; ctx.fillRect(t.x, t.y, t.w, t.h);
-    ctx.fillStyle = on ? 'rgba(255,209,85,0.95)' : 'rgba(255,255,255,0.08)'; ctx.fillRect(t.x, t.y, 2, t.h);
-    const r = Math.min(13, Math.floor((t.h - 16) / 2));
-    if (slot === 'passive') { const P = (SAVE.passives || []).find(Boolean), q = PASSIVES.findIndex((z) => z.id === P); hexIcon(cx, t.y + 3 + r, r, 'passive', { on, frame: Math.max(0, q) }); }
-    else hexIcon(cx, t.y + 3 + r, r, riteOf(slot).icon, { on });
-    text(fitText(label, t.w - 4, label === 'RECKONING' ? 'ULTIMATE' : null), cx, t.y + t.h - 11, on ? PAL.gold1 : PAL.stone1, { ...small, align: 'center' });
+    const t = L.tab(c), on = slot === focus, cx = Math.round(t.x + t.w / 2); clothTab(t, RITE_CLOTH[c], on);
+    const room = t.h - 25, cy = Math.round(t.y + 6 + room / 2); let ic = null, fr = 0; // round 208: the icon stands on the cloth at its own size where there is room
+    if (slot === 'passive') { const P = (SAVE.passives || []).find(Boolean), q = PASSIVES.findIndex((z) => z.id === P); ic = 'passive'; fr = Math.max(0, q); } else ic = riteOf(slot).icon;
+    const f = frameOf('ui', ic, fr); if (f) { const k = Math.min(1, room / Math.max(f.w, f.h)); ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); sprC('ui', ic, fr, 0, 0, { alpha: on ? 1 : 0.8 }); ctx.restore(); }
+    text(fitText(label, t.w - 4, label === 'RECKONING' ? 'ULTIMATE' : null), cx, t.y + t.h - 18, on ? '#fff0c4' : '#c9bfae', { ...small, align: 'center' });
   });
   // The middle: a line on what is next, then the slot's rites.
   const M = L.mid, nx = nextRite(), sub = focus === 'passive' ? 'ALWAYS ON. SOME ARE EARNED BY DEEDS.' : nx ? `NEXT: ${RITE_BY[nx.id].name} AT LEVEL ${nx.lv}` : 'CHOOSE ONE PER SLOT.';
   text(fitText(sub, M.w - 4), M.x + 2, M.y, focus !== 'passive' && nx ? PAL.flame1 : PAL.stone2, small);
   if (focus === 'passive') return renderPassives(L);
   riteList(focus).forEach((r, i) => {
-    const b = L.card(0, i), sel = riteOf(focus).id === r.id, syn = sb(r.set, 2) || sbw(r.set), rgb = SET_RGB[r.set], open = riteOpen(r.id), cx = b.x + b.w / 2;
-    if (sel) { const g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); g.addColorStop(0, 'rgba(255,209,85,0.14)'); g.addColorStop(1, 'rgba(255,209,85,0.02)'); ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h); }
-    const hr = Math.max(11, Math.min(17, Math.floor(b.w / 2) - 8, Math.floor((b.h - 34) / 2))), hy = b.y + hr + 4;
-    hexIcon(cx, hy, hr, r.icon, { on: sel, ring: syn ? rgb : '96,108,132', dim: !open });
-    const rk = riteRank(r.id);
-    if (!open) pill(`LEVEL ${RITE_LV[r.id]}`, cx, hy + hr - 3, PAL.flame1);
-    else if (rk > 1) pill(`R${rk}`, cx, hy + hr - 3, PAL.gold1);
-    let ty = hy + hr + 9; const nl = wrapW(r.name, b.w - 4, true).slice(0, 2);
-    for (const l of nl) { text(l, cx, ty, sel ? PAL.gold1 : open ? PAL.cloth0 : PAL.stone1, { ...small, align: 'center', bold: sel }); ty += 10; }
-    { const Q = rubSocketsOf(r.id); Q.forEach((q, j) => { const px = cx + hr - 2, py = b.y + 4 + j * 6; ctx.fillStyle = q ? RUB_KINDS[q.k].col : 'rgba(120,132,156,0.35)'; ctx.fillRect(px, py, 4, 4); }); } // Rubric pips
-    if (nl.length < 2 && ty + 10 <= b.y + b.h) text(fitText(VSETS[r.set].name.replace(/^THE /, ''), b.w - 4, SET_SHORT[r.set]), cx, ty, `rgba(${rgb},${syn ? 1 : open ? 0.7 : 0.5})`, { ...small, align: 'center' }); // a two-line name on a short cell drops the set line
+    const b = L.card(0, i), sel = riteOf(focus).id === r.id, syn = sb(r.set, 2) || sbw(r.set), rgb = SET_RGB[r.set], open = riteOpen(r.id), cx = Math.round(b.x + b.w / 2);
+    // Round 208: each rite stands in a niche of the wall, on a ledge with its name under it.
+    const ph = 30, nh = Math.round(b.h - ph + 6), nx0 = Math.round(b.x), ny = Math.round(b.y), cy = Math.round(ny + nh * 0.55), rk = riteRank(r.id), f = frameOf('ui', r.icon, 0), k = f ? Math.min(1, (nh - 10) / f.h, (b.w - 18) / f.w) : 1;
+    ctx.drawImage(woundNiche(Math.round(b.w), nh, sel ? '255,209,120' : syn ? rgb : open ? '120,134,170' : '70,78,104', sel ? 2 : 1), nx0, ny);
+    if (sel) glowRGB(cx, cy, 34, '255,209,120', 0.3);
+    if (f) { ctx.save(); ctx.translate(Math.round(cx), cy); ctx.scale(k, k); sprC('ui', r.icon, 0, 0, 0, { alpha: open ? 1 : 0.4 }); ctx.restore(); }
+    if (!open) { const gw = Math.round(b.w) - 20 | 1; ctx.save(); ctx.globalAlpha *= 0.9; ctx.drawImage(grille(gw, nh - 8), Math.round(cx - gw / 2), ny + 6); ctx.restore(); }
+    ledgePlate(nx0 + 2, ny + nh - 3, Math.round(b.w) - 4, b.h - nh + 3, sel);
+    if (sel && b.w > 66) { tinyCandle(b.x + 9, ny + nh - 3, 7, 1); tinyCandle(b.x + b.w - 10, ny + nh - 3, 7, 2); }
+    if (!open) pill(`LEVEL ${RITE_LV[r.id]}`, cx, cy - 5, PAL.flame1); else if (rk > 1) pill(`RANK ${rk}`, cx, ny + nh - 14, PAL.gold1);
+    { const Q = rubSocketsOf(r.id); if (Q.some(Boolean)) Q.forEach((q, j) => { const px = Math.round(cx - 11 + j * 9); ctx.fillStyle = PAL.outline; ctx.fillRect(px - 1, ny + 1, 6, 6); ctx.fillStyle = q ? RUB_KINDS[q.k].col : '#3a4056'; ctx.fillRect(px, ny + 2, 4, 4); }); } // Rubric studs over the arch
+    const nl0 = wrapW(r.name, b.w - 6, true), nl = (nl0.length > 2 ? wrapW(r.name.replace(/^THE /, ''), b.w - 6, true) : nl0).slice(0, 2), py = ny + nh + 5, ink = sel ? TAB_INK : open ? PAL.cloth0 : PAL.stone1;
+    nl.forEach((l, j) => text(l, cx, py + (nl.length > 1 ? -1 : 0) + j * 9, ink, { ...small, align: 'center', bold: sel }));
+    if (nl.length < 2) text(fitText(VSETS[r.set].name.replace(/^THE /, ''), b.w - 8, SET_SHORT[r.set]), cx, py + 9, sel ? '#5a2f08' : `rgba(${rgb},${syn ? 1 : open ? 0.8 : 0.5})`, { ...small, align: 'center' }); // a two-line name drops the set line
   });
   renderRiteDetail(L, focus);
   if (game.rubPick) renderRubPick();
@@ -6226,37 +6229,37 @@ function renderRites() {
 function renderRiteDetail(L, slot) {
   const D = L.detail, r = riteOf(slot), M = RITE_MORE[r.id], rgb = SET_RGB[r.set], small = { small: true, outline: null };
   const syn = sb(r.set, 2) || sbw(r.set), worn = G.sets[r.set] || 0, arms = G.wsets[r.set] >= 2;
-  inset(D.x, D.y, D.w, D.h, rgb);
-  { const g = ctx.createLinearGradient(0, D.y, 0, D.y + 44); g.addColorStop(0, `rgba(${rgb},0.22)`); g.addColorStop(1, `rgba(${rgb},0.04)`); ctx.fillStyle = g; ctx.fillRect(D.x + 1, D.y + 1, D.w - 2, 43); }
-  goldRule(D.x + 4, D.y + 44, D.w - 8, rgb, false);
-  riteSocket(D.x + 21, D.y + 22, 14, r.icon, 0.82, PAL.gold2);
-  const big = textW(r.name) <= D.w - 46; text(big ? r.name : fitText(r.name, D.w - 46), D.x + 40, D.y + (big ? 8 : 10), PAL.gold1, big ? {} : small);
+  parchment(D.x, D.y, D.w, D.h, { torn: 3, seed: 31, folds: false }); // round 208: a page out of the rite book
+  sprC('ui', r.icon, 0, D.x + 28, D.y + 25);
+  const big = textW(r.name) <= D.w - 62; text(big ? r.name : fitText(r.name, D.w - 62), D.x + 53, D.y + (big ? 11 : 13), INK.red, big ? { outline: null, title: true, sc: 1 } : { ...small, bold: true });
   const cd = r.cd ? `${RITE_SLOTS.find((s) => s[0] === slot)[1]}, ${(r.cd * G.cdrK * (r.id === 'censer' && G.powers.has('censerPlus') ? 0.6 : 1)).toFixed(1)} S` : 'CHARGED BY ZEAL';
-  text(fitText(cd, D.w - 46), D.x + 40, D.y + 24, PAL.stone1, small);
+  text(fitText(cd, D.w - 62), D.x + 53, D.y + 27, INK.soft, small); inkRule(D.x + 7, D.y + 47, D.w - 14);
   let y = D.y + 52;
   const para = (s, col, step = 11) => { for (const l of wrapW(s, D.w - 16, true)) { if (y > D.y + D.h - 44) return; text(l, D.x + 8, y, col, small); y += step; } }; // stops above the Rubric sockets
-  para(r.text, PAL.cloth0);
-  if (playTip(r.id)) { y += 2; para(playTip(r.id), PAL.holy1); } // round 139
-  y += 5; goldRule(D.x + 8, y, D.w - 16, '255,209,85', false); y += 7;
-  sprC('ui', 'set_' + r.set, 0, D.x + 16, y + 6);
-  text(fitText(VSETS[r.set].name, D.w - 36), D.x + 30, y + 3, `rgb(${rgb})`, small); y += 17;
-  para(M.syn, syn ? PAL.cloth1 : PAL.stone2);
-  y += 1; para(syn ? (arms && worn < 2 ? 'ACTIVE THROUGH ITS ARMS' : `ACTIVE, ${worn} OF 6 WORN`) : `NEEDS 2 SET PIECES OR THE SET'S ARMS. ${worn} OF 6 WORN.`, syn ? RARITY[4].color : PAL.stone2);
-  para(`6 PIECES: ${TWIST[r.id]}`, twist(r.id) ? RARITY[4].color : PAL.stone2);
+  para(r.text, INK.line);
+  if (playTip(r.id)) { y += 2; para(playTip(r.id), INK.blue); } // round 139
+  y += 4; inkRule(D.x + 7, y, D.w - 14); y += 8;
+  sprC('ui', 'set_' + r.set, 0, D.x + 18, y + 6);
+  text(fitText(VSETS[r.set].name, D.w - 36), D.x + 30, y + 3, inkRgb(rgb), { ...small, bold: true }); y += 17;
+  para(M.syn, syn ? INK.line : INK.soft);
+  y += 1; para(syn ? (arms && worn < 2 ? 'ACTIVE THROUGH ITS ARMS' : `ACTIVE, ${worn} OF 6 WORN`) : `NEEDS 2 SET PIECES OR THE SET'S ARMS. ${worn} OF 6 WORN.`, syn ? INK.green : INK.soft);
+  para(`6 PIECES: ${TWIST[r.id]}`, twist(r.id) ? INK.green : INK.soft);
   // Rank: casts so far and what the next rank needs.
   const rk = riteRank(r.id), xp = (SAVE.riteXp && SAVE.riteXp[r.id]) || 0, nx = RANK_AT[rk - 1];
-  para(`RANK ${rk} OF 5${rk > 1 ? (r.cd ? `: COOLDOWN -${(rk - 1) * 5}%` : `: +${((rk - 1) * 0.4).toFixed(1)} S`) : ''}${nx ? `. ${xp}/${nx} CASTS` : ''}`, rk > 1 ? PAL.gold1 : PAL.stone1); y += 4;
+  para(`RANK ${rk} OF 5${rk > 1 ? (r.cd ? `: COOLDOWN -${(rk - 1) * 5}%` : `: +${((rk - 1) * 0.4).toFixed(1)} S`) : ''}${nx ? `. ${xp}/${nx} CASTS` : ''}`, rk > 1 ? INK.gold : INK.soft); y += 4;
   const lg = LEGENDS.find((g) => g.key === M.pow), yb = (SAVE.yardBest || {})[yardKey()];
   // The build's best in the Training Yard, along the bottom.
   drawRubSockets(L, r.id); // round 94: three Rubric sockets along the bottom
-  if (yb && y < D.y + D.h - 50) text(fitText(`YARD BEST: ${yb.toLocaleString("en-US")} PER SECOND`, D.w - 16), D.x + D.w / 2, D.y + D.h - 44, PAL.gold1, { small: true, outline: null, align: 'center' });
+  if (yb && y < D.y + D.h - 50) text(fitText(`YARD BEST: ${yb.toLocaleString("en-US")} PER SECOND`, D.w - 16), D.x + D.w / 2, D.y + D.h - 44, INK.gold, { small: true, outline: null, align: 'center' });
   if (!lg || y > D.y + D.h - 66) return;
-  ctx.fillStyle = PAL.ink3; ctx.fillRect(D.x + 8, y, D.w - 16, 1); y += 7;
+  inkRule(D.x + 7, y, D.w - 14); y += 6;
   const has = G.powers.has(M.pow);
-  text(has ? 'HALLOWED, WORN' : 'HALLOWED', D.x + 8, y, has ? RARITY[3].color : PAL.stone2, small); y += 11;
-  text(fitText(lg.name, D.w - 16), D.x + 8, y, has ? PAL.ember0 : PAL.ember2, small); y += 11;
-  for (const l of wrapW(lg.text, D.w - 16, true)) { if (y > D.y + D.h - (yb ? 62 : 44)) break; text(l, D.x + 8, y, has ? PAL.cloth1 : PAL.stone2, small); y += 11; }
+  text(has ? 'HALLOWED, WORN' : 'HALLOWED', D.x + 8, y, has ? INK.red : INK.faint, small); y += 11;
+  text(fitText(lg.name, D.w - 16), D.x + 8, y, '#a34a10', { ...small, bold: has }); y += 11;
+  for (const l of wrapW(lg.text, D.w - 16, true)) { if (y > D.y + D.h - (yb ? 62 : 44)) break; text(l, D.x + 8, y, has ? INK.line : INK.soft, small); y += 11; }
 }
+// A square let into the stone for a passive: its kind's colour deep inside, gilt round the ones in use.
+const pegHole = (w, h, rgb, on) => hudPic(`peg|${w}|${h}|${rgb}|${on}`, w, h, (R) => { const m = (w - 1) / 2, n = (h - 1) / 2; for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const e = Math.min(X, Y, w - 1 - X, h - 1 - Y), d = Math.hypot(X - m, Y - n) / m, up = Y < 2 || X < 2; R(X, Y, 1, 1, e === 0 ? PAL.outline : e === 1 ? (on ? (up ? '#ffd155' : '#b67d2a') : up ? '#4a5674' : '#262d42') : e === 2 ? PAL.outline : `rgb(${shade(rgb, (on ? 0.62 : 0.26) * (d < 0.45 ? 1 : d < 0.75 ? 0.74 : 0.5))})`); } });
 // Passives: three slots across the top, every passive below, the chosen one in full.
 function passGeo(L) {
   const M = L.mid, x = M.x, w = M.w, top = M.y + 14, sw = Math.floor((w - 4 * (PASSIVE_AT.length - 1)) / PASSIVE_AT.length), gy = top + 30, cols = 6, rows = Math.ceil(PASSIVES.length / cols);
@@ -6276,24 +6279,21 @@ function renderPassives(L) {
   // Every passive as an icon; deed passives stay dark and locked until earned.
   passOrder().forEach((q, i) => {
     const b = G0.card(i), worn = P.includes(q.id), isSel = game.passSel === q.id, got = passEarned(q);
-    { const c = PASS_CAT[q.cat][1], g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); g.addColorStop(0, worn ? `rgba(${shade(c, 0.35)},1)` : 'rgba(30,38,54,0.95)'); g.addColorStop(1, worn ? `rgba(${shade(c, 0.75)},1)` : 'rgba(44,54,74,0.95)'); ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h);
-      ctx.fillStyle = worn ? `rgba(${c},0.9)` : 'rgba(255,255,255,0.08)'; ctx.fillRect(b.x, b.y, b.w, 1); ctx.fillRect(b.x, b.y + b.h - 1, b.w, 1); ctx.fillRect(b.x, b.y, 1, b.h); ctx.fillRect(b.x + b.w - 1, b.y, 1, b.h); }
+    ctx.drawImage(pegHole(b.w, b.h, PASS_CAT[q.cat][1], worn), b.x, b.y);
     const sc = Math.max(1, Math.floor(b.w / 20)); ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2); ctx.scale(sc, sc); sprC('ui', 'passive', PASSIVES.indexOf(q), 0, 0, { alpha: got ? 1 : 0.3 }); ctx.restore();
     if (!got) lockIcon(b.x + b.w - 6, b.y + b.h - 6, PAL.cloth0);
-    if (worn) { ctx.fillStyle = PAL.gold1; ctx.fillRect(b.x, b.y + b.h - 2, b.w, 2); }
     if (isSel) { ctx.strokeStyle = Math.floor(game.real * 4) % 2 ? PAL.white : PAL.gold0; ctx.lineWidth = 1; ctx.strokeRect(b.x - 1.5, b.y - 1.5, b.w + 3, b.h + 3); }
   });
   // The chosen passive in full.
-  const D = L.detail; inset(D.x, D.y, D.w, D.h);
+  const D = L.detail; parchment(D.x, D.y, D.w, D.h, { torn: 3, seed: 31, folds: false });
   let y = D.y + 10;
-  if (!sel) { for (const l of wrapW('TAP A PASSIVE TO READ IT. PASSIVES ARE ALWAYS ON.', D.w - 16, true)) { text(l, D.x + 8, y, PAL.stone1, small); y += 11; } y += 6;
-    for (const l of wrapW(`SLOTS OPEN AT SAINT LEVEL ${PASSIVE_AT.join(', ')}. YOU ARE LEVEL ${saintLv()}.`, D.w - 16, true)) { text(l, D.x + 8, y, PAL.stone2, small); y += 11; } return; }
-  { const g = ctx.createLinearGradient(0, D.y, 0, D.y + 34); g.addColorStop(0, `rgba(${PASS_CAT[sel.cat][1]},0.26)`); g.addColorStop(1, `rgba(${PASS_CAT[sel.cat][1]},0.03)`); ctx.fillStyle = g; ctx.fillRect(D.x + 1, D.y + 1, D.w - 2, 33); }
-  text(fitText(sel.name, D.w - 16), D.x + 8, D.y + 8, PAL.gold1); text(PASS_CAT[sel.cat][0], D.x + 8, D.y + 22, `rgb(${PASS_CAT[sel.cat][1]})`, small); y = D.y + 44;
-  for (const l of wrapW(heroText(sel.text), D.w - 16, true)) { text(l, D.x + 8, y, PAL.cloth0, small); y += 11; }
+  if (!sel) { for (const l of wrapW('TAP A PASSIVE TO READ IT. PASSIVES ARE ALWAYS ON.', D.w - 16, true)) { text(l, D.x + 8, y, INK.line, small); y += 11; } y += 6;
+    for (const l of wrapW(`SLOTS OPEN AT SAINT LEVEL ${PASSIVE_AT.join(', ')}. YOU ARE LEVEL ${saintLv()}.`, D.w - 16, true)) { text(l, D.x + 8, y, INK.soft, small); y += 11; } return; }
+  text(sel.name, D.x + 8, D.y + 8, INK.red, { outline: null, title: true, sc: 1 }); text(PASS_CAT[sel.cat][0], D.x + 8, D.y + 24, inkRgb(PASS_CAT[sel.cat][1]), small); inkRule(D.x + 7, D.y + 37, D.w - 14); y = D.y + 44;
+  for (const l of wrapW(heroText(sel.text), D.w - 16, true)) { text(l, D.x + 8, y, INK.line, small); y += 11; }
   const got = passEarned(sel);
-  if (sel.stat) { y += 6; text(got ? 'EARNED' : `TO EARN: ${sel.deed}`, D.x + 8, y, got ? PAL.flame1 : PAL.blood0, small); y += 11;
-    if (!got) { const have = Math.min(sel.need, lifeOf(sel.stat)), bw = D.w - 16; ctx.fillStyle = PAL.ink1; ctx.fillRect(D.x + 8, y, bw, 4); ctx.fillStyle = PAL.ember1; ctx.fillRect(D.x + 8, y, Math.round(bw * have / sel.need), 4); text(`${have.toLocaleString('en-US')} / ${sel.need.toLocaleString('en-US')}`, D.x + 8, y + 7, PAL.stone1, small); } }
+  if (sel.stat) { y += 6; text(got ? 'EARNED' : `TO EARN: ${sel.deed}`, D.x + 8, y, got ? INK.green : INK.red, small); y += 11;
+    if (!got) { const have = Math.min(sel.need, lifeOf(sel.stat)), bw = D.w - 16; inkBar(D.x + 8, y, bw, have / sel.need, '#b4541c'); text(`${have.toLocaleString('en-US')} / ${sel.need.toLocaleString('en-US')}`, D.x + 8, y + 9, INK.soft, small); } }
   const worn = P.includes(sel.id), free = PASSIVE_AT.some((_, i) => passOpen(i));
   invButton(G0.btn, worn ? 'REMOVE' : !got ? 'LOCKED' : game.passSlot != null ? `EQUIP IN SLOT ${game.passSlot + 1}` : 'EQUIP', worn ? PAL.stone4 : PAL.crimson3, worn || (free && got));
 }
@@ -6326,6 +6326,62 @@ function ritesTap(x, y) {
   });
 }
 
+// ------------------------------------------------------------ the hub's own things ---
+// Round 208: what the Rites, Talents, Censer, Codex and Story pages are made of. clothTab(): a banner hung from a rod
+// (or, wide ones, a pennon from a staff). riteNiche(): a rite in its place in the carved wall, on a ledge with candles,
+// behind a grille until it opens. bookLeaves(): a book lying open, bookTab() its ribbons. Everything written on a page is in INK.
+const inkRgb = (rgb, m = 74) => { const [a, b, c] = rgb.split(',').map(Number), l = a * 0.3 + b * 0.59 + c * 0.11, k = Math.min(1, m / Math.max(1, l)); return `rgb(${Math.round(a * k)},${Math.round(b * k)},${Math.round(c * k)})`; };
+function tinyCandle(x, f, h, k = 0) { // a candle whose foot is on line f, burning
+  x = Math.round(x); f = Math.round(f); const t = game.real, fl = Math.sin(t * 9 + k * 2.3) > 0.3 ? 1 : 0; glowRGB(x, f - h - 2, 18, '255,176,72', 0.2 + 0.03 * Math.sin(t * 7 + k));
+  ctx.fillStyle = PAL.outline; ctx.fillRect(x - 2, f - h, 5, h + 1); ctx.fillStyle = '#cdbb98'; ctx.fillRect(x - 1, f - h + 1, 3, h - 1); ctx.fillStyle = '#f0e6cc'; ctx.fillRect(x - 1, f - h + 1, 1, h - 1);
+  ctx.fillStyle = PAL.ember1; ctx.fillRect(x - 1, f - h - 3 - fl, 3, 3 + fl); ctx.fillStyle = PAL.gold0; ctx.fillRect(x, f - h - 2 - fl, 1, 2 + fl);
+}
+function clothTab(t, rgb, on, side = false) {
+  const x = Math.round(t.x), y = Math.round(t.y), w = Math.round(t.w), h = Math.round(t.h), L = side ? w : h, S = side ? h : w; // L runs along the cloth, S across it
+  const pic = hudPic(`cloth|${rgb}|${w}|${h}|${on}|${side}`, w, h, (R) => {
+    const C = [1.1, 0.86, 0.66, 0.46, 0.3].map((k) => `rgb(${shade(rgb, k * (on ? 0.72 : 0.4))})`), m = (S - 1) / 2, trim = on ? ['#ffd155', '#b67d2a'] : ['#7d6a48', '#54452e'], P = (a, b, c) => (side ? R(a, b, 1, 1, c) : R(b, a, 1, 1, c));
+    for (let a = 4; a < L; a++) for (let b = 1; b < S - 1; b++) { const d = Math.abs(b - m), tail = L - 1 - Math.round(Math.max(0, 5 - Math.abs(d - m * 0.52) * 0.5)) + 0, end = L - 1 - Math.round((1 - d / m) * 6); if (a > end) continue;
+      const fold = Math.cos(d * 0.62) * 0.5 + 0.5 + (qhash(a >> 1, b, 5) > 0.9 ? 0.18 : 0), e = Math.min(b - 1, S - 2 - b), i = a >= end || e < 1 ? -1 : e === 1 || a === end - 1 ? 9 : fold > 0.86 ? 1 : fold > 0.45 ? 2 : fold > 0.16 ? 3 : 4; P(a, b, i < 0 ? PAL.outline : i === 9 ? (a < L * 0.6 ? trim[0] : trim[1]) : a < 6 ? C[4] : C[i]); }
+    for (let b = 0; b < S; b++) for (let a = 0; a < 5; a++) P(a, b, a === 0 || a === 4 || b === 0 || b === S - 1 ? PAL.outline : a === 1 ? IRON[0] : a === 2 ? IRON[1] : IRON[2]); // the rod it hangs from
+    for (const b of [0, 1, 2, S - 3, S - 2, S - 1]) for (let a = 0; a < 5; a++) P(a, b, a === 0 || a === 4 || b === 0 || b === S - 1 || b === 3 || b === S - 4 ? PAL.outline : trim[a > 2 ? 1 : 0]); });
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; if (side) ctx.fillRect(x + 3, y + h, w - 9, 2); else ctx.fillRect(x + 3, y + 6, w - 3, h - 8);
+  if (side || !on || LOWFX) { ctx.drawImage(pic, x, y); return; }
+  const cut = Math.round(h * 0.55), o = Math.round(Math.sin(game.real * 1.3) * 0.9); ctx.drawImage(pic, 0, 0, w, cut, x, y, w, cut); ctx.drawImage(pic, 0, cut, w, h - cut, x + o, y + cut, w, h - cut); // the open one stirs
+}
+// A closed niche's iron grille.
+const grille = (w, h) => hudPic(`grille|${w}|${h}`, w, h, (R) => { const m = (w - 1) / 2; for (let X = 0; X < w; X++) { const d = Math.abs(X - m), v = Math.round(d) % 9; if (v < 2) R(X, 0, 1, h, v ? PAL.outline : IRON[2]); }
+  for (const Y of [Math.round(h * 0.3), Math.round(h * 0.7)]) { R(0, Y, w, 1, PAL.outline); R(0, Y + 1, w, 1, IRON[1]); R(0, Y + 2, w, 1, IRON[3]); R(0, Y + 3, w, 1, PAL.outline); for (let X = 0; X < w; X++) { if (Math.round(Math.abs(X - m)) % 9 === 0) R(X, Y + 1, 1, 2, IRON[0]); } } });
+// A stone ledge with a name cut into its front; the chosen one's is gilt.
+function ledgePlate(x, y, w, h, on) {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const R = (c, a, b, p, q) => { ctx.fillStyle = c; ctx.fillRect(a, b, p, q); };
+  R(PAL.outline, x - 2, y, w + 4, 6); R('#8f98ae', x - 1, y + 1, w + 2, 1); R('#5b6379', x - 1, y + 2, w + 2, 2); R('#343b50', x - 1, y + 4, w + 2, 1); // the ledge
+  R(PAL.outline, x, y + 6, w, h - 6); if (on) { R('#d9a441', x + 1, y + 7, w - 2, h - 8); R('#f6d684', x + 1, y + 7, w - 2, 1); R('#b67d2a', x + 1, y + 7 + Math.round((h - 8) * 0.55), w - 2, h - 8 - Math.round((h - 8) * 0.55)); R('#7d4d18', x + 1, y + h - 2, w - 2, 1); }
+  else { R('#262d42', x + 1, y + 7, w - 2, h - 8); R('#3b445c', x + 1, y + 7, w - 2, 1); R('#1d2334', x + 1, y + 7 + Math.round((h - 8) * 0.55), w - 2, h - 8 - Math.round((h - 8) * 0.55)); R('#10131e', x + 1, y + h - 2, w - 2, 1); }
+}
+// A book lying open: worn boards, the edges of the pages under the top leaf, two leaves and the fold between them.
+function bookLeaves(x, y, w, h, split) {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); split = Math.round(split); const s = split - x;
+  ctx.drawImage(hudPic(`book|${w}|${h}|${s}`, w + 4, h + 4, (R) => { const C = HIDE_C; R(3, 4, w, h, 'rgba(0,0,0,0.45)');
+    for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const e = Math.min(X, Y, w - 1 - X, h - 1 - Y); if (e > 5 || Math.min(X, w - 1 - X) + Math.min(Y, h - 1 - Y) < 2) continue; const n = qnoise(X, Y, 7, 4); R(X, Y, 1, 1, e < 1 ? PAL.outline : e === 1 ? (Y < 3 || X < 3 ? C[1] : C[4]) : n > 0.6 ? C[2] : n > 0.3 ? C[3] : C[4]); }
+    for (const X of [1, w - 11]) for (const Y of [1, h - 11]) { R(X, Y, 10, 10, PAL.outline); R(X + 1, Y + 1, 8, 8, '#8a6a2c'); R(X + 1, Y + 1, 8, 1, '#d9a441'); R(X + 1, Y + 1, 1, 8, '#d9a441'); }
+    R(4, 4, w - 8, h - 8, PAL.outline); for (let k = 0; k < 3; k++) { R(5 + k, 5, 1, h - 10 + (k > 1 ? 0 : 0), k % 2 ? '#9c8560' : '#c8b48c'); R(w - 6 - k, 5, 1, h - 10, k % 2 ? '#9c8560' : '#c8b48c'); R(5, h - 6 - k, w - 10, 1, k % 2 ? '#9c8560' : '#c8b48c'); } // leaves under the top one
+  }), x, y);
+  parchment(x + 8, y + 5, s - 7, h - 13, { torn: 1, seed: 21, folds: false }); parchment(split + 1, y + 5, x + w - 9 - split, h - 13, { torn: 1, seed: 22, folds: false });
+  for (let k = 0; k < 6; k++) { ctx.fillStyle = `rgba(43,24,20,${[0.6, 0.34, 0.24, 0.16, 0.1, 0.05][k]})`; ctx.fillRect(split - 1 - k, y + 5, 1, h - 13); ctx.fillRect(split + 1 + k, y + 5, 1, h - 13); } ctx.fillStyle = PAL.outline; ctx.fillRect(split, y + 4, 1, h - 11);
+}
+// The marker that hangs out of the book, stirring a little.
+function bookRibbon(x, y, h) { const o = LOWFX ? 0 : Math.round(Math.sin(game.real * 1.1) * 1.2); for (const [c, d] of [[PAL.outline, 1], ['#8e1b26', 0]]) { ctx.fillStyle = c; ctx.fillRect(x - 2 - d, y, 5 + d * 2, h - 7); ctx.fillRect(x - 2 - d + o, y + h - 7, 5 + d * 2, 7 + d); } ctx.fillStyle = '#c8323e'; ctx.fillRect(x - 2, y, 1, h - 7); ctx.fillRect(x - 2 + o, y + h - 7, 1, 6); ctx.fillStyle = PAL.outline; ctx.fillRect(x + o, y + h - 2, 1, 3); }
+// A ribbon out of the side of the book: leather while shut, red cloth with a gold thread for the open part. It runs on under the boards.
+function bookTab(t, on, under = 8) {
+  const x = Math.round(t.x), y = Math.round(t.y), w = Math.round(t.w + under), h = Math.round(t.h), C = on ? ['#d8404a', '#a8242e', '#84161f', '#5c0e16', '#ffd155'] : [HIDE_C[0], HIDE_C[2], HIDE_C[3], HIDE_C[4], '#7d5a34'], R = (c, a, b, p, q) => { ctx.fillStyle = c; ctx.fillRect(a, b, p, q); };
+  R('rgba(0,0,0,0.4)', x + 2, y + h, w - 2, 2); R(PAL.outline, x + 1, y, w - 1, h); R(PAL.outline, x, y + 1, 1, h - 2); R(C[1], x + 1, y + 1, w - 1, h - 2); R(C[2], x + 1, y + Math.round(h * 0.55), w - 1, h - 1 - Math.round(h * 0.55)); R(C[0], x + 1, y + 1, w - 1, 1); R(C[3], x + 1, y + h - 2, w - 1, 1);
+  for (let X = x + 4; X < x + w - 3; X += 5) { R(C[4], X, y + 3, 3, 1); R(C[4], X, y + h - 4, 3, 1); }
+}
+// A small word in an ink box on paper; gives its width.
+function inkTag(s, x, y, col = INK.soft) { const w = Math.round(textW(s, 1, true)) + 8; x = Math.round(x); y = Math.round(y); ctx.fillStyle = col; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + 11, w, 1); ctx.fillRect(x, y, 1, 12); ctx.fillRect(x + w - 1, y, 1, 12); text(s, x + w / 2, y + 2, col, { small: true, outline: null, align: 'center' }); return w; }
+// A line of a list on paper: ruled under; the chosen one washed in red with a mark at its left.
+function inkRow(b, on) { const x = Math.round(b.x), y = Math.round(b.y), w = Math.round(b.w), h = Math.round(b.h); if (on) { ctx.fillStyle = 'rgba(142,27,38,0.16)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = INK.red; ctx.fillRect(x, y, 2, h); ctx.fillRect(x, y + h, w, 1); } else { ctx.fillStyle = 'rgba(90,64,56,0.38)'; ctx.fillRect(x, y + h, w, 1); } }
+
 // ------------------------------------------------------------ the Censer ---
 // The thurible that swings round the Saint. Its upgrades unlock by deeds
 // counted over every descent (SAVE.life, deaths, Vigil best) and stay on.
@@ -6340,7 +6396,7 @@ const CENSER_UP = [
   { id: 'cinders', name: 'ELITE CINDERS', stat: 'elites', need: 100, deed: 'KILL 100 ELITES', text: 'DOUBLE DAMAGE TO RARE AND ELITE FOES.' },
   { id: 'martyr', name: "MARTYR'S SMOKE", stat: 'deaths', need: 25, deed: 'DIE 25 TIMES', text: 'SLOWS FOES IT HITS 30%.' },
   { id: 'still', name: 'THE STILL HAND', stat: 'perfects', need: 100, deed: '100 PERFECT DODGES', text: 'ERUPTS ON PERFECT DODGES.' },
-  { id: 'ember', name: "THE WARDEN'S EMBER", stat: 'wardens', need: 10, deed: 'KILL 10 WARDENS', text: 'BURNS LAST TWICE AS LONG AND DEAL 50% MORE DAMAGE.' },
+  { id: 'ember', name: "THE WARDEN'S EMBER", stat: 'wardens', need: 10, deed: 'KILL 10 WARDENS', text: 'BURNS LAST TWICE AS LONG, +50% DAMAGE.' },
   { id: 'tithe', name: 'GILDED BOWL', stat: 'gold', need: 100000, deed: 'BANK 100K GOLD', text: 'BURNING FOES MAY DROP GOLD.' },
   { id: 'vigil', name: 'VIGIL INCENSE', stat: 'vigil', need: 10, deed: 'REACH VIGIL 10', text: 'BURNING FOES TAKE 15% MORE.' },
   { id: 'bowl', name: 'A SECOND BOWL', stat: 'kills', need: 50000, deed: 'KILL 50K FOES', text: 'ADDS A SECOND CENSER.' },
@@ -6364,44 +6420,35 @@ function renderCenser() {
   headerBar(L.x0, L.y0, L.pw, 26);
   drawHub(L);
   sprC('ui', 'close', 0, L.close.x, L.close.y);
-  // Left: what it is, and what it does now.
-  const X = L.x0 + 10, w = L.lw;
-  ctx.fillStyle = PAL.outline; ctx.fillRect(X - 1, L.y0 + 33, w + 2, L.ph - 40);
-  inset(X, L.y0 + 34, w, L.ph - 42);
-  ctx.fillStyle = 'rgba(255,122,31,0.14)'; ctx.fillRect(X, L.y0 + 34, w, 58);
-  const cx = X + w / 2, cy = L.y0 + 62;
-  ctx.fillStyle = PAL.outline; ctx.beginPath(); ctx.arc(cx, cy, 23, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = PAL.gold2; ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = PAL.ink0; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill();
-  glowRGB(cx, cy, 22, thGlow(), 0.35);
-  ctx.save(); ctx.translate(cx, cy + 2); ctx.scale(2, 2); sprC('fx', thAnim(), Math.floor(game.real * 6), 0, 0); ctx.restore();
-  let y = L.y0 + 98;
-  for (const l of wrapW('SWINGS AROUND YOU, HITTING AND BURNING FOES.', w - 14, true)) { text(l, X + 7, y, PAL.cloth1, small); y += 10; }
-  y += 4; ctx.fillStyle = PAL.ink3; ctx.fillRect(X + 7, y, w - 14, 1); y += 6;
-  const st = censerStats();
-  for (const [k, v] of [['HIT', `${st.dmg}`], ['BURN', `${st.burn}/S FOR ${st.burnT} S`], ['REACH', `${st.reach}`], ['SWING', `${st.speed}/S`], ['BOWLS', `${st.n}`]]) {
-    if (y > L.y0 + L.ph - 16) break;
-    text(k, X + 7, y, PAL.stone2, small); text(v, X + w - 7, y, PAL.ember0, { ...small, align: 'right' }); y += 10;
-  }
-  y += 6; for (const l of wrapW('UPGRADES UNLOCK FROM LIFETIME DEEDS AND ARE PERMANENT.', w - 14, true)) { if (y > L.y0 + L.ph - 18) break; text(l, X + 7, y, PAL.stone2, small); y += 10; }
-  // Right: the twelve upgrades.
+  // Round 208. Left: the censer itself, on its chain in an alcove, swinging and smoking; under it a slip with its numbers.
+  const X = L.x0 + 8, w = L.lw, top = L.y0 + 32, st = censerStats(), rows = [['HIT', `${st.dmg}`], ['BURN', `${st.burn}/S FOR ${st.burnT} S`], ['REACH', `${st.reach}`], ['SWING', `${st.speed}/S`], ['BOWLS', `${st.n}`]];
+  const note = wrapW('SWINGS AROUND YOU, HITTING AND BURNING FOES.', w - 18, true), slipH = 14 + (note.length + rows.length) * 10 + 9, bot = L.y0 + L.ph - 6, nh = Math.min(150, Math.max(56, bot - top - slipH - 2)), cx = Math.round(X + w / 2), t = game.real;
+  { ctx.drawImage(woundNiche(w, nh, '255,170,90', 1), X, top); ctx.save(); ctx.beginPath(); ctx.rect(X, top, w, nh); ctx.clip();
+    const a = LOWFX ? 0.1 : Math.sin(t * 1.5) * 0.3, len = nh * 0.5, px = cx, py = top + 7, bx = px + Math.sin(a) * len, by = py + Math.cos(a) * len, C = TH_CHAIN[pskin()] || ['gold1', 'gold3'], ux = Math.sin(a), uy = Math.cos(a);
+    glowRGB(bx, by + 8, 40, thGlow(), 0.42 + 0.08 * Math.sin(t * 5)); ctx.fillStyle = PAL.outline; ctx.fillRect(px - 5, top + 3, 11, 5); ctx.fillStyle = IRON[1]; ctx.fillRect(px - 4, top + 4, 9, 2); ctx.fillStyle = IRON[3]; ctx.fillRect(px - 4, top + 6, 9, 1);
+    for (let q = 2; q < len - 4; q += 3) { const lx = Math.round(px + ux * q), ly = Math.round(py + uy * q), f = Math.round(q / 3) % 2; ctx.fillStyle = PAL.outline; ctx.fillRect(lx - 1 - f, ly - 1, 3 + f * 2, 4); ctx.fillStyle = PAL[C[f]]; ctx.fillRect(lx - f, ly, 1 + f * 2, 2); }
+    if (!LOWFX) for (let k = 0; k < 9; k++) { const q = (t * 0.26 + k / 9) % 1, sx = bx + Math.sin(q * 7 + k * 2) * (3 + q * 9), sy = by - 4 - q * nh * 0.55, sz = Math.round(2 + q * 4); ctx.fillStyle = `rgba(196,190,204,${(0.3 * (1 - q)).toFixed(2)})`; ctx.fillRect(Math.round(sx - sz / 2), Math.round(sy), sz, Math.max(1, sz - 1)); }
+    ctx.translate(Math.round(bx), Math.round(by + 6)); ctx.rotate(-a * 0.7); ctx.scale(2, 2); sprC('fx', thAnim(), 0, 0, 0); ctx.restore(); }
+  { const y0 = top + nh + 1, h = Math.min(slipH, bot - y0); parchment(X, y0, w, h, { torn: 2, seed: 51, folds: false }); let y = y0 + 6;
+    for (const l of note) { text(l, X + 8, y, INK.line, small); y += 10; } inkRule(X + 7, y + 1, w - 14); y += 6;
+    for (const [k, v] of rows) { if (y > y0 + h - 11) break; text(k, X + 8, y, INK.soft, small); text(v, X + w - 8, y, INK.gold, { ...small, align: 'right' }); y += 10; } }
+  // Right: the ledger of deeds. A wax seal for every deed done, an inked bar for the rest.
+  { const a = L.row(0), b = L.row(11), px = a.x - 6, py = a.y - 3; parchment(px, py, b.x + b.w + 6 - px, bot + 1 - py, { torn: 3, seed: 52 }); }
   CENSER_UP.forEach((u, i) => {
-    const r = L.row(i), on = censerUp(u.id), have = Math.min(u.need, lifeOf(u.stat)), k = have / u.need;
-    rowPlate(r, !!(on));
-    ctx.fillStyle = on ? PAL.ember1 : PAL.ink3; ctx.fillRect(r.x, r.y, 3, r.h);
-    const kn = (v) => (v >= 10000 ? `${Math.floor(v / 1000)}K` : v >= 1000 ? `${+(v / 1000).toFixed(1)}K` : `${v}`), cnt = on ? 'LIT' : `${kn(have)}/${kn(u.need)}`;
-    text(fitText(u.name, r.w - 18 - textW(cnt, 1, true)), r.x + 8, r.y + 4, on ? PAL.gold1 : PAL.cloth1, small);
-    text(cnt, r.x + r.w - 5, r.y + 4, on ? PAL.ember0 : PAL.stone1, { ...small, align: 'right' });
-    // Short rows keep two lines: what it does once lit, how to earn it before.
-    const short = r.h < 38, by = short ? r.y + r.h - 11 : r.y + r.h - 10, line = fitText(short && on ? u.text : u.deed, r.w - 14), dw = textW(line, 1, true);
-    if (!short) wrapW(u.text, r.w - 14, true).slice(0, Math.max(1, Math.floor((r.h - 25) / 9))).forEach((l, j) => text(l, r.x + 8, r.y + 14 + j * 9, on ? PAL.cloth0 : PAL.stone1, small));
-    text(line, r.x + 8, by, short && on ? PAL.cloth0 : on ? PAL.ember2 : PAL.stone2, small);
-    if (!on) { const bx = r.x + 14 + dw, bw = r.x + r.w - 6 - bx; if (bw > 8) { ctx.fillStyle = PAL.ink0; ctx.fillRect(bx, by + 1, bw, 3); ctx.fillStyle = PAL.ember1; ctx.fillRect(bx, by + 1, Math.round(bw * k), 3); } }
+    const r = L.row(i), on = censerUp(u.id), have = Math.min(u.need, lifeOf(u.stat)), tx = r.x + 31;
+    if (i < 10) { ctx.fillStyle = 'rgba(90,64,56,0.35)'; ctx.fillRect(r.x + 2, Math.round(r.y + r.h + 1), r.w - 4, 1); }
+    if (on) waxSeal(r.x + 15, r.y + r.h / 2, 'blood'); else ctx.drawImage(sealSpot(), Math.round(r.x + 15) - 13, Math.round(r.y + r.h / 2) - 13);
+    const kn = (v) => (v >= 10000 ? `${Math.floor(v / 1000)}K` : v >= 1000 ? `${+(v / 1000).toFixed(1)}K` : `${v}`), cnt = `${kn(have)}/${kn(u.need)}`, tall = r.h >= 38, y0 = r.y + (tall ? 3 : 0), tw = r.w - 35;
+    text(fitText(u.name, tw, u.name.replace(/^THE /, '')), tx, y0, on ? INK.red : INK.line, { ...small, bold: true }); // lit: what it does; before that: how to earn it
+    if (on) wrapW(u.text, tw, true).slice(0, 2).forEach((l, j) => text(l, tx, y0 + 10 + j * (tall ? 10 : 9), INK.line, small));
+    else { const by = tall ? r.y + r.h - 13 : y0 + 19; text(fitText(u.deed, tw), tx, y0 + (tall ? 11 : 10), INK.soft, small); inkBar(tx, by + 1, tw - textW(cnt, 1, true) - 5, have / u.need, '#b4541c'); text(cnt, r.x + r.w - 3, by, INK.soft, { ...small, align: 'right' }); }
   });
 }
+// The spot on the page where a seal is still to come.
+const sealSpot = () => hudPic('sealspot', 27, 27, (R) => { for (let j = -12; j <= 12; j++) for (let i = -12; i <= 12; i++) { const d = Math.hypot(i, j), a = Math.atan2(j, Math.abs(i)); if (Math.abs(d - 10.5) < 0.6 && Math.floor((a + 4) * 5) % 2 === 0) R(13 + i, 13 + j, 1, 1, INK.soft); else if (d < 10) { if ((Math.abs(i) < 1 && Math.abs(j) < 6) || (Math.abs(j + 2) < 1 && Math.abs(i) < 4)) R(13 + i, 13 + j, 1, 1, 'rgba(90,64,56,0.45)'); } } });
 function censerTap(x, y) {
   const L = censerLayout(); if (hubTap(L, x, y)) return;
-  CENSER_UP.forEach((u, i) => { if (inRect(L.row(i), x, y)) { toast(`${u.name}: ${u.text}`, 2.6); game.toastColor = censerUp(u.id) ? PAL.ember0 : PAL.stone1; } });
+  CENSER_UP.forEach((u, i) => { if (inRect(L.row(i), x, y)) { toast(censerUp(u.id) ? `${u.name}: ${u.text}` : `${u.name}: ${u.text} TO EARN IT: ${u.deed}.`, 2.8); game.toastColor = censerUp(u.id) ? PAL.ember0 : PAL.stone1; } });
   if (Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6 || !inRect({ x: L.x0, y: L.y0, w: L.pw, h: L.ph }, x, y)) { hubClose(); }
 }
 // The censer's numbers after its upgrades (Wounds included).
@@ -6774,40 +6821,54 @@ function renderCodex() {
   const L = codexLayout(), K = game.codex, small = { small: true, outline: null }, seen = L.list.filter((q) => q.seen).length;
   panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26);
   text('CODEX', L.x0 + 12, L.y0 + 9, PAL.gold1, { bold: true }); sprC('ui', 'close', 0, L.close.x, L.close.y);
-  CODEX_SECS.forEach((name, i) => { const t = L.tab(i), on = i === K.sec;
-    if (on) tabPlate(t, true); else { ctx.fillStyle = 'rgba(4,7,13,0.5)'; ctx.fillRect(t.x, t.y, t.w, t.h); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(t.x, t.y, 2, t.h); }
-    text(name, t.x + 8, t.y + Math.round(t.h / 2) - 4, on ? TAB_INK : PAL.cloth1, { bold: on }); if (codexNewIn(i)) newDot(t.x + t.w - 7, t.y + 6); });
-  text(CODEX_SECS[K.sec], L.ax, L.y0 + 36, PAL.white, { bold: true }); text(`${seen} / ${L.list.length}`, L.ax + L.gw, L.y0 + 37, PAL.stone1, { ...small, align: 'right' });
-  goldRule(L.ax, L.y0 + 49, L.gw, '200,212,232', false);
+  // Round 208: a book lying open. Its ribbons are the sections, the left leaf holds the pictures, the right one the entry.
+  const C = L.card, split = C.x - 5, bx = L.ax - 13;
+  CODEX_SECS.forEach((name, i) => { const t = L.tab(i), on = i === K.sec; bookTab(t, on, on ? 9 : 6); text(name, t.x + 7, t.y + Math.round(t.h / 2) - 4, on ? '#fff0c4' : '#d9c4a0', { bold: on, small: L.ph < 270 || t.w < 86, outline: null }); if (codexNewIn(i)) newDot(t.x + t.w - 7, t.y + 6); });
+  bookLeaves(bx, L.y0 + 29, L.x0 + L.pw - 2 - bx, L.y0 + L.ph - 2 - (L.y0 + 29), split); bookRibbon(split, L.y0 + 32, L.ph - 30);
+  text(CODEX_SECS[K.sec], L.ax, L.y0 + 39, INK.red, { outline: null, title: true, sc: 1 }); text(`${seen} / ${L.list.length}`, L.ax + L.gw - 2, L.y0 + 41, INK.soft, { ...small, align: 'right' });
+  inkRule(L.ax - 2, L.y0 + 52, L.gw + 1);
   L.list.slice(K.page * L.per, (K.page + 1) * L.per).forEach((q, j) => {
     const c = L.cell(j), on = K.sel === K.page * L.per + j;
-    ctx.fillStyle = 'rgba(4,7,13,0.6)'; ctx.fillRect(c.x, c.y, c.w, c.h);
-    ctx.fillStyle = on ? '#ffd155' : q.seen ? `rgba(${q.rgb},0.7)` : 'rgba(120,132,156,0.3)'; ctx.fillRect(c.x, c.y, c.w, 1); ctx.fillRect(c.x, c.y + c.h - 1, c.w, 1); ctx.fillRect(c.x, c.y, 1, c.h); ctx.fillRect(c.x + c.w - 1, c.y, 1, c.h);
+    ctx.drawImage(bookCell(c.w, q.seen || q.met ? q.rgb : null, on), c.x - 1, c.y - 1);
     ctx.save(); ctx.beginPath(); ctx.rect(c.x + 1, c.y + 1, c.w - 2, c.h - 2); ctx.clip();
-    if (q.seen || q.met) q.icon(c.x + c.w / 2, c.y + c.h / 2, c.w); else { const ox = Math.round(c.x + c.w / 2 - 11), oy = Math.round(c.y + c.h / 2 - 11); ctx.fillStyle = 'rgba(120,132,156,0.5)'; ctx.fillRect(ox + 9, oy + 6, 4, 2); ctx.fillRect(ox + 12, oy + 8, 2, 3); ctx.fillRect(ox + 10, oy + 11, 2, 2); ctx.fillRect(ox + 10, oy + 15, 2, 2); }
+    if (q.seen || q.met) q.icon(c.x + c.w / 2, c.y + c.h / 2, c.w); 
     ctx.restore(); if (codexNew()[`${K.sec}:${q.id}`]) newDot(c.x + c.w - 4, c.y + 4);
   });
   if (L.lore && L.pages === 1) loreRegions().forEach((rg, r) => { const c = L.cell(r * 6 + 5), f = REGION_LORE[rg].filter((q0) => loreFound()[q0.id]).length, all = f >= REGION_LORE[rg].length; // round 179: each row's count beside it
-    text(`${f}/${REGION_LORE[rg].length}`, c.x + c.w + 5, c.y + Math.round(c.h / 2) - 4, all ? PAL.holy1 : PAL.stone1, small); });
-  if (L.pages > 1) { invButton(L.prev, '<', PAL.stone4, K.page > 0); invButton(L.next, '>', PAL.stone4, K.page < L.pages - 1); text(`${K.page + 1} / ${L.pages}`, L.next.x + L.next.w + 8, L.next.y + 5, PAL.stone1, small); }
+    text(`${f}/${REGION_LORE[rg].length}`, c.x + c.w + 5, c.y + Math.round(c.h / 2) - 4, all ? INK.green : INK.soft, small); });
+  if (L.pages > 1) { invButton(L.prev, '<', PAL.stone4, K.page > 0); invButton(L.next, '>', PAL.stone4, K.page < L.pages - 1); text(`${K.page + 1} / ${L.pages}`, L.next.x + L.next.w + 8, L.next.y + 5, INK.soft, small); }
   // The card of the picked entry.
-  const C = L.card, q = L.list[K.sel]; inset(C.x, C.y, C.w, C.h, q && q.seen ? q.rgb : null);
-  if (!q && K.sec === 6) { const all = Object.values(REGION_LORE).flat(), n = all.filter((q0) => loreFound()[q0.id]).length; text('THE UNWRITTEN GOSPEL', C.x + 8, C.y + 18, PAL.holy1, { bold: true }); text(`${Math.round(100 * n / Math.max(1, all.length))}% WRITTEN`, C.x + 8, C.y + 32, PAL.gold1, small);
-    let yy = C.y + 48; const cL = C.x + C.w - 40, cP = C.x + C.w - 8; text('LORE', cL, yy, PAL.stone2, { ...small, align: 'right' }); text('PLACES', cP, yy, PAL.stone2, { ...small, align: 'right' }); yy += 11;
+  const q = L.list[K.sel];
+  if (!q && K.sec === 6) { const all = Object.values(REGION_LORE).flat(), n = all.filter((q0) => loreFound()[q0.id]).length; text('THE UNWRITTEN GOSPEL', C.x + 8, C.y + 6, INK.red, { outline: null, title: true, sc: 1 }); inkRule(C.x + 6, C.y + 19, C.w - 14); text(`${Math.round(100 * n / Math.max(1, all.length))}% WRITTEN`, C.x + 8, C.y + 27, INK.gold, small);
+    let yy = C.y + 44; const cL = C.x + C.w - 40, cP = C.x + C.w - 8; text('LORE', cL, yy, INK.faint, { ...small, align: 'right' }); text('PLACES', cP, yy, INK.faint, { ...small, align: 'right' }); yy += 11;
     for (const rg of loreRegions()) { const list = REGION_LORE[rg], f = list.filter((q0) => loreFound()[q0.id]).length, mk = Object.keys(REGIONS[rg].marks), pf = mk.filter((k0) => ((SAVE.marksSeen || {})[rg] || {})[k0]).length, open = gateOpen(rg);
-      text(open ? REGIONS[rg].name.replace(/^THE /, '') : '???', C.x + 8, yy, f >= list.length ? PAL.holy1 : open ? PAL.cloth0 : PAL.stone2, small); text(`${f}/${list.length}`, cL, yy, f >= list.length ? PAL.holy1 : PAL.stone1, { ...small, align: 'right' }); text(`${pf}/${mk.length}`, cP, yy, pf >= mk.length ? PAL.holy1 : PAL.stone1, { ...small, align: 'right' }); yy += 11; } // round 174: a count per region; round 179: in travel order, with places found, and regions not open yet hidden
-    wrapW('TAP A PAGE TO READ IT.', C.w - 16, true).forEach((l, i) => text(l, C.x + 8, yy + 4 + i * 10, PAL.stone2, small)); return; } // round 172
-  if (!q) { wrapW('TAP AN ENTRY TO READ IT.', C.w - 16, true).forEach((l, i) => text(l, C.x + 8, C.y + 22 + i * 10, PAL.stone2, small)); return; }
-  let ty = C.y + 20;
-  K.goBtn = null;
-  if (!q.seen && K.sec === 6 && q.rg) { const open = gateOpen(q.rg) && game.scene === 'town', b = { x: C.x + 8, y: C.y + C.h - 26, w: C.w - 16, h: 18 }; K.goBtn = open ? { ...b, rg: q.rg } : null; invButton(b, open ? 'TAKE ME THERE' : game.scene === 'town' ? 'ITS GATE IS SHUT' : 'GO FROM VAEL', open ? 'gold' : 'iron', open); } // round 174
-  if (q.seen && K.sec === 7 && q.story != null) { const b = { x: C.x + 8, y: C.y + C.h - 26, w: C.w - 16, h: 18 }; K.goBtn = { ...b, read: q.story }; invButton(b, 'READ', 'gold'); } // round 184
-  if (!q.seen) { text(q.met ? q.name : 'NOT FOUND YET', C.x + 8, ty, q.met ? `rgb(${q.rgb})` : PAL.stone1, { bold: true }); wrapW(q.hint || ['KILL ONE TO ADD IT TO THE CODEX.', 'KILL THIS WARDEN TO EARN ITS TROPHY.', 'FIND ANY PIECE OF THIS SET TO ADD IT.', 'FIND THIS PIECE TO ADD IT.', 'TAKE THIS WOUND ON A LEVEL-UP TO ADD IT.', 'FIND A RUBRIC FOR THIS RITE TO ADD IT. ELITES AND WARDENS RARELY DROP THEM.'][K.sec], C.w - 16, true).forEach((l, i) => text(l, C.x + 8, ty + 16 + i * 10, PAL.stone2, small)); return; }
-  { const nl = wrapW(q.name, C.w - 16); if (nl.length === 1) text(nl[0], C.x + 8, C.y + 3, PAL.white, { bold: true }); else for (const l of nl) { text(l, C.x + 8, ty, `rgb(${q.rgb})`, { bold: true }); ty += 12; } } // round 198: a one-line name stands in the card's coloured strip
-  pill(q.tag, C.x + 8 + Math.round((textW(q.tag, 1, true) + 8) / 2), ty + 1, PAL.stone1); ty += 16;
-  const room = q.art ? C.y + C.h - 54 : C.y + C.h - 12; // the art (a Warden's halo) keeps the card's foot when it fits
-  for (const ln of q.lines) { if (!ln) continue; for (const l of wrapW(ln, C.w - 16, true)) { if (ty > room) break; text(l, C.x + 8, ty, PAL.cloth0, small); ty += 10; } ty += 3; }
-  if (q.art) q.art(C.x + C.w / 2, C.y + C.h - 6, C.y + C.h - 6 - ty > 104 ? 2 : 1); // twice the size when the lines leave room
+      text(open ? REGIONS[rg].name.replace(/^THE /, '') : '???', C.x + 8, yy, f >= list.length ? INK.green : open ? INK.line : INK.faint, small); text(`${f}/${list.length}`, cL, yy, f >= list.length ? INK.green : INK.soft, { ...small, align: 'right' }); text(`${pf}/${mk.length}`, cP, yy, pf >= mk.length ? INK.green : INK.soft, { ...small, align: 'right' }); yy += 11; } // round 174: a count per region; round 179: in travel order, with places found, and regions not open yet hidden
+    wrapW('TAP A PICTURE TO READ IT.', C.w - 16, true).forEach((l, i) => text(l, C.x + 8, yy + 4 + i * 10, INK.soft, small)); return; } // round 172
+  if (!q) { wrapW('TAP A PICTURE TO READ ABOUT IT.', C.w - 18, true).forEach((l, i) => text(l, C.x + 8, C.y + 8 + i * 10, INK.soft, small)); const m = Math.round(C.x + C.w / 2 - 1), y = Math.round(C.y + C.h * 0.55); ctx.drawImage(bookCross(), m - 23, y - 38); return; }
+  let ty = C.y + 6; K.goBtn = null; const foot = C.y + C.h - 5;
+  if (!q.seen && K.sec === 6 && q.rg) { const open = gateOpen(q.rg) && game.scene === 'town', b = { x: C.x + 8, y: C.y + C.h - 26, w: C.w - 18, h: 18 }; K.goBtn = open ? { ...b, rg: q.rg } : null; invButton(b, open ? 'TAKE ME THERE' : game.scene === 'town' ? 'ITS GATE IS SHUT' : 'GO FROM VAEL', open ? 'gold' : 'iron', open); } // round 174
+  if (q.seen && K.sec === 7 && q.story != null) { const b = { x: C.x + 8, y: C.y + C.h - 26, w: C.w - 18, h: 18 }; K.goBtn = { ...b, read: q.story }; invButton(b, 'READ', 'gold'); } // round 184
+  const known = q.seen || q.met, title = known ? q.name : 'NOT FOUND YET', nl = wrapW(title, C.w - 18); for (const l of nl) { text(l, C.x + 8, ty, INK.red, { outline: null, title: true, sc: 1 }); ty += 13; }
+  if (q.seen) { inkTag(q.tag, C.x + 8, ty + 1, inkRgb(q.rgb)); ty += 17; } else ty += 2; inkRule(C.x + 6, ty, C.w - 14); ty += 6;
+  const lines = (q.seen ? q.lines : [q.hint || ['KILL ONE TO ADD IT TO THE CODEX.', 'KILL THIS WARDEN TO EARN ITS TROPHY.', 'FIND ANY PIECE OF THIS SET TO ADD IT.', 'FIND THIS PIECE TO ADD IT.', 'TAKE THIS WOUND ON A LEVEL-UP TO ADD IT.', 'FIND A RUBRIC FOR THIS RITE TO ADD IT. ELITES AND WARDENS RARELY DROP THEM.'][K.sec]]).filter(Boolean).map((ln) => wrapW(ln, C.w - 18, true)), room = foot - (K.goBtn ? 24 : 0), need = lines.reduce((a, l) => a + l.length * 10 + 3, 0), art = q.seen && q.art;
+  // The plate: the thing itself in an arch over the words, where the leaf has room for it.
+  const ph = Math.min(K.sec < 2 ? 96 : 62, room - ty - need - (art ? 60 : 0) - 8); if (known && ph >= 44 && K.sec !== 4 && K.sec !== 6 && !(art && K.sec > 1)) { codexPlate(K.sec, q, C.x + 8, ty, C.w - 18, ph); ty += ph + 7; }
+  for (const ln of lines) { for (const l of ln) { if (ty > room - 9) break; text(l, C.x + 8, ty, q.seen ? INK.line : INK.soft, small); ty += 10; } ty += 3; }
+  if (art && room - ty > 46) q.art(C.x + C.w / 2, foot - 2, foot - 2 - ty > 104 ? 2 : 1); // twice the size when the lines leave room
+}
+// A picture's frame on the leaf: ink, a gilt or coloured line and the dark behind it; an empty one is only sketched.
+const bookCell = (n, rgb, on) => hudPic(`bc|${n}|${rgb}|${on}`, n + 2, n + 3, (R) => { const w = n + 2; if (on) { R(0, 0, w, w, INK.red); R(1, 1, w - 2, w - 2, '#ffd155'); } else if (rgb) R(1, 2, w - 1, w, 'rgba(43,26,28,0.3)');
+  if (rgb) { R(on ? 2 : 1, on ? 2 : 1, w - (on ? 4 : 2), w - (on ? 4 : 2), INK.line); R(2, 2, w - 4, w - 4, `rgb(${shade(rgb, 0.6)})`); R(3, 3, w - 6, w - 6, '#17111c'); R(3, 3, w - 6, Math.round((w - 6) / 2), '#1f1826'); return; }
+  if (on) R(2, 2, w - 4, w - 4, '#dcc9a2'); for (let k = 2; k < w - 2; k++) { if (Math.min(k, w - 1 - k) % 4 < 3) { R(k, 1, 1, 1, INK.faint); R(k, w - 2, 1, 1, INK.faint); R(1, k, 1, 1, INK.faint); R(w - 2, k, 1, 1, INK.faint); } }
+  for (let y = 5; y < w - 5; y++) for (let x = 5; x < w - 5; x++) if ((x + y) % 5 === 0) R(x, y, 1, 1, 'rgba(90,64,56,0.3)'); });
+// The mark at the foot of an unread leaf: the Choir's nailed ring in faint ink.
+const bookCross = () => hudPic('bookcross', 47, 76, (R) => { const c = 'rgba(90,64,56,0.42)', d = 'rgba(90,64,56,0.2)'; for (let y = 0; y < 76; y++) for (let x = 0; x < 47; x++) { const X = Math.abs(x - 23), r = Math.hypot(X, y - 30); if (Math.abs(r - 20) < 1 || Math.abs(r - 16) < 0.6) R(x, y, 1, 1, c); else if (r < 16 && (X + y) % 4 === 0) R(x, y, 1, 1, d); if (y >= 2 && y < 74 && X <= (y < 6 ? 4 : y < 9 ? 2 : Math.max(0, 1.6 - (y - 60) / 9))) R(x, y, 1, 1, c); } });
+function codexPlate(sec, q, x, y, w, h) {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); ctx.drawImage(woundNiche(w, h, q.rgb, 1), x, y); ctx.fillStyle = INK.line; ctx.fillRect(x - 1, y - 1, w + 2, 1); ctx.fillRect(x - 1, y + h, w + 2, 1); ctx.fillRect(x - 1, y, 1, h); ctx.fillRect(x + w, y, 1, h);
+  const cx = Math.round(x + w / 2), id = sec === 7 && q.story != null ? STORY[q.story].warden : q.id; ctx.save(); ctx.beginPath(); ctx.rect(x + 4, y + 2, w - 8, h - 3); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(x, y + h - 6, w, 6);
+  if (sec < 2 || sec === 7) { const d = MON[id], A = SPR[d.sheet] && SPR[d.sheet].anims[d.walk]; if (A) { const fr = Math.floor(game.real * 6) % A.length, f = A[fr], k = d.scale || 1, foot = Math.min(f.h * k, f.ay != null ? f.ay * k : f.h * k), low = foot + 6 <= h; spr(d.sheet, d.walk, fr, cx, low ? y + h - 5 : y + 5 + foot, { scale: k }); } } // walking on its ledge; a tall one shows from the head down
+  else { ctx.translate(cx, Math.round(y + h / 2)); ctx.scale(2, 2); q.icon(0, 0, 34); }
+  ctx.restore();
 }
 function codexTap(x, y) {
   const L = codexLayout(), K = game.codex;
@@ -9045,18 +9106,18 @@ function checkMark(x, y, col = '#ffd155') {
 function renderQuestLog(L, S) {
   const ids = questLog(), sm = { small: true, outline: null }, pages = Math.max(1, Math.ceil(ids.length / L.per)); S.qp = Math.min(S.qp || 0, pages - 1);
   text(`${ids.filter((id) => QS()[id].st === 'done').length} OF ${ids.length} DONE`, L.back.x - 18, L.y0 + 10, PAL.stone1, { ...sm, align: 'right' });
-  if (!ids.length) { for (const [i, l] of wrapW('NO QUESTS YET. PLACES IN VAEL GIVE QUESTS AS THEY OPEN, AND TOWNSFOLK GIVE THEM ONCE THE STORY IS DONE.', L.pw - 40, true).entries()) text(l, L.x0 + 20, L.y0 + 44 + i * 11, PAL.stone1, sm); return; }
+  if (!ids.length) { for (const [i, l] of wrapW('NO QUESTS YET. PLACES IN VAEL GIVE QUESTS AS THEY OPEN, AND TOWNSFOLK GIVE THEM ONCE THE STORY IS DONE.', L.lw - 14, true).entries()) text(l, L.x0 + 22, L.y0 + 44 + i * 11, INK.line, sm); return; }
   S.qsel = Math.min(S.qsel || 0, ids.length - 1);
   L.qrows.forEach((b, i) => { const k = S.qp * L.per + i, id = ids[k]; if (!id) return; const q = QS()[id], done = q.st === 'done';
-    rowPlate(b, k === S.qsel, done ? '255,209,85' : '138,212,255');
-    text(fitText(qDef(id).title, b.w - (done ? 26 : 14), null, true), b.x + 8, b.y + 5, done ? PAL.stone1 : PAL.cloth0, sm); if (done) checkMark(b.x + b.w - 14, b.y + 7); });
-  if (pages > 1) { invButton(L.pg.prev, '<', PAL.stone4, S.qp > 0); invButton(L.pg.next, '>', PAL.stone4, S.qp < pages - 1); text(`${S.qp + 1}/${pages}`, L.x0 + 10 + L.lw / 2, L.pg.prev.y + 5, PAL.stone1, { ...sm, align: 'center' }); }
-  const I = questInfo(ids[S.qsel]); let y = L.y0 + 38;
-  text(I.d.title, L.rx, y, PAL.gold1, { sc: 1.5 }); y += 22;
-  text(I.status, L.rx, y, I.q.st === 'done' ? PAL.gold1 : PAL.holy1, sm); y += 14;
-  goldRule(L.rx, y, L.rw, '255,209,85', false); y += 8;
-  for (const l of wrapW(I.sum, L.rw, true)) { text(l, L.rx, y, PAL.cloth0, sm); y += 11; }
-  y += 4; if (I.q.st !== 'offer') for (const [k, n, t] of I.d.goals) { const c = I.q.st === 'done' ? n : Math.min(n, I.q.c[k] || 0); text(fitText(n > 1 ? `${t} ${c}/${n}` : t, L.rw - 12, null, true), L.rx + 10, y, c >= n ? PAL.stone2 : PAL.cloth0, sm); if (c >= n) checkMark(L.rx, y + 2); else { ctx.fillStyle = PAL.gold1; ctx.fillRect(L.rx + 1, y + 4, 3, 3); } y += 11; }
+    inkRow(b, k === S.qsel);
+    text(fitText(qDef(id).title, b.w - (done ? 26 : 14), null, true), b.x + 8, b.y + 5, k === S.qsel ? INK.red : done ? INK.soft : INK.line, { ...sm, bold: k === S.qsel }); if (done) checkMark(b.x + b.w - 14, b.y + 7); });
+  if (pages > 1) { invButton(L.pg.prev, '<', PAL.stone4, S.qp > 0); invButton(L.pg.next, '>', PAL.stone4, S.qp < pages - 1); text(`${S.qp + 1}/${pages}`, L.x0 + 10 + L.lw / 2, L.pg.prev.y + 5, INK.soft, { ...sm, align: 'center' }); }
+  const I = questInfo(ids[S.qsel]); let y = L.y0 + 42;
+  for (const l of wrapW(I.d.title, L.rw / 1.25)) { text(l, L.rx, y, INK.red, { outline: null, title: true, sc: 1.25 }); y += 16; } y += 3;
+  text(I.status, L.rx, y, I.q.st === 'done' ? INK.gold : INK.blue, sm); y += 14;
+  inkRule(L.rx - 2, y, L.rw + 2); y += 8;
+  for (const l of wrapW(I.sum, L.rw, true)) { text(l, L.rx, y, INK.line, sm); y += 11; }
+  y += 4; if (I.q.st !== 'offer') for (const [k, n, t] of I.d.goals) { const c = I.q.st === 'done' ? n : Math.min(n, I.q.c[k] || 0); text(fitText(n > 1 ? `${t} ${c}/${n}` : t, L.rw - 12, null, true), L.rx + 10, y, c >= n ? INK.soft : INK.line, sm); if (c >= n) checkMark(L.rx, y + 2); else { ctx.fillStyle = INK.red; ctx.fillRect(L.rx + 1, y + 4, 3, 3); } y += 11; }
   if (I.lines) invButton(L.play, 'READ', PAL.stone4);
 }
 function questLogTap(L, S, x, y) {
@@ -9082,22 +9143,24 @@ function renderStory() {
   ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H);
   panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26);
   tabButtons(L.tabs, S.tab || 0); backArrow(L.back.x, L.back.y);
+  bookLeaves(L.x0 - 1, L.y0 + 29, L.pw + 2, L.ph - 31, L.rx - 9); bookRibbon(L.rx - 9, L.y0 + 32, L.ph - 30); // round 208: the same book as the Codex
   if (S.tab === 1) return renderQuestLog(L, S);
   text(`${Math.min(n, STORY.length)} OF ${STORY.length} CHAPTERS`, L.back.x - 18, L.y0 + 10, PAL.stone1, { ...sm, align: 'right' });
   L.rows.forEach((b, i) => { const done = i < n, next = i === n && storyOpenN(i), open = i <= n && storyOpenN(i);
-    rowPlate(b, i === S.sel, done ? '255,209,85' : next ? '138,224,255' : '120,110,130');
-    if (b.h >= 22) text(`${i + 1}`, b.x + 10, b.y + 8, done ? PAL.gold1 : next ? PAL.holy1 : PAL.stone3, { outline: null, bold: true });
-    const one = b.h < 22, st = done ? 'DONE' : next ? 'NEXT' : 'LOCKED', sc = done ? PAL.gold1 : next ? PAL.holy1 : PAL.stone3; // round 181: short rows hold one line, the state on the right
-    text(fitText(STORY[i].title, b.w - (one ? 34 + textW(st, 1, true) + 10 : 46)), b.x + 24, one ? b.y + Math.round(b.h / 2) - 5 : b.y + 4, open ? PAL.cloth0 : PAL.stone2, sm);
+    inkRow(b, i === S.sel);
+    if (b.h >= 22) text(`${i + 1}`, b.x + 10, b.y + 8, done ? INK.gold : next ? INK.blue : INK.faint, { outline: null, bold: true });
+    const one = b.h < 22, st = done ? 'DONE' : next ? 'NEXT' : 'LOCKED', sc = done ? INK.gold : next ? INK.blue : INK.faint; // round 181: short rows hold one line, the state on the right
+    text(fitText(STORY[i].title, b.w - (one ? 34 + textW(st, 1, true) + 10 : 46)), b.x + 24, one ? b.y + Math.round(b.h / 2) - 5 : b.y + 4, i === S.sel ? INK.red : open ? INK.line : INK.faint, { ...sm, bold: i === S.sel });
     text(st, one ? b.x + b.w - 8 : b.x + 24, one ? b.y + Math.round(b.h / 2) - 5 : b.y + 14, sc, one ? { ...sm, align: 'right' } : sm);
     if (one) text(`${i + 1}`, b.x + 10, b.y + Math.round(b.h / 2) - 5, sc, { outline: null, bold: true, small: true }); });
-  let y = L.y0 + 38;
-  text(`CHAPTER ${S.sel + 1}`, L.rx, y, PAL.stone1, sm); y += 12;
-  const selOpen = S.sel <= n && storyOpenN(S.sel); text(C.title, L.rx, y, selOpen ? PAL.gold1 : PAL.stone2, { sc: 1.5 }); y += 22;
-  { const where = ['', 'THE UNDERCROFT', 'THE DROWNED NAVE', 'THE OSSUARY SPIRE', 'THE HOLLOW BELOW'][C.stratum]; text(where, L.rx, y, PAL.stone1, sm); const wx = L.rx + textW(where, 1, true) + 12; text('WARDEN', wx, y, PAL.stone2, sm); text(MON[C.warden].name, wx + textW('WARDEN', 1, true) + 5, y, PAL.blood0, sm); } y += 14; // separate strings so each name keeps its capitals
-  goldRule(L.rx, y, L.rw, '255,209,85', false); y += 8;
-  for (const l of wrapW(selOpen ? C.sum : S.sel <= n ? 'THIS CHAPTER OPENS AFTER THE ENDING, AT THE FIRST WARDEN OF STATION XXX.' : 'FINISH THE CHAPTER BEFORE IT TO OPEN THIS ONE.', L.rw, true)) { text(l, L.rx, y, PAL.cloth0, sm); y += 11; }
-  if (!storyDone()) { y += 6; for (const l of wrapW('FINISH THE STORY TO OPEN THE STATIONS. THE STORY TAKES ABOUT HALF AN HOUR.', L.rw, true)) { text(l, L.rx, y, PAL.holy1, sm); y += 11; } }
+  let y = L.y0 + 41;
+  text(`CHAPTER ${S.sel + 1}`, L.rx, y, INK.soft, sm); y += 12;
+  const selOpen = S.sel <= n && storyOpenN(S.sel); text(C.title, L.rx, y, selOpen ? INK.red : INK.faint, { outline: null, title: true, sc: 1.5 }); y += 22;
+  { const where = ['', 'THE UNDERCROFT', 'THE DROWNED NAVE', 'THE OSSUARY SPIRE', 'THE HOLLOW BELOW'][C.stratum]; text(where, L.rx, y, INK.soft, sm); const wx = L.rx + textW(where, 1, true) + 12; text('WARDEN', wx, y, INK.faint, sm); text(MON[C.warden].name, wx + textW('WARDEN', 1, true) + 5, y, INK.red, sm); } y += 14; // separate strings so each name keeps its capitals
+  inkRule(L.rx - 2, y, L.rw + 2); y += 8;
+  for (const l of wrapW(selOpen ? C.sum : S.sel <= n ? 'THIS CHAPTER OPENS AFTER THE ENDING, AT THE FIRST WARDEN OF STATION XXX.' : 'FINISH THE CHAPTER BEFORE IT TO OPEN THIS ONE.', L.rw, true)) { text(l, L.rx, y, INK.line, sm); y += 11; }
+  if (!storyDone()) { y += 6; for (const l of wrapW('FINISH THE STORY TO OPEN THE STATIONS. THE STORY TAKES ABOUT HALF AN HOUR.', L.rw, true)) { text(l, L.rx, y, INK.blue, sm); y += 11; } }
+  { const h = Math.min(100, L.play.y - 10 - y); if (selOpen && h >= 48) codexPlate(7, { id: C.warden, story: S.sel, rgb: S.sel < n ? '200,150,90' : '110,150,200' }, L.rx, y + 3, L.rw, h); } // its Warden, in an arch
   if (selOpen) invButton(L.play, town ? (S.sel < n ? 'PLAY AGAIN' : 'BEGIN') : 'IN VAEL ONLY', PAL.gold3, town);
   if (S.sel < n) invButton(L.read, 'READ', PAL.stone4);
 }
@@ -12947,11 +13010,12 @@ function rubGeo(L) {
 }
 function drawRubSockets(L, rid) {
   const R0 = rubGeo(L), Q = rubSocketsOf(rid), own = rubOwned(rid).length, small = { small: true, outline: null };
-  Q.forEach((q, j) => { const b = R0.sock(j); ctx.fillStyle = q ? 'rgba(10,14,24,0.92)' : 'rgba(4,7,13,0.5)'; ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.strokeStyle = q ? RUB_KINDS[q.k].col : 'rgba(170,190,225,0.25)'; ctx.lineWidth = 1; ctx.setLineDash(q ? [] : [2, 2]); ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); ctx.setLineDash([]);
+  Q.forEach((q, j) => { const b = R0.sock(j); ctx.drawImage(slipSlot(b.w, b.h, q ? RUB_KINDS[q.k].col : null), b.x, b.y);
     if (q) { rubIcon(q.k, q.t, b.x + 11, b.y + 13); text(fitText(rubName(q), b.w - 24), b.x + 21, b.y + 8, RUB_KINDS[q.k].col, small); }
-    else text(own ? 'EMPTY' : 'RUBRIC', b.x + b.w / 2, b.y + 8, PAL.stone2, { ...small, align: 'center' }); });
+    else text(own ? 'EMPTY' : 'RUBRIC', b.x + b.w / 2, b.y + 8, INK.soft, { ...small, align: 'center' }); });
 }
+// A place on the page for a Rubric: four stitched corners while empty, a dark label edged in its colour once one is sewn in.
+const slipSlot = (w, h, col) => hudPic(`slip|${w}|${h}|${col}`, w, h, (R) => { if (col) { R(0, 0, w, h, PAL.outline); R(1, 1, w - 2, h - 2, col); R(2, 2, w - 4, h - 4, '#161220'); R(2, 2, w - 4, 1, '#2b2438'); return; } R(1, 1, w - 2, h - 2, 'rgba(90,64,56,0.16)'); for (let X = 1; X < w - 1; X++) { if (Math.min(X, w - 1 - X) % 5 < 3) { R(X, 0, 1, 1, INK.soft); R(X, h - 1, 1, 1, INK.soft); } } for (let Y = 1; Y < h - 1; Y++) { if (Math.min(Y, h - 1 - Y) % 5 < 3) { R(0, Y, 1, 1, INK.soft); R(w - 1, Y, 1, 1, INK.soft); } } });
 function rubPickGeo() {
   const P = game.rubPick, list = rubOwned(P.rite), pw = Math.min(330, W - 30), rh = 26, n = Math.max(1, Math.min(list.length, Math.floor((H - 100) / rh))), ph = 52 + n * rh + 30, x0 = Math.round(W / 2 - pw / 2), y0 = Math.round(H / 2 - ph / 2);
   return { list, pw, ph, x0, y0, n, row: (i) => ({ x: x0 + 8, y: y0 + 34 + i * rh, w: pw - 16, h: rh - 3 }), remove: { x: x0 + 8, y: y0 + ph - 26, w: Math.floor(pw / 2) - 12, h: 20 }, close: { x: x0 + pw - Math.floor(pw / 2) + 4, y: y0 + ph - 26, w: Math.floor(pw / 2) - 12, h: 20 } };
@@ -16528,7 +16592,7 @@ const KIND_NAME = { off: 'DAMAGE', def: 'DEFENCE', util: 'UTILITY' };
 const NICHES = new Map();
 function woundNiche(w, h, rgb, r) {
   const key = `${w}|${h}|${rgb}|${r}`; let c = NICHES.get(key); if (c) return c;
-  if (NICHES.size > 40) NICHES.clear(); c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), q = im.data, C = rgb.split(',').map(Number), m = (w - 1) / 2, a = Math.min(m - 5, h * 0.72);
+  if (NICHES.size > 90) NICHES.clear(); c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), q = im.data, C = rgb.split(',').map(Number), m = (w - 1) / 2, a = Math.min(m - 5, h * 0.72);
   const inA = (dx, y, p) => { const A = a - p, sp = 4 + p; if (dx > A) return false; const hy = y - sp, R = A * 1.35, yy = R - hy; return hy >= 0 && (hy > A * 1.02 || Math.hypot(dx + R - A, Math.max(0, A * 1.02 - hy)) < R); };
   const put = (i, k, base = 0) => { for (let n = 0; n < 3; n++) q[i + n] = Math.min(255, [10, 11, 20][n] * (1 + base) + C[n] * k); q[i + 3] = 255; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
