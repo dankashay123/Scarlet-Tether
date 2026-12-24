@@ -110,9 +110,10 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // BUILD names this version. Raise it whenever a round ships: assets load
 // with it in their URL (so phones never keep stale sheets), and a running
 // game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '208.1';
+const BUILD = '209';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '209': ['GEMS: FOUR STONES IN FIVE RARITIES, WITH ONE TO FIVE STATS THAT NOTHING ELSE GIVES. SET ONE OF EACH ON THE BAG\'S GEMS PAGE. WARDENS DROP THEM FROM STATION II.', 'EVERY PAGE OF THINGS YOU COLLECT HAS A WHERE TO FIND BUTTON.', 'THE ENCHANTER TRADES SPARE INGREDIENTS FOR THE ONE YOU PICK, AND HER CARDS NAME EACH INGREDIENT.', 'RARE INGREDIENTS DROP MORE OFTEN, AND THE RARE ENCHANTS THAT DEAL DAMAGE HIT MORE THAN TWICE AS HARD.', 'THE LODGING HOUSE KEEPS FILLING. ITS LODGERS HAVE EIGHT ERRANDS, AND A SMALL ONE EACH DAY AFTER THAT.', 'DUNGEON FLOORS ARE WORN FROM DOOR TO DOOR, WITH FOOTPRINTS, SOOT, WAX AND DRAG MARKS.', 'PELL\'S STALL, THE ASHEN ALTAR AND THE TRAINING YARD ARE REDRAWN.', 'FIXED: OTHER RARE EVENTS COULD PAY TWICE OR LOSE THEIR REWARD WHEN A DESCENT WAS RESUMED.'],
   '208.1': ['FIXED: THE BELL IN THE FALLEN CHAPEL KEPT PAYING OUT LOOT WITHOUT END AND SLOWED THE GAME DOWN. IT NOW PAYS ONCE.'],
   '208': ['TEN RARE ENCHANTS WITH THEIR OWN INGREDIENTS. WARDENS OF STATION XIV AND DEEPER, WORLD BOSSES, RARE ROOMS AND REGION ELITES DROP THEM.', 'AN ENCHANTED PIECE GLOWS IN ITS ENCHANT\'S COLOUR AND CARRIES A GEM. THE ENCHANTER LISTS THE ENCHANTS YOU OWN FIRST AND SHOWS THE PIECE EACH ONE IS ON.', 'THE REGIONS HAVE NEW GROUND, ROADS THAT LEAD SOMEWHERE, WAY MARKS, AND CAMPS WHERE SOMEBODY LIVES.', 'FOUR MORE HOUSES IN VAEL CAN BE ENTERED. WHAT IS IN THEM CHANGES AS THE STORY GOES ON.', 'THE RITES, TALENTS, CENSER, CODEX AND QUEST PAGES ARE REDRAWN.', 'EMBERSTONES COST MORE THE DEEPER YOU HAVE BEEN.'],
   '207': ['FIVE EMPTY HOUSES IN VAEL CAN BE ENTERED. TALK TO THE LAMPLIGHTER FOR THE QUEST.', 'THE BAG, THE FORGE AND THE DESCENT PANEL ARE REDRAWN.', 'NEW MUSIC FOR VAEL, THE REGIONS, THE STRATA AND THE WARDENS. EACH PREMIUM SKIN HAS ITS OWN WEAPON SOUNDS.', 'FIRES, CANDLES, TREES, CLOTH, CHAINS, SIGNS AND WATER MOVE. THE PEOPLE BEHIND VAEL\'S WINDOWS ARE REDRAWN.', 'BODIES ARE REDRAWN SO SHOULDERS, ARMS AND LEGS SIT WHERE THEY SHOULD.', 'THE TOWN CRIER SPEAKS FROM ONE FIXED PLACE UNDER THE MAP.', 'GOLD FROM FOES IS ABOUT HALF OF WHAT IT WAS AT DEEP STATIONS.', 'FIXED: CHAPTERS 9 AND 10 COULD NOT BE STARTED AT THE CATHEDRAL. CHAPTERS AFTER THE ENDING NOW MATCH YOUR STRENGTH AND PAY GEAR OF YOUR STATION.', 'FIXED: QUEST REWARDS WERE LOST WHEN YOUR BAG WAS FULL. GOLD COULD BE LOST ON REGION TRIPS AND IN THE TRAINING YARD.', 'FIXED: THE TRACKER AND THE MAP NOW SHOW WHICH GATE A CHAPTER STARTS AT.'],
@@ -2525,7 +2526,7 @@ function bakeGrave(rc, w, h, isFloor, ground) {
 // Round 204: what stands out of a back wall and what is let into it (art in wallwork.mjs), one way of building per run, the
 // same on both sides of its middle. `post`: pilasters, buttresses, or a buttress at the ends and every other one between.
 // `let`: niches beside the statues and banners (else chains by the banners and a bare wall by the statues).
-const wallHash = (run, k) => whash(run.x0 + run.x1 * 3, run.y * 7 + k, ((game.run && game.run.seed) || 1) & 0xffff);
+const wallHash = (run, k) => whash(run.x0 + run.x1 * 3, run.y * 7 + k, ((game.buildSeed || 1) & 0xffff));
 const wallStyle = (run) => run.style || (run.style = { post: wallHash(run, 1) < 0.34 ? 'pil' : wallHash(run, 1) < 0.62 ? 'but' : 'mix', let: wallHash(run, 2) < 0.7, ring: wallHash(run, 3) < 0.4 ? 1 : 0 });
 function wallPosts(rc, runs, PL) {
   const BT = SPR.hall.anims.buttress; for (const run of runs) { const S = wallStyle(run), n = run.pil.length; run.pil.forEach((x, i) => { const out = Math.min(i, n - 1 - i); if (!BT || S.post === 'pil' || (S.post === 'mix' && out % 2)) { rc.drawImage(IMG.hall, PL.x, PL.y, PL.w, PL.h, x * TILE, (run.y - 4) * TILE, PL.w, PL.h); return; }
@@ -3325,7 +3326,7 @@ function wardenSlain(e) {
   playFx('fx', 'wardenfall', e.x, e.y, 14, { anchor: true }); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 190, max: 0.9, ramp: 'gold', ground: true }); pfxHit(e.x, e.y - 30, true, 'gold'); for (let k = 0; k < 3; k++) pfxCrack(e.x + rand(-20, 20), e.y + rand(-10, 10), 6, 'gold');
   for (let k = 0; k < (opt('fx') === 'low' ? 14 : 36); k++) drops.push({ kind: 'gold', amount: Math.max(1, Math.round(rand(1, 4) * df.gold)), x: e.x + rand(-6, 6), y: e.y, z: 14, vx: rand(-120, 120), vy: rand(-70, 70), vz: rand(170, 320), t: -1.1 - rng() * 0.6 });
   if (e.world) { // round 172: a region's world boss: loot and Emberstones, no Station, no Waystone
-    relicIngr(e.x, e.y, 0.25); (SAVE.worldBoss = SAVE.worldBoss || {})[e.type] = (SAVE.worldBoss[e.type] || 0) + 1; (SAVE.worldBossT = SAVE.worldBossT || {})[e.type] = Date.now(); bumpBounty('wardens'); persist();
+    relicIngr(e.x, e.y, RELIC_AT.world); (SAVE.worldBoss = SAVE.worldBoss || {})[e.type] = (SAVE.worldBoss[e.type] || 0) + 1; (SAVE.worldBossT = SAVE.worldBossT || {})[e.type] = Date.now(); bumpBounty('wardens'); persist();
     { const it = rewardPiece(3, curDiff().n); if (it) { it.run = true; drops.push({ x: e.x, y: e.y, z: 6, vx: rand(-40, 40), vy: rand(-30, 30), vz: 110, t: 0, kind: 'item', item: it }); sfx('legend', { gap: 0.3 }); } } // round 173: a world boss always drops a Hallowed piece
     game.banner = { text: `${titleWords(e.name, true)} Falls`, sub: 'WORLD BOSS KILLED', t: 0, color: PAL.gold0 };
     dropLoot(e.x, e.y, { gold: 25, item: WARDEN.items, itemBoost: 2, globe: 2, warden: true }); wardenMats(e, df); maybeChrism(e.x, e.y, 0.3);
@@ -5322,7 +5323,8 @@ function forgeTap(x, y) {
 // enchant on two pieces counts once. Ingredient i is ENCHANTS[i / 3].ing[i % 3]
 // and loot frame `ingr` i.
 const ENCH_FROM = 10, ENCH_DROP = 0.01;
-const RELIC_FROM = 14, RELIC_K = 0.35; // round 208: rare ingredients, from Station XIV, at about a third of the plain chance
+const RELIC_AT = { world: 0.4, tally: 0.3, room: 0.25, elite: 0.08 }; // round 209: the chance of one from each other source
+const RELIC_FROM = 14, RELIC_K = 0.5; // round 208: rare ingredients, from Station XIV, at half the plain chance (0.35 until round 209: a find every eight Wardens was too few)
 const ENCHANTS = [
   { id: 'emberwake', name: 'EMBERWAKE', text: 'DASHING LEAVES A TRAIL OF FIRE.', t2: 'DASHING LEAVES A TRAIL OF FIRE, AND EACH DASH STARTS WITH A BLAST.', col: '#ffc04a', rgb: '255,192,74', ing: ['CINDER SALT', 'PYRE TALLOW', 'COALHEART'] },
   { id: 'stormlink', name: 'STORMLINK', text: 'CRITS JUMP TO A NEARBY FOE FOR HALF DAMAGE.', t2: 'CRITS JUMP TO TWO NEARBY FOES FOR 75% DAMAGE.', col: '#8ae0ff', rgb: '138,224,255', ing: ['BOTTLED THUNDER', 'COPPER THREAD', 'SKY GLASS'] },
@@ -5357,7 +5359,7 @@ const ENCHANTS = [
   { id: 'stopclock', rare: true, short: 'STOPPED CLOCK', name: 'THE STOPPED CLOCK', text: 'PERFECT DODGES STOP FOES AROUND YOU FOR 1.5 S AND BREAK THEIR SHOTS.', t2: 'PERFECT DODGES STOP FOES AROUND YOU FOR 2.5 S AND BREAK THEIR SHOTS.', col: '#f0dc9c', rgb: '240,220,156', ing: ['STOPPED HOUR', 'CLOCK HANDS', 'STILL PENDULUM'] },
   { id: 'firststone', rare: true, short: 'FIRST STONE', name: 'THE FIRST STONE', text: 'THE FIRST BOLT TO HIT A FOE DEALS 2.2 TIMES THE DAMAGE.', t2: 'THE FIRST BOLT TO HIT A FOE DEALS 3.2 TIMES THE DAMAGE.', col: '#d3cdbf', rgb: '211,205,191', ing: ['RIVER STONE', 'SLING CORD', "JUDGE'S LOT"] },
   { id: 'millstone', rare: true, name: 'THE MILLSTONE', text: 'EVERY 7 S, A MILLSTONE ROLLS THROUGH THE BIGGEST PACK.', t2: 'EVERY 6 S, A MILLSTONE ROLLS THROUGH THE BIGGEST PACK AND BACK TO YOU.', col: '#dcb27c', rgb: '220,178,124', ing: ['MILL HEART', 'BLACK CHAFF', "MILLER'S BONES"] },
-  { id: 'lots', rare: true, name: 'DRAWN LOTS', text: 'EVERY 12 S YOU DRAW A LOT FOR 5 S: +50% DAMAGE, +30% SPEED OR HALF DAMAGE TAKEN.', t2: 'EVERY 12 S YOU DRAW TWO LOTS FOR 5 S: +50% DAMAGE, +30% SPEED OR HALF DAMAGE TAKEN.', col: '#f08bd0', rgb: '240,139,208', ing: ['KNUCKLE LOT', 'SHORT STRAW', 'BROKEN CROWN'] },
+  { id: 'lots', rare: true, name: 'DRAWN LOTS', text: 'EVERY 10 S YOU DRAW A LOT FOR 6 S: +50% DAMAGE, +30% SPEED OR HALF DAMAGE TAKEN.', t2: 'EVERY 10 S YOU DRAW TWO LOTS FOR 6 S: +50% DAMAGE, +30% SPEED OR HALF DAMAGE TAKEN.', col: '#f08bd0', rgb: '240,139,208', ing: ['KNUCKLE LOT', 'SHORT STRAW', 'BROKEN CROWN'] },
   { id: 'longfuse', rare: true, short: 'LONG FUSE', name: 'THE LONG FUSE', text: 'RARE AND ELITE FOES YOU KILL BLOW UP FOR 20% OF THEIR HEALTH.', t2: 'RARE AND ELITE FOES YOU KILL BLOW UP FOR 30% OF THEIR HEALTH.', col: '#ff8a4a', rgb: '255,138,74', ing: ['SLOW MATCH', 'BLACK POWDER', 'ALARM BELL'] },
 ];
 // The enchants this character can use, as indexes into ENCHANTS (the 16 shared ones and its own two).
@@ -5605,7 +5607,7 @@ function enchKill(e) {
 // by one never sets off another soul.
 let relics = [], RELIC_HIT = false;
 const relicN = (kind) => relics.reduce((n, r) => n + (r.kind === kind ? 1 : 0), 0);
-function relicHurt(e, k, dx = 0, dy = 0, kb = 0) { // k is in bolts
+function relicHurt(e, k, dx = 0, dy = 0, kb = 0) { // k is in bolts (round 209: about 2.4 times what they were; they hardly showed beside the rites)
   const [lo, hi] = T.crossbow.dmg, crit = rng() < T.crossbow.crit + G.crit / 100; RELIC_HIT = true;
   try { hurtEnemy(e, rand(lo, hi + 1) * k * (crit ? 2 * (1 + (G.critD || 0) / 100) : 1), crit, dx, dy, kb, { kind: 'relic' }); } finally { RELIC_HIT = false; }
 }
@@ -5640,36 +5642,36 @@ function updateRelics(dt) {
       if (e) { const a = Math.atan2(e.y - p.y, e.x - p.x); relics.push({ kind: 'mill', x: p.x + Math.cos(a) * 14, y: p.y + Math.sin(a) * 10, a, t: 0, max: 1.5, roll: 0, hits: new Set(), back: enchT('millstone') > 1 }); sfx('scrape', { vol: 0.6, rate: 0.7 }); } }
     if (ench('soles')) { const d = Math.hypot(p.x - (p.solX ?? p.x), p.y - (p.solY ?? p.y)), need = E2('soles', 210, 135); p.solX = p.x; p.solY = p.y; if (d < 40) p.solD = Math.min(need, (p.solD || 0) + d);
       if (p.solD >= need) { const e = nearestFoes(p.x, p.y, 1, 200)[0]; if (e) { p.solD = 0; relics.push({ kind: 'strike', x: e.x, y: e.y, t: 0, max: 0.32, seed: rng() * 50 }); sfxAt('thunder', e.x, e.y, { vol: 0.35, rate: 1.7, gap: 0.2 }); game.shake = Math.max(game.shake, 2);
-        pfxCrack(e.x, e.y, 4, 'holy'); vemit(e.x, e.y - 6, { n: 12, ramp: 'holy', sp: 120, up: 40, life: 0.35, grav: 160, size: 2, glow: 6 }); for (const o of nearestFoes(e.x, e.y, 6, 34)) relicHurt(o, o === e ? 6 : 2.5); } } }
-    if (ench('lots') && (p.lotT = (p.lotT ?? 4) - dt) <= 0) { if (!nearestFoes(p.x, p.y, 1, 260).length) p.lotT = 0.5; else { p.lotT = 12; const K = Object.keys(LOTS), a = Math.floor(rng() * 3), L = enchT('lots') > 1 ? [K[a], K[(a + 1 + Math.floor(rng() * 2)) % 3]] : [K[a]]; p.lots = p.lots || {};
-      L.forEach((k, i) => { p.lots[k] = game.time + 5; relics.push({ kind: 'lot', lot: k, off: L.length > 1 ? (i ? 9 : -9) : 0, x: p.x, y: p.y, t: 0, max: 1.1 }); vemit(p.x, p.y - 20, { n: 10, ramp: LOTS[k].ramp, sp: 60, up: 40, life: 0.5, glow: 5 }); }); sfx('clatter', { vol: 0.5, rate: 1.4, gap: 0.2 }); } }
+        pfxCrack(e.x, e.y, 4, 'holy'); vemit(e.x, e.y - 6, { n: 12, ramp: 'holy', sp: 120, up: 40, life: 0.35, grav: 160, size: 2, glow: 6 }); for (const o of nearestFoes(e.x, e.y, 6, 34)) relicHurt(o, o === e ? 14 : 7); } } }
+    if (ench('lots') && (p.lotT = (p.lotT ?? 4) - dt) <= 0) { if (!nearestFoes(p.x, p.y, 1, 260).length) p.lotT = 0.5; else { p.lotT = 10; const K = Object.keys(LOTS), a = Math.floor(rng() * 3), L = enchT('lots') > 1 ? [K[a], K[(a + 1 + Math.floor(rng() * 2)) % 3]] : [K[a]]; p.lots = p.lots || {};
+      L.forEach((k, i) => { p.lots[k] = game.time + 6; relics.push({ kind: 'lot', lot: k, off: L.length > 1 ? (i ? 9 : -9) : 0, x: p.x, y: p.y, t: 0, max: 1.1 }); vemit(p.x, p.y - 20, { n: 10, ramp: LOTS[k].ramp, sp: 60, up: 40, life: 0.5, glow: 5 }); }); sfx('clatter', { vol: 0.5, rate: 1.4, gap: 0.2 }); } }
   }
   for (const r of relics) {
     r.t += dt;
     if (r.kind === 'soul') { if (!r.tgt || r.tgt.dead || r.tgt.under) r.tgt = r.t > 0.35 ? nearestFoes(r.x, r.y, 1, 260)[0] : null; const e = r.tgt, sp = Math.min(230, 60 + r.t * 260);
       if (e) { const dx = e.x - r.x, dy = e.y - r.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, dt * 7); r.vx += (dx / d * sp - r.vx) * k; r.vy += (dy / d * sp - r.vy) * k; r.z += ((e.hy || 10) - r.z) * k;
-        if (d < 12 + e.r * 0.5) { relicHurt(e, 4, dx / d, dy / d, 30); pfxHit(e.x, e.y - (e.hy || 10), false, 'holy'); r.max = 0; } }
+        if (d < 12 + e.r * 0.5) { relicHurt(e, 10, dx / d, dy / d, 30); pfxHit(e.x, e.y - (e.hy || 10), false, 'holy'); r.max = 0; } }
       else { r.vx *= 0.96; r.vy *= 0.96; r.z += (26 + Math.sin(r.t * 4 + r.ph) * 4 - r.z) * dt * 3; }
       r.x += r.vx * dt; r.y += r.vy * dt; if (!LOWFX && rng() < dt * 30) vemit(r.x, r.y - r.z, { n: 1, ramp: 'holy', sp: 5, up: 14, life: 0.45, glow: 3 }); }
     else if (r.kind === 'coin') { const e = r.tgt; if (!e || e.dead || e.under) { r.tgt = nearestFoes(r.x, r.y, 6, 150).find((o) => !r.hit.has(o)); if (!r.tgt) r.max = 0; continue; }
       const dx = e.x - r.x, dy = e.y - r.y, d = Math.hypot(dx, dy) || 1, st = 330 * dt; r.z += ((e.hy || 10) - r.z) * Math.min(1, dt * 9);
-      if (d <= st + 7) { r.x = e.x; r.y = e.y; r.hit.add(e); relicHurt(e, 2, dx / d, dy / d, 20); sparks(e.x, e.y - (e.hy || 10), PAL.gold0, 3); sfxAt('gold', e.x, e.y, { vol: 0.35, rate: 1.4, gap: 0.05 }); r.tgt = --r.left > 0 ? nearestFoes(r.x, r.y, 8, 150).find((o) => !r.hit.has(o)) : null; if (!r.tgt) r.max = 0; }
+      if (d <= st + 7) { r.x = e.x; r.y = e.y; r.hit.add(e); relicHurt(e, 5, dx / d, dy / d, 20); sparks(e.x, e.y - (e.hy || 10), PAL.gold0, 3); sfxAt('gold', e.x, e.y, { vol: 0.35, rate: 1.4, gap: 0.05 }); r.tgt = --r.left > 0 ? nearestFoes(r.x, r.y, 8, 150).find((o) => !r.hit.has(o)) : null; if (!r.tgt) r.max = 0; }
       else { r.x += dx / d * st; r.y += dy / d * st; } }
     else if (r.kind === 'well') { if (r.t < 1.5) { for (const e of enemies) { if (e.dead || e.boss || e.under || e.state === 'spawn' || e.spawnDelay > 0) continue; const dx = r.x - e.x, dy = r.y - e.y, d = Math.hypot(dx, dy / 0.7); if (d > r.r * 1.25 || d < 7) continue; const f = (e.tier === 'elite' ? 0.35 : e.tier === 'rare' ? 0.6 : 1) * 620 * dt; e.kx += dx / d * f; e.ky += dy / d * f; }
         if (rng() < dt * 40) { const a = rng() * 6.283; vemit(r.x + Math.cos(a) * r.r, r.y + Math.sin(a) * r.r * 0.6, { n: 1, ramp: 'water', ang: Math.atan2(-Math.sin(a) * 0.6, -Math.cos(a)), arc: 0.2, sp: 95, life: 0.7, glow: 3 }); } }
       else if (!r.done) { r.done = true; addPfx({ kind: 'quake', x: r.x, y: r.y, r: r.r * 1.1, max: 0.45, ramp: 'water', ground: true }); vemit(r.x, r.y, { n: 30, ramp: 'water', sp: 130, up: 170, life: 0.7, grav: 320, size: 2, glow: 5 }); sfxAt('land_water', r.x, r.y, { vol: 1.1 }); game.shake = Math.max(game.shake, 3);
-        for (const e of nearestFoes(r.x, r.y, 40, r.r)) { const d = Math.hypot(e.x - r.x, e.y - r.y) || 1; relicHurt(e, 5.5, (e.x - r.x) / d, (e.y - r.y) / d, 90); } } }
+        for (const e of nearestFoes(r.x, r.y, 40, r.r)) { const d = Math.hypot(e.x - r.x, e.y - r.y) || 1; relicHurt(e, 13, (e.x - r.x) / d, (e.y - r.y) / d, 90); } } }
     else if (r.kind === 'mill') { const st = 215 * dt; let a = r.a; if (r.ret) { a = r.a = Math.atan2(p.y - r.y, p.x - r.x); if (Math.hypot(p.x - r.x, p.y - r.y) < 16) r.max = 0; }
       const nx = r.x + Math.cos(a) * st, ny = r.y + Math.sin(a) * st, wall = room.isSolid(Math.floor((nx + Math.cos(a) * 9) / TILE), Math.floor((ny + Math.sin(a) * 5) / TILE)); r.roll += st / 13;
       if ((wall || r.t > r.max - 0.05) && !r.over) { vemit(r.x, r.y - 8, { n: wall ? 14 : 6, ramp: 'dust', sp: 90, up: 50, life: 0.5, grav: 220, size: 2, glow: 0 }); if (wall) { sfxAt('break_stone', r.x, r.y, { vol: 0.6, gap: 0.2 }); game.shake = Math.max(game.shake, 2); } if (r.back && !r.ret) { r.ret = true; r.hits = new Set(); r.max = r.t + 1.8; continue; } r.over = true; r.max = 0; continue; }
       r.x = nx; r.y = ny; if (rng() < dt * 26) vemit(r.x - Math.cos(a) * 8, r.y, { n: 1, ramp: 'dust', sp: 20, up: 20, life: 0.5, grav: 60, size: 2, glow: 0 });
-      for (const e of enemies) { if (e.dead || e.under || e.state === 'spawn' || e.spawnDelay > 0 || r.hits.has(e) || Math.hypot(e.x - r.x, (e.y - r.y) / 0.8) > 17 + e.r) continue; r.hits.add(e); const s = Math.sign((e.x - r.x) * -Math.sin(a) + (e.y - r.y) * Math.cos(a)) || 1; relicHurt(e, 5, -Math.sin(a) * s, Math.cos(a) * s, 150); sfxAt('land_stone', e.x, e.y, { vol: 0.5, gap: 0.12 }); } }
+      for (const e of enemies) { if (e.dead || e.under || e.state === 'spawn' || e.spawnDelay > 0 || r.hits.has(e) || Math.hypot(e.x - r.x, (e.y - r.y) / 0.8) > 17 + e.r) continue; r.hits.add(e); const s = Math.sign((e.x - r.x) * -Math.sin(a) + (e.y - r.y) * Math.cos(a)) || 1; relicHurt(e, 12, -Math.sin(a) * s, Math.cos(a) * s, 150); sfxAt('land_stone', e.x, e.y, { vol: 0.5, gap: 0.12 }); } }
     else if (r.kind === 'shade') { r.cd -= dt; if (rng() < dt * 9) vemit(r.x + rand(-8, 8), r.y - rand(4, 34), { n: 1, ramp: 'violet', sp: 6, up: 26, life: 0.6, glow: 3 });
       if (r.cd <= 0 && r.t < r.max - 0.2) { const e = nearestFoes(r.x, r.y, 1, 210)[0]; r.cd = 0.42; if (e) { const a = Math.atan2(e.y - (e.hy || 10) - (r.y - 22), e.x - r.x); r.face = Math.cos(a) < 0 ? -1 : 1; r.shot = r.t; spawnBolt(r.x + r.face * 8, r.y - 22, a, rng() < T.crossbow.crit + G.crit / 100, { dmgK: 0.6, pierce: 0, splinter: true }); } }
       if (r.t >= r.max) { vemit(r.x, r.y - 18, { n: 14, ramp: 'violet', sp: 50, up: 30, life: 0.5, glow: 5 }); if (enchT('leftbehind') > 1) skillFx.push({ kind: 'nova', ramp: 'violet', x: r.x, y: r.y, t: 0, max: 0.3, r: 54 * WS, dmg: 22, hits: new Set() }); } }
     else if (r.kind === 'fuse' && r.t >= r.max) { addPfx({ kind: 'quake', x: r.x, y: r.y, r: r.r * 1.1, max: 0.5, ramp: 'fire', ground: true }); pfxCrack(r.x, r.y, 7, 'fire'); playFx('fx', 'smoke', r.x, r.y - 14, 12, { big: true }); for (let k = 0; k < 5; k++) { const a = k * 1.257, d = r.r * 0.55; later(0.05 + k * 0.03, () => pfxHit(r.x + Math.cos(a) * d, r.y - 8 + Math.sin(a) * d * 0.6, false, 'fire')); }
       vemit(r.x, r.y - 6, { n: 34, ramp: 'fire', sp: 190, up: 90, life: 0.7, grav: 200, size: 2, glow: 7 }); vemit(r.x, r.y - 6, { n: 10, ramp: 'dust', sp: 60, up: 60, life: 0.9, size: 2, glow: 0 }); sfxAt('land_fire', r.x, r.y, { vol: 1.4 }); sfxAt('break_stone', r.x, r.y, { vol: 0.8, rate: 0.7 }); game.shake = Math.max(game.shake, 6);
-      for (const e of nearestFoes(r.x, r.y, 60, r.r)) { const d = Math.hypot(e.x - r.x, e.y - r.y) || 1; if (e.boss || e.type === 'dummy') relicHurt(e, 8); else { RELIC_HIT = true; try { hurtEnemy(e, r.dmg, false, (e.x - r.x) / d, (e.y - r.y) / d, 130, { share: true, kind: 'relic' }); } finally { RELIC_HIT = false; } } } }
+      for (const e of nearestFoes(r.x, r.y, 60, r.r)) { const d = Math.hypot(e.x - r.x, e.y - r.y) || 1; if (e.boss || e.type === 'dummy') relicHurt(e, 12); else { RELIC_HIT = true; try { hurtEnemy(e, r.dmg, false, (e.x - r.x) / d, (e.y - r.y) / d, 130, { share: true, kind: 'relic' }); } finally { RELIC_HIT = false; } } } }
   }
   relics = relics.filter((r) => r.t < r.max);
 }
@@ -6654,8 +6656,8 @@ const WHERE = {
     wFrom(ENCH_FROM, 'WARDENS', `FOR EACH INGREDIENT, SO ABOUT ${Math.round((1 - Math.pow(1 - c, n)) * 100)}% FOR ANY OF THEM. IT RISES UNTIL ONE DROPS.`, wPct(c)), wFrom(VKEY_FROM, 'THE BLEEDING VIGIL', 'ITS WARDENS DROP THEM TOO.', wPct(ingrChance())), ['TRADING', 'AT THE ENCHANTER, TAP AN INGREDIENT ON AN ENCHANT TO TRADE THREE SPARE ONES FOR IT.', '3 FOR 1', siteDone(SITES.find((q) => q.id === 'ench')), 'OPENS WITH THE ENCHANTER'],
     ['TAKING AN ENCHANT OFF', 'YOU GET ONE OF ITS INGREDIENTS BACK.', 'ALWAYS', siteDone(SITES.find((q) => q.id === 'ench')), 'OPENS WITH THE ENCHANTER'], ['THE LEECHWIFE', 'SHE SOMETIMES SELLS ONE FOR EMBERSTONES.', 'EMBERS'], ['THE HERB MOLE', 'THIS PET RAISES THE CHANCE BY HALF.', 'PET']]; }],
   rare: ['RARE INGREDIENTS', () => wLoot('ingr', ENCHANTS.findIndex((E) => E.rare) * 3), () => [
-    wFrom(RELIC_FROM, 'WARDENS', 'FOR EACH INGREDIENT. IT RISES UNTIL ONE DROPS.', wPct(ingrChance() * deepIngrK(Math.max(RELIC_FROM, wReach())) * RELIC_K)), wCity('WORLD BOSSES', 'THEY RISE AGAIN 20 MINUTES AFTER A KILL.', '25%'), ['THE TALLYMAN', 'UNDER THE SIXTH GRAVE IN THE QUIET ACRE.', '20%', huntsDone() >= 5, 'OPENS AFTER FIVE HUNTS'], wFrom(2, 'RARE ROOMS', `ABOUT ${Math.round(RARE_SHARE * 100)}% OF DESCENTS HAVE ONE.`, '15%'),
-    wCity('REGION ELITES', 'EACH REGION OF THE OPEN WORLD HAS ITS OWN.', '5%'), ['TRADING', `AT THE ENCHANTER, FOR SPARES WORTH ${SWAP_COST[1]}. A RARE ONE COUNTS AS ${SWAP_RARE}.`, '8 FOR 1', siteDone(SITES.find((q) => q.id === 'ench')), 'OPENS WITH THE ENCHANTER']]],
+    wFrom(RELIC_FROM, 'WARDENS', 'FOR EACH INGREDIENT. IT RISES UNTIL ONE DROPS.', wPct(ingrChance() * deepIngrK(Math.max(RELIC_FROM, wReach())) * RELIC_K)), wCity('WORLD BOSSES', 'THEY RISE AGAIN 20 MINUTES AFTER A KILL.', wPct(RELIC_AT.world)), ['THE TALLYMAN', 'UNDER THE SIXTH GRAVE IN THE QUIET ACRE.', wPct(RELIC_AT.tally), huntsDone() >= 5, 'OPENS AFTER FIVE HUNTS'], wFrom(2, 'RARE ROOMS', `ABOUT ${Math.round(RARE_SHARE * 100)}% OF DESCENTS HAVE ONE.`, wPct(RELIC_AT.room)),
+    wCity('REGION ELITES', 'EACH REGION OF THE OPEN WORLD HAS ITS OWN.', wPct(RELIC_AT.elite)), ['TRADING', `AT THE ENCHANTER, FOR SPARES WORTH ${SWAP_COST[1]}. A RARE ONE COUNTS AS ${SWAP_RARE}.`, '8 FOR 1', siteDone(SITES.find((q) => q.id === 'ench')), 'OPENS WITH THE ENCHANTER']]],
   rub: ['RUBRICS', () => (x, y) => rubIcon('might', 3, x, y), () => [
     wFrom(RUB_DROP.fromStation, 'WARDENS', 'HALF OF THE RUBRICS ARE FOR A RITE YOU USE.', wPct(RUB_DROP.warden)), wFrom(RUB_DROP.fromStation, 'ELITES', '', wPct(RUB_DROP.elite)), wFrom(RUB_DROP.fromStation, 'RARE FOES', '', wPct(RUB_DROP.rare)), wFrom(RUB_DROP.tier2[0], 'TIER II', 'THE SHARE OF RUBRICS THAT ARE TIER II.', wPct(RUB_DROP.tier2[1])), wFrom(RUB_DROP.tier3[0], 'TIER III', 'THE SHARE THAT ARE TIER III.', wPct(RUB_DROP.tier3[1])), wFrom(RUB_DROP.fromStation, 'THE LEECHWIFE', 'SHE SOMETIMES TRADES ONE FOR WOUND RANKS.', 'WOUNDS')]],
   ember: ['EMBERSTONES', () => wLoot('emberstone'), () => [
@@ -8274,7 +8276,7 @@ function gravePaid() {
 // Round 201: the class's own Hallowed piece, from nobody else: about 1 kill in 3, and every third kill without one is sure.
 const GRAVE_DROP = 0.34, graveLegend = () => LEGENDS.find((L) => L.from === 'tallyman' && L.hero === heroId());
 function graveDrop(e) {
-  relicIngr(e.x, e.y, 0.2); const L = graveLegend(); if (!L || autoSkip()) return;
+  relicIngr(e.x, e.y, RELIC_AT.tally); const L = graveLegend(); if (!L || autoSkip()) return;
   const dry = SAVE.graveDry || 0; if (rng() >= GRAVE_DROP * (1 + dry)) { SAVE.graveDry = dry + 1; persist(); return; }
   SAVE.graveDry = 0; const it = makeItem(L.slot, 3, L.name, undefined, curDiff().n); it.power = L.id; rollShards(it); rollGraven(it);
   drops.push({ kind: 'item', item: it, x: e.x, y: e.y, z: 8, vx: rand(-30, 30), vy: rand(10, 40), vz: 140, t: 0 }); sfx('legend', { gap: 0.3 }); persist();
@@ -8366,7 +8368,7 @@ function rareFoes(M, n, d0, d1, ids) {
 const allDown = (L) => L.every((e) => e.dead || !enemies.includes(e)); // round 209: dead, or gone from the map
 function rarePay(M, x, y, extra) {
   if (M.st === 'done') return; // once a descent, whatever calls it
-  relicIngr(x, y, 0.15);
+  relicIngr(x, y, RELIC_AT.room);
   M.st = 'done'; game.run.rare.st = 'done'; const n = 3 + Math.ceil(curDiff().n / 8); dropLoot(x, y, { gold: 18, globe: 1, item: autoSkip() ? 0 : 2, itemBoost: 2 }); if (!autoSkip()) { for (let k = 0; k < n; k++) drops.push({ kind: 'ember', x: x + rand(-24, 24), y: y + rand(0, 12), z: 10, vx: rand(-60, 60), vy: rand(-10, 40), vz: rand(110, 160), t: 0 }); if (extra) extra(); } sfx('legend', { gap: 0.3, vol: 0.8 }); persist();
 }
 const RARE = {
@@ -11275,7 +11277,7 @@ function killEnemy(e, dirx, diry, executed = false) {
   if (e.sid !== undefined && game.run && game.run.dead) game.run.dead.push(e.sid);
   bumpBounty('kills'); if (e.tier === 'rare' && !e.minion) bumpBounty('rares'); if (e.tier === 'elite' && !e.minion && !e.boss) bumpBounty('elites');
   if (e.boss) wardenSlain(e);
-  if (!e.boss && e.tier === 'elite' && !e.minion && room.region && REGION_ELITE[room.region] && REGION_ELITE[room.region][0] === e.type) relicIngr(e.x, e.y, 0.05); // round 208
+  if (!e.boss && e.tier === 'elite' && !e.minion && room.region && REGION_ELITE[room.region] && REGION_ELITE[room.region][0] === e.type) relicIngr(e.x, e.y, RELIC_AT.elite); // round 208
   if (game.event && !game.event.done && Math.hypot(e.x - game.event.p.x, e.y - game.event.p.y) < 260) game.event.kills++;
   // Knells: rares and elites drop bell-shards that ring the Toll when gathered.
   if (!e.minion && (e.tier === 'rare' || (e.tier === 'elite' && !e.boss)) && game.toll && !game.toll.done) for (let k = 0; k < (e.tier === 'elite' ? 2 : 1); k++) drops.push({ kind: 'knell', x: e.x, y: e.y, z: 6, vx: rand(-60, 60), vy: rand(-40, 40), vz: rand(60, 120), t: 0 });
@@ -16360,7 +16362,7 @@ const BUFFS = [
   { id: 'storm', name: 'BLADE STORM', text: () => `YOUR DAGGERS SPIN AT ${player.vd && player.vd.tgt && player.vd.tgt.boss ? 'THE WARDEN' : 'A PACK'} AND HIT EVERY FOE IN THE CIRCLE.`, end: () => (player.vd && player.vd.st === 'storm' ? game.time + Math.max(0, vdTime() - player.vd.t) : 0), rgb: () => boltFx().trail, icon: (x, y, s) => stormGlyph(x, y, s) },
   { id: 'hunger', name: 'HUNGER', text: () => `+${player.hungerN || 0}% DAMAGE. EACH KILL ADDS 1% AND KEEPS IT GOING FOR 6 S.`, end: () => (ench('hunger') ? player.hungerT : 0), n: () => player.hungerN, rgb: '232,56,63', icon: (x, y, s) => { const h = Math.round(s / 2) - 1; ctx.fillStyle = PAL.blood0; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.quadraticCurveTo(x + h, y + 1, x, y + h); ctx.quadraticCurveTo(x - h, y + 1, x, y - h); ctx.fill(); ctx.fillStyle = 'rgba(255,220,220,0.8)'; ctx.fillRect(Math.round(x - 1), Math.round(y - 2), 2, 3); } },
   { id: 'ally', name: () => (game.ally ? game.ally.K.role : ''), text: () => (game.ally ? game.ally.K.does() : ''), held: () => !!(game.ally && game.ally.st === 'with'), rgb: () => (game.ally && game.ally.id === 'odo' && (game.ally.guardT || 0) > game.time ? '110,116,130' : game.ally && game.ally.id === 'merrin' ? '255,160,70' : '255,209,85'), icon: (x, y) => { const c = iconPic(game.ally ? game.ally.id : 'captive', !game.ally || game.ally.id === 'odo' ? 'iron' : game.ally.id === 'merrin' ? 'ember' : 'stone'); if (c) ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2)); } },
-  ...['blood', 'swift', 'bone'].map((k) => ({ id: `lot_${k}`, name: LOTS[k].name, text: `${LOTS[k].text} YOU DRAW AGAIN EVERY 12 S.`, end: () => (player.lots && ench('lots') ? player.lots[k] || 0 : 0), rgb: LOTS[k].rgb, icon: (x, y) => ctx.drawImage(LOT_PIC(k), Math.round(x) - 5, Math.round(y) - 6, 10, 13) })), // round 208
+  ...['blood', 'swift', 'bone'].map((k) => ({ id: `lot_${k}`, name: LOTS[k].name, text: `${LOTS[k].text} YOU DRAW AGAIN EVERY 10 S.`, end: () => (player.lots && ench('lots') ? player.lots[k] || 0 : 0), rgb: LOTS[k].rgb, icon: (x, y) => ctx.drawImage(LOT_PIC(k), Math.round(x) - 5, Math.round(y) - 6, 10, 13) })), // round 208
   { id: 'boneward', name: 'BONE WARD', text: 'THE WARD IS READY: IT BLOCKS THE NEXT HIT, THEN BUILDS AGAIN.', held: () => ench('boneward') && (player.bwT || 0) <= game.time, rgb: '234,223,196', icon: (x, y, s) => { const h = Math.round(s / 2) - 1; ctx.fillStyle = '#eadfc4'; ctx.beginPath(); ctx.moveTo(x - h, y - h + 1); ctx.lineTo(x + h, y - h + 1); ctx.lineTo(x + h - 1, y + 1); ctx.lineTo(x, y + h); ctx.lineTo(x - h + 1, y + 1); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#8c7f6c'; ctx.fillRect(Math.round(x - 1), Math.round(y - h + 3), 2, h + 1); } },
   { id: 'wake', name: 'THE LAST LIGHT', text: () => `YOU FOLLOWED THE DEAD TO THE GRAVE. +${Math.round((NIGHT.dmg - 1) * 100)}% DAMAGE UNTIL YOU LEAVE THIS REGION.`, held: () => !!(game.run && game.run.wake), rgb: '255,196,110', icon: (x, y, s) => { const h = Math.round(s / 2) - 1, X = Math.round(x); ctx.fillStyle = '#eadfc4'; ctx.fillRect(X - 1, y - 1, 3, h); ctx.fillStyle = '#ff7a1f'; ctx.fillRect(X - 1, y - h + 1, 3, h - 3); ctx.fillStyle = '#ffd155'; ctx.fillRect(X, y - h, 1, h - 2); } },
   { id: 'still', name: 'THE STILL CLOAK', text: 'YOU STOOD STILL: A WARD BLOCKS THE NEXT HIT.', held: () => !!player.stillWard, rgb: '138,224,255', icon: (x, y, s) => fitIcon('loot', 'legend', LEGENDS.findIndex((q) => q.id === 'stillCloak'), x, y, s) },

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-24, after round 208 (build 208 on `master`). Read
+Last updated 2026-12-24, after round 209 (build 209 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -397,7 +397,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 208:** (1) let the Enchanter trade spare ingredients for one the player picks (three of a kind for one, five common for one rare);
+- **After round 209:** (1) ask the owner how gems feel: how often they find one, and whether 32 stats are too many to read; (2) ask how the rare
+  enchants feel now (`relics.cjs` holds the measured numbers; the damage ones were raised about 2.4 times, a chosen one takes about 18 Wardens at XIV
+  and 12 at XX with trading); (3) the ideas from Diablo 3 and Torchlight Infinite given to the owner at the end of the round (in our own terms);
+  (4) the regions have no rare rooms or worn floors of their own; (5) the errands' finds could show in the lodgers' rooms.
+  `AUTO_CUT` is still off: remind the owner by round 211.
+- **After round 208 (all done in round 209):** (1) let the Enchanter trade spare ingredients for one the player picks (three of a kind for one, five common for one rare);
   (2) ask the owner how often they find rare ingredients (0.08 a Warden at XIV, 0.13 at XX, 0.25 at XXX) and which rare enchants they like;
   (3) the lodgers of the lodging house could give errands, and the house could fill further; (4) the insides of dungeon rooms at the
   regions' level: worn paths from door to door; (5) Pell's stall, the Bounty Board and the Canonry are the last windows in older dress beside the
@@ -932,6 +937,16 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 209:** the owner's "All. Also can we add a gem system? 4 total gems, different colors, with rarities, and highest rarity has 5 stats.
+  Unique stats that aren't in the game yet", then on the way a "where to find" button on every page of things to collect, names on the
+  Enchanter's ingredients, a live bug (208.1: the Fallen Chapel's bell paid out every frame) and a check of all other rare events.
+  (1) Gems: four stones, five rarities, 32 stats nothing else gives, a page in the bag, drops, fusing, recutting (`gems.mjs`).
+  (2) WHERE TO FIND (`WHERE`). (3) The Enchanter trades spares. (4) Eight errands from the lodging house, which fills to eight lodgers, then a small
+  one a day. (5) Dungeon floors worn from door to door, with footprints, soot, wax and drag marks. (6) Pell's stall, the Ashen Altar and the
+  Training Yard redrawn. (7) Rare enchants measured for all three classes (`relics.cjs`): single damage ones gave 0 to 11%, about 1 to 5% of all
+  damage, so their blows were raised about 2.4 times, Drawn Lots run 6 s of every 10 and rare ingredients drop about half again as often.
+  (8) Rare events: the Reliquary, the imp and the robes survive a resumed descent, a second world boss waits its turn. (9) One seed gave different
+  wall dressing (it was hashed with the last run's seed).
 - **Round 208:** the owner's "1,2,3,4, no 5" plus a request on the way: "add like 10 more different enchants ... Make them fun, and with rarer
   ingredients. I would like it to be more obvious looking at a piece of gear that it is enchanted as well". (1) Emberstones cost more with depth.
   (2) Region grounds redrawn, roads found by a path search, way marks and signs, five lived-in camps (`camp.mjs`). (3) Rites, Talents, Censer,
