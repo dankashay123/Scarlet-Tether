@@ -1,6 +1,6 @@
 # The sound workshop (round 205)
 
-Every sound effect in the game, and three pieces of music, are made here.
+Every sound effect and every piece of music in the game is made here.
 
 | File | What |
 |---|---|
@@ -8,6 +8,7 @@ Every sound effect in the game, and three pieces of music, are made here.
 | `book.py` | `@snd(name, takes, mix, ...)`: one recipe a sound. `mix` is how loud it is in the game (dB), `send` its share of the place's echo, `pr` its priority when too much plays at once, `far` puts it in the second pack, `cap` its longest length |
 | `combat.py`, `voices.py`, `rites.py`, `world.py`, `wardens.py` | The recipes. A recipe is `def _(t, r)`: `t` the take, `r` its own random source, so a build is always the same |
 | `players.py` | The orchestra by note: `note('harp', 60)`, `held('cello', 48, 3)`, `chord(...)` |
+| `pieces.py` | the other twelve pieces (round 207): Vael and its choir, the strata, the regions, the Wardens |
 | `music.py` | `music_fen`, `music_ossuary`, `music_warden_ossuary`, `amb_rain`, `amb_embers` |
 | `build.py` | Builds `assets/audio/near.pack`, `far.pack` and `sounds.json` |
 | `look.py` | Pictures and numbers of any sounds (level, length, clicks at the ends, how much a phone's speaker loses) |

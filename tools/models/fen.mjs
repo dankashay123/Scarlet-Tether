@@ -180,7 +180,7 @@ function reeds(v) {
 // A dead willow up to its knees in the flood, with grey strands of weed hanging from its branches.
 function willow(v) {
   const A = new Art(120, 140), g = 136, tips = A.tree(58, g, 118, 8, { seed: v * 9 + 3, base: 5.4, ramp: 'shroud', lean: v ? 0.12 : -0.1, spread: 0.62, depth: 4, fork: 0.44, droop: 1.4 });
-  tips.forEach(([x, y], k) => { for (let q = 0; q < 2; q++) { const l = 16 + hh(k, q, v) * 34; let X = x + q * 3 - 1; for (let i = 0; i < l; i++) { X += sin(i * 0.12 + k) * 0.18; if (hh(k, i, q) > 0.12) A.set(X, y + i, 'grass', 5 + (i / l) * 2 - (i % 5 === 0 ? 1.4 : 0)); if (i % 4 === 1) A.set(X + (i % 8 === 1 ? 1 : -1), y + i, 'grass', 6); } } });
+  const G3 = [[], [], []]; tips.forEach((t, k) => G3[k % 3].push([t, k])); for (const L of G3) A.part('strand', (A) => L.forEach(([[x, y], k]) => { for (let q = 0; q < 2; q++) { const l = 16 + hh(k, q, v) * 34; let X = x + q * 3 - 1; for (let i = 0; i < l; i++) { X += sin(i * 0.12 + k) * 0.18; if (hh(k, i, q) > 0.12) A.set(X, y + i, 'grass', 5 + (i / l) * 2 - (i % 5 === 0 ? 1.4 : 0)); if (i % 4 === 1) A.set(X + (i % 8 === 1 ? 1 : -1), y + i, 'grass', 6); } } }));
   A.moss(rect(40, 80, 80, g), { h: 44, seed: v + 2, amt: 0.62 }); return A.frame();
 }
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-# Builds the music and ambience loops in assets/audio/*.mp3 from the free packs in
+# Builds the ambience loops in assets/audio/*.mp3 from the free packs in
 # docs/CREDITS.md. The packs are not committed: download each one and unzip
 # it into <src>/<pack> (the OpenGameArt page name, e.g. 80-cc0-rpg-sfx) and
 # the Kenney packs into <src>/kenney/<pack>. Then:
 #   python3 tools/build-loops.py <src> [name ...]
 # Needs ffmpeg and numpy. Each effect is a list of layers (a take from a
 # file, trimmed, pitched, offset and mixed), then a fade, an optional hall
-# reverb, and a peak level. The Vigil's music and the town's air: tools/build-audio.sh. Sound effects and the three pieces
-# written for the game (the fen, the Ossuary and its Wardens): tools/sound/.
+# reverb, and a peak level. The town's air: tools/build-audio.sh. Sound effects and all
+# music (round 207): tools/sound/.
 import glob, os, subprocess, sys
 import numpy as np
 
@@ -126,38 +126,11 @@ def loop(name, pack, file, start, secs, xf=1.5, lu=-24.0, hp=0, lp=0, br='48k'):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', br, os.path.join(OUT, name + '.mp3')], input=y.tobytes(), check=True)
     print(f'{name:10s} {secs:5.2f} s loop')
 
-def music(name, pack, file, start=0.0, secs=None, xf=3.0, lu=-20.0, lp=0, br='96k', seamless=False, tail=0.0):
-    """A stereo music loop. A seamless source plays whole; any other has its
-    tail (the xf seconds after `secs`) crossfaded over its head. `tail`
-    fades the last seconds out, for a seamless source that stops hard."""
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', find(pack, file), '-ac', '2', '-ar', str(SR), '-f', 'f64le', '-'], capture_output=True, check=True)
-    x = np.frombuffer(r.stdout, np.float64).reshape(-1, 2)[int(start * SR):].copy()
-    if lp: x = np.stack([onepole(x[:, c], lp, False) for c in (0, 1)], 1)
-    if seamless: y = x if not secs else x[:int(secs * SR)]
-    else:
-        n = int((secs or (len(x) / SR - xf)) * SR); f = int(xf * SR); w = np.linspace(0, 1, f)[:, None]
-        y = x[:n].copy(); y[:f] = x[:f] * np.sqrt(w) + x[n:n + f] * np.sqrt(1 - w)
-    if tail: f = int(tail * SR); y[-f:] *= np.linspace(1, 0, f)[:, None]  # a source that stops hard: no click at the seam
-    y *= 10 ** ((lu - 10 * np.log10(np.mean(y ** 2) + 1e-12)) / 20)
-    y *= min(1, 0.95 / np.abs(y).max())
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', br, os.path.join(OUT, name + '.mp3')], input=y.tobytes(), check=True)
-    print(f'{name:14s} {len(y) / SR:6.1f} s music')
-
 # Monster deaths by family (two of each; the game voices only some deaths).
 NPC = 'rpg-sound-pack'; C80 = '80-cc0-creature-sfx'; C80B = '80-cc0-creture-sfx-2'; GHOST = 'ghost-monster-voice-moaning-growling'
-TROLL = 'big-scary-troll-sounds'; HORROR = 'horror-sfx'# Music: Vael's chant (the sung one rises near the cathedral), each stratum, the Warden's sting.
-SFX['music_town'] = lambda: music('music_town', 'chant-instrumental', 'ChantInstrumental_0.mp3', 0, None, 4, lu=-21)
-SFX['amb_choir'] = lambda: music('amb_choir', 'chant', 'chant_0.ogg', 0, None, 4, lu=-21)
-SFX['music_undercroft'] = lambda: music('music_undercroft', 'evil-temple-ambiance-loop', 'evil_temple.ogg', seamless=True, lu=-20)
-SFX['music_nave'] = lambda: music('music_nave', 'underwater-theme-ii', 'Underwater Theme II.ogg', 0, None, 4, lu=-21)
-# A Warden's battle: orchestral in the Undercroft and the Vigil, the organ in the Drowned Nave.
-SFX['music_warden'] = lambda: music('music_warden', 'boss-battle-music', 'Juhani Junkala - Epic Boss Battle [Seamlessly Looping].wav', seamless=True, lu=-20)
-SFX['music_warden_nave'] = lambda: music('music_warden_nave', 'epic-version-toccata-and-fugue', 'epic_version_-_toccata_and_fugue.wav', 0, 140, 4, lu=-20)
+TROLL = 'big-scary-troll-sounds'; HORROR = 'horror-sfx'
 
-# Round 174: each region's own music and ambience (CC0, see docs/CREDITS.md).
-SFX['music_moor'] = lambda: music('music_moor', 'birds-and-wind', 'final.ogg', 20, 150, 4, lu=-23, br='64k')
-SFX['music_ash'] = lambda: music('music_ash', 'ruined-city', 'Ruined City Theme.ogg', 0, None, 4, lu=-22, br='64k')
-SFX['music_salt'] = lambda: music('music_salt', 'birds-and-wind', 'ambient.ogg', 0, None, 4, lu=-23, br='64k')
+# Round 174: the regions' ambience (CC0, see docs/CREDITS.md).
 SFX['amb_wind'] = lambda: loop('amb_wind', 'wind1', 'wind1.wav', 0, 55, 3, lu=-27)
 SFX['amb_swamp'] = lambda: loop('amb_swamp', 'swamp', 'swamp.ogg', 5, 90, 3, lu=-26)
 SFX['amb_waves'] = lambda: build('amb_waves', [L('waves', 'wave1.flac', at=t, db=d, rate=r, fade=0.6) for t, d, r in [(0, 0, 1), (3.1, -3, 0.92), (6.4, -1, 1.05), (9.2, -4, 0.88), (12.5, -2, 0.97), (15.8, -1, 1.02), (19.0, -3, 0.9), (22.1, 0, 1)]], length=26, fade=0.8, lu=-25)

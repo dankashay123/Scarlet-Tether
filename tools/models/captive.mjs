@@ -64,7 +64,7 @@ function one(id, t = 0, atk = -1, bound = false) {
   F.piece(ell([bx + 1, sh - 2], 3, 2.4), skin); HEAD[id](F, hx, hy, t, k);
   // the near hand and what it holds
   if (id === 'tamsin' && !bound) { const a = w ? -2.2 : k ? 0.62 : -1.05, P = haft(F, h1, a, -24, 20, C.wood, 1.3), e = P(20), n = [-sin(a), cos(a)], u = [cos(a), sin(a)], q = (l, r) => [e[0] + u[0] * l + n[0] * r, e[1] + u[1] * l + n[1] * r]; F.piece(poly([q(-1, -4.4), q(-1, 4.4), q(8, 4.8), q(13, 0), q(8, -4.8)]), C.iron, { bev: 2 }); F.line([q(0, 0), q(9, 0)], 'iron5'); hand(F, h1, skin, 'fist', a); }
-  arm(F, [bx - Q.w + 2, sh + 2.6], h2, { ...sleeve, side: bound ? -1 : w ? -1 : 1 }); cuff([bx - Q.w + 2, sh + 2.6], h2);
+  arm(F, [bx - Q.w + 3.6, sh + 3], h2, { ...sleeve, side: bound ? -1 : w ? -1 : 1 }); cuff([bx - Q.w + 2, sh + 2.6], h2);
   if (id === 'odo' && !bound) swing(h2, 0);
   if (id === 'merrin' && !bound) { const f = [(h1[0] + h2[0]) / 2 + (k ? 5 : 2), Math.min(h1[1], h2[1]) - 3], r = w ? 5 : k ? 3.4 : 2.6; F.piece(poly([[f[0] - r, f[1] + r * 0.6], [f[0] - r * 0.8, f[1] - r * 0.5], [f[0] - 0.4, f[1] - r * 2.1], [f[0] + r * 0.8, f[1] - r * 0.6], [f[0] + r, f[1] + r * 0.5], [f[0], f[1] + r]], { smooth: true }), C.ember, { cast: 0 }); F.piece(ell([f[0], f[1] + r * 0.1], r * 0.45, r * 0.7), C.hot, { cast: 0, line: false }); }
   return F.frame(CX, G0);

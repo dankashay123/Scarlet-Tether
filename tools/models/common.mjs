@@ -31,7 +31,7 @@ function risen(t = 0, atk = -1) {
   F.line([[hx - 4, hy - 4], [hx - 7, hy - 1], [hx - 7.6, hy + 3 + s * 0.6]], 'outline', null); F.line([[hx - 2.6, hy - 6], [hx - 6.4, hy - 5], [hx - 8.6, hy + s]], 'outline', null); F.line([[hx + 1, hy - 6.4], [hx - 1, hy - 8.4], [hx - 4, hy - 8]], 'outline', null);
   // near arm: hangs, claws open; raised to strike
   const nh = atk === 0 ? [bx - 9, sh - 12] : atk === 1 ? [bx + 15, sh + 10] : [bx - 10 - s * 1.6, sh + 17];
-  arm(F, [bx - 6, sh + 1.4], nh, { sleeve: C.rot, fore: C.rot, r: [2.8, 2.2, 1.8], hand: C.rot, kind: 'claw', nail: 'bone1', side: atk === 0 ? -1 : 1, cuff: atk < 0 ? C.linen : null });
+  arm(F, [bx - 4.0, sh + 1.8], nh, { sleeve: C.rot, fore: C.rot, r: [2.8, 2.2, 1.8], hand: C.rot, kind: 'claw', nail: 'bone1', side: atk === 0 ? -1 : 1, cuff: atk < 0 ? C.linen : null });
   return F.frame(cx, gy);
 }
 
@@ -64,7 +64,7 @@ function acolyte(t = 0, atk = -1) {
   face(F, 'skullS', hx - 4, hy - 8, C.bone, { eye: 'flame0', glow: 'flame2', shade: 5, shape: 'tri', open: atk >= 0 ? 1 : 0 });
   // near arm in a wide sleeve, a bone hand curled at the belt; thrown back to cast
   const nh = atk === 0 ? [bx - 13, sh - 3] : atk === 1 ? [bx - 11, sh + 8] : [bx - 9 - s, sh + 12];
-  arm(F, [bx - 6.4, sh + 1], nh, { sleeve: C.slate, fore: C.bone, r: [3, 2.4, 1.1], bell: 4.4, trim: 'gold2', hand: C.bone, kind: 'open', side: atk < 0 ? 1 : 1 });
+  arm(F, [bx - 4.2, sh + 1.4], nh, { sleeve: C.slate, fore: C.bone, r: [3, 2.4, 1.1], bell: 4.4, trim: 'gold2', hand: C.bone, kind: 'open', side: atk < 0 ? 1 : 1 });
   F.piece(ell([bx + 5, sh + 0.6], 3, 2.6), C.slateD);
   return F.frame(cx, gy);
 }
@@ -99,7 +99,7 @@ function flagellant(t = 0, atk = -1) {
   F.piece(chain([[hx - 4.6, sh - 2.6, 1.2], [hx + 0.6, sh - 1.4, 1.3], [hx + 4.6, sh - 2.8, 1.2]]), C.iron); for (const d of [-3.4, 0.4, 3.8]) F.dot(hx + d, sh - 0.2, 'iron0');
   // near arm
   const nh = atk === 0 ? [bx - 11, sh + 8] : atk === 1 ? [bx - 13, sh + 6] : [bx - 10.5 - s * 2.4, sh + 13];
-  arm(F, [bx - 7, sh + 1.2], nh, { sleeve: C.skin, fore: C.linen, wrap: true, r: [3.2, 2.5, 1.9], hand: C.skin, kind: 'fist', side: 1 });
+  arm(F, [bx - 4.6, sh + 1.6], nh, { sleeve: C.skin, fore: C.linen, wrap: true, r: [3.2, 2.5, 1.9], hand: C.skin, kind: 'fist', side: 1 });
   return F.frame(cx, gy);
 }
 
@@ -159,7 +159,7 @@ function mourner(t = 0, atk = -1) {
   F.piece(poly([[kx - 2.6, k0 - 3], [kx - 1.6, k0 - 7], [kx + 0.8 + f1, k0 - 12], [kx + 2, k0 - 7.4], [kx + 3.2, k0 - 3.4], [kx + 0.6, k0 - 0.4]], { smooth: true }), C.flame);
   // near arm folded at the waist
   const nh = atk === 0 ? [bx - 12, sh + 4] : atk === 1 ? [bx - 11, sh + 10] : [bx - 1.6 + s * 0.4, sh + 11.6];
-  arm(F, [bx - 5.8, sh + 1.6], nh, { sleeve: C.night, fore: C.night, r: [3.4, 2.3, 1.7], cuff: C.white, hand: C.inkD, kind: 'fist', side: 1, len: [8, 8] });
+  arm(F, [bx - 3.8, sh + 2.0], nh, { sleeve: C.night, fore: C.night, r: [3.4, 2.3, 1.7], cuff: C.white, hand: C.inkD, kind: 'fist', side: 1, len: [8, 8] });
   for (const dx of [-7, -4.6]) F.piece(chain([[bx + dx, sh - 1, 1.3], [bx + dx - 0.4, sh + (dx < -5 ? 5 : 3), 1.2]]), C.wax);
   return F.frame(cx, gy);
 }
@@ -201,7 +201,7 @@ function gravewarden(t = 0, atk = -1) {
   const nh = atk === 0 ? [bx - 13, sh - 8] : atk === 1 ? [bx - 11, sh + 10] : [bx - 12 - s * 1.4, sh + 13], ma = atk === 0 ? -1.9 : atk === 1 ? 2.4 : 2.1;
   F.piece(chain([[nh[0] - cos(ma) * 3, nh[1] - sin(ma) * 3, 1.1], [nh[0] + cos(ma) * 9, nh[1] + sin(ma) * 9, 1.1]]), C.wood);
   { const m = [nh[0] + cos(ma) * 11.4, nh[1] + sin(ma) * 11.4]; F.piece(join(ell(m, 3), ...[0, 1, 2, 3, 4, 5].map((k) => chain([[...m, 1.2], [m[0] + cos(ma + k * PI / 3) * 4.4, m[1] + sin(ma + k * PI / 3) * 4.4, 0.8]]))), C.steel, { bev: 2.6 }); F.dot(m[0] - 0.5, m[1] - 0.5, 'outline'); }
-  arm(F, [bx - 8.4, sh + 2], nh, { sleeve: C.ironD, fore: C.iron, r: [3.2, 2.8, 2.4], hand: C.ironD, kind: 'fist', side: atk === 0 ? -1 : 1, hk: 1.15, cuff: C.steel });
+  arm(F, [bx - 5.5, sh + 2.4], nh, { sleeve: C.ironD, fore: C.iron, r: [3.2, 2.8, 2.4], hand: C.ironD, kind: 'fist', side: atk === 0 ? -1 : 1, hk: 1.15, cuff: C.steel });
   F.piece(ell([bx - 9, sh + 0.4], 5.4, 4.6, 0.3), C.iron); F.piece(ell([bx - 8.6, sh - 1.6], 4.6, 3.2, 0.2), C.steel); F.dot(bx - 11, sh + 1, 'iron0'); F.dot(bx - 7, sh + 3, 'iron0');
   return F.frame(cx, gy);
 }
@@ -246,7 +246,7 @@ function votary(t = 0, atk = -1) {
   F.piece(poly([[hx - 9, hy + 7], [hx - 7.4, hy - 2], [hx - 4, hy - 6.4], [hx + 2, hy - 7], [hx + 6.4, hy - 2.4], [hx + 8.6, hy + 6], [hx + 4, hy + 9], [hx - 4, hy + 9]], { smooth: true }), C.brown, { bev: 4 });
   face(F, 'bruteS', hx - 5, hy - 5, C.rot, { eye: 'gold0', shade: 5, shape: 'bar', open: atk === 1 ? 2 : atk === 0 ? 1 : 0 });
   const nh = atk === 0 ? [bx - 18, sh - 1] : atk === 1 ? [bx - 20, sh + 6] : [bx - 17.6, sh + 17 + s];
-  arm(F, [bx - 11, sh + 3.4], nh, { sleeve: C.rot, fore: C.rot, r: [4.4, 3.6, 2.6], brace: C.linen, hand: C.rot, kind: 'open', side: 1, hk: 1.15, ang: atk < 0 ? 1.8 : PI });
+  arm(F, [bx - 7.3, sh + 3.8], nh, { sleeve: C.rot, fore: C.rot, r: [4.4, 3.6, 2.6], brace: C.linen, hand: C.rot, kind: 'open', side: 1, hk: 1.15, ang: atk < 0 ? 1.8 : PI });
   return F.frame(cx, gy);
 }
 
@@ -269,7 +269,7 @@ function cherub(t = 0, atk = -1) {
   for (const [dx, dy, r] of [[-6.4, -1.4, 2.2], [-5.6, -4.8, 2.3], [-2, -7, 2.4], [2.4, -7, 2.3], [5.8, -4.8, 1.9]]) { F.piece(ell([hx + dx, hy + dy], r), C.boneD); F.dot(hx + dx - 0.4, hy + dy - 0.2, 'bone4'); }
   halo(F, hx - 0.6, hy - 12, 6, 2.4);
   const nh = atk === 0 ? [bx - 8, sh - 4] : atk === 1 ? [bx + 8, sh + 6] : [bx - 7.6, sh + 8 + s];
-  arm(F, [bx - 4.4, sh + 1.6], nh, { sleeve: C.bone, fore: C.bone, r: [2.5, 2.1, 1.7], hand: C.bone, kind: 'open', side: atk === 0 ? -1 : 1, len: [5.4, 5], hk: 0.9 });
+  arm(F, [bx - 2.9, sh + 2.0], nh, { sleeve: C.bone, fore: C.bone, r: [2.5, 2.1, 1.7], hand: C.bone, kind: 'open', side: atk === 0 ? -1 : 1, len: [5.4, 5], hk: 0.9 });
   F.line([[bx - 6, sh + 1], [bx - 4.6, sh + 3], [bx - 5.4, sh + 4.6]], 'bone4');
   return F.frame(cx, gy);
 }
@@ -285,7 +285,7 @@ function wisp(t = 0, atk = -1) {
   const hk = atk === 0 ? [bx + 5, sh - 3] : atk === 1 ? [bx + 11, sh + 2] : [bx + 5, sh + 6];
   arm(F, [bx + 4, sh + 1.4], [hk[0] + 2, hk[1] + 1], { sleeve: S, fore: S, r: [2, 2, 1.8], bell: 2.6, hand: W, kind: 'fist', side: 1, len: [5, 5], hk: 0.7 });
   if (atk !== 1) { F.piece(poly([[hk[0] - 6, hk[1] - 2], [hk[0], hk[1]], [hk[0] + 6, hk[1] - 2], [hk[0] + 6, hk[1] + 3], [hk[0], hk[1] + 5], [hk[0] - 6, hk[1] + 3]]), W, { flat: true }); F.line([[hk[0], hk[1]], [hk[0], hk[1] + 5]], 'holy4'); for (const [a, b] of [[-4, 0.4], [-4, 2], [2, 1], [2, 2.6]]) F.line([[hk[0] + a, hk[1] + b - 0.6], [hk[0] + a + 2, hk[1] + b]], 'holy3'); }
-  arm(F, [bx - 4.4, sh + 1.4], atk === 1 ? [bx + 9, sh + 5] : atk === 0 ? [bx - 8, sh - 4] : [hk[0] - 5, hk[1] + 2], { sleeve: S, fore: S, r: [2.2, 2, 1.8], bell: 2.8, hand: W, kind: 'fist', side: 1, len: [5, 5], hk: 0.7 });
+  arm(F, [bx - 2.9, sh + 1.8], atk === 1 ? [bx + 9, sh + 5] : atk === 0 ? [bx - 8, sh - 4] : [hk[0] - 5, hk[1] + 2], { sleeve: S, fore: S, r: [2.2, 2, 1.8], bell: 2.8, hand: W, kind: 'fist', side: 1, len: [5, 5], hk: 0.7 });
   // ruff, head, a flame for hair
   const hx = bx + 1, hy = sh - 8;
   const fl = [[hx - 6.4, hy + 2], [hx - 7.4, hy - 4], [hx - 8.4 + w(0) * 0.6, hy - 9, 1], [hx - 4.4, hy - 6.6], [hx - 3 + w(1), hy - 14, 1], [hx + 0.6, hy - 7.6], [hx + 3 + w(2) * 0.6, hy - 11, 1], [hx + 4.6, hy - 5.6], [hx + 6.6, hy - 3], [hx + 6, hy + 2]];
@@ -319,7 +319,7 @@ function siltWretch(t = 0, atk = -1) {
   face(F, 'drownedS', hx - 5, hy - 6, C.drown, { eye: 'holy0', glow: 'sea1', shape: 'drip', open: atk === 1 ? 2 : atk === 0 ? 1 : 0 });
   for (const [x0, y0, x1, y1, x2, y2] of [[-4, -4, -8, 2, -7.4, 10 + s], [-1, -6, -7, -4, -9.6, 5 - s], [2, -6, -2, -8, -6, -6], [3, -6, 6, -7, 7.6, -2 + s]]) F.piece(chain([[hx + x0, hy + y0, 1.7], [hx + x1, hy + y1, 1.3], [hx + x2, hy + y2, 0.6]]), C.moss);
   const nh = atk === 0 ? [bx - 12, sh - 9] : atk === 1 ? [bx + 16, sh + 12] : [bx - 10.6 - s * 2, sh + 15];
-  arm(F, [bx - 7, sh + 2], nh, { sleeve: C.drown, fore: C.drown, r: [3.1, 2.4, 2.1], hand: C.drown, kind: 'claw', nail: 'cloth0', hk: 1.25, side: atk === 0 ? -1 : 1, ang: atk < 0 ? 1.4 : undefined, mid: (e, wr) => { const m = lerp(e, wr, 0.4); F.piece(chain([[m[0] - 1, m[1], 1], [m[0] - 2.4, m[1] + 5, 0.8], [m[0] - 1.8, m[1] + 9 + s, 0.4]]), C.mossD); } });
+  arm(F, [bx - 4.6, sh + 2.4], nh, { sleeve: C.drown, fore: C.drown, r: [3.1, 2.4, 2.1], hand: C.drown, kind: 'claw', nail: 'cloth0', hk: 1.25, side: atk === 0 ? -1 : 1, ang: atk < 0 ? 1.4 : undefined, mid: (e, wr) => { const m = lerp(e, wr, 0.4); F.piece(chain([[m[0] - 1, m[1], 1], [m[0] - 2.4, m[1] + 5, 0.8], [m[0] - 1.8, m[1] + 9 + s, 0.4]]), C.mossD); } });
   return F.frame(cx - 8, gy);
 }
 
@@ -368,7 +368,7 @@ function barrowDead(t = 0, atk = -1) {
   F.piece(chain([[hx - 6.6, hy - 3.4, 1.4], [hx, hy - 4.6, 1.5], [hx + 6.6, hy - 4.8, 1.4]]), C.gold); for (const [d, h] of [[-5, 4], [0.4, 6.4], [5.6, 4]]) F.piece(poly([[hx + d - 1.6, hy - 5.2], [hx + d, hy - 5.4 - h], [hx + d + 1.6, hy - 5.6]]), C.gold); F.dot(hx + 0.4, hy - 5, 'blood0');
   F.piece(chain([[hx - 5, hy + 3, 1.2], [hx - 9, hy + 6 + s, 1.1], [hx - 12, hy + 11 - s, 0.8]]), LW);
   const nh = atk === 0 ? [bx - 11, sh + 9] : atk === 1 ? [bx - 13, sh + 4] : [bx - 10 - s * 2, sh + 13.4];
-  arm(F, [bx - 7, sh + 1.6], nh, { sleeve: LL, fore: LL, wrap: true, wrapUp: true, r: [3.2, 2.5, 1.9], brace: VB, hand: LL, kind: 'open', side: 1, ang: atk < 0 ? 1.5 : undefined, mid: (e) => F.piece(chain([[e[0], e[1] + 1, 1], [e[0] - 3, e[1] + 6 + s, 0.9], [e[0] - 3.4, e[1] + 11, 0.5]]), LW) });
+  arm(F, [bx - 4.6, sh + 2.0], nh, { sleeve: LL, fore: LL, wrap: true, wrapUp: true, r: [3.2, 2.5, 1.9], brace: VB, hand: LL, kind: 'open', side: 1, ang: atk < 0 ? 1.5 : undefined, mid: (e) => F.piece(chain([[e[0], e[1] + 1, 1], [e[0] - 3, e[1] + 6 + s, 0.9], [e[0] - 3.4, e[1] + 11, 0.5]]), LW) });
   F.piece(ell([bx - 7.6, sh + 0.4], 4, 3.2, 0.3), VB); F.dot(bx - 9, sh - 0.6, 'sea0');
   return F.frame(cx, gy);
 }
@@ -442,7 +442,7 @@ function gleaner(t = 0, atk = -1) {
   F.piece(poly([[hx - 2.6, hy - 4.6], [hx + 3.4, hy - 5.4], [hx + 6, hy - 1], [hx + 8.6, hy + 5], [hx + 7, hy + 8.4], [hx + 3.6, hy + 7.4], [hx - 0.4, hy + 2]], { smooth: true }), C.bone, { bev: 3 });
   F.piece(chain([[hx + 3.4, hy - 5, 1.8], [hx + 0, hy - 11, 1.7], [hx - 5, hy - 13.4, 1.4], [hx - 9, hy - 11.4, 0.7]]), C.bone, { tex: bands(2, 0.6, 1) });
   { const hl = F.piece(poly([[hx + 0, hy - 3.4], [hx + 3.4, hy - 4], [hx + 5.4, hy - 0.4], [hx + 7.4, hy + 5], [hx + 6, hy + 7], [hx + 3, hy + 5.4], [hx + 0.4, hy + 1]], { r: 0.3 }), mat('ink', 1, 0, 0, 0, 0), { flat: true, cast: 0 }); eyes(F, hx + 3.4, hy - 0.6, { eye: 'ember0', glow: 'ember2', shape: 'halves', on: hl, flare: atk === 1 }); }
-  arm(F, [bx - 7.6, sh + 3], nh, { sleeve: C.brown, fore: C.linen, wrap: true, r: [3.4, 2.6, 2], hand: C.bone, kind: 'fist', side: 1, len: [7, 7] });
+  arm(F, [bx - 5.0, sh + 3.4], nh, { sleeve: C.brown, fore: C.linen, wrap: true, r: [3.4, 2.6, 2], hand: C.bone, kind: 'fist', side: 1, len: [7, 7] });
   return F.frame(cx, gy);
 }
 

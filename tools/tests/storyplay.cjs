@@ -50,7 +50,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
     out.regionSteps = await p.evaluate((k) => ({ ...HS.qOf(`story${k}`).c }), CH);
     const Dr = await p.evaluate(() => { const it = HS.room.interact.find((q) => q.label === 'ENTER'); return it && { x: it.x, y: it.y }; }); await p.evaluate(([x, y]) => { for (const e of HS.enemies) if (Math.hypot(e.x - x, e.y - y) < 500) e.dead = true; }, [Dr.x, Dr.y]); await walkTo(Dr.x, Dr.y + 4);  await press('KeyE');
     for (let i = 0; i < 250 && !(await p.evaluate(() => HS.game.scene === 'wound' && !HS.room.region && HS.game.state === 'play')); i++) await p.waitForTimeout(100);
-  } else { const D = await p.evaluate(() => { const d = HS.room.interact.find((q) => q.door); return d && { x: d.x, y: d.y }; }); await walkTo(D.x, D.y + 4); out.doorButton = await p.evaluate(() => HS.interact && HS.interact.label); await press('KeyE'); }
+  } else { const D = await p.evaluate(() => { const d = HS.room.interact.find((q) => q.door); return d && { x: d.x, y: d.y }; }); await walkTo(D.x, D.y + 4); out.doorButton = await p.evaluate(() => HS.interact && HS.interact.label); await press('KeyE'); await scan('door'); await shot('door'); out.asked = await p.evaluate(() => { const A = HS.game.ask; if (!A) return null; HS.game.ask = null; A.yes(); return A.yesLabel; }); /* round 207: chapters after the ending share the doors with the Stations */ }
   for (let i = 0; i < 60 && (await st()).scene !== 'wound'; i++) await p.waitForTimeout(100);
   await p.waitForTimeout(800); await scan('arrive'); await shot('arrive');
   out.run = await p.evaluate(() => ({ story: HS.game.run.story, find: !!HS.storyFind, lvl: HS.SAVE.lvl }));

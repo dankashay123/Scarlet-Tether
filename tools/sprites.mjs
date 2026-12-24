@@ -31,7 +31,7 @@ const SOFT_SHEETS = new Set(['ui']);
 setRes(1);
 // v5: sculpted models (tools/sdf.mjs) replace hand-drawn animations by name.
 const OVR = {};
-for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'street', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'wallwork', 'city']) {
+for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'street', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'wallwork', 'city', 'fire', 'inside', 'home']) {
   let set;
   try { set = (await import(`./models/${m}.mjs`)).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') console.warn(`models/${m}.mjs failed to load: ${e.message}`); continue; }
   for (const [sh, anims] of Object.entries(set)) OVR[sh] = { ...OVR[sh], ...anims };
@@ -201,19 +201,36 @@ function sheet(name, anims, extra = {}) {
 }
 // Round 203: things that stand on the ground end where the ground begins: the dark line under the foot is taken off (the
 // game lays a shadow there, on whatever ground it is), so nothing looks cut out and stuck on.
-const SEATED = new Set(['hall', 'props', 'loot', 'town', 'town2', 'street', 'moor', 'fen', 'ash', 'salt', 'arrive', 'hunt', 'arena', 'trade', 'wild', 'night', 'grave', 'captive', 'city', 'rare']);
-const UNSEATED = /^(icon|gear|slot|legend|setitem|mythic|ingr|marms|aarms|coin|orb|key|vial|gem|rub|test|indul|tear|ember|wall|decor|pilaster|web|hangchain|quill|bait|sign)/;
+const SEATED = new Set(['hall', 'props', 'loot', 'town', 'town2', 'street', 'moor', 'fen', 'ash', 'salt', 'arrive', 'hunt', 'arena', 'trade', 'wild', 'night', 'grave', 'captive', 'city', 'rare', 'home']);
+const UNSEATED = /^(boards|chalk|coats|pane|rug|icon|gear|slot|legend|setitem|mythic|ingr|marms|aarms|coin|orb|key|vial|gem|rub|test|indul|tear|ember|wall|decor|pilaster|web|hangchain|quill|bait|sign)/;
 function seat(f) {
   const px = f.px || (f.frame && f.frame.px); if (!px || !f.w) return f; const ink = IDX.outline, w = f.w, h = f.h; let foot = -1;
   for (let y = h - 1; y >= 0 && foot < 0; y--) for (let x = 0; x < w; x++) if (px[y * w + x] >= 0) { foot = y; break; }
   for (let x = 0; x < w; x++) { let y = foot; while (y >= 0 && px[y * w + x] < 0) y--; if (y < 0 || y < foot - 12) continue; if (px[y * w + x] === ink && y && px[(y - 1) * w + x] >= 0 && px[(y - 1) * w + x] !== ink) px[y * w + x] = -1; }
   return f;
 }
+const live = (f) => ({ ...(f.mv ? { mv: f.mv } : {}), ...(f.wicks && f.wicks.length ? { wick: f.wicks } : {}) });
+// Pictures drawn with a lit candle or a small fire in a single frame: each cluster of flame colours is found, and the game
+// burns a moving flame there.
+const FLAMES = new Set(['arena/candlemass_tall', 'arena/candlemass_low', 'arena/charnelKing_tall', 'street/shrine_small', 'street/bunting_pole']);
+const HOT = new Set(['ember0', 'ember1', 'ember2', 'gold0', 'white', 'ember0h', 'ember1h'].map((n) => IDX[n]).filter((n) => n !== undefined));
+function flamesIn(f) {
+  const { w, h, px } = f, seen = new Uint8Array(w * h), out = [];
+  for (let k = 0; k < w * h; k++) { if (seen[k] || !HOT.has(px[k])) continue; const st = [k], c = []; seen[k] = 1; while (st.length) { const q = st.pop(); c.push(q); for (const d of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) { const r = q + d; if (r >= 0 && r < w * h && !seen[r] && HOT.has(px[r])) { seen[r] = 1; st.push(r); } } } if (c.length < 5) continue; const yb = Math.max(...c.map((q) => Math.floor(q / w))), row = c.filter((q) => Math.floor(q / w) >= yb - 1).map((q) => q % w); out.push([Math.round(row.reduce((a, b) => a + b, 0) / row.length), yb]); }
+  return out;
+}
 function drawSheet(name, anims, extra = {}) {
   if (process.argv.includes('--audit')) { const old = Object.keys(anims).filter((k) => !(OVR[name] && OVR[name][k])); if (old.length) console.log(`old art in ${name}: ${old.join(' ')}`); }
   setInk(!SOFT_SHEETS.has(name)); setForm(name.startsWith('mon_') || name === 'hunt'); // round 198: monsters are shaded as one rounded body
   if (OVR[name]) { anims = { ...anims }; for (const [a, fn] of Object.entries(OVR[name])) { const k = PROP_K[`${name}/${a}`] || MODEL_K[name.startsWith('mon_') ? a.split('_')[0] : name] || 1; setModelK(k); try { anims[a] = fn().map(upFrame); } finally { setModelK(1); } } }
   if (SEATED.has(name)) for (const [a, fs] of Object.entries(anims)) if (!UNSEATED.test(a)) fs.forEach((f, i) => { fs[i] = seat(f); }); // round 203
+  // Round 206: the moving parts of a picture become animations of their own (`<anim>~<frame>~<part>`), cropped, and the
+  // frame lists where each goes (`mv`: [name, x, y, kind]) and where its candles burn (`wick`: [x, y]).
+  for (const [a, fs] of Object.entries(anims)) fs.forEach((f, i) => {
+    if (FLAMES.has(`${name}/${a}`) && !(fs.length > 1 && i)) f.wicks = flamesIn(f);
+    if (!f.parts) return; if (anims[a] === fs) anims = { ...anims };
+    f.mv = f.parts.map((p, k) => { let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (const q of p.fr) for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (q.px[y * q.w + x] >= 0) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } const w = x1 - x0 + 1, h = y1 - y0 + 1, id = `${a}~${i}~${k}`; anims[id] = p.fr.map((q) => { const o = new Frame(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o.px[y * w + x] = q.px[(y + y0) * q.w + x + x0]; return Object.assign(o, { ax: 0, ay: 0 }); }); return [id, x0, y0, p.kind]; });
+  });
   for (const a of Object.keys(anims)) if (DROP.has(`${name}/${a}`)) { anims = { ...anims }; delete anims[a]; }
   // Monster frames are cropped to their pixels (on the 2x2 grid), keeping the feet anchor.
   if (name.startsWith('mon_')) for (const fs of Object.values(anims)) fs.forEach((f, i) => { if (f.ax !== undefined) fs[i] = trim(f); });
@@ -235,7 +252,7 @@ function drawSheet(name, anims, extra = {}) {
     json.anims[anim] = frames.map((f, c) => {
       const x0 = ox + c * cellW[r];
       for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) big.px[(oy + y) * W + x0 + x] = f.px[y * f.w + x];
-      return f.ax !== undefined ? { x: x0, y: oy, w: f.w, h: f.h, ax: f.ax, ay: f.ay } : { x: x0, y: oy, w: f.w, h: f.h, ...(f.win ? { win: f.win } : {}) };
+      return f.ax !== undefined ? { x: x0, y: oy, w: f.w, h: f.h, ax: f.ax, ay: f.ay, ...live(f) } : { x: x0, y: oy, w: f.w, h: f.h, ...(f.win ? { win: f.win } : {}), ...live(f) };
     });
   });
   return { name, frame: big, json };

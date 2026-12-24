@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, soundfile as sf
 import kit
 from book import BOOK
-import combat, voices, rites, world, wardens  # noqa: F401
+import combat, voices, rites, world, wardens, skins  # noqa: F401
 TMP = os.environ.get('BUILD_DIR', '/tmp/hollow-sound')
 def stft(x, N=1024, H=256): x = np.pad(x, (N // 2, N)); w = np.hanning(N); return np.abs(np.stack([np.fft.rfft(x[i:i + N] * w) for i in range(0, len(x) - N, H)], 1)) + 1e-9
 def nums(n):

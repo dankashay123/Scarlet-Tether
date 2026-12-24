@@ -48,7 +48,7 @@ function niche(v) {
   A.fill(o, 'stone', 4, (x, y) => (x - cx) * 0.12 + (y < 10 ? -0.6 : 0)); A.each(but(o, i), (x, y) => { const a = y < 11 ? round(Math.atan2(y - 11, x - cx) * 4) : y >> 3, b = y < 11 ? round(Math.atan2(y - 11, x + 1 - cx) * 4) : (y + 1) >> 3; if (a !== b) A.set(x, y, 'stone', 6.8); }); A.each(o, (x, y) => { if (!o(x - 1, y) || !o(x, y - 1)) A.set(x, y, 'stone', 2.4); else if (!o(x + 1, y)) A.set(x, y, 'stone', 6.4); });
   A.each(i, (x, y) => A.set(x, y, 'ink', !i(x - 2, y) || !i(x, y - 2) ? 0.6 : 2 + (y - 8) * -0.03)); A.each(rect(4, g - 3, 17, g - 1), (x, y) => { if (i(x, y)) A.set(x, y, 'stone', 4.6 + (y - g + 3)); });
   const lit = (x, y) => A.each(i, (X, Y) => { const d = Math.hypot(X - x, (Y - y) * 0.8), k = Y * W + X; if (A.r[k] === 'ink' && d < 9) A.set(X, Y, d < 5 ? 'ember' : 'roof', d < 5 ? 6.6 : 7); });
-  const flame = (x, y) => { A.set(x, y - 1, 'gold', 0); A.set(x, y - 2, 'gold', 1); A.set(x, y - 3, 'ember', 2); };
+  const flame = (x, y) => { A.wick(x, y - 1); A.set(x, y - 1, 'gold', 0); A.set(x, y - 2, 'gold', 1); A.set(x, y - 3, 'ember', 2); };
   if (v === 0) { lit(cx, 17); for (const [x, h] of [[8, 5], [11, 8], [13, 4]]) { A.fill(rect(x - 1, g - 2 - h, x, g - 2), 'bone', 4, (X) => (X === x ? 1.6 : 0)); flame(x - (h > 6 ? 1 : 0), g - 2 - h); } for (const x of [6, 9, 12, 14]) A.set(x, g - 2, 'bone', 5); }
   if (v === 1) { pot(A, 10.5, g - 2, 5, 11); A.each(rect(6, g - 9, 15, g - 8), (x, y) => { if (A.r[y * W + x] === 'pot') A.set(x, y, 'gold', 4.4 + (x - 10) * 0.3); }); }
   if (v === 2) { skull(A, 10.5, g - 6, 4.4, { seed: 3 }); A.fill(rect(6, g - 2, 15, g - 2), 'ink', 1); }
@@ -69,7 +69,7 @@ function loculus(v) {
 }
 // Left on the ledge: candle ends, a row of cups, a skull, two books, a folded cloth with a flower.
 function shelf(v) {
-  const A = new Art(28, 18), g = 15, flame = (x, y) => { A.set(x, y - 1, 'gold', 0); A.set(x, y - 2, 'gold', 1); A.set(x, y - 3, 'ember', 2); };
+  const A = new Art(28, 18), g = 15, flame = (x, y) => { A.wick(x, y - 1); A.set(x, y - 1, 'gold', 0); A.set(x, y - 2, 'gold', 1); A.set(x, y - 3, 'ember', 2); };
   if (v === 0) { for (const [x, h] of [[4, 4], [8, 8], [13, 5], [18, 9], [23, 3]]) { const q = rect(x - 1, g - h, x + 1, g); A.rim(q); A.fill(q, 'bone', 4, (X) => (X - x) * 1.1); if (h !== 3) flame(x, g - h); A.set(x - 1, g + 1, 'bone', 5); if (h > 5) { A.set(x + 1, g + 1, 'bone', 6); A.set(x + 1, g + 2, 'bone', 6); } } }
   if (v === 1) { pot(A, 5, g + 1, 4, 9); pot(A, 13, g + 1, 3, 6); pot(A, 21, g + 1, 4, 10); }
   if (v === 2) { skull(A, 9, g - 4, 4, { seed: 6 }); skull(A, 19, g - 3.4, 3.6, { seed: 9 }); }

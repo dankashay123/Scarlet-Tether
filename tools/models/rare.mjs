@@ -31,7 +31,7 @@ function knight(t = 0, atk = -1) {
   face(F, 'skull', hx - 7, hy - 10, C.bone, { eye: 'violet0', glow: 'violet2', shape: 'slits', shade: 7, open: k ? 1 : 0 });
   F.piece(poly([[hx - 8, hy - 4], [hx - 9.4, hy - 14], [hx - 5, hy - 9], [hx - 2.6, hy - 17], [hx + 0.8, hy - 9.6], [hx + 5, hy - 16], [hx + 6.4, hy - 9], [hx + 9.6, hy - 13], [hx + 8.6, hy - 4.6], [hx + 1, hy - 3]]), C.gold, { bev: 2 }); F.line([[hx - 8, hy - 5.4], [hx + 1, hy - 4.4], [hx + 8, hy - 6]], 'gold3'); for (const [q, c] of [[-4, 'blood0'], [1, 'holy2'], [5, 'blood0']]) F.stamp(hx + q - 1, hy - 8, ['.c.', 'ccd', '.d.'], { c, d: c === 'holy2' ? 'holy4' : 'blood2' });
   sword(F, h1, a, 34, 2.7, C.steel, { hilt: 8, guard: C.gold }); F.piece(ell([h1[0] + cos(a) * 2.4, h1[1] + sin(a) * 2.4], 1.2), C.violet, { cast: 0 }); hand(F, h1, C.ironD, 'fist', a, { hk: 1.1 });
-  arm(F, [bx - 8, sh + 2.4], h2, { sleeve: C.ironD, fore: C.iron, r: [3.3, 2.8, 2.2], hand: C.ironD, kind: 'fist', hk: 1.15, cuff: C.steel, side: w ? -1 : 1, mid: (e) => F.piece(ell(e, 2.8), C.steel) });
+  arm(F, [bx - 5.6, sh + 2.8], h2, { sleeve: C.ironD, fore: C.iron, r: [3.3, 2.8, 2.2], hand: C.ironD, kind: 'fist', hk: 1.15, cuff: C.steel, side: w ? -1 : 1, mid: (e) => F.piece(ell(e, 2.8), C.steel) });
   for (let i = 1; i >= 0; i--) F.piece(ell([bx - 9 + i * 0.4, sh + 0.4 + i * 3], 5.4 - i * 0.6, 3.8, 0.25), C.iron); F.piece(poly([[bx - 13, sh - 1], [bx - 12, sh - 7], [bx - 9, sh - 2.4]]), C.gold);
   F.piece(ell([bx + 9, sh + 0.4], 4.4, 3.6, -0.2), C.iron, { shift: 1 });
   return F.frame(cx, gy);
@@ -59,7 +59,7 @@ function collector(t = 0, atk = -1) {
   const hx = bx + 2.6, hy = sh - 8.6; for (const [a, l] of [[-9, 9], [-7, 12], [-5, 10]]) F.piece(chain([[hx + a, hy - 2, 2], [hx + a - 1, hy + l * 0.6, 1.8], [hx + a - s * 0.5, hy + l, 0.8]]), C.white, { cast: 0 }); face(F, 'miser', hx - 7, hy - 9, C.skin, { eye: 'gold0', glow: 'ember2', shape: 'odd', shade: 7, open: k ? 1 : 0 });
   F.piece(poly([[hx - 8.4, hy - 4], [hx - 9, hy - 14], [hx - 0.4, hy - 26], [hx + 8.4, hy - 14], [hx + 8.4, hy - 5]], {}), C.white, { bev: 5 }); F.piece(poly([[hx - 1.6, hy - 5], [hx - 1.6, hy - 21.4], [hx - 0.2, hy - 23.4], [hx + 1.4, hy - 21.4], [hx + 1.4, hy - 5]]), C.gold); F.piece(chain([[hx - 8.4, hy - 4.6, 1.7], [hx, hy - 3.8, 1.8], [hx + 8.4, hy - 5.4, 1.7]]), C.gold); F.piece(ell([hx - 0.2, hy - 12], 1.7), C.gore); for (const d of [-4.6, 4]) { F.line([[hx + d, hy - 10], [hx + d, hy - 7]], 'gold2'); F.line([[hx + d - 1, hy - 9], [hx + d + 1, hy - 9]], 'gold2'); }
   const h2 = w ? [bx - 16, sh + 3] : k ? [bx - 15, sh + 7] : [bx + 1, sh + 13.6];
-  arm(F, [bx - 9.6, sh + 3.4], h2, { sleeve: C.crimson, fore: C.crimson, r: [4.8, 3.8, 2.4], bell: 5.4, trim: 'gold1', hand: C.skin, kind: 'open', side: 1, hk: 1.05, len: [9, 9] }); if (m) for (const d of [2.4, 3.8]) F.dot(h2[0] + d, h2[1], 'gold0');
+  arm(F, [bx - 6.7, sh + 3.8], h2, { sleeve: C.crimson, fore: C.crimson, r: [4.8, 3.8, 2.4], bell: 5.4, trim: 'gold1', hand: C.skin, kind: 'open', side: 1, hk: 1.05, len: [9, 9] }); if (m) for (const d of [2.4, 3.8]) F.dot(h2[0] + d, h2[1], 'gold0');
   return F.frame(cx, gy);
 }
 
@@ -84,7 +84,7 @@ function motherwax(t = 0, atk = -1) {
   face(F, 'waxen', hx - 7, hy - 8, C.wax, { eye: 'gold0', glow: 'ember2', shape: 'twin', open: k ? 2 : 0 });
   for (const [dx, y0, l] of [[-6, 4, 9], [7, 5, 6], [-1, 11, 5]]) F.piece(chain([[hx + dx, hy + y0, 1.2], [hx + dx, hy + y0 + l, 1.5]]), C.wax);
   const h2 = w ? [bx - 13, sh + 8] : k ? [bx - 12, sh + 10] : [bx - 3 + s * 0.5, sh + 14];
-  arm(F, [bx - 8, sh + 4], h2, { sleeve: C.wax, fore: C.wax, r: [3.8, 3, 2.4], hand: C.wax, kind: 'open', side: 1, hk: 1.1, len: [8.6, 8.6], mid: (e, wr) => { for (const u of [0.1, 0.6]) { const p = lerp(e, wr, u); F.piece(chain([[p[0], p[1] + 1, 1.1], [p[0], p[1] + 5.4, 1.4]]), C.wax); } } });
+  arm(F, [bx - 5.6, sh + 4.4], h2, { sleeve: C.wax, fore: C.wax, r: [3.8, 3, 2.4], hand: C.wax, kind: 'open', side: 1, hk: 1.1, len: [8.6, 8.6], mid: (e, wr) => { for (const u of [0.1, 0.6]) { const p = lerp(e, wr, u); F.piece(chain([[p[0], p[1] + 1, 1.1], [p[0], p[1] + 5.4, 1.4]]), C.wax); } } });
   return F.frame(cx, gy);
 }
 
@@ -108,7 +108,7 @@ function bishop(t = 0, atk = -1) {
   F.piece(poly([[hx - 2.6, hy + 4], [hx - 3.4, hy - 3], [hx + 2, hy - 5.4], [hx + 6, hy - 3], [hx + 6.2, hy + 2], [hx + 3.6, hy + 7]], { smooth: true }), C.inkD); eyes(F, hx - 0.4 + 1.6, hy, { eye: 'violet0', glow: 'violet2', shape: 'seam' });
   F.piece(poly([[hx - 7.6, hy - 3.4], [hx - 8.4, hy - 13], [hx - 0.6, hy - 25], [hx + 7, hy - 14], [hx + 7, hy - 4.6]]), C.white, { bev: 5 }); F.piece(poly([[hx - 2, hy - 5], [hx - 2, hy - 22], [hx - 0.6, hy - 24.4], [hx + 1.2, hy - 22], [hx + 1.2, hy - 5]]), C.gold); F.piece(chain([[hx - 7.6, hy - 4.2, 1.7], [hx, hy - 3.6, 1.8], [hx + 7, hy - 5.4, 1.7]]), C.gold); F.piece(ell([hx - 0.4, hy - 12], 1.8, 2.2), C.spirit); for (const d of [-5, 0.4, 5]) F.dot(hx + d, hy - 4.6, 'violet1'); F.line([[hx - 4.6, hy - 13], [hx - 4.6, hy - 8]], 'violet2'); F.line([[hx + 4, hy - 13], [hx + 4, hy - 8]], 'violet2');
   const h2 = w ? [bx - 13, sh - 4] : k ? [bx - 13, sh + 6] : [bx - 10.4 - s, sh + 13];
-  arm(F, [bx - 8, sh + 3], h2, { sleeve: C.violet, fore: C.inkD, r: [3.8, 3, 1.4], bell: 5.8, trim: 'gold1', hand: C.white, kind: 'open', side: 1, ang: m ? 1.4 : undefined });
+  arm(F, [bx - 5.6, sh + 3.4], h2, { sleeve: C.violet, fore: C.inkD, r: [3.8, 3, 1.4], bell: 5.8, trim: 'gold1', hand: C.white, kind: 'open', side: 1, ang: m ? 1.4 : undefined });
   F.piece(ell([h1[0], h1[1]], 2.4), C.white);
   return F.frame(cx, gy);
 }
@@ -134,7 +134,7 @@ function jailer(t = 0, atk = -1) {
   const HM = F.piece(poly([[hx - 7.6, hy + 7], [hx - 8, hy - 3], [hx - 5, hy - 8.4], [hx + 3.4, hy - 9], [hx + 7.4, hy - 4], [hx + 7.4, hy + 7], [hx, hy + 9]], {}), C.iron, { bev: 6 }); F.line([[hx - 7.4, hy - 3.6], [hx, hy - 3], [hx + 7.4, hy - 4]], 'outline', HM); F.piece(chain([[hx - 2, hy - 8, 1.1], [hx + 0.4, hy + 0, 0.9]]), C.steel, { on: HM, line: false });
   F.piece(rect(hx - 2, hy - 1.6, 8.6, 5.4), C.inkD, { on: HM }); eyes(F, hx + 1 + 1.6, hy + 0.6, { eye: 'ember0', glow: 'ember2', shape: 'slits' }); for (const d of [-2, 2.4, 6]) F.line([[hx + d, hy - 1.6], [hx + d, hy + 3.6]], 'iron1h', HM); for (const [a, b] of [[-5, 0], [-5, 4], [0, 6], [4, 5.6]]) F.dot(hx + a, hy + b, 'iron0', HM);
   const h2 = w ? [bx - 15, sh + 8] : k ? [bx - 15, sh + 10] : [bx - 13.6 - s * 1.6, sh + 17];
-  arm(F, [bx - 10.4, sh + 3.4], h2, { sleeve: C.leather, fore: C.iron, r: [4.6, 3.8, 3], hand: C.leatherD, kind: 'fist', hk: 1.35, side: 1, cuff: C.steel, first: null });
+  arm(F, [bx - 7.3, sh + 3.8], h2, { sleeve: C.leather, fore: C.iron, r: [4.6, 3.8, 3], hand: C.leatherD, kind: 'fist', hk: 1.35, side: 1, cuff: C.steel, first: null });
   F.piece(ell([bx - 11, sh + 1.6], 6, 4.6, 0.3), C.iron); for (const [a, b] of [[-14, 1], [-11, 3], [-8, 1]]) F.dot(bx + a, sh + b, 'iron0'); for (const d of [-14, -10.6]) F.piece(poly([[bx + d - 1.4, sh - 1.4], [bx + d - 1, sh - 7], [bx + d + 1.6, sh - 2.4]]), C.steel);
   if (m) links(F, [[h2[0] - 1, h2[1] + 1], [h2[0] - 2 - s, h2[1] + 9]], C.iron, 1.6);
   return F.frame(cx, gy);
@@ -158,7 +158,7 @@ function bellringer(t = 0, atk = -1) {
   const hx = bx + 8.4, hy = sh - 5 + (k ? 3 : 0); hood(F, hx, hy, C.brown, { k: 0.95, rim: C.leather }); eyes(F, hx + 0 + 1.6, hy - 1, { shape: 'broken' });
   if (!w) bell(b, ba, 1);
   const h2 = w ? [b[0] - 7, b[1] + 10] : [b[0] - 9.6, b[1] + 1];
-  arm(F, [bx - 7, sh + 5], h2, { sleeve: C.brown, fore: C.linen, wrap: true, r: [4.6, 3.4, 2.4], hand: C.skin, kind: 'fist', side: w ? -1 : 1, hk: 1.25 });
+  arm(F, [bx - 4.9, sh + 5.4], h2, { sleeve: C.brown, fore: C.linen, wrap: true, r: [4.6, 3.4, 2.4], hand: C.skin, kind: 'fist', side: w ? -1 : 1, hk: 1.25 });
   if (k) for (const [d, e] of [[-14, 0], [-17, -4], [13, 0], [17, -5], [15, -1]]) F.dot(b[0] + d, gy - 2 + e, 'gold1');
   return F.frame(cx, gy);
 }
@@ -181,7 +181,7 @@ function matron(t = 0, atk = -1) {
   const hx = bx + 1.6, hy = sh - 9.6; F.piece(poly([[hx - 8, hy + 8], [hx - 8, hy - 3], [hx - 4, hy - 9], [hx + 3.6, hy - 9], [hx + 7, hy - 3], [hx + 5.4, hy + 7], [hx, hy + 9.4]], { smooth: true }), C.inkD, { bev: 5 }); F.piece(poly([[bx - 7, sh + 2], [hx - 5, hy + 3], [hx + 1, hy + 7], [hx + 6, hy + 3], [bx + 8, sh + 2], [bx + 1, sh + 5]], { smooth: true }), C.white);
   face(F, 'mask', hx - 6, hy - 9, C.bone, { eye: 'blood0', glow: 'blood1', shade: 6, shape: 'weep' }); F.piece(poly([[hx - 9.6, hy], [hx - 8, hy - 9], [hx + 0.6, hy - 14], [hx + 8.6, hy - 9], [hx + 9, hy - 5], [hx + 4, hy - 8.6], [hx - 3, hy - 7], [hx - 6.4, hy + 1], [hx - 5.6, hy + 9], [bx - 9, sh + 7], [bx - 11, sh + 4]]), C.violet, { bev: 3 });
   const h2 = w ? [bx - 12, sh + 6] : k ? [bx - 13, sh + 4] : [bx - 8.6 - s, sh + 14];
-  arm(F, [bx - 6, sh + 2.4], h2, { sleeve: C.violet, fore: C.violet, r: [3.4, 2.6, 1.9], cuff: C.white, hand: C.pale, kind: 'claw', side: 1, ang: m ? 1.5 : undefined });
+  arm(F, [bx - 4.2, sh + 2.8], h2, { sleeve: C.violet, fore: C.violet, r: [3.4, 2.6, 1.9], cuff: C.white, hand: C.pale, kind: 'claw', side: 1, ang: m ? 1.5 : undefined });
   return F.frame(cx, gy);
 }
 
@@ -206,7 +206,7 @@ function choirboy(t = 0, atk = -1) {
   // the hymnal, pages flying as it screams
   if (!k) { const b = m ? [bx + 3, sh + 12] : [bx - 8, sh + 10]; F.piece(poly([[b[0] - 7, b[1] - 3], [b[0], b[1] - 0.6], [b[0] + 7, b[1] - 3], [b[0] + 7, b[1] + 4], [b[0], b[1] + 6.4], [b[0] - 7, b[1] + 4]]), C.crimsonD); F.piece(poly([[b[0] - 6, b[1] - 4], [b[0], b[1] - 1.6], [b[0] + 6, b[1] - 4], [b[0] + 6, b[1] + 2], [b[0], b[1] + 4.6], [b[0] - 6, b[1] + 2]]), C.white, { flat: true }); F.line([[b[0], b[1] - 1.6], [b[0], b[1] + 4]], 'outline'); for (const q of [-4.4, 1.6]) for (const e of [-1.6, 0.2, 2]) F.line([[b[0] + q, b[1] + e + (q < 0 ? 0 : 0.6)], [b[0] + q + 2.6, b[1] + e + (q < 0 ? 0.8 : 0)]], e ? 'cloth3' : 'crimson2'); }
   const h2 = w ? [bx - 11, sh - 7] : k ? [bx + 10, sh + 11] : [bx - 4, sh + 13];
-  arm(F, [bx - 6, sh + 2.4], h2, { sleeve: C.white, fore: C.crimson, r: [3.6, 2.8, 1.7], bell: 5.4, hand: C.boneD, kind: 'claw', side: w ? -1 : 1, ang: m ? 0.3 : undefined, len: m ? [8, 8] : null });
+  arm(F, [bx - 4.2, sh + 2.8], h2, { sleeve: C.white, fore: C.crimson, r: [3.6, 2.8, 1.7], bell: 5.4, hand: C.boneD, kind: 'claw', side: w ? -1 : 1, ang: m ? 0.3 : undefined, len: m ? [8, 8] : null });
   if (k) for (const [a, b] of [[17, 2], [19, 5], [21, 1], [18, 9], [23, 6]]) F.dot(hx + a, hy + b, 'blood1');
   return F.frame(cx, gy);
 }
@@ -234,7 +234,7 @@ function gravedigger(t = 0, atk = -1) {
   if (k) { spade(); for (const [d, e] of [[14, 8], [17, 5], [20, 9], [23, 6]]) F.piece(ell([h1[0] + d, h1[1] + e], 1.4), C.brownD); }
   hand(F, h1, C.rot, 'fist', a, { k: 1.35, shift: 1 });
   const h2 = m ? [h1[0] + cos(a) * 14, h1[1] + sin(a) * 14] : [h1[0] - cos(a) * 9, h1[1] - sin(a) * 9], hh = m ? [bx - 14 - s, sh + 17] : h2;
-  arm(F, [bx - 11, sh + 3.6], hh, { sleeve: C.rot, fore: C.rot, r: [5, 4.2, 3.2], hand: C.rot, kind: 'fist', hk: 1.45, brace: C.leather, side: w ? -1 : 1 });
+  arm(F, [bx - 7.7, sh + 4.0], hh, { sleeve: C.rot, fore: C.rot, r: [5, 4.2, 3.2], hand: C.rot, kind: 'fist', hk: 1.45, brace: C.leather, side: w ? -1 : 1 });
   F.line([[bx - 14, sh + 4], [bx - 11, sh + 7]], 'rot4'); for (let i = 0; i < 3; i++) F.line([[bx - 13.6 + i * 1.4, sh + 3.4 + i * 1.2], [bx - 14.6 + i * 1.4, sh + 5.4 + i * 1.2]], 'rot4');
   return F.frame(cx, gy);
 }
@@ -255,7 +255,7 @@ function lantern(t = 0, atk = -1) {
   // the lantern
   { const l = [h1[0] + (k ? 3 : 1), h1[1] + 4], q = k ? 0.25 : m ? s * 0.08 : 0; F.piece(ring([l[0], l[1] - 1.6], 3, 2.6, 1), C.iron); F.piece(poly([[l[0] - 5, l[1] + 3], [l[0], l[1] - 0.6], [l[0] + 5, l[1] + 3]]), C.ironD); F.piece(rect(l[0] - 4, l[1] + 3, 8, 9), C.hot, { bev: 4 }); F.stamp(l[0] - 2, l[1] + 5, ['k..k', 'k..k', '....', '.kk.', '.kk.'], { k: 'ember4' }); for (const d of [-4, 0, 3.4]) F.line([[l[0] + d, l[1] + 3], [l[0] + d, l[1] + 12]], d ? 'outline' : 'gold2'); F.piece(rect(l[0] - 5, l[1] + 12, 10, 2), C.ironD); if (w || k) for (const [a, b] of [[8, 6], [-8, 7], [7, 11], [-7, 2]]) F.dot(l[0] + a, l[1] + b, 'gold0'); }
   const h2 = w ? [bx - 12, sh + 4] : k ? [bx - 13, sh + 8] : [bx - 10.6 - s, sh + 14];
-  arm(F, [bx - 7.4, sh + 3], h2, { sleeve: C.slate, fore: C.slate, r: [3.8, 3, 1.8], bell: 5.4, trim: 'gold2', hand: C.boneD, kind: 'claw', side: 1, ang: m ? 1.5 : undefined });
+  arm(F, [bx - 5.2, sh + 3.4], h2, { sleeve: C.slate, fore: C.slate, r: [3.8, 3, 1.8], bell: 5.4, trim: 'gold2', hand: C.boneD, kind: 'claw', side: 1, ang: m ? 1.5 : undefined });
   return F.frame(cx, gy);
 }
 
@@ -281,7 +281,7 @@ function cantor(t = 0, atk = -1) {
   // the conch
   { const a = w ? -0.5 : k ? -0.25 : -0.15, c = cos(a), q = sin(a), u = (x, yy) => [cc[0] + x * c - yy * q, cc[1] + x * q + yy * c]; const id = F.piece(poly([u(-9, 1), u(-4, -3), u(2, -6), u(9, -9), u(13, -4), u(12, 4), u(6, 7), u(-3, 4)], { smooth: true }), C.cream, { bev: 5 }); F.piece(poly([u(7, -6), u(11.6, -5.6), u(11.4, 2.6), u(6.6, 4.4), u(5.4, -1)], { smooth: true }), C.crimsonD, { on: id }); for (const d of [-6, -2, 2]) F.line([u(d, -3 - (d + 6) * 0.4), u(d + 1.4, 3.4 + (d + 6) * 0.2)], 'bone3', id); for (const [d, e] of [[0, -6.4], [4, -8.6], [-4, -4]]) F.piece(poly([u(d - 1.4, e + 1.4), u(d - 0.4, e - 2.6), u(d + 1.6, e + 1)]), C.cream, { cast: 0 }); if (k) for (const [d, e] of [[17, -7], [19, -1], [17, 5], [23, -4], [23, 2]]) { const p = u(d, e); F.dot(p[0], p[1], 'holy1'); F.dot(p[0] + 1, p[1], 'holy2'); } }
   const h2 = w || k ? [cc[0] - 4, cc[1] + 5] : [cc[0] - 6, cc[1] + 4];
-  arm(F, [bx - 7.6, sh + 3], h2, { sleeve: C.teal, fore: C.drown, r: [3.8, 3, 1.8], bell: 5.8, trim: 'gold1', hand: C.drown, kind: 'fist', side: 1, hk: 1.1 });
+  arm(F, [bx - 5.3, sh + 3.4], h2, { sleeve: C.teal, fore: C.drown, r: [3.8, 3, 1.8], bell: 5.8, trim: 'gold1', hand: C.drown, kind: 'fist', side: 1, hk: 1.1 });
   return F.frame(cx, gy);
 }
 
@@ -305,7 +305,7 @@ function abbot(t = 0, atk = -1) {
   F.piece(chain([[cx - 7, hip - 3.6, 1.5], [cx + 7, hip - 3.6, 1.5]]), C.rope); skullAt(F, cx - 6, hip + 1, 4, { seed: 2, turn: 1 });
   const hx = bx + 1.6, hy = sh - 9.4; hood(F, hx, hy, C.slate, { point: true, rim: C.cream, sw: s * 0.6 }); face(F, 'skullS', hx - 4, hy - 7, C.bone, { eye: 'flame0', glow: 'flame2', shade: 5, shape: 'tri', open: k ? 1 : 0 });
   const h2 = w ? [bx - 13, sh - 3] : k ? [bx - 13, sh + 6] : [bx - 10 - s, sh + 13];
-  arm(F, [bx - 7, sh + 3], h2, { sleeve: C.cream, fore: C.bone, r: [3.8, 3, 1.3], bell: 6, trim: 'slate3', hand: C.bone, kind: 'claw', side: 1, ang: m ? 1.3 : undefined });
+  arm(F, [bx - 4.9, sh + 3.4], h2, { sleeve: C.cream, fore: C.bone, r: [3.8, 3, 1.3], bell: 6, trim: 'slate3', hand: C.bone, kind: 'claw', side: 1, ang: m ? 1.3 : undefined });
   return F.frame(cx, gy);
 }
 

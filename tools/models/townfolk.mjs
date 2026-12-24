@@ -15,21 +15,24 @@ const SKM = { skin: C.skin, pale: C.skin, red: mat('skin', 1, 2, 3, 5), old: mat
 // One townsperson, about 46 px tall. sp: robe, sleeve, legs, boot (materials), len ('long', 'tunic', 'coat'), wide,
 // belly, head (HEAD name), skin, hair, hairCut, hat, beard, apron, tabard, stole, belt, collar, prop, hunch, body(J).
 const W = 84, H = 84, G = 76, CX = 38;
-function person(sp, pose = {}) {
+export function person(sp, pose = {}) {
   const { bob = 0, swing = 0, t = 0, legs = null, lift = [0, 0] } = pose, F = new Fig(W, H).soft(), B = bob, k = sp.wide || 1, hu = sp.hunch || 0, cx = CX - hu;
-  const skin = SKM[sp.skin || 'skin'], robeM = sp.robe, sl = sp.sleeve || robeM, lean = hu * 1.7, tx = cx + lean, sh = G - 30 + B + hu * 0.8, hip = G - 17 + B;
+  const skin = SKM[sp.skin || 'skin'], robeM = sp.robe, sl = sp.sleeve || robeM, lean = hu * 1.7, tx = cx + lean, sh = G - 34 + B + hu * 0.8, hip = G - 20 + B;
   const J = { F, cx, tx, sh, hip, B, G, t, sp, k, hair: HAIR[sp.hair || 'dark'], swing };
-  const hold = (HOLD[sp.prop] || (() => [tx + 7.5 + swing * 3, hip + 0.5]))(J), back = sp.both ? [hold[0] - 3, hold[1] + 1.4] : [tx - 7.4 * k - swing * 3, hip + 0.6];
+  const hold = (HOLD[sp.prop] || (() => [tx - 0.6 + swing * 5, hip + 1.6 - Math.abs(swing) * 0.8]))(J), back = sp.both ? [hold[0] - 3, hold[1] + 1.4] : [tx + 5.6 * k - swing * 5, hip + 0.4 - Math.abs(swing) * 0.8];
+  // Round 206: the body stands turned three quarters toward us. The near shoulder lies on the chest, a little back from its
+  // middle; the far one shows past the front of it. Neither ever starts behind the back.
+  const NS = [tx - 3 * k, sh + 3.6], FS = [tx + 4.6 * k, sh + 3];
   if (sp.back) sp.back(J);
-  const arm = (S, h, sf, side) => { const e = joint(S, h, 7.2, 7, side), l = hyp(h[0] - e[0], h[1] - e[1]) || 1, u = [(h[0] - e[0]) / l, (h[1] - e[1]) / l], wr = [h[0] - u[0] * 1.6, h[1] - u[1] * 1.6], bare = sp.rolled; F.piece(chain([[...e, bare ? 2.4 : 2.6], [...wr, bare ? 1.9 : 2.3]]), bare ? skin : sl, { shift: sf }); hand(F, h, skin, 'fist', Math.atan2(u[1], u[0]), { shift: sf }); F.piece(chain([[...S, 3 * k], [...e, 2.8]]), sl, { shift: sf }); F.piece(chain([[...lerp(e, wr, bare ? -0.02 : 0.9), 0.1], [...lerp(e, wr, bare ? 0.08 : 0.98), bare ? 2.7 : 2.4]]), sp.cuff || sl, { shift: sf, cast: 0 }); };
-  arm([tx + 5.4 * k, sh + 2.4], sp.both ? back : back, 1, sp.both ? 1 : 1);
+  const arm = (S, h, sf, side) => { const e = joint(S, h, 7.6, 7.6, side), l = hyp(h[0] - e[0], h[1] - e[1]) || 1, u = [(h[0] - e[0]) / l, (h[1] - e[1]) / l], wr = [h[0] - u[0] * 1.6, h[1] - u[1] * 1.6], bare = sp.rolled; F.piece(chain([[...e, bare ? 2.4 : 2.6], [...wr, bare ? 1.9 : 2.3]]), bare ? skin : sl, { shift: sf }); hand(F, h, skin, 'fist', Math.atan2(u[1], u[0]), { shift: sf }); F.piece(chain([[...S, 3 * k], [...e, 2.8]]), sl, { shift: sf }); F.piece(chain([[...lerp(e, wr, bare ? -0.02 : 0.9), 0.1], [...lerp(e, wr, bare ? 0.08 : 0.98), bare ? 2.7 : 2.4]]), sp.cuff || sl, { shift: sf, cast: 0 }); };
+  arm(FS, back, 1, 1);
   // legs, then the robe or tunic
-  if (sp.len !== 'long') for (const [i, s] of [[0, -1], [1, 1]]) { const sw = legs ? legs[i] : s * 2.6; leg(F, [cx + s * 2.2 * k, hip], [cx + s * 0.8 + sw, G - 2.7 - lift[i]], { thigh: sp.legs || C.brownD, shin: sp.legs || C.brownD, boot: sp.bare ? null : sp.boot || C.leatherD, foot: sp.bare ? skin : sp.boot || C.leatherD, cuff: sp.bare ? null : sp.cuffB || C.leather, r: [3, 2.5, 2], len: [8.4, 8.2], shift: s < 0 ? 1 : 0, toe: 4.8 }); }
+  if (sp.len !== 'long') for (const [i, s] of [[0, -1], [1, 1]]) { const sw = legs ? legs[i] : s * 2.6; leg(F, [cx + s * 2.2 * k, hip], [cx + s * 0.8 + sw, G - 2.7 - lift[i]], { thigh: sp.legs || C.brownD, shin: sp.legs || C.brownD, boot: sp.bare ? null : sp.boot || C.leatherD, foot: sp.bare ? skin : sp.boot || C.leatherD, cuff: sp.bare ? null : sp.cuffB || C.leather, r: [3, 2.4, 1.9], len: [10, 9.6], shift: s < 0 ? 1 : 0, toe: 4.8 }); }
   else for (const [i, s] of [[0, -1], [1, 1]]) { const sw = legs ? legs[i] : s * 2.4, x = cx + s * 1.4 + sw, y = G - lift[i]; F.piece(poly([[x - 2.6, y - 3.4], [x + 2, y - 3.4], [x + 4.6, y - 1.4], [x + 4.8, y], [x - 2.6, y]]), sp.boot || C.leatherD, { shift: s < 0 ? 1 : 0 }); }
-  const st = legs ? (legs[1] - legs[0]) * 0.18 : 0, y1 = sp.len === 'long' ? G - 2 + B * 0.3 : sp.len === 'coat' ? G - 7 + B * 0.6 : G - 11 + B * 0.7, w1 = (sp.len === 'long' ? 9 : 7.4) * k + Math.abs(st) * 0.5;
+  const st = legs ? (legs[1] - legs[0]) * 0.18 : 0, y1 = sp.len === 'long' ? G - 2 + B * 0.3 : sp.len === 'coat' ? G - 8.6 + B * 0.6 : G - 14 + B * 0.7, w1 = (sp.len === 'long' ? 9 : 7.4) * k + Math.abs(st) * 0.5;
   const R = robe(F, cx, hip - 3, y1, 5 * k, w1, sp.skirt || robeM, { n: 6, jag: sp.rag || 0, trim: sp.trim, sway: -st }); if (sp.hem) F.line([[cx - w1 + 0.6 - st, y1 - 2.4], [cx - st, y1 - 1.6], [cx + w1 - 0.6 - st, y1 - 2.4]], sp.hem, R);
   // trunk
-  const by = sp.belly || 0, T = F.piece(poly([[tx - 6.8 * k, sh + 3], [tx - 3.4 * k, sh], [tx + 4 * k, sh], [tx + 6.8 * k, sh + 3], [tx + 6.2 * k + by, sh + 9], [cx + 5.4 * k + by, hip - 1], [cx - 5.2 * k, hip - 1], [tx - 6 * k, sh + 9]], { r: 1 }), robeM, { bev: 4 }); J.T = T; J.R = R;
+  const by = sp.belly || 0, T = F.piece(poly([[tx - 6.4 * k, sh + 4], [tx - 5 * k, sh + 1.6], [tx - 2 * k, sh - 0.4], [tx + 2.6 * k, sh - 0.4], [tx + 5.4 * k, sh + 1.4], [tx + 6.8 * k, sh + 4.6], [tx + 6.6 * k + by, sh + 8.6], [cx + 5.2 * k + by, hip - 1], [cx - 5 * k, hip - 1], [tx - 6 * k, sh + 9]], { r: 1 }), robeM, { bev: 4, shift: 1 }); J.T = T; J.R = R;
   F.fold([[tx - 4 * k, sh + 5], [tx - 2.6 * k, hip - 3]], 1, T);
   if (sp.body) sp.body(J);
   if (sp.tabard) { const q = F.piece(poly([[tx - 3.6, sh + 1], [tx + 4.6, sh + 1], [cx + 5.4 - st, G - 13 + B * 0.6], [cx + 1 - st, G - 11 + B * 0.6], [cx - 3.6 - st, G - 13 + B * 0.6]]), sp.tabard, { bev: 2.4 }); F.stamp(tx - 1, sh + 5, ['.g.', 'ggg', '.g.', '.g.'], { g: 'gold1' }, { on: q }); }
@@ -45,7 +48,7 @@ function person(sp, pose = {}) {
   eyes(F, hx + 1.4, hy + 0.2, { eye: sp.glow?.[0] || 'gold1', glow: sp.glow?.[1] || 'ember3', shape: sp.eyes || 'far', dim: sp.dim });
   if (sp.beard) { const L = sp.beard === 'long' ? 6 : sp.beard === 'full' ? 3 : 1, b = F.piece(poly([[hx - 5.4, hy + 1.6], [hx - 3.4, hy + 3.6], [hx - 1, hy + 2.2], [hx + 2.4, hy + 2.6], [hx + 5.4, hy + 2], [hx + 6.6, hy + 4], [hx + 5.6, hy + 7 + L * 0.4], [hx + 2, hy + 8 + L], [hx - 2.4, hy + 7 + L * 0.5], [hx - 5.2, hy + 4.4]], { r: 0.6 }), hc, { bev: 2.4 }); F.fold([[hx - 2, hy + 5], [hx - 1, hy + 8 + L * 0.6]], 1, b); F.fold([[hx + 2.6, hy + 6], [hx + 2, hy + 8 + L]], 1, b); }
   if (sp.cut) CUT[sp.cut](J, hc); if (sp.hat) HAT[sp.hat](J);
-  (PROP[sp.prop] || (() => {}))(J, hold); arm([tx - 5.4 * k, sh + 3], hold, 0, sp.side ?? 1); if (sp.front) sp.front(J, hold);
+  (PROP[sp.prop] || (() => {}))(J, hold); arm(NS, hold, 0, sp.side ?? 1); if (sp.front) sp.front(J, hold);
   return F.frame(cx, G);
 }
 // ------------------------------------------------------- hair and hats ---
@@ -64,10 +67,15 @@ const HAT = {
 };
 // ------------------------------------------------- what they hold, where ---
 const HOLD = {
+  mugup: ({ tx, sh, sp }) => [tx + 8.6 - sp.up * 1.4, sh + 7.4 - sp.up * 10.4],
+  candle: ({ tx, sh }) => [tx + 8.6, sh + 5.4],
   hammer: ({ cx, hip, swing }) => [cx - 7.6 + swing, hip + 1.4], bell: ({ tx, sh }) => [tx + 11, sh - 1], spear: ({ tx, sh }) => [tx + 9.4, sh + 7], wick: ({ tx, sh }) => [tx + 9.4, sh + 7], whip: ({ tx, hip, swing }) => [tx + 7.4 + swing * 2, hip - 1], mug: ({ tx, sh }) => [tx + 8.6, sh + 7.4],
   rosary: ({ tx, sh }) => [tx + 5.4, sh + 7.4], plush: ({ tx, sh }) => [tx + 7.4, sh + 9], bowl: ({ tx, sh }) => [tx + 8.6, sh + 10.4], book: ({ tx, sh }) => [tx + 6.4, sh + 9],
 };
 const PROP = {
+  mugup: (J, h) => PROP.mug(J, h),
+  // a candle in its dish, for those who walk about indoors at night (inside.mjs)
+  candle: ({ F }, h) => { F.piece(ell([h[0] + 1.6, h[1] + 0.4], 3, 1.2), C.ironD); F.piece(rect(h[0] + 0.8, h[1] - 5.4, 2, 5.4), C.wax || C.white); F.dot(h[0] + 1.4, h[1] - 7, 'gold0'); F.dot(h[0] + 1.4, h[1] - 8, 'gold0'); F.dot(h[0] + 1.4, h[1] - 9, 'ember1'); },
   hammer: ({ F }, h) => { F.piece(chain([[h[0] + 0.4, h[1] - 3, 1.1], [h[0] - 1.6, h[1] + 9, 1.1]]), C.wood); F.piece(poly([[h[0] - 6, h[1] + 7.4], [h[0] + 2.6, h[1] + 8.8], [h[0] + 1.8, h[1] + 13], [h[0] - 6.8, h[1] + 11.6]]), C.iron); },
   bell: ({ F, t }, h) => { const a = t % 2 ? 0.3 : -0.2, u = (x, y) => [h[0] + x * cos(a) - y * sin(a), h[1] + x * sin(a) + y * cos(a)]; F.piece(chain([[...u(0, 1), 1.1], [...u(0, -4), 1.1]]), C.wood); F.piece(ell(u(0, -14.6), 1.4), C.ironD); F.piece(poly([u(-1.8, -4), u(1.8, -4), u(3, -9), u(4.8, -13), u(-4.8, -13), u(-3, -9)]), C.gold, { bev: 2.4 }); },
   // the lamplighter's pole: a hooked wick at the end of it, always burning
@@ -84,7 +92,7 @@ const wimple = ({ F, hx, hy }) => { F.piece(poly([[hx - 6.8, hy + 3], [hx - 7, h
 const buttons = ({ F, tx, sh, T }, c = 'gold1') => { for (let i = 0; i < 4; i++) F.dot(tx + 2.6, sh + 4 + i * 2.6, c, T); F.line([[tx + 1.2, sh + 1], [tx + 1, sh + 13]], 'outline', T); };
 
 // ------------------------------------------------------------ the cast ---
-const CAST = {
+export const CAST = {
   // Sister Odile: slate habit, white wimple, praying with a rosary.
   odile: { glow: ['holy0', 'holy3'], eyes: 'far', robe: C.slate, len: 'long', head: 'woman', skin: 'pale', noEar: true, hat: 'nun', behind: wimple, prop: 'rosary', both: true, front: beads, belt: C.leather, hem: 'slate1', iris: 'holy6', body: ({ F, tx, sh }) => F.piece(poly([[tx - 5.6, sh + 1], [tx + 6, sh + 1], [tx + 4.6, sh + 7], [tx + 0.4, sh + 9], [tx - 4, sh + 7]], { r: 0.8 }), C.white) },
   // Hollis the smith: broad, bald, bearded, scarred leather apron, hammer.
@@ -111,14 +119,14 @@ const CAST = {
 const idle = (id) => [0, 1].map((i) => person(CAST[id], { bob: i, t: i }));
 // An 8-frame walk: the planted foot slides back, the other swings forward lifted. Frame 2 (legs passing) doubles as
 // the standing pose.
-function walk(id) {
+export function walk(id) { const sp = typeof id === 'string' ? CAST[id] : id;
   const lg = (p) => { p = ((p % 1) + 1) % 1; if (p < 0.5) return [4 - 16 * p, 0]; const u = (p - 0.5) * 2, e = u * u * (3 - 2 * u); return [-4 + 8 * e, 3 * Math.sin(Math.PI * u)]; };
-  return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const t = i / 8, b = lg(t + 0.5), f = lg(t); return person(CAST[id], { legs: [b[0], f[0]], lift: [b[1], f[1]], swing: Math.sin(t * 2 * Math.PI) * 0.9, bob: i % 4 < 2 ? 1 : -1, t: 0 }); });
+  return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const t = i / 8, b = lg(t + 0.5), f = lg(t); return person(sp, { legs: [b[0], f[0]], lift: [b[1], f[1]], swing: -Math.cos(t * 2 * Math.PI) * 0.9, bob: i % 4 < 2 ? 1 : -1, t: 0 }); });
 }
 
 // ---------------------------------------------------------- children ---
 // Two children playing Saint and Bellwright.
-function child(t, v) {
+export function child(t, v) {
   const F = new Fig(44, 50).soft(), g = 44, cx = 20, B = t % 2 ? -1 : 0, st = [-1, 0, 1, 0][t], robeM = v ? C.moss : C.crimson;
   F.piece(chain([[cx + 3.4, g - 15 + B, 1.9], [cx + 5 + st, g - 10 + B, 1.7]]), robeM, { shift: 1 });
   for (const s of [-1, 1]) leg(F, [cx + s * 1.4, g - 9 + B], [cx + s * 1 + s * st * 2.4 + s * 0.8, g - 2.6], { thigh: C.brownD, shin: C.brownD, boot: C.leatherD, foot: C.leatherD, r: [2, 1.7, 1.5], len: [4, 4], shift: s < 0 ? 1 : 0, toe: 3.6 });

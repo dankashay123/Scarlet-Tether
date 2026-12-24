@@ -145,3 +145,18 @@ def _(t, r):
 def _(t, r): return far(at((0, S(f'kr/creak{1 + t}', rate=0.7, dur=0.6, fade=0.2), -4), (0.5, S(f'kr/doorclose_{1 + t}', rate=0.8)), (0.68, S('wm/wood_hit_05', rate=0.9), -8)), 4000)
 @snd('gust', 4, -31, pr=0, vary=0.04)
 def _(t, r): return whoosh(r, 2.6, (200, [700, 520, 900, 610][t], 220), 0.7, [0.4, 0.55, 0.35, 0.5][t], 1.2, 0.35)
+
+# --------------------------------------------------------------- the empty houses (round 207) ---
+@snd('musicbox', 1, -30, send=0.5, pr=2, far=True, vary=0.0, st=True)  # a little comb and pins, slowing as the spring runs out
+def _(t, r):
+    tune = [(0, 0), (1, 3), (2, 7), (3, 8), (4, 7), (5, 3), (6, 2), (7, 3), (8, 0), (10, -5), (11, 0), (12, 2), (13, 3), (14, 8), (15, 7), (16, 5), (17, 3), (18, 2), (20, 3), (21, 0), (22, -1), (24, 0)]
+    low = [(0, -12), (4, -9), (8, -12), (12, -4), (16, -7), (20, -5), (24, -12)]; when = lambda b: 9.2 * (b / 24) ** 1.28; L = []
+    note = lambda f, d, g: at((0, struck('iron', f, d, r, det=0.002, bright=0.45, soft=0.0008)), (0, struck('wood', 1900, 0.02, r), -20), (0, struck('glass', f * 2, d * 0.4, r, det=0.002), -16))
+    for b, n in tune: L.append((when(b), pan(note(880 * semi(n) * (1 + r.normal(0, 0.0015)), 1.5, 0), r.uniform(-0.25, 0.25)), -r.uniform(0, 3)))
+    for b, n in low: L.append((when(b), pan(note(880 * semi(n), 1.9, 0), 0), -5))
+    n = int(9.6 * SR); L.append((0, pan(grains(r, [struck('wood', 2600, 0.012, r), struck('plate', 4200, 0.02, r)], 70, 9.2, (0.8, 1.3), (-14, -6), when=lambda u: u), 0), -21))
+    return at(*L)
+@snd('creak', 3, -30, send=0.4, pr=1, vary=0.05)  # an old board taking weight
+def _(t, r):
+    n = int((0.7 + 0.2 * t) * SR); tt = np.arange(n) / SR; f = 26 + 20 * np.sin(tt * (4 + t)) + 12 * np.sin(tt * 9.7); ph = np.cumsum(f) / SR; tick = np.zeros(n); k = np.flatnonzero(np.diff(np.floor(ph))); tick[k] = r.uniform(0.5, 1, len(k))
+    y = sum(a * bp(tick, q * 0.93, q * 1.07) for q, a in ((420 + 40 * t, 1), (980, 0.8), (1700, 0.4), (2900, 0.2))); return y * np.sin(np.pi * np.linspace(0, 1, n)) ** 0.7

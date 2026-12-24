@@ -2,14 +2,14 @@
 # Builds the game's sound effects: python3 tools/sound/build.py [names or parts ...]
 # SOUND_LIB is the folder with the CC0 libraries (tools/sound/README.md); BUILD_DIR keeps the finished
 # takes between runs, so naming a few sounds only rebuilds those. Writes assets/audio/near.pack,
-# far.pack and sounds.json. The 48 kHz wav of each take stays in BUILD_DIR. --only skips the packs.
+# far.pack, skin.pack (the premium skins' weapons) and sounds.json. The 48 kHz wav of each take stays in BUILD_DIR. --only skips the packs.
 import hashlib, json, os, subprocess, sys, time
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, soundfile as sf
 import kit
 from book import BOOK
-import combat, voices, rites, world, wardens  # noqa: F401  each fills the book
+import combat, voices, rites, world, wardens, skins  # noqa: F401  each fills the book
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'audio')
 TMP = os.environ.get('BUILD_DIR', '/tmp/hollow-sound')
 
@@ -36,10 +36,10 @@ def main():
     print(f'{len(jobs)} takes, {bad} failed')
     if bad or '--only' in sys.argv: sys.exit(1 if bad else 0)
     index = {'packs': {}, 'snd': {}}
-    for far in (False, True):
-        blob = bytearray(); pack = 'far' if far else 'near'
+    for pack in ('near', 'far', 'skin'):
+        blob = bytearray()
         for n, b in BOOK.items():
-            if b['far'] != far: continue
+            if ({True: 'far', False: 'near'}.get(b['far'], b['far'])) != pack: continue
             tk = []
             for t in range(b['n']):
                 f = os.path.join(TMP, f'{n}.{t}'); d = open(f + '.mp3', 'rb').read(); m = json.load(open(f + '.json'))

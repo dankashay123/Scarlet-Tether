@@ -28,7 +28,7 @@ const N = +(process.argv[2] || 12), KINDS = (process.argv[3] || 'regions,rooms,o
       const RG = kind === 'regions' ? ['moor', 'fen', 'ash', 'salt', 'isle', 'acre'] : ['moor', 'fen', 'ash', 'salt', 'isle', 'acre'].includes(kind) ? [kind] : []; for (const id of RG) for (let i = 0; i < N; i++) { build({ nextRegion: id, nextSeed: 100 + i * 37 }); check(`${id} seed ${100 + i * 37}`); }
       if (kind === 'rooms' || kind === 'open') for (let st = 1; st <= 4; st++) for (let i = 0; i < N; i++) { build({ nextMap: kind, nextStratum: st, nextDiff: 4 + (i % 5) * 5, nextSeed: 500 + i * 37 + st }); check(`${kind} ${st} seed ${500 + i * 37 + st}`); }
       if (kind === 'story') for (let c = 0; c < 10; c++) { try { build({ nextStory: c, nextDiff: 0 }); if (HS.room.baseSolid) check(`story ${c + 1}`); } catch (e) { out.push(`story ${c + 1}: ${e.message}`); } }
-      if (kind === 'under' && HS.goUnder) for (let i = 0; i < Math.min(N, 8); i++) { g.nextSeed = 900 + i * 37; HS.goUnder(); if (HS.room.baseSolid) check(`under ${900 + i * 37}`); }
+      if (kind === 'under' && HS.goUnder) for (let i = 0; i < Math.min(N, 8); i++) { g.nextSeed = 900 + i * 37; HS.goUnder(); g.dialog = null; g.ask = null; HS.newRun(); g.state = "play"; if (HS.room.baseSolid) check(`under ${900 + i * 37}`); }
       if (kind === 'town') { HS.enterTown(false); check('town'); }
       return { out, maps };
     }, { N, kind });

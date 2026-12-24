@@ -2,7 +2,7 @@
 
 Everything below is free to use in commercial games. CC0 needs no credit,
 but we give it anyway. Sound effects are built by `tools/sound/`; music and ambience
-loops by `tools/build-loops.py`, `tools/build-audio.sh` and `tools/sound/music.py`.
+loops by `tools/build-loops.py` and `tools/build-audio.sh`. All music is written for the game (`tools/sound/`).
 
 ## Sound effects (round 205, all CC0 1.0)
 
@@ -20,21 +20,19 @@ effects are left.
 | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios | strings, brass, harp, marimba, xylophone, timpani, drums |
 | [Weresax](https://github.com/sfzinstruments/karoryfer.weresax), [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), [272 Merry Orks](https://github.com/sfzinstruments/karoryfer.272-merry-orks) | Karoryfer Samples | Warden voices, bowed bass, throats |
 
-The three pieces written for the game are played on the same instruments by `tools/sound/music.py`: the Sallow Fen
-(`music_fen`), the Ossuary Spire (`music_ossuary`) and its Wardens (`music_warden_ossuary`). It also makes the rain
-(`amb_rain`) and the embers (`amb_embers`).
+## Music (rounds 205 and 207, all written for the game)
 
-## Music and ambience: OpenGameArt.org, CC0 1.0
+`tools/sound/music.py` (the Sallow Fen, the Ossuary Spire and its Wardens) and `tools/sound/pieces.py` (Vael and its choir, the
+Undercroft, the Vigil, the Drowned Nave, the Hollow Moor, the Ashfields, the Saltreach, the Undercroft's and the Nave's
+Wardens, the Hollow Below and its Wardens). They are played on the instruments listed above by `tools/sound/players.py`; the
+choir is synthesised there. `music.py` also makes the rain (`amb_rain`) and the embers (`amb_embers`).
+Until round 206 most of the music came from CC0 tracks on OpenGameArt (christislord, HaelDB, CleytonKauffman, Juhani Junkala,
+eldritch-grim, yd, spring-spring); none of them is in the game now.
+
+## Ambience: OpenGameArt.org, CC0 1.0
 
 | Track | Author | Used for |
 |---|---|---|
-| [Chant Instrumental](https://opengameart.org/content/chant-instrumental) | christislord | Vael's music |
-| [Chant](https://opengameart.org/content/chant) (Gregorian chant) | christislord | the sung chant near the cathedral doors, in step with Vael's music |
-| [Evil Temple Ambiance Loop](https://opengameart.org/content/evil-temple-ambiance-loop) | HaelDB (CC0 of its CC0/OGA-BY dual licence) | the Undercroft (Stratum I) |
-| [Underwater Theme II](https://opengameart.org/content/underwater-theme-ii) | CleytonKauffman | the Drowned Nave (Stratum II) |
-| [Boss Battle Music](https://opengameart.org/content/boss-battle-music) (Epic Boss Battle, seamless loop) | Juhani Junkala (subspaceaudio) | a Warden's battle in the Undercroft and the Vigil |
-| [Epic Version: Toccata and Fugue](https://opengameart.org/content/epic-version-toccata-and-fugue) (after J. S. Bach) | eldritch-grim | a Warden's battle in the Drowned Nave |
-| [Dungeon Ambience](https://opengameart.org/content/dungeon-ambience) | yd | the Bleeding Vigil |
 | [Mild wind background noise](https://opengameart.org/content/mild-wind-background-noise) | bashar3a | town wind |
 | [Crickets ambient noise (loopable)](https://opengameart.org/content/crickets-ambient-noise-loopable) | wolfgang | town night crickets |
 
@@ -52,21 +50,14 @@ round 205 took its recordings from GitHub only. A pack downloaded by hand can st
 
 - Otherworld Legends (ChillyRoom) was studied as a style reference only. None of its art or audio is in this repo.
 
-## Region music and ambience (round 174, all CC0)
+## Region ambience (round 174, all CC0)
 
 | Source | Author | Used for |
 |---|---|---|
-| [Birds and Wind / Birds, Wind and Synth](https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth) | spring-spring | the Hollow Moor's music (`music_moor`), the Saltreach's music (`music_salt`) |
 | [wind1](https://opengameart.org/content/wind1) | lukerustltd | wind over the moor and the Ashfields (`amb_wind`) |
 | [Swamp Environment Audio](https://opengameart.org/content/swamp-environment-audio) | lokif | the Sallow Fen's ambience (`amb_swamp`) |
-| [Ruined City Theme](https://opengameart.org/content/ruined-city-theme) | cleytonkauffman | the Ashfields' music (`music_ash`) |
 | [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves) | qubodup (from jasinski's recording) | the Saltreach's surf (`amb_waves`) |
 
 ## The Warden's room (round 195, made here)
 
 `tools/build-room.py` synthesises the low hum near a Warden's room (`amb_hum`), with no sample pack.
-
-## The Hollow Below's music (round 190, made here)
-
-`tools/build-hollowmusic.sh` makes `music_hollow` (and, since round 191, the Warden loop `music_warden_hollow` from the Warden battle loop) from the game's own audio, with no new pack: the Undercroft's loop
-slowed and darkened under the cathedral choir played backwards, folded so it loops cleanly.

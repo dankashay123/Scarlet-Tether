@@ -49,7 +49,9 @@ export function saintModel(pose = {}) {
   const hx = cx + 1.6 + X * 1.15 + nod[0], hy = 20 + B + nod[1];
   // The front hand: raised in a casting gesture (the crossbow floats, guided by it), or a hand target (fh).
   const fs = [cx + 5.6 + X, 31.4 + B], hd = fh ? [fs[0] + fh[0], fs[1] + fh[1]] : [cx + 11.6 + X + reach * 4, 33.6 + B + aim - reach * 1.8];
-  const bs = [cx - 6 + X, 31.4 + B], bh = bhT ? [bs[0] + bhT[0], bs[1] + bhT[1]] : [cx - 9.4 + X - sway * 1.5, 42.6 + B - Math.abs(sway)];
+  // Round 206: he stands turned three quarters toward us, so this is his near arm: its shoulder lies on the chest under the
+  // mantle and the arm passes in front of the coat (it used to start behind his back).
+  const bs = [cx - 4.7 + X, 31.6 + B], bh = bhT ? [cx - 6 + X + bhT[0], 31.4 + B + bhT[1]] : [cx - 6.6 + X - sway * 2, 43.4 + B - Math.abs(sway)];
   const J = { F, cx, B, X, hx, hy, hand: hd, bh, hero, K, q, sway, ph: ph ?? cape * 0.4, blink, swing, swing2, gown, slim, premium };
   if (HR && HR.back) HR.back(J); if (SK && SK.back) SK.back(J);
   const HM0 = haloAt ? null : [hx - 0.6, hy - 13.6 + halo * 0.7], hasHalo = !SK?.crown && !(HR && HR.noHalo), hM = M((HR && HR.halo) || 'halo');
@@ -69,8 +71,7 @@ export function saintModel(pose = {}) {
     }
     return { e, u };
   };
-  const backFront = bhT && bhT[2] >= 2.9, bSide = pickJoint(bs, bh, 7.4, 7.2, backFront ? -0.2 : -0.6), drawBack = () => { if (HR && HR.weapon2) HR.weapon2(J); arm(bs, bh, true, bSide); };
-  if (!backFront) drawBack();
+  const backFront = bhT && bhT[2] >= 2.9, bSide = pickJoint(bs, bh, 7.4, 7.2, backFront ? -0.2 : -0.6), drawBack = () => { if (HR && HR.weapon2) HR.weapon2(J); arm(bs, bh, false, bSide); };
   // ---- coat tail, legs, coat
   const hem = gown ? 60.8 : slim ? 50.6 : 52.8, hY = hem + OY - (gown ? 0 : 3.4) + bob * 0.4, wY = 41 + B, rm = M(K.robe), rd = M(K.robeDark), bw = slim ? 4.7 : 5;
   if (!gown) {
@@ -101,6 +102,7 @@ export function saintModel(pose = {}) {
   if (!gown) { F.piece(rect(cx - 5.6 + X * 0.7, wY + 1.2, 3.8, 4, 0.6), C.leather); F.line([[cx - 5.6 + X * 0.7, wY + 2.6], [cx - 2 + X * 0.7, wY + 2.6]], 'outline'); F.dot(cx - 3.8 + X * 0.7, wY + 3, tr); }
   if (HR && HR.body) HR.body(J); if (SK && SK.body) SK.body(J);
   if (haloAt && hasHalo) F.piece(ring([cx + haloAt[0], g0 - 1.6 + haloAt[1]], 6, haloAt[1] > -3 && haloAt[1] < 0 ? 2.2 : 5, 1.7), hM);
+  if (!backFront) drawBack();
   // ---- the mantle over the shoulders
   const cw = M(K.cowl), mn = F.piece(poly([[cx - 9 + X, 33 + B], [cx - 8 + X, 28.4 + B], [cx - 3.4 + X, 25.4 + B], [cx + 4.6 + X, 25.4 + B], [cx + 8.2 + X, 28.6 + B], [cx + 8.8 + X, 32.6 + B], [cx + 5.4 + X, 32 + B], [cx + 2.2 + X, 34.6 + B], [cx - 2 + X, 32.6 + B], [cx - 5.4 + X, 34.4 + B]]), cw, { bev: 2.6 });
   F.fold([[cx - 4 + X, 27 + B], [cx - 6 + X, 33 + B]], 1, mn); F.fold([[cx + 5 + X, 28 + B], [cx + 6 + X, 32 + B]], 1, mn); F.line([[cx - 8.4 + X, 31.8 + B], [cx - 5.4 + X, 33 + B], [cx - 2 + X, 31.2 + B], [cx + 2.2 + X, 33 + B], [cx + 5.4 + X, 30.6 + B], [cx + 8.2 + X, 31.2 + B]], tr, mn);

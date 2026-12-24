@@ -33,7 +33,7 @@ function mourner(k, t = 0, atk = -1, bear = false) {
   back(34, k === 'moor' ? 5 : 1, Q.D, k === 'fen' || k === 'ash');
   const armUp = (d) => arm(F, [bx + d * 5, sh + 2], [bx + d * 7.4 + 2, sh - 16 + (d > 0 ? 0 : 1)], { sleeve: Q.M, hand: C.skinD, kind: 'fist', shift: d < 0 ? 1 : 0, side: d, r: [3.2, 3, 2], bell: 4 });
   const pole = bear ? null : q.w ? { p: [bx - 1, sh + 9], a: -0.62 - atk * 0.14, lo: 22, hi: 36 } : q.k ? { p: [bx + 14, sh + 9], a: 1.36, lo: 26, hi: 22 } : { p: [bx + 12, sh + 9 + s * 0.4], a: 0.04 + s * 0.015, lo: 27 - s, hi: 40 };
-  if (bear) armUp(-1); else arm(F, [bx - 4.6, sh + 2.6], q.m ? [bx + 7.4, sh + 15] : [pole.p[0] - sin(pole.a) * 11, pole.p[1] + cos(pole.a) * 11], { sleeve: Q.D, hand: C.skinD, kind: 'fist', side: 1, r: [3, 2.7, 1.9], bell: 3.4, shift: 1 });
+  if (bear) armUp(-1); else arm(F, [bx - 3.2, sh + 3.0], q.m ? [bx + 7.4, sh + 15] : [pole.p[0] - sin(pole.a) * 11, pole.p[1] + cos(pole.a) * 11], { sleeve: Q.D, hand: C.skinD, kind: 'fist', side: 1, r: [3, 2.7, 1.9], bell: 3.4, shift: 1 });
   // the gown: long, wet or burnt at the hem
   const R = robe(F, cx, hip - 9, gy - 1.6, 6.4, 11.6, Q.M, { n: 6, jag: k === 'isle' || k === 'moor' ? 0 : 5, sway: -s * 1.6, trim: k === 'isle' || k === 'moor' ? Q.trim : null, bow: 1.6 });
   if (k === 'ash') for (const [x, y] of [[-7, 4], [-1, 3], [6, 5], [3, 9]]) F.dot(cx + x - s, gy - y - 1, y > 4 ? 'ember2' : 'ember1'); if (k === 'fen') for (let i = 0; i < 7; i++) F.fold([[cx - 9 + i * 3, hip + 4 + (i % 3) * 3], [cx - 10 + i * 3.3 - s, gy - 5]], i % 2 ? 1 : -1, R);

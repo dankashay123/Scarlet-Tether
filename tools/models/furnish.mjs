@@ -25,8 +25,8 @@ function pew(v = 0, ramp = 'wood', H = 40) {
   const ap = rect(3, 29, 54, 32); A.rim(ap); A.fill(ap, rp, 6, (x, y) => (y === 29 ? 1.6 : 0) + (x % 9 === 4 ? 1.4 : x % 9 === 5 ? -1.4 : 0));
   for (const x of [20, 38]) { const l = rect(x - 1, 33, x + 2, H - 4); A.rim(l); A.fill(l, rp, 6, (X) => (X - x) * 0.6); }
   benchEnd(A, 4, H, false, rp, 1); benchEnd(A, 53, H, true, rp, 2);
-  if (v === 0 && !wet && !stone) { const b = pg([[23, 21], [32, 20], [33, 24], [24, 25]]); A.rim(b); A.fill(b, 'crimson', 5, (x) => (x < 25 ? 1.6 : 0)); A.fill(rect(25, 25, 33, 25), 'bone', 3); A.fill(rect(28, 21, 28, 24), 'gold', 5); for (const [x, h] of [[42, 4], [45, 2]]) { candle(A, x, 22, h, { i: x }); drip(A, x - 1, 23, 7); drip(A, x + 1, 23, 9 - h); } }
-  if (v === 1) { const c = A.cloth(12, 26, 3, 26, { ramp: 'crimson', base: 6, seed: 3, torn: 7 }); void c; A.fill(rect(12, 3, 26, 3), 'crimson', 3.4); for (const x of [32, 35, 37]) { candle(A, x, 22, 2 + x % 3, { i: x }); drip(A, x, 23, 5 + x % 4); } }
+  if (v === 0 && !wet && !stone) { const b = pg([[23, 21], [32, 20], [33, 24], [24, 25]]); A.rim(b); A.fill(b, 'crimson', 5, (x) => (x < 25 ? 1.6 : 0)); A.fill(rect(25, 25, 33, 25), 'bone', 3); A.fill(rect(28, 21, 28, 24), 'gold', 5); for (const [x, h] of [[42, 4], [45, 2]]) { candle(A, x, 22, h); drip(A, x - 1, 23, 7); drip(A, x + 1, 23, 9 - h); } }
+  if (v === 1) { const c = A.cloth(12, 26, 3, 26, { ramp: 'crimson', base: 6, seed: 3, torn: 7 }); void c; A.fill(rect(12, 3, 26, 3), 'crimson', 3.4); for (const x of [32, 35, 37]) { candle(A, x, 22, 2 + x % 3); drip(A, x, 23, 5 + x % 4); } }
   if (v === 2) { A.hole(pg([[33, 4], [44, 3], [42, 11], [47, 21], [35, 21], [38, 12]]), { depth: 0, jamb: rp }); for (let k = 0; k < 6; k++) A.beam([34 + k * 2, 21], [35 + k * 2 + (k % 2), 17 - (k * 3) % 5], 1, { ramp: rp, base: 3 + (k % 2), rim: false }); const s = pg([[30, 23], [38, 23], [35, 27], [37, 32], [30, 32], [33, 27]]); A.fill(s, 'ink', 1); A.beam([34, 26], [44, 35], 3, { ramp: rp, base: 4 }); A.stain(12, 8, 13, 1); for (const [x, y, l] of [[14, 8, 17], [17, 10, 8], [11, 12, 9]]) for (let k = 0; k < l; k++) A.set(x + (k > 9 ? 1 : 0), y + k, 'blood', 5 + (k % 3) * 0.6); }
   if (wet) { A.hole(pg([[34, 8], [43, 8], [41, 13], [45, 20], [36, 20], [38, 13]]), { depth: 0 }); A.moss(rect(0, 0, 57, H), { h: 36, seed: 3, amt: 0.5, ramp: 'moss' }); for (const x of [10, 27, 49]) for (let k = 0; k < 9 + x % 5; k++) A.set(x + round(sin(k * 0.6)), 22 + k, 'moss', 5 + k * 0.16); A.each(rect(3, H - 6, 55, H - 2), (x, y) => { const w = sin(x * 0.4 + y) + nz(x * 0.2, y, 5) * 1.4; A.set(x, y, 'sea', w > 1.2 ? 4 : w > 0.4 ? 6 : 7.6); }); }
   return A.frame();
@@ -101,6 +101,6 @@ function chest(open) {
 
 export default {
   loot: { pew: K(3, (v) => pew(v)), chest: K(2, chest) },
-  props: { sunkpew: () => [pew(-1, 'wet', 42)], bonepew: () => [pew(-1, 'stone', 42)], candelabra: K(4, candelabra), column: () => [column()], urn: () => [urn(0)] },
-  hall: { crate: K(3, crate), urn: K(2, urn), torch: K(4, torch) },
+  props: { sunkpew: () => [pew(-1, 'wet', 42)], bonepew: () => [pew(-1, 'stone', 42)], candelabra: K(6, candelabra), column: () => [column()], urn: () => [urn(0)] },
+  hall: { crate: K(3, crate), urn: K(2, urn), torch: K(8, torch) },
 };

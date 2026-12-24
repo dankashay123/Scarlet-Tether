@@ -6,6 +6,7 @@ import { Scene, sphere, ellipsoid, capsule, box, bumpy, folds, render, clip, noi
 import { MATS } from './base.mjs';
 import { IDX, FINE } from '../palette.mjs';
 import { Art, rect, pg, oval, arch, but, and, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max } from './build.mjs';
+import { hearth, N } from './fire.mjs';
 
 const TILT = 0.38;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -118,11 +119,12 @@ function mill(f) {
   const cap = pg([[42, 80], [44, 66], [54, 48], [70, 41], [86, 48], [96, 66], [98, 80]]); A.shingles(cap, { ramp: 'wood', base: 5, seed: 4, row: 6, w: 7, gone: 0.05, k: (x) => (x - cx) / 28 * 1.3 }); A.rim(cap); A.beam([40, 80], [100, 80], 4, { base: 5.6 });
   const D = arch(cx, g, 9, 32, true); A.surround(D, { w: 4, base: 3.4, seed: 2 }); A.door(D, { seed: 3 }); A.stones(rect(cx - 13, g - 1, cx + 13, g), { base: 3 }); const W = rect(cx + 1, 116, cx + 10, 130); A.beam([cx - 2, 114], [cx + 13, 114], 3, { base: 5 }); A.hole(W, { fire: 0.95 }); A.bars(W, { w: 5, ramp: 'wood', s: 7 }); A.beam([cx - 2, 133], [cx + 13, 133], 3, { base: 4.6 }); for (const [x, y, l] of [[60, 84, 30], [84, 84, 24], [74, 136, 16]]) A.stain(x, y, l, x); A.moss(body, { h: 34, seed: 4, amt: 0.44 });
   // the sails: lattice frames, the canvas torn off most of them
-  const hub = [74, 66]; for (let k = 0; k < 4; k++) {
-    const a = k * PI / 2 + f * PI / 4 + 0.35, ux = cos(a), uy = sin(a), px = -uy, py = ux, at = (u, w) => [hub[0] + ux * u + px * w, hub[1] + uy * u + py * w];
+  // (round 206: a layer of their own, sixteen frames, one whole turn)
+  const hub = [74, 66]; A.part('sails', (A, i) => { for (let k = 0; k < 4; k++) {
+    const a = k * PI / 2 + i * PI / 8 + 0.35 + f * 0.4, ux = cos(a), uy = sin(a), px = -uy, py = ux, at = (u, w) => [hub[0] + ux * u + px * w, hub[1] + uy * u + py * w];
     const cl = pg([at(16, 1), at(17, 11), at(k === 1 ? 34 : k === 3 ? 26 : 46, 11), at(k === 2 ? 42 : 54, k === 2 ? 5 : 8), at(k === 1 ? 30 : 58, 1)]); A.each(cl, (x, y) => { const u = (x - hub[0]) * ux + (y - hub[1]) * uy, w = (x - hub[0]) * px + (y - hub[1]) * py; A.set(x, y, 'sand', 4.4 + sin(u * 0.35) * 0.7 + (floor(u) % 8 === 0 ? 1.4 : 0) + (nz(x * 0.2, y * 0.2, k) > 0.62 ? 1.6 : 0) + (w > 8 ? 0.8 : 0)); }); A.rim(cl);
     for (let u = 16; u <= 60; u += 7) A.beam(at(u, 0), at(u, 12), 1.2, { base: 6, rim: false }); A.beam(at(16, 12), at(60, 12), 1.8, { base: 5.4 }); A.beam(at(0, 0), at(62, 0), 3.4, { base: 4.8, seed: k });
-  } A.fill(oval(hub[0], hub[1], 5, 5), 'iron', 5, (x, y) => (x - hub[0] + y - hub[1]) * 0.3); A.rim(oval(hub[0], hub[1], 5, 5)); A.dot(hub[0] - 1, hub[1] - 1, 'iron0');
+  } A.fill(oval(hub[0], hub[1], 5, 5), 'iron', 5, (x, y) => (x - hub[0] + y - hub[1]) * 0.3); A.rim(oval(hub[0], hub[1], 5, 5)); A.dot(hub[0] - 1, hub[1] - 1, 'iron0'); }, { n: 16 });
   A.grass(38, cx - 14, g + 2, { ramp: 'sand', base: 6, seed: 4 }); A.grass(cx + 14, 104, g + 2, { ramp: 'sand', base: 6, seed: 5 }); return A.frame();
 }
 
@@ -160,7 +162,7 @@ function furnace() {
   const A = new Art(120, 120), g = 116, cx = 52, dome = (x, y) => y <= g && ((x - cx) / 40) ** 2 + max(0, (g - 10 - y) / 52) ** 2 <= 1; dome.bb = [cx - 40, 54, cx + 40, g]; const ch = pg([[cx + 8, 4], [cx + 26, 4], [cx + 28, 76], [cx + 6, 70]]);
   A.stones(ch, { ramp: 'brick', base: 5, seed: 4, bw: 8, bh: 5, vary: 2, gone: 0.04, k: (x, y) => (x - cx - 17) * 0.08 + max(0, 24 - y) * 0.09 }); A.rim(ch); const cp = rect(cx + 5, 2, cx + 29, 7); A.stones(cp, { ramp: 'brick', base: 4.4, bw: 8, bh: 5 }); A.rim(cp);
   A.stones(dome, { ramp: 'brick', base: 4.8, seed: 2, bw: 10, bh: 5, vary: 2, gone: 0.03, worn: 0.1, k: (x, y) => { const u = (x - cx) / 40; return u * 1.6 + (u > 0.55 ? 1 : 0) - (y < 70 ? 0.7 : 0) + (nz(x * 0.09, y * 0.09, 5) > 0.6 ? 1.6 : 0); } }); A.rim(dome); for (const y of [84, 68]) A.each(and(dome, rect(0, y, 119, y + 2)), (x, Y) => A.set(x, Y, 'iron', 5.6 + (x - cx) * 0.03 + (Y === y ? -1 : Y === y + 2 ? 1.4 : 0)));
-  const M = arch(cx, g, 17, 34, true), Mi = arch(cx, g, 15, 31, true); A.surround(M, { w: 6, ramp: 'stone', base: 4, seed: 3, seg: 6 }); A.fill(M, 'ink', 1); A.each(Mi, (x, y) => { const u = (g - y) / 31, n = nz(x * 0.35, y * 0.22, 3), d = u + abs(x - cx) / 40 + (n - 0.5) * 0.5; A.set(x, y, d < 0.18 ? 'gold' : 'ember', d < 0.18 ? 0.6 : 1 + d * 7); }); for (let x = cx - 12; x <= cx + 12; x += 6) A.beam([x, g - 16], [x, g], 1.6, { ramp: 'ink', base: 3, rim: false }); A.beam([cx - 15, g - 12], [cx + 15, g - 12], 1.6, { ramp: 'ink', base: 3, rim: false });
+  const M = arch(cx, g, 17, 34, true), Mi = arch(cx, g, 15, 31, true); A.surround(M, { w: 6, ramp: 'stone', base: 4, seed: 3, seg: 6 }); A.fill(M, 'ink', 1); A.part('fire', (A, i) => { hearth(A, Mi, { cx, y: g, w: 17, h: 29, i, seed: 5 }); for (let x = cx - 12; x <= cx + 12; x += 6) A.beam([x, g - 16], [x, g], 1.6, { ramp: 'ink', base: 3, rim: false }); A.beam([cx - 15, g - 12], [cx + 15, g - 12], 1.6, { ramp: 'ink', base: 3, rim: false }); }, { n: N, still: true });
   A.shade(rect(cx - 30, g - 40, cx + 30, g), (x, y) => (M(x, y) ? 0 : -1.5 * max(0, 1 - Math.hypot(x - cx, (y - g + 14) * 1.1) / 30)));
   A.turned(102, g - 30, g, (y) => { const t = (y - g + 30) / 30; return t < 0.12 ? 3 + t * 40 : 8 + t * 2 + max(0, t - 0.7) ** 2 * 50; }, { ramp: 'gold', base: 5.4, spec: 0.8 }); const cr = [[103, g], [101, g - 7], [104, g - 13], [102, g - 20]]; for (let i = 0; i < 3; i++) A.beam(cr[i], cr[i + 1], 1.6, { ramp: 'ink', base: 1, rim: false }); for (const [x, y] of [[8, g - 1], [84, g], [92, g + 1], [14, g + 1]]) A.rock(x, y, 5, 3.6, { ramp: 'ink', base: 5, seed: x }); return A.frame();
 }

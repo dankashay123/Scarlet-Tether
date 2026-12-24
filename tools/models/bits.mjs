@@ -2,6 +2,7 @@
 // with the building kit (build.mjs): what grows and lies on the regions' grounds, the shore's nets and posts, the small
 // animals, the dungeon's torch stand, chain and carpet. Same frame sizes and feet as before. Loaded last.
 import { Art, rect, pg, oval, but, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max, hypot } from './build.mjs';
+import { blaze } from './fire.mjs';
 
 const flat = (A) => A.frame({ line: false });
 const V = (n, fn) => () => Array.from({ length: n }, (_, i) => fn(i));
@@ -87,8 +88,8 @@ function post(v) {
 function netrack() {
   const W = 92, A = new Art(W, 70), g = 67, x0 = 6, x1 = 85, top = 10; const sag = (x) => { const u = ((x - x0) % 26.4) / 26.4; return top + 2 + 5 * sin(u * PI); }, foot = (x) => 46 + 6 * sin((x - x0) * 0.09) + (x > 60 ? 6 : 0);
   const rent = (x, y) => hypot((x - 38) / 9, (y - 33) / 7) < 1 || (x > 64 && x < 71 && y > 40); const mesh = (x, y) => y > sag(x) && y < foot(x) && x > x0 + 2 && x < x1 - 2 && !rent(x, y);
-  for (let y = 8; y < 62; y++) for (let x = x0 + 3; x < x1 - 2; x++) { if (!mesh(x, y)) continue; const Y = y - sag(x), a = ((x + Y) % 6 + 6) % 6, b = ((x - Y) % 6 + 6) % 6, on = a < 1 || b < 1, kn = a < 1 && b < 1; if (on) A.set(x, y, 'sand', kn ? 3.4 : 5.4 + (x % 26 > 18 ? 1 : 0)); }
-  for (let k = 0; k < 9; k++) { const x = 12 + k * 8 + floor(hh(k, 2) * 4), y = floor(foot(x)); if (rent(x, y)) continue; for (let i = 0; i < 3 + hh(k, 3) * 7; i++) A.set(x + (i > 4 ? 1 : 0), y + i, 'sand', 6); }
+  A.part('cloth', (A) => { for (let y = 8; y < 62; y++) for (let x = x0 + 3; x < x1 - 2; x++) { if (!mesh(x, y)) continue; const Y = y - sag(x), a = ((x + Y) % 6 + 6) % 6, b = ((x - Y) % 6 + 6) % 6, on = a < 1 || b < 1, kn = a < 1 && b < 1; if (on) A.set(x, y, 'sand', kn ? 3.4 : 5.4 + (x % 26 > 18 ? 1 : 0)); }
+  for (let k = 0; k < 9; k++) { const x = 12 + k * 8 + floor(hh(k, 2) * 4), y = floor(foot(x)); if (rent(x, y)) continue; for (let i = 0; i < 3 + hh(k, 3) * 7; i++) A.set(x + (i > 4 ? 1 : 0), y + i, 'sand', 6); } });
   for (const [a, b] of [[x0, 1], [x1, -1]]) { A.beam([a, g], [a + b, 4], 4.4, { ramp: 'earth', base: 4.4, seed: a }); A.beam([a + b * 1, 40], [a + b * 10, g], 3, { ramp: 'earth', base: 6, seed: a + 1 }); A.rock(a, g, 5, 2.6, { base: 5, seed: a }); }
   A.beam([2, 9], [89, 8], 3.6, { ramp: 'earth', base: 4, seed: 4 }); for (const a of [x0, x1]) for (let j = -2; j <= 2; j++) { A.set(a + j, 7 + abs(j) * 0.5, 'sand', 4); A.set(a + j, 10, 'sand', 5.4); A.set(a - j, 8 + j, 'sand', 5); }
   for (let k = 0; k < 10; k++) { const x = 11 + k * 7.6, y = round(sag(x)), f = oval(x, y, 2, 1.6); A.rim(f); A.fill(f, 'brick', 4, (X, Y) => (X - x) * 0.8 + (Y - y)); }
@@ -126,10 +127,7 @@ function crab(k) {
 
 // ================================================================ dungeon ===
 // Fire in tongues: a white-gold heart, orange body, red licks that break off. Four frames.
-export function fire(A, cx, y, w, h, i) {
-  const f = (x, Y) => { const q = (y - Y) / h; if (q < 0 || q > 1) return -1; const s = sin(q * 5 - i * PI / 2) * q * w * 0.34, e = w * (q < 0.24 ? 0.62 + q * 1.6 : (1 - q) ** 0.8 * 1.24) * (1 + 0.16 * sin(q * 9 + i * PI / 2)); return 1 - abs(x - cx - s) / max(0.6, e); };
-  for (let Y = floor(y - h); Y <= y; Y++) for (let x = floor(cx - w - 2); x <= cx + w + 2; x++) { const v = f(x, Y), q = (y - Y) / h; if (v < 0) continue; const t = v - q * 0.62; if (t > 0.42) A.set(x, Y, 'gold', t > 0.62 ? 0 : 1.4); else if (t > 0.02) A.set(x, Y, 'ember', t > 0.2 ? 1.6 : 3); else A.set(x, Y, 'ember', q > 0.7 ? 5.4 : 4.4); }
-  const sx = round(cx + (i - 1.5) * 1.6), sy = floor(y - h - 2 + (i % 2)); A.set(sx, sy, 'ember', 3.4); if (i % 2) A.set(sx, sy + 1, 'ember', 5);
+export function fire(A, cx, y, w, h, i) { blaze(A, { cx, y, w: w * 1.1, h: h * 1.1, i, seed: 4, sparks: 2 });
 }
 // The torch stand: three forged feet, a twisted shaft with collars, a basket of bars with coals in it.
 function torch(i) {
@@ -160,7 +158,7 @@ export default {
   salt: { saltpan: V(2, saltpan), marram: V(2, marram), netrack: V(1, netrack), frog: V(2, frog), gull: V(2, gull), crab: V(2, crab) },
   street: { leaves: V(3, leaves) },
   props: { weedmat: V(1, weedmat) },
-  hall: { torch: V(4, torch) },
+  hall: { torch: V(8, torch) },
   loot: { hangchain: V(1, hangchain) },
   tiles: { carpet: () => [0, 1, 2, 3, 0, 3].map(carpet) },
 };

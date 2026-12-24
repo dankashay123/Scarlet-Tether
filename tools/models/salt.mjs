@@ -183,14 +183,14 @@ function bellframe(v) {
   A.beam([8, 10], [20, 24], 3.4, { base: 6 }); A.beam([56, 10], [44, 24], 3.4, { base: 6.6 }); for (const x of [8, 56]) { A.beam([x, 6], [x, g], 6.4, { base: x < 30 ? 4.8 : 5.8, seed: x }); A.beam([x - 6, g - 1], [x + 6, g - 1], 4, { base: 5.6, seed: x + 1 }); A.fill(rect(x - 3, 22, x + 3, 23), 'iron', 6); A.fill(rect(x - 3, 58, x + 3, 59), 'iron', 6); }
   A.beam([1, 8], [63, 8], 7, { base: 4.6, seed: 5 }); A.beam([cx - 6, 14], [cx + 6, 14], 4, { ramp: 'iron', base: 5.4 });
   // the bell: green at the shoulder where rain sits, a crack up from the lip
-  const r = (y) => { const t = (y - 17) / 38; return t < 0.1 ? 4 + t * 50 : 9 + t * 3.4 + max(0, t - 0.68) ** 2 * 62; }; A.turned(cx, 17, 55, r, { ramp: 'gold', base: 5, spec: 0.9 });
+  const r = (y) => { const t = (y - 17) / 38; return t < 0.1 ? 4 + t * 50 : 9 + t * 3.4 + max(0, t - 0.68) ** 2 * 62; }; A.part('bell', (A) => { A.turned(cx, 17, 55, r, { ramp: 'gold', base: 5, spec: 0.9 });
   A.each(rect(10, 17, 54, 55), (x, y, i) => { if (A.r[i] !== 'gold') return; if (y === 26 || y === 28 || y === 45 || y === 46) A.s[i] += y === 28 || y === 45 ? -1 : 1.6; if (nz(x * 0.2, y * 0.16, 4) > 0.62 && y < 44) { A.r[i] = 'teal'; A.s[i] = A.s[i] * 0.7 + 1; } });
   for (let k = 0; k < 5; k++) { const x = cx - 8 + k * 4; for (const [dx, dy] of [[0, 0], [0, 1], [0, 2], [0, 3], [-1, 1], [1, 1]]) A.shade(rect(x + dx, 33 + dy, x + dx, 33 + dy), 2); }
   const cr = [[38, 55], [37, 51], [39, 47], [37, 43], [38, 40]]; for (let i = 0; i < 4; i++) A.beam(cr[i], cr[i + 1], 1, { ramp: 'ink', base: 1, rim: false });
   A.fill(rect(cx - 9, 54, cx + 9, 55), 'ink', 1); A.turned(cx, 52, 60, (y) => 1.6 + (y > 55 ? 1.4 : 0), { ramp: 'iron', base: 5 });
   if (v) { // silenced: bound in cloth and rope
     const wr = (x, y) => y >= 26 && y <= 52 + sin(x * 0.7) * 2 && abs(x - cx) <= r(min(y, 50)) + 1.5; wr.bb = [8, 26, 56, 56]; A.each(wr, (x, y) => { const f = sin((x - cx) * 0.55 + sin(y * 0.2) * 1.4), u = (x - cx) / 16; A.set(x, y, 'cloth', 5 + u * 1.6 - f * 1.1 + (y > 49 ? 1 : 0)); }); A.rim(wr); for (const y of [32, 38, 45]) { const q = (x) => y + sin((x - cx) * 0.1 + 1.5) * 2; for (let x = cx - round(r(y)) - 2; x <= cx + round(r(y)) + 2; x++) { A.set(x, q(x), 'sand', (x % 3 ? 4 : 6)); A.set(x, q(x) + 1, 'sand', 7); } }
-  }
+  } });
   A.moss(rect(0, 50, 63, g + 1), { h: 12, seed: v, amt: 0.3 }); return A.frame();
 }
 

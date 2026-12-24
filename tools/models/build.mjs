@@ -133,10 +133,15 @@ export class Art {
   cloth(x0, x1, y0, y1, { ramp = 'blood', base = 6, seed = 0, folds: n = 0.45, torn = 10 } = {}) { const f = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 - noise(x * 0.3, 1, seed) * torn - (hash(x, seed) > 0.8 ? torn * 0.4 : 0) && !(y > y1 - torn * 3 && noise(x * 0.35, y * 0.16, seed + 5) > 0.78); f.bb = [x0, y0, x1, y1]; this.rim(f); this.each(f, (x, y) => { const w = sin((x - x0) * n + sin(y * 0.05 + seed) * 1.2); this.set(x, y, ramp, base - w * 1.1 + (y < y0 + 3 ? 1 : 0) + (y - y0) / (y1 - y0) * 1.1 + (x > x1 - 2 ? 1 : 0) + (x === x0 ? -0.7 : 0)); }); return f; }
   // Grass blades along a line, rooted at y.
   grass(x0, x1, y, { h = 5, seed = 0, ramp = 'grass', n = 0.7, base = 5 } = {}) { for (let x = x0; x <= x1; x++) { if (hash(x, seed) > n) continue; const l = 2 + floor(hash(x, seed, 1) * h), d = hash(x, seed, 2) < 0.5 ? -1 : 1; for (let i = 0; i < l; i++) this.set(x + (i > l * 0.6 ? d : 0), y - i, ramp, base + 1.6 - i / l * 2.6 + hash(x, seed, 3)); } return this; }
+  // Round 206: what moves. part() draws a piece on a layer of its own (n frames of it for a fire or a wheel); the game lays
+  // it over the picture and moves it by its kind (`MOVES` in index.html). still: the first frame is drawn into the picture
+  // too (a fire whose place is wholly covered by every frame). wick() marks the tip of a candle.
+  part(kind, draw, { n = 1, still = false, line = true } = {}) { const fr = []; for (let i = 0; i < n; i++) { const B = new Art(this.w, this.h); draw(B, i); fr.push(B.frame({ line })); } (this.parts ||= []).push({ kind, fr }); if (still) draw(this, 0); return this; }
+  wick(x, y) { (this.wicks ||= []).push([round(x), round(y)]); return this; }
   frame(o = {}) {
-    const { w, h } = this, px = new Int16Array(w * h).fill(-1);
+    const { w, h } = this, px = new Int16Array(w * h).fill(-1), X = { ...(this.parts ? { parts: this.parts } : {}), ...(this.wicks ? { wicks: this.wicks } : {}) };
     for (let i = 0; i < w * h; i++) if (this.r[i] != null) px[i] = IDX[this.r[i]] !== undefined ? IDX[this.r[i]] : IDX[FINE[this.r[i]][clamp(round(this.s[i]), 0, 8)]];
-    if (o.line !== false) { const out = Int16Array.from(px); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (px[y * w + x] >= 0) continue; if ((x && px[y * w + x - 1] >= 0) || (x < w - 1 && px[y * w + x + 1] >= 0) || (y && px[(y - 1) * w + x] >= 0) || (y < h - 1 && px[(y + 1) * w + x] >= 0)) out[y * w + x] = IDX.outline; } return { w, h, px: out }; }
-    return { w, h, px };
+    if (o.line !== false) { const out = Int16Array.from(px); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (px[y * w + x] >= 0) continue; if ((x && px[y * w + x - 1] >= 0) || (x < w - 1 && px[y * w + x + 1] >= 0) || (y && px[(y - 1) * w + x] >= 0) || (y < h - 1 && px[(y + 1) * w + x] >= 0)) out[y * w + x] = IDX.outline; } return { w, h, px: out, ...X }; }
+    return { w, h, px, ...X };
   }
 }
