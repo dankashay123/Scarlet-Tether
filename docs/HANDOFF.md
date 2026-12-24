@@ -423,7 +423,7 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   (2) ask the owner how often they find rare ingredients (0.08 a Warden at XIV, 0.13 at XX, 0.25 at XXX) and which rare enchants they like;
   (3) the lodgers of the lodging house could give errands, and the house could fill further; (4) the insides of dungeon rooms at the
   regions' level: worn paths from door to door; (5) Pell's stall, the Bounty Board and the Canonry are the last windows in older dress beside the
-  redrawn ones. The owner does NOT want a rest scene at the camp fires. `AUTO_CUT` is still off: remind the owner by round 210.
+  redrawn ones. The owner does NOT want a rest scene at the camp fires. `AUTO_CUT` is still off: the owner was reminded in round 210, next by round 213.
 - **After round 207 (1, 2, 3, 4 done in round 208; 5 not wanted):** (1) ask the owner whether gold feels right now, and let the price of Emberstones grow with depth so gold keeps a use;
   (2) more houses: one that changes between visits, a second quest from what stayed in them; (3) a second look at the five regions' ground and
   camps at the level of Vael; (4) the remaining menus in the new iron, leather and parchment (talents, Rites, Codex); (5) a rest scene at the
@@ -960,6 +960,9 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   falls. (4) Gems measured again: a plain rare set gives about 12% more kills, the best possible one about 50%, about one gem a descent, so no number
   changed; four set gems now circle the Saint. (5) The level-up screen marks the card Auto Wounds would take and why; a Wound can be marked ALWAYS or
   NEVER there, on the Wounds page and in the Codex.
+  From the owner's play of build 209: the Warden's room now says what it is for (crown, Toll bar, message); foes were wedged on pews and
+  other furniture (28% of a test group never arrived, now none; `nav.cjs`) and the Saint slides round corners; AUTO EQUIP marks what it put on.
+  Checked with `pace.cjs`: the same health lost, a furnished map cleared faster since foes come to the Saint.
 - **Round 209:** the owner's "All. Also can we add a gem system? 4 total gems, different colors, with rarities, and highest rarity has 5 stats.
   Unique stats that aren't in the game yet", then on the way a "where to find" button on every page of things to collect, names on the
   Enchanter's ingredients, a live bug (208.1: the Fallen Chapel's bell paid out every frame) and a check of all other rare events.
