@@ -24,7 +24,7 @@ const out = {};
   // 3. The travel map: HARD, the world boss and places.
   await p.evaluate(() => { HS.SAVE.worldBossT = { charnelKing: Date.now() - 60000 }; HS.SAVE.marksSeen = { moor: { circle: 1, gibbet: 1 } }; HS.openTravel('moor'); }); await p.waitForTimeout(400); await shot('travel');
   out.travelProblems = await p.evaluate(() => HS.textProblems().length);
-  await p.evaluate(() => { const L = HS.travelLayout(), R = L.card(1), tx = R.x + Math.round(R.w * 0.45); HS.travelTap(tx + 60, R.y + R.h - 20); });
+  await p.evaluate(() => { const S = HS.travelLayout().spot('fen'); HS.travelTap(S.x, S.y - 8); const g = HS.travelLayout().hard; HS.travelTap(g.x + 10, g.y + 8); });
   await until(() => HS.game.scene === 'wound' && HS.game.state === 'play' && HS.room.region === 'fen');
   await p.waitForTimeout(300); out.hard = await p.evaluate(() => ({ hard: !!(HS.game.run && HS.game.run.hard), station: HS.curDiff ? null : null, banner: HS.game.banner && HS.game.banner.text, foes: HS.enemies.length }));
   await shot('hard');

@@ -242,6 +242,16 @@ empty in the Quiet Acre until the hunt is done. The one who sold them is the Tal
 was paid for each grave. He kept a sixth grave for the Saint, who has been buried forty-four times. He is found under its
 slab once the other five are filled, and is killed at his own count.
 
+## Who the Leechwife feeds (round 202)
+
+The Saint has come back forty-four times, each time in a new body. The old ones stay where they fell. Osanne holds death still,
+so they are not dead: they lie awake in the Stations, too weak to stand, and thirsty. They take only the Saint's own blood. The
+Leechwife goes down with her jars for them because nobody else did. She asks the Saint to feed three; each speaks a little and
+does not always know which of them is the Saint now. Her thanks is a black robe sewn from what they wore.
+
+The prisoners (Odo who rang the wrong hour, Merrin who was used as a candlestick, Tamsin who dug the graves) are people the Choir
+chained up on the way down. Freed, they walk with the Saint until the Warden comes, then go up and live in Vael.
+
 ## Older characters
 
 Characters that finished today's story keep everything. The gate is open for them from the

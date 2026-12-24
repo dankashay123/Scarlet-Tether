@@ -19,7 +19,7 @@ const out = {};
   // 1. The travel map from the Pilgrims' Gate.
   await p.evaluate(() => { const g = HS.room.interact.find((q) => q.label === 'LEAVE VAEL'); HS.player.x = g.x; HS.player.y = g.y; }); await p.waitForTimeout(400); await p.keyboard.press('KeyE'); await p.waitForTimeout(400);
   out.travel = await p.evaluate(() => ({ state: HS.game.state, problems: HS.textProblems().length })); await shot('travel');
-  await p.evaluate(() => { const L = HS.travelLayout(), R = L.card(3); HS.travelTap(R.x + 10, R.y + 10); });
+  await p.evaluate(() => { const S = HS.travelLayout().spot('salt'); HS.travelTap(S.x, S.y - 8); const g = HS.travelLayout().go; HS.travelTap(g.x + 10, g.y + 8); });
   await until(() => HS.game.scene === 'wound' && HS.game.state === 'play' && HS.room.region === 'salt');
   // 2. The coast: tide pools, the lamp, gulls on the boats.
   out.salt = await p.evaluate(() => ({ tides: HS.room.tides.length, lamp: !!HS.room.lamp, gulls: (HS.room.crows || []).filter((c) => c.gull).length, tide: Math.round(HS.tideK() * 100) }));

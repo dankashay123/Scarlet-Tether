@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-24, after round 201 (build 201, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-24, after round 202 (build 202, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -397,7 +397,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 201 (last round's 1, 4 done):** (1) ask the owner how the new font reads on the phone, at the small text size above all. (2) Deep
+- **After round 202 (1, 2, 3, 4 below done or asked):** (1) ask the owner how deep Stations feel now: from XII on fewer commons, more
+  rare and elite packs (`DEEP_MAP`), and foes come round walls after them. (2) A prisoner is met in 15% of descents
+  (`CAPTIVE_SHARE`): ask whether that is right and whether they do enough damage late in the game. (3) The Codex does not
+  list the Leechwife, the thirsty ones or the prisoners yet. (4) The Descent panel, the bag and the forge still have
+  their older layout beside the new maps, board and play screen. (5) `AUTO_CUT` is still off: remind the owner by round 204.
+- **After round 201 (1, 2, 4 done or asked in round 202):** (1) ask the owner how the new font reads on the phone, at the small text size above all. (2) Deep
   Stations (about XIV and on) used to leave the later rooms empty; every room now has foes, but fewer each: ask whether the
   first rooms feel thin. (3) The Leechwife comes in 16% of descents (`TRADE_SHARE`): ask whether that is right and whether
   20% of maximum health is a fair price for a Hallowed piece. (4) The Bounty Board, the travel map
@@ -902,6 +907,15 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 202:** the owner: "All" (round 201's five). (A) The minimap, the full map, Vael's map and the travel map are ink on
+  parchment with mirrored pictures and a legend (`parchment`, `mapMarks`, `MAP_ICON`, `landInk`). (B) The dialogue box (iron
+  frame, portrait niche, notes on paper), the Bounty Board (papers nailed to planks, wax seals) and the travel map (tap a
+  place, read its card, GO) redrawn. (C) Deep Stations: fewer commons and more rare and elite packs from XII (`DEEP_MAP`),
+  measured with the new `pace.cjs`: a Toll fills in about 2 minutes at XII and 5 at XXX. Bugs found with it: bolts went at foes
+  behind walls, and foes in room maps never left their room; both fixed (`chooseTarget`, `foeField`). (D) The Leechwife's
+  quest WHO SHE FEEDS (`SIDE.leech`, `fedBuild`): the Saint's own earlier bodies; it ends with a black robe that drips and lower
+  blood prices. (E) Prisoners (`captive.mjs`, `CAPTIVE`): Odo, Merrin and Tamsin, chained up in some descents; freed, they fight
+  beside the Saint until the Warden comes, leave a gift and move to Vael. Test: `round202.cjs`.
 - **Round 201:** the owner: "All" (round 200's five), and asked for a cooler font and an update of the play screen (health,
   beams over loot). (A) The font: Grenze, with Grenze Gotisch for titles (`tools/build-font.py`), picked from candidates tried
   in the game. (B) The play screen: iron gauges (`foeBar` over rares and elites) with liquid that drains after a hit, a candle for Zeal, a bell for the

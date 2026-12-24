@@ -45,4 +45,32 @@ function wife(t) {
   return F.frame(CX, G);
 }
 function left() { const F = new Fig(W, H); lid(F); F.piece(poly([[CX + 10, G - 11.6], [CX + 9.4, G - 16], [CX + 10, G - 22], [CX + 17, G - 22], [CX + 17.6, G - 16], [CX + 17, G - 11.6]], { smooth: true }), glass, { bev: 2 }); F.piece(poly([[CX + 11.4, G - 18], [CX + 11.4, G - 13], [CX + 15.6, G - 13], [CX + 15.6, G - 18]]), dark, { line: false, cast: 0 }); F.line([[CX + 11, G - 20], [CX + 11, G - 14]], 'slate0'); F.line([[CX + 22, G - 11], [CX + 26, G - 12], [CX + 30, G - 10.6]], 'blood5'); F.dot(CX + 31, G - 10.6, 'blood4'); return F.frame(CX, G); }
-export default { trade: { wife: () => [0, 1, 2, 3].map(wife), left: () => [left()] } };
+// Round 202: the ones she feeds: bodies the Saint left behind on the way down, still awake. `fed_<class>`: three ways of
+// lying (against a wall, on its side over a slab, on its knees with its head down), each dry and then fed (the light in
+// the hood comes back, and the tube is full). A leech jar stands by each.
+import { torso, hood, arm, leg, cape } from './kit.mjs';
+const LEFT = { saint: ['crimson', 'gold0', 'ember2'], mendicant: ['slate', 'moss0', 'moss3'], anchoress: ['violet', 'violet0', 'violet2'] };
+function fed(cls, pose, on) {
+  const [ramp, eye, glow] = LEFT[cls], F = new Fig(84, 64).soft(), g = 58, M = mat(ramp, 4, 5, 7, 8), D = mat(ramp, 5, 6, 8, 8), sk = mat('cloth', 3, 4, 6, 7), dust = (pts) => { for (const [x, y] of pts) F.dot(x, y, 'stone2'); };
+  const look = (x, y) => (on ? eyes(F, x, y, { eye, glow, shape: 'slash' }) : F.dot(x + 1, y, `${ramp}5`)), tube = (a, b, c) => { const P = Array.from({ length: 13 }, (_, i) => { const t = i / 12, u = 1 - t; return [a[0] * u * u + 2 * b[0] * t * u + c[0] * t * t, a[1] * u * u + 2 * b[1] * t * u + c[1] * t * t]; }); F.piece(chain(P.map((p) => [...p, 0.9])), on ? bloodM : C.linenD, { cast: 0 }); };
+  const head = (x, y) => { hood(F, x, y, M); const o = F.piece(poly([[x - 3, y + 5], [x - 3.4, y - 2], [x + 0.6, y - 5.4], [x + 5.4, y - 2.6], [x + 5.4, y + 4], [x + 1.6, y + 6.4]], { smooth: true }), dark, { bev: 2, cast: 0 }); look(x + 1.6, y + 0.4); return o; };
+  if (pose === 0) { // sitting against a broken bit of wall, legs out, hands open
+    F.piece(poly([[14, g], [13, g - 26], [17, g - 34], [24, g - 31], [28, g - 38], [36, g - 35], [38, g - 22], [42, g - 14], [42, g]]), C.stoneD, { bev: 3 }); for (const [a, b, c] of [[14, 40, 10], [15, 38, 20], [18, 36, 28]]) F.line([[a, g - c], [b, g - c]], 'stone8'); F.line([[24, g - 10], [24, g - 20]], 'stone8'); F.line([[31, g - 20], [31, g - 28]], 'stone8');
+    jar(F, 68, g, 5, 13, on ? 1 : 0, 2, on); tube([66, g - 14], [54, g - 34], [43, g - 13]);
+    leg(F, [36, g - 5], [58, g - 3], { thigh: D, shin: sk, foot: sk, r: [3.6, 2.4, 1.8], toe: 3, side: -1 }); robe(F, 34, g - 14, g, 8, 13, M, { n: 6, jag: 2, sway: 2 }); leg(F, [34, g - 4], [55, g - 1], { thigh: M, shin: sk, foot: sk, r: [3.8, 2.4, 1.8], toe: 3, side: -1 });
+    const V = torso(F, 33, g - 27, 34, g - 9, 8, 7.4, M, { bev: 5 }); F.fold([[30, g - 22], [31, g - 12]], 1, V); F.dot(36, g - 19, 'blood4'); F.line([[34, g - 22], [37, g - 17]], 'blood5', V);
+    arm(F, [26, g - 24], [22, g - 3], { sleeve: M, fore: sk, r: [3, 2.3, 1.6], hand: sk, kind: 'open', ang: 0.4, side: 1 }); arm(F, [40, g - 24], [45, g - 8], { sleeve: M, fore: sk, r: [3, 2.3, 1.6], hand: sk, kind: 'open', ang: 0.2 }); head(37, on ? g - 36 : g - 33.5); dust([[30, g - 28], [41, g - 26], [37, g - 7], [46, g - 5]]);
+  } else if (pose === 1) { // laid out over a slab, one arm hanging to the jar
+    F.piece(poly([[10, g - 14], [16, g - 20], [68, g - 20], [74, g - 14], [73, g], [11, g]]), C.stoneD, { bev: 3 }); F.piece(poly([[10, g - 14], [16, g - 20], [68, g - 20], [74, g - 14]]), C.stone, { bev: 2 }); F.line([[30, g - 11], [33, g - 5], [31, g]], 'stone8');
+    leg(F, [30, g - 23], [14, g - 21], { thigh: D, shin: sk, foot: sk, r: [3.6, 2.4, 1.8], toe: 2, len: [9, 9] });
+    const V = F.piece(poly([[20, g - 19], [22, g - 26], [34, g - 30], [48, g - 31], [55, g - 27], [56, g - 19], [40, g - 17], [30, g - 15], [22, g - 14]], { smooth: true }), M, { bev: 6 }); F.fold([[27, g - 26], [32, g - 19]], 1, V); F.fold([[38, g - 28], [40, g - 19]], 1, V); F.line([[44, g - 27], [47, g - 22]], 'blood5', V);
+    jar(F, 66, g + 1, 5, 13, on ? 1 : 0, 2, on); tube([64, g - 12], [58, g - 22], [54, g - 7]); arm(F, [50, g - 24], [54, g - 5], { sleeve: M, fore: sk, r: [3, 2.4, 1.6], hand: sk, kind: 'open', ang: 1.4 }); head(60, g - 27); dust([[30, g - 28], [44, g - 31], [24, g - 21], [58, g - 37]]);
+  } else { // on its knees, head down over the jar in its hands
+    robe(F, 36, g - 18, g, 7.6, 16, M, { n: 8, jag: 2, sway: -3 }); F.piece(ell([18, g - 2], 4, 1.8), sk);
+    const V = F.piece(poly([[27, g - 16], [28, g - 30], [36, g - 37], [46, g - 33], [48, g - 24], [44, g - 14]], { smooth: true }), M, { bev: 6 }); F.fold([[33, g - 33], [31, g - 20]], 1, V); F.line([[36, g - 30], [40, g - 24]], 'blood5', V);
+    jar(F, 57, g - 1, 5.4, 13, on ? 1 : 0, 2, on); arm(F, [44, g - 30], [51, g - 8], { sleeve: M, fore: sk, r: [3.2, 2.5, 1.7], hand: sk, kind: 'fist' }); tube([56, g - 14], [62, g - 24], [54, g - 27]); head(48, on ? g - 34 : g - 31); dust([[32, g - 35], [38, g - 38], [28, g - 8], [44, g - 40]]);
+  }
+  if (!on) { for (const [x, y] of [[50, g - 1], [54, g - 1], [26, g - 1]]) F.dot(x, y, 'blood7'); } return F.frame(42, g);
+}
+const fedAll = (c) => () => [0, 1, 2].flatMap((p) => [fed(c, p, false), fed(c, p, true)]);
+export default { trade: { fed_saint: fedAll('saint'), fed_mendicant: fedAll('mendicant'), fed_anchoress: fedAll('anchoress'), wife: () => [0, 1, 2, 3].map(wife), left: () => [left()] } };

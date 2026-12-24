@@ -18,7 +18,7 @@ const S = process.argv[2];
   await p.evaluate(() => { const B = HS.bounties(); B.list[0].have = B.list[0].need; HS.openBoard(); }); await p.waitForTimeout(200);
   await p.screenshot({ path: `${S}/shots/q2-board.png` });
   const g0 = await p.evaluate(() => HS.SAVE.gold || 0);
-  await p.evaluate(() => { const r = HS.bountyRow(HS.featLayout(), 0); HS.boardTap(r.x + r.w - 30, r.y + 15); }); await p.waitForTimeout(200);
+  await p.evaluate(() => { const r = HS.boardGeo().btn(0); HS.boardTap(r.x + 10, r.y + 8); }); await p.waitForTimeout(200);
   log.push('board ' + await p.evaluate((g0) => JSON.stringify({ gold: (HS.SAVE.gold || 0) - g0, claimed: HS.SAVE.bounty.list[0].claimed, bag: HS.SAVE.bag.length + Object.keys(HS.SAVE.equip).length }), g0));
   await p.evaluate(() => { HS.game.state = 'play'; });
   // Suspend: a run, some kills, a move, then reload.
