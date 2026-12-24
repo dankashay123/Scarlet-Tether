@@ -923,7 +923,7 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   people, about 390 things. (B) Its nights (`townNight`): rooms light up and go dark, people pass the windows, a
   lamplighter goes round 34 lamps. (C) Shadows turn away from fires, candles and rites (`castLights`, `castDir`). (D) Back
   walls of big dressed stones with niches, wall graves, buttresses, a ledge (`wallwork.mjs`). (E) Prisoners cut from about 30%
-  of the damage to 10 to 25%, each with one job. (F) A rare room a stratum (`RARE`, `rareroom.mjs`): the fallen chapel's bell, the
+  of the damage to 10 to 17%, each with one job. (F) A rare room a stratum (`RARE`, `rareroom.mjs`): the fallen chapel's bell, the
   flooded library's four pages, the bone furnace and the kneeling robes. (G) The stray `undefined/` folder (old test
   photos) deleted with the owner's yes. Test: `round204.cjs`.
 
