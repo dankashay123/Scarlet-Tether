@@ -1,7 +1,7 @@
 // The common monsters. Round 193: every one is drawn in separate inked pieces (tools/ink.mjs, kit.mjs): limbs, straps,
 // boots, claws and faces each with their own outline and hard tones. Everything faces right; frames carry ax/ay at the
 // ground contact point. t runs 0 to 4 over a walk; atk 0 is the wind-up, 1 the strike.
-import { Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, skullAt, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, join, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, skullAt, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { bobAt, HALF, reactions, rear, posedFrame } from './base.mjs';
 
 // ================================================================ risen ===

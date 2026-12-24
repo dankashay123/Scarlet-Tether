@@ -1,7 +1,7 @@
 // Round 195: the last pieces still drawn by the old sculpted renderer or in 2x2 blocks, redrawn straight in pixels
 // with the building kit (build.mjs): what grows and lies on the regions' grounds, the shore's nets and posts, the small
 // animals, the dungeon's torch stand, chain and carpet. Same frame sizes and feet as before. Loaded last.
-import { Art, rect, pg, oval, but, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max, hypot } from './build.mjs';
+import { Art, rect, pg, oval, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max, hypot } from './build.mjs';
 import { blaze } from './fire.mjs';
 
 const flat = (A) => A.frame({ line: false });
@@ -129,15 +129,6 @@ function crab(k) {
 // Fire in tongues: a white-gold heart, orange body, red licks that break off. Four frames.
 export function fire(A, cx, y, w, h, i) { blaze(A, { cx, y, w: w * 1.1, h: h * 1.1, i, seed: 4, sparks: 2 });
 }
-// The torch stand: three forged feet, a twisted shaft with collars, a basket of bars with coals in it.
-function torch(i) {
-  const A = new Art(24, 72), cx = 12, g = 69; const iron = (a, b, w, s = 4) => A.beam(a, b, w, { ramp: 'iron', base: s });
-  iron([cx, 58], [4, g], 2.6, 5); iron([cx, 58], [20, g], 2.6, 6); iron([cx, 57], [cx, g], 2.8, 4.4); for (const x of [4, 20, cx]) { const q = oval(x, g, 2, 1.4); A.rim(q); A.fill(q, 'iron', 4.4); }
-  const s = rect(cx - 1, 24, cx + 1, 60); A.rim(s); A.fill(s, 'iron', 4, (x, y) => (x - cx) * 1.3 + ((y + x * 2) % 6 < 2 && y > 32 && y < 54 ? 1.8 : 0)); for (const y of [30, 44, 56]) { const c = rect(cx - 2.4, y, cx + 2.4, y + 2); A.rim(c); A.fill(c, 'gold', 5, (x, Y) => (x - cx) * 0.8 + (Y - y) * 0.9 - 0.6); }
-  fire(A, cx, 20, 5.4, 18, i); for (let x = -4; x <= 4; x++) { A.set(cx + x, 20, 'ember', hh(x, i) > 0.5 ? 1.6 : 5); A.set(cx + x, 21, hh(x, i, 2) > 0.4 ? 'ink' : 'ember', hh(x, i, 2) > 0.4 ? 1 : 3.4); }
-  for (const y of [17, 23]) { const w = y === 17 ? 7 : 4.6; for (let x = -w; x <= w; x++) { const Y = y + round((1 - (x / w) ** 2) * 1.6); A.set(cx + x, Y, 'iron', 3.4 + x / w * 2); A.set(cx + x, Y + 1, 'iron', 6.6); } } for (const [a, b] of [[-7, -4], [-2.4, -1.6], [2.4, 1.6], [7, 4]]) for (let y = 14; y <= 24; y++) { const q = (y - 14) / 10; A.set(cx + a + (b - a) * q, y, 'iron', 3.8 + a * 0.2); } for (const x of [-7, 7]) { A.set(cx + x, 13, 'iron', 3); A.set(cx + x * 1.14, 12, 'iron', 4); }
-  return flat(A);
-}
 // A chain with open links seen face on and edge on by turns, a hook at the end, old blood on it.
 function hangchain() {
   const A = new Art(8, 40); for (let k = 0; k < 6; k++) { const y = 1 + k * 5; if (k % 2 === 0) for (const [x, Y, s] of [[3, 0, 2.4], [4, 0, 3.4], [2, 1, 2.6], [5, 1, 5], [2, 2, 3], [5, 2, 5.4], [2, 3, 3.6], [5, 3, 6], [2, 4, 4], [5, 4, 6], [3, 5, 5.6], [4, 5, 6.6]]) A.set(x, y + Y, 'iron', s); else for (let j = 0; j < 5; j++) { A.set(3, y + j, 'iron', 2.4 + j * 0.3); A.set(4, y + j, 'iron', 6); } }
@@ -158,7 +149,6 @@ export default {
   salt: { saltpan: V(2, saltpan), marram: V(2, marram), netrack: V(1, netrack), frog: V(2, frog), gull: V(2, gull), crab: V(2, crab) },
   street: { leaves: V(3, leaves) },
   props: { weedmat: V(1, weedmat) },
-  hall: { torch: V(8, torch) },
   loot: { hangchain: V(1, hangchain) },
   tiles: { carpet: () => [0, 1, 2, 3, 0, 3].map(carpet) },
 };

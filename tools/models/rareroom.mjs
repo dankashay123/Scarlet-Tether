@@ -1,10 +1,10 @@
 // Round 204: the four rare rooms, one a stratum (sheet `rare`): the fallen chapel (roof beams, slates, the bell), the
 // flooded library (bookcases, a reading desk, loose pages), the bone furnace (cold, then eight frames burning), and the
 // ring of kneeling robes round a hole in the Hollow Below.
-import { Art, rect, pg, oval, arch, but, hash as hh, noise as nz, sin, cos, PI, abs, round, floor, min, max } from './build.mjs';
+import { Art, rect, pg, oval, arch, but, hash as hh, noise as nz, sin, cos, PI, abs, floor, min, max } from './build.mjs';
 import { hearth } from './fire.mjs';
 import { block, disc } from './masonry.mjs';
-import { skull, bone, candle } from './chapel.mjs';
+import { skull, bone } from './chapel.mjs';
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));
 const flame = (A, x, y, h, i, s = 1) => { for (let q = 0; q < h; q++) { const t = q / h, w = (1 - t) * 2.6 * s * (q < 2 ? 0.7 : 1), sw = sin(q * 0.7 + i * 2.1 + x) * t * 2; for (let k = -Math.ceil(w); k <= w; k++) if (abs(k) <= w) A.set(x + k + sw, y - q, t > 0.75 ? 'ember' : abs(k) < w * 0.45 ? 'gold' : 'ember', t > 0.75 ? 5 : abs(k) < w * 0.45 ? 0.5 + t * 2 : 2.4 + t * 2); } };
 

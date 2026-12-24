@@ -3,11 +3,10 @@
 // on their stands, a chandler's racks, a hatch in the floor. Nobody in the city has a face: portraits are cut out, dolls
 // have none, the glass shows a hood.
 import { Art, rect, pg, oval, arch, but, and, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max } from './build.mjs';
-import { block, disc } from './masonry.mjs';
 import { candle } from './chapel.mjs';
 import { doorway } from './city.mjs';
 import { hearth as flames, N } from './fire.mjs';
-import { CAST, person } from './townfolk.mjs';
+import { person } from './townfolk.mjs';
 import { C } from './kit.mjs';
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));
 const edge = (A, f, ramp, lit = 1.8, deep = 7) => A.each(f, (x, y) => { if (!f(x, y - 1) || !f(x - 1, y)) A.set(x, y, ramp, lit); else if (!f(x + 1, y) || !f(x, y + 1)) A.set(x, y, ramp, deep); });

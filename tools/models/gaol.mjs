@@ -3,7 +3,7 @@
 // spoke's turn), `stair` (the way up), `desk` (the gaoler's table), `drain`, `mouth` (the way down, in Vael), `rack` (hooks, tools).
 // past: `robe` (a tall niche with an empty robe on a nail: class * 2 + lit; 6 and 7 without the robe), `names` (the ring of names cut into the floor),
 // `five` (the slab with five candles before the vault in Vael, frame = how many burn), `lamp` (a floor candle, 0 out, 1 lit), `veil`.
-import { Art, rect, pg, oval, arch, but, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max, hypot } from './build.mjs';
+import { Art, rect, pg, oval, arch, but, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, max, hypot } from './build.mjs';
 import { block, disc } from './masonry.mjs';
 
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));

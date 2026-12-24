@@ -79,30 +79,6 @@ function melt(G, { pool: pr, keep, keepOut = 2, recolour = true, rows = 2 }) {
   }
   return out;
 }
-// crumble: everything falls, the top first and farthest, and piles up into a heap (sand rule).
-function crumble(G, { spread = 0.5, seed = 5 } = {}) {
-  const r = rnd(seed), ps = G.list.map((p) => ({ ...p, vx: (p.x - G.cx) * 0.012 * spread + (r() - 0.5) * 0.35 * spread, vy: 0, d: (G.ground - p.y) / G.Hgt * 0.12 + r() * 0.06, done: false, fy: p.y }));
-  ps.sort((a, b) => b.y - a.y);
-  const hgt = new Map(), H = (x) => (hgt.has(x) ? hgt.get(x) : G.ground);
-  const out = [], steps = 6;
-  for (let f = 0; f < N; f++) {
-    for (let s = 0; s < steps; s++) {
-      const t = (f * steps + s) / ((N - 1) * steps);
-      for (const p of ps) {
-        if (p.done || t < p.d) continue;
-        p.vy += 0.09; p.fy += p.vy; p.x += p.vx;
-        const cx = Math.round(p.x);
-        if (p.fy >= H(cx)) {
-          let x = cx; for (let k = 0; k < 10; k++) { const L = H(x - 1), R = H(x + 1), M = H(x); if (L > M && R <= L) x--; else if (R > M) x++; else break; }
-          p.x = x; p.fy = H(x); p.done = true; if (hash(p.ox, p.oy, 6) < 0.45) { p.gone = true; continue; } hgt.set(x, H(x) - 1);
-        }
-      }
-    }
-    const g = blank(G); for (const p of ps) if (!p.gone) put(G, g, p.x, Math.round(p.fy), p.c);
-    out.push(frame(G, g));
-  }
-  return out;
-}
 // ash: from the top down, cells grey, lift off and blow away; the feet leave a small heap of ash.
 function ash(G, { wind = 1, r = 'stone', light = 0 } = {}) {
   const out = [];

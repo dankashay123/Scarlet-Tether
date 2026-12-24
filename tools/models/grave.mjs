@@ -1,8 +1,8 @@
 // Round 201: the sixth grave, a dig that never stopped (sheet `grave`). Earth walls with coffin ends sticking out of
 // them, a trodden earth floor, timber shoring, and the things that stand there in place of the chapel's furniture. The
 // pieces that stand for older ones keep their frame sizes (UNDER_PROP in index.html). No faces anywhere.
-import { Art, rect, pg, oval, but, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max, hypot } from './build.mjs';
-import { skull, bone, candle, slab } from './chapel.mjs';
+import { Art, rect, pg, oval, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max, hypot } from './build.mjs';
+import { skull, bone, candle } from './chapel.mjs';
 
 const mod = (a, n) => ((a % n) + n) % n;
 // Noise that comes round again after P pixels across, so a wall or a floor can be laid side by side without a seam.

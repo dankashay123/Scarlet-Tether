@@ -1,7 +1,7 @@
 // Round 211: who comes to Vael with each season (SEASONS in index.html; sheet `mon_guest`): the Fallen Skater (the Long
 // Snow), the Bargekeeper (the Flood), the Unnamed (the Candle Weeks) and the Last Sweep (the Ashfall). Walk, attack, hit
 // and die frames like any elite; they end the way their family does.
-import { Fig, chain, ell, poly, rect, ring, mat, pleats, C, leg, arm, hand, robe, cape, sag, stage, eyes, torso, sin, cos, PI, candle } from './kit.mjs';
+import { chain, ell, poly, rect, mat, pleats, C, leg, arm, robe, cape, sag, stage, eyes, torso, sin, cos, PI, candle } from './kit.mjs';
 import { HALF, reactions } from './base.mjs';
 const W = 200, H = 180, GY = 166, CX = 88, start = stage(W, H, GY, CX), VOID = mat('ink', 1, 1, 0, 0, 0);
 const hh = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };

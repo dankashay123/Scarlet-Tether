@@ -1,7 +1,7 @@
 // The Wardens. Round 193: drawn in separate inked pieces (tools/ink.mjs, kit.mjs), about 120 to 145 px tall, facing
 // right, frames anchored at the feet. t runs 0 to 4 over a walk; atk 0 and 1 wind up, 2 strikes. Their own deaths are
 // built from the standing frame (tools/deaths.mjs). The Hollow Saint is in hollow.mjs.
-import { Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, sword, haft, links, sag, candle, torso, hood, stage, mouth, shackle, boneL, face, eyes, sin, cos, PI, lerp, hyp, skullAt } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, cut, both, ring, mat, bands, pleats, C, leg, arm, hand, robe, cape, joint, haft, links, sag, candle, stage, shackle, boneL, face, eyes, sin, cos, PI, lerp, skullAt } from './kit.mjs';
 import { HALF, reactions } from './base.mjs';
 import { deathFrames } from '../deaths.mjs';
 

@@ -6,12 +6,10 @@ import { ARMS_A } from './chapel.mjs';
 import * as IC from './icons.mjs';
 import * as EN from './energy.mjs';
 import * as AR from './arms.mjs';
-import { Scene, sphere, ellipsoid, capsule, box, rotZ, render, bumpy, clip, dot, pline, LIGHT, setRes, getRes } from '../sdf.mjs';
-import { MATS, torus, PSY } from './base.mjs';
+import { LIGHT } from '../sdf.mjs';
 import { IDX, FINE } from '../palette.mjs';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-function hash(x, y, s = 0) { let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 const frame = (w, h) => ({ w, h, px: new Int16Array(w * h).fill(-1) });
 const put = (f, x, y, name) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < f.w && y < f.h) f.px[y * f.w + x] = IDX[name]; };
 const get = (f, x, y) => (x >= 0 && y >= 0 && x < f.w && y < f.h ? f.px[y * f.w + x] : -1);
@@ -66,21 +64,6 @@ function impact(i) {
   return f;
 }
 // --------------------------------------------------------------- objects ---
-const A = (f, ax, ay) => Object.assign(f, { ax, ay });
-// Bolts, daggers, shards and censers are in arms.mjs (round 194).
-// Round 82: icons shade like the models (soft cast shadows, creases); gentle numbers, they are small.
-const IRICH = process.env.NORICH ? false : { melt: 1.1, meltAdd: 0.1, detail: 0.5, fall: 0.06, reach: 8, shadow: 0.36 };
-function soundIcon(on) {
-  const S = new Scene();
-  S.add(ellipsoid([12, 12, 0], [10.5, 10.5, 3], 'cloth'), 0);
-  const f = render(S, 24, 24, MATS, { contrast: 1.2, rich: IRICH });
-  const ink = (x, y) => put(f, x, y, 'ink1');
-  for (let y = 10; y <= 14; y++) for (let x = 6; x <= 8; x++) ink(x, y);
-  for (let x = 9; x <= 12; x++) for (let y = 12 - (x - 8) - 1; y <= 12 + (x - 8) + 1; y++) ink(x, y);
-  if (on) { for (let y = 10; y <= 14; y++) ink(14, y); for (let y = 8; y <= 16; y++) ink(17, y); put(f, 15, 9, 'ink1'); put(f, 15, 15, 'ink1'); put(f, 16, 7, 'ink1'); put(f, 16, 17, 'ink1'); }
-  else for (let k = 0; k < 6; k++) { ink(14 + k, 9 + k); ink(19 - k, 9 + k); ink(15 + k, 9 + k); ink(20 - k, 9 + k); }
-  return f;
-}
 
 // Each enchant's three reagents, in frame order.
 const INGR = [
@@ -98,7 +81,6 @@ const INGR = [
 
 const turns = (fn) => () => Array.from({ length: 16 }, (_, i) => fn(i));
 export default {
-  ui: { sound: () => [soundIcon(true)], muted: () => [soundIcon(false)] },
   fx: {
     bolt: () => [AR.bolt()], ...Object.fromEntries(AR.BOLT_LOOKS.map((k) => [`bolt_${k}`, () => [AR.bolt(k)]])),
     impact: () => [0, 1, 2, 3].map(impact),
@@ -122,7 +104,7 @@ export default {
     mythic: () => IC.MYTHIC.map((f) => f()),
     // The Anchoress's arms (round 71): [reliquary, phylactery] plain, then per set (set * 2 + k).
     aarms: () => Array.from({ length: 1 + Object.keys(IC.SET_LOOKS).length }, (_, k) => ARMS_A(k)).flat(),
-    coin: () => [0, 1].map(IC.coin), gold: () => [0, 1, 2].map(IC.goldPile), globe: () => [0, 1].map(IC.globe), vkey: () => [IC.roseKey()],
+    coin: () => [0, 1].map(IC.coin), gold: () => [0, 1, 2].map(IC.goldPile), vkey: () => [IC.roseKey()],
     // Chrism vials by kind: common, blessed, consecrated, Hallowed.
     chrism: () => ['cloth', 'holy', 'gold', 'ember'].map((m) => IC.flask(m)), emberstone: () => [IC.emberstone()], rtear: () => [IC.relTear()],
     // The reagents: frame = enchant * 3 + k (INGR).

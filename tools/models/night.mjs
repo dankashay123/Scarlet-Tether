@@ -2,12 +2,11 @@
 // Saint may follow it to the grave or attack it. Sheet `mon_night`: five kinds of mourner (`mourn_<region>`: walk, bear
 // (both arms up under the load), attack, hit, die). Sheet `night`: what they carry (`load_<region>`: carried, stirring,
 // broken open on the ground, set down at the grave) and the grave they walk to (`grave`: open, filled with lights on it).
-import { Fig, chain, ell, poly, rect, ring, mat, bands, pleats, C, leg, arm, hand, robe, links, sag, candle, lerp, sin, cos, PI, eyes, stage } from './kit.mjs';
+import { Fig, chain, ell, poly, ring, mat, bands, pleats, C, leg, arm, robe, candle, sin, cos, PI, eyes, stage } from './kit.mjs';
 import { reactions, HALF } from './base.mjs';
 
 const VOID = mat('ink', 1, 1, 1, 0, 0), FL = { flat: true, cast: 0, line: false }, POLE = mat('wood', 3, 4, 6, 7, 8);
 const VEIL = mat('ink', 8, 7, 5, 4, 2), VEILD = mat('ink', 6, 5, 4, 2, 1), REED = mat('moss', 4, 5, 6, 7, 8), STRAW = mat('sand', 2, 3, 5, 6, 7), OIL = mat('slate', 3, 4, 6, 7, 8), SOOT = mat('stone', 5, 6, 7, 8, 8), SACK = mat('pot', 3, 4, 5, 6, 7), HABIT = mat('stone', 4, 5, 7, 8, 8), WIMP = mat('cloth', 1, 2, 3, 5, 6), PALL = mat('violet', 5, 6, 7, 8, 8), SHROUD = mat('cloth', 1, 2, 4, 5, 7);
-const hh = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // Each region's people: the cloth, the trim, the light under the hood and the light on the pole.
 const KIN = {
   moor: { M: VEIL, D: VEILD, trim: PALL, eye: ['cloth1', 'violet4'], shape: 'weep', fire: C.ember, sash: C.whiteD },

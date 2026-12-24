@@ -1,18 +1,6 @@
 // The Hollow Moor (round 170, sheet 'moor'): the first outdoor region. Standing stones, a barrow with a stone
-// doorway, a cairn, gorse, boulders, a dry-stone wall, a gibbet, a shepherd's tent, and flat ground bits (heather,
-// grass tufts, a mud patch) that are baked into the ground.
-//
-// Same 3/4 view as the town (tools/models/street.mjs): the scene is sheared so tops catch the light. World axes:
-// x right, y down, z toward the viewer; each prop's front foot sits on the frame's bottom row.
-import { Scene, sphere, ellipsoid, capsule, box, bumpy, render, clip, noise3, dot, pline, rotZ, getModelK } from '../sdf.mjs';
 import { MATS } from './base.mjs';
-import { IDX, FINE } from '../palette.mjs';
-import { Art, rect, pg, oval, arch, but, and, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max } from './build.mjs';
-
-const TILT = 0.38;
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-function hash(x, y, s = 0) { let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-const NAME = Object.fromEntries(Object.entries(IDX).map(([k, v]) => [v, k]));
+import { Art, rect, pg, oval, but, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max } from './build.mjs';
 
 const MM = {
   ...MATS,
@@ -26,60 +14,6 @@ const MM = {
   hole: { ramp: 'ink', bias: -0.5, min: 6 }, canvas: { ramp: 'sand', spec: 0.03, bias: -0.04, min: 1 }, canvasD: { ramp: 'sand', bias: -0.2, min: 2 },
   mud: { ramp: 'shroud', bias: -0.1, min: 2 },
 };
-
-// ------------------------------------------------------------- 3/4 view ---
-function oblique(p) {
-  const f = p.f;
-  if (!p.bb) return { ...p, f: (x, y, z) => f(x, y - z * TILT, z) };
-  const [x0, y0, z0, x1, y1, z1] = p.bb;
-  return { ...p, bb: [x0, y0 + Math.min(z0, z1) * TILT, z0, x1, y1 + Math.max(z0, z1) * TILT, z1], f: (x, y, z) => f(x, y - z * TILT, z) };
-}
-class View extends Scene {
-  add(p, k = 0, op = 'add') { return super.add(oblique(p), k, op); }
-  paint(p) { return super.paint(oblique(p)); }
-}
-const groundY = (H, zf) => H - 0.5 - zf * TILT;
-function rod(a, b, r, mat) {
-  const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], L = Math.hypot(bx, by, bz), ux = bx / L, uy = by / L, uz = bz / L;
-  return { mat, bb: [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r, Math.max(a[2], b[2]) + r],
-    f: (x, y, z) => { const px = x - a[0], py = y - a[1], pz = z - a[2], t = px * ux + py * uy + pz * uz; const q = Math.hypot(px - ux * t, py - uy * t, pz - uz * t) - r; const e = Math.abs(t - L / 2) - L / 2; return Math.max(q, e) < 0 ? Math.max(q, e) : Math.hypot(Math.max(q, 0), Math.max(e, 0)); } };
-}
-const lump = (c, r, mat, seed = 0, amp = 0.8) => { const s0 = ellipsoid(c, r, mat); return { ...s0, bb: s0.bb.map((v, i) => v + (i < 3 ? -amp : amp)), f: (x, y, z) => s0.f(x, y, z) + amp * noise3(x * 0.45 + seed, y * 0.45, z * 0.45) }; };
-
-// Cast shadows from the depth map toward the bottom-right (light from the top-left).
-function castShadow(fr, { by = 3, maxT = 40, bias = 0.6, elev = 0.45 } = {}) {
-  const d = fr.depth; if (!d) return fr;
-  const L = [-0.49, -0.67, 0.55], lxy = Math.hypot(L[0], L[1]), ux = L[0] / lxy, uy = L[1] / lxy;
-  const out = new Int16Array(fr.px);
-  for (let y = 0; y < fr.h; y++) for (let x = 0; x < fr.w; x++) {
-    const i = y * fr.w + x, z = d[i]; if (z < -1e8 || fr.px[i] < 0 || fr.px[i] === IDX.outline) continue;
-    let hit = false;
-    for (let t = 1.5; t < maxT; t += 1) {
-      const qx = Math.round(x + ux * t), qy = Math.round(y + uy * t); if (qx < 0 || qy < 0 || qx >= fr.w || qy >= fr.h) break;
-      const zq = d[qy * fr.w + qx]; if (zq > z + t * elev + bias) { hit = true; break; }
-    }
-    if (!hit) continue;
-    const nm = NAME[fr.px[i]], m = nm && nm.match(/^([a-z]+)\d/); if (!m || !FINE[m[1]]) continue;
-    const k = FINE[m[1]].indexOf(nm); out[i] = IDX[FINE[m[1]][clamp(k + by, 0, 8)]];
-  }
-  fr.px = out; return fr;
-}
-const R = (S, w, h, o = {}) => castShadow(render(S, w, h, MM, { zmin: -80, zmax: 60, contrast: 1.25, contourDepth: 6, ground: h - 1, ...o }), o.shadow);
-const blank = (w, h) => ({ w, h, px: new Int16Array(w * h).fill(-1) });
-// Round 171: props render bigger under a model scale (PROP_K in tools/sprites.mjs), so touch-ups that look at the
-// finished frame work in its pixels: px2 paints one 2x2 block there.
-const px2 = (fr, x, y, name) => { x = Math.floor(x / 2) * 2; y = Math.floor(y / 2) * 2; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (x + i >= 0 && y + j >= 0 && x + i < fr.w && y + j < fr.h) fr.px[(y + j) * fr.w + x + i] = IDX[name]; };
-const solidAt = (fr, x, y) => x >= 0 && y >= 0 && x < fr.w && y < fr.h && fr.px[y * fr.w + x] >= 0 && fr.px[y * fr.w + x] !== IDX.outline;
-// Lichen and moss: recolour a few stone pixels (only on stone) near the base and on the lit top.
-function lichen(fr, seed, low = 0.55, k = 0.22) {
-  for (let y = 0; y < fr.h; y++) for (let x = 0; x < fr.w; x++) {
-    const i = y * fr.w + x, nm = NAME[fr.px[i]]; if (!nm || !/^stone\d/.test(nm)) continue;
-    const step = +nm.slice(5), n = noise3(x * 0.18 + seed, y * 0.18, seed) * 0.5 + 0.5, base = y / fr.h > low;
-    if (n > 1 - k * (base ? 1.6 : 0.6)) fr.px[i] = IDX[`moss${clamp(step + 1, 2, 7)}`];
-    else if (n < k * 0.35 && hash(x >> 1, y >> 1, seed) < 0.5) fr.px[i] = IDX[`sand${clamp(step, 2, 6)}`];
-  }
-  return fr;
-}
 
 // ======================================================= standing stone ===
 // v 0 a tall slab, v 1 leaning, v 2 short and broad.
@@ -190,46 +124,6 @@ function thorn(v) {
 // ============================================================ sheep ===
 // A moor sheep in a thick grey-cream fleece, dark face and legs; v 0 grazing (head down), v 1 looking up.
 MM.wool = { ramp: 'bone', spec: 0.04, bias: -0.04, min: 1 }; MM.woolD = { ramp: 'bone', bias: -0.2, min: 2 }; MM.face = { ramp: 'ink', spec: 0.1, bias: 0.2, min: 2 };
-function sheep(v) {
-  const W = 40, H = 30, S = new View(), G = groundY(H, 4), cx = 18;
-  for (const [dx, dz] of [[-7, -2], [-6, 2.5], [7, -2], [8, 2.5]]) S.add(capsule([cx + dx, G - 9, dz], [cx + dx + 0.5, G - 0.8, dz], 1.4, 1.1, 'face'), 0.3);
-  S.add(bumpy(ellipsoid([cx, G - 14, 0], [12, 7.5, 7], 'wool'), 1.1, 0.55, v + 3), 0);
-  S.add(bumpy(ellipsoid([cx - 6, G - 16, 0], [5.5, 5, 5.5], 'woolD'), 0.9, 0.6, v + 5), 2);
-  const hx = cx + 12, hy = v ? G - 20 : G - 9;
-  S.add(capsule([cx + 8, G - 15, 0], [hx, hy, 0], 3.2, 2.8, 'face'), 1.4);
-  S.add(ellipsoid([hx + 2, hy + 1, 0], [3.8, 2.8, 2.6], 'face'), 1);
-  for (const z of [-2.6, 2.6]) S.add(ellipsoid([hx - 1, hy - 1.6, z], [1.8, 0.9, 1.4], 'face'), 0.4);
-  const fr = R(S, W, H);
-  dot(fr, hx + 2, hy, 'bone1');
-  return fr;
-}
-
-// ============================================= ground bits (baked flat) ===
-// Heather: a small clump of purple flowers on dark stems.
-function heather(v) {
-  const W = 18, H = 12, fr = blank(W, H);
-  for (let k = 0; k < 22; k++) {
-    const a = hash(k, 1, v) * Math.PI * 2, r = Math.sqrt(hash(k, 2, v)) * 7, x = Math.round(9 + Math.cos(a) * r), y = Math.round(7 + Math.sin(a) * r * 0.55);
-    const c = y < 5 ? 'violet2' : hash(k, 3, v) < 0.5 ? 'violet3' : 'rose3';
-    dot(fr, x, y, c); dot(fr, x, y + 1, 'moss6');
-  }
-  return fr;
-}
-// Grass: tall moor grass in a tuft.
-function tuft(v) {
-  const W = 14, H = 12, fr = blank(W, H);
-  for (let k = 0; k < 7; k++) { const x = 3 + Math.floor(hash(k, 1, v) * 8), h = 4 + Math.floor(hash(k, 2, v) * 6), lean = hash(k, 3, v) < 0.5 ? -1 : 1; for (let d = 0; d < h; d++) dot(fr, x + (d > h * 0.6 ? lean : 0), H - 1 - d, d > h - 2 ? 'sand4' : d > h * 0.5 ? 'moss4' : 'moss5'); }
-  return fr;
-}
-// A flat patch of peat mud with a puddle.
-function mudpatch(v) {
-  const W = 36, H = 18, fr = blank(W, H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const dx = (x - W / 2) / (W / 2), dy = (y - H / 2) / (H / 2), d = dx * dx + dy * dy + noise3(x * 0.25 + v, y * 0.25, v) * 0.35;
-    if (d > 1) continue; fr.px[y * W + x] = IDX[d < 0.25 ? (y < H / 2 ? 'sea4' : 'sea5') : d < 0.7 ? 'shroud5' : 'shroud4'];
-  }
-  return fr;
-}
 
 export default {
   moor: {
@@ -242,10 +136,6 @@ export default {
     gibbet: () => [gibbet()],
     tent: () => [tent()],
     wagon: () => [wagon()],
-    sheep: () => [0, 1].map(sheep),
     thorn: () => [0, 1].map(thorn),
-    heather: () => [0, 1, 2].map(heather),
-    tuft: () => [0, 1, 2].map(tuft),
-    mudpatch: () => [0, 1].map(mudpatch),
   },
 };

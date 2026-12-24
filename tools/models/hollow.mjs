@@ -5,7 +5,7 @@
 import { deathFrames } from '../deaths.mjs';
 import { HALF, reactions, rear } from './base.mjs';
 import { saintModel } from './hero.mjs';
-import { chain, ell, poly, rect, ring, mat, C, robe, cape, belt, hand, links, sag, stage, joint, leg, bands, pleats, face, sin, cos, PI, lerp } from './kit.mjs';
+import { chain, ell, poly, rect, ring, mat, C, robe, cape, hand, links, sag, stage, joint, leg, pleats, face, sin, cos, lerp } from './kit.mjs';
 
 const body = (h, o) => saintModel({ hero: h, ...o });
 // The Saint's walk (saint.mjs), on another body.

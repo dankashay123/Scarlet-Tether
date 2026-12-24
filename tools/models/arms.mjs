@@ -2,12 +2,12 @@
 // floating daggers, the Anchoress's shards and the censers, plain, per set and per premium skin. Weapons that turn have
 // 16 headings (frame i points at i / 16 of a turn, foreshortened up and down the screen) and are written along their
 // heading: u runs from the grip to the point, v across it, + on the side away from the light.
-import { Fig, chain, ell, poly, ring, rect, join, mat, glow, bands, C, sin, cos, PI } from './kit.mjs';
+import { Fig, chain, ell, poly, ring, mat, glow, bands, C, sin, cos, PI } from './kit.mjs';
 import { ic } from './icons.mjs';
 
-const { abs, hypot, min, max } = Math;
+const { abs, hypot, min } = Math;
 const B = (r, a = 0, b = 1, c = 3, d = 5) => mat(r, a, b, c, d, d + 1, { bright: true, shiny: 1 });
-const VIO = B('violet', 0, 2, 4, 6), VIOD = B('violet', 3, 4, 6, 7), BLK = mat('ink', 8, 7, 5, 3), ROSE = glow('rose', 0, 2, 4), LIME = glow('flame', 0, 2, 4), SUN = glow('gold', 0, 1, 3), TEAL = glow('teal', 0, 1, 3), LAV = glow('violet', 0, 1, 3), HOT = glow('ember', 0, 2, 4),
+const VIO = B('violet', 0, 2, 4, 6), BLK = mat('ink', 8, 7, 5, 3), ROSE = glow('rose', 0, 2, 4), LIME = glow('flame', 0, 2, 4), SUN = glow('gold', 0, 1, 3), TEAL = glow('teal', 0, 1, 3), LAV = glow('violet', 0, 1, 3), HOT = glow('ember', 0, 2, 4),
   CHAR = mat('shroud', 4, 5, 7, 8), HORN = mat('bone', 1, 2, 5, 7), PALE = B('cloth', 0, 1, 3, 5), RAIN = ['crimson', 'ember', 'gold', 'flame', 'holy', 'violet', 'rose'].map((r) => B(r, 0, 1, 3, 5));
 
 function J(F, c, dx, dy, o = 0) {
@@ -19,7 +19,6 @@ function J(F, c, dx, dy, o = 0) {
     b(up, lo, M, o = {}) { const mid = o.mid || ((u) => 0), id = this.p([...up.map(([u, w]) => [u, mid(u) - w]), ...[...lo].reverse().map(([u, w]) => [u, mid(u) + w])], M, { flat: true, shift: -1, ...o }); this.p([...up.map(([u]) => [u, mid(u) + 0.25]), ...[...lo].reverse().map(([u, w]) => [u, mid(u) + w + 1])], M, { flat: true, shift: 1, on: id, line: false }); return id; } };
 }
 const turned = (i, size, len, fn, o = 0) => { const F = new Fig(size, size), a = i / 16 * PI * 2, x = cos(a), y = sin(a) * 0.55, l = hypot(x, y), j = J(F, [size / 2, size / 2], x / l, y / l, o * (0.62 + 0.38 * abs(cos(a)))); F.light = false; j.L = len * (0.62 + 0.38 * abs(cos(a))); fn(j, j.L, i); return F.frame(size / 2, size / 2); };
-const strip = (f) => ({ w: f.w, h: f.h, px: f.px });
 
 // ---------------------------------------------------------------- daggers ---
 const grip = (j, M, G, o = {}) => { j.c([[-1, 0, 1], [-5.4, 0, 1]], M); j.d(-2.6, 0, 'outline'); j.d(-4.4, 0, 'outline'); if (G) j.e(-6.6, 0, 1.5, 1.5, G); if (o.guard) j.c([[o.bow ?? -0.6, -3.8, 0.85], [0.2, 0, 1.1], [o.bow ?? -0.6, 3.8, 0.85]], o.guard); };

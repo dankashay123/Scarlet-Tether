@@ -2,7 +2,7 @@
 // `bell` a sheep's bell in the heather, `needle` a netting needle on its post, `lamp` a road lamp (0 dark, 1 lit),
 // `page` a leaf of the collector's ledger nailed to a post (0 there, 1 torn off), `body` one nobody buried (0 as it fell,
 // 1 under a sheet with a light), `name` a slab with names cut in it (0 dusty, 1 wiped clean).
-import { Art, rect, pg, oval, but, and, noise as nz, hash as hh, sin, cos, PI, abs, floor, max } from './build.mjs';
+import { Art, rect, pg, oval, but, noise as nz, hash as hh, sin, abs } from './build.mjs';
 import { candle } from './chapel.mjs';
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));
 

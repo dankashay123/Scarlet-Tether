@@ -1,7 +1,7 @@
 // The people of Vael: named townsfolk, walkers, children, crows, and the heroes' busts. Round 193: drawn in separate
 // inked pieces (ink.mjs, kit.mjs) with hand-drawn heads. Exports { sheetName: { animName: () => frames } }; characters
 // face right and each frame carries ax/ay at the feet.
-import { Fig, chain, ell, poly, rect, join, cut, ring, mat, bands, pleats, C, leg, hand, robe, joint, links, sin, cos, PI, lerp, hyp, eyes } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, join, cut, ring, mat, bands, C, leg, hand, robe, joint, sin, cos, lerp, hyp, eyes } from './kit.mjs';
 import { SKINS, PREMIUM, bust } from './hero.mjs';
 
 // ----------------------------------------------------------------- heads ---

@@ -1,6 +1,6 @@
 // The rare monsters. Round 193: drawn in separate inked pieces (tools/ink.mjs, kit.mjs). About 62 to 70 px tall, facing
 // right, frames anchored at the feet. t runs 0 to 4 over a walk; atk 0 and 1 are the wind-up (1 a touch lower), 2 the strike.
-import { Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, sword, haft, links, sag, candle, torso, hood, skullAt, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, join, ring, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, gait, halo, sword, haft, links, sag, candle, torso, hood, skullAt, face, eyes, sin, cos, PI, lerp } from './kit.mjs';
 import { HALF, reactions } from './base.mjs';
 
 const W = 124, H = 110, GY = 102, CX = 54;

@@ -1,7 +1,7 @@
 // Round 199: the hunts (HUNT in index.html). Sheet `hunt`: the tracks each region's own elite leaves behind (`sign_<region>`,
 // three pictures: one for each of its three tracks) and the bait it comes for (`bait_<region>`: empty, then laid).
-import { Fig, chain, ell, poly, rect, ring, mat, bands, pleats, C, links, sag, candle, cape, sin, cos, PI } from './kit.mjs';
-import { eel, sickle, spar, straw, leaf, cageBars, RUST, RUSTD, SALT, SALTD, PAGE, PAGED, WICK, WICKD, EARTH, PIT } from './wilds.mjs';
+import { Fig, chain, ell, poly, rect, ring, mat, bands, pleats, C, links, sag, candle, sin, cos, PI } from './kit.mjs';
+import { eel, sickle, spar, straw, leaf, cageBars, RUST, RUSTD, SALT, SALTD, PAGE, PAGED, WICK, WICKD, EARTH } from './wilds.mjs';
 
 const FL = { flat: true, cast: 0, line: false }, NC = { cast: 0 }, W = 72, H = 74, X = 36, G = 64, POST = mat('wood', 3, 4, 6, 7, 8), BLOOD = mat('blood', 4, 5, 6, 7, 8), WET = mat('blood', 2, 3, 5, 6, 7), COAT = mat('slate', 3, 4, 6, 7, 8), CLOTH = mat('cloth', 1, 2, 4, 5, 7);
 const pool = (F, x, y, r, M = BLOOD) => { F.piece(ell([x, y], r, r * 0.34), M, FL); F.piece(ell([x + r * 0.9, y + 2], r * 0.34, r * 0.14), M, FL); F.piece(ell([x - r * 1.1, y - 1], r * 0.22, r * 0.1), M, FL); };

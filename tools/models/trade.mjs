@@ -2,7 +2,7 @@
 // with leeches in them and takes blood, Wounds and Emberstones, never gold. Under the veil there is darkness and a
 // light that runs. `wife` has four frames (she breathes, the leeches turn), `left` is what stands there once she is
 // done: an empty jar and the lid she traded on.
-import { Fig, chain, ell, poly, rect, ring, mat, bands, pleats, C, hand, robe, joint, links, sag, eyes, sin, cos, PI } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, mat, bands, C, robe, links, sag, eyes, sin, cos, PI } from './kit.mjs';
 
 const W = 104, H = 104, G = 97, CX = 50;
 const glass = mat('slate', 1, 3, 5, 7), bloodM = mat('blood', 2, 4, 6, 7), dark = mat('ink', 2, 1, 1, 0, 0);
@@ -48,7 +48,7 @@ function left() { const F = new Fig(W, H); lid(F); F.piece(poly([[CX + 10, G - 1
 // Round 202: the ones she feeds: bodies the Saint left behind on the way down, still awake. `fed_<class>`: three ways of
 // lying (against a wall, on its side over a slab, on its knees with its head down), each dry and then fed (the light in
 // the hood comes back, and the tube is full). A leech jar stands by each.
-import { torso, hood, arm, leg, cape } from './kit.mjs';
+import { torso, hood, arm, leg } from './kit.mjs';
 const LEFT = { saint: ['crimson', 'gold0', 'ember2'], mendicant: ['slate', 'moss0', 'moss3'], anchoress: ['violet', 'violet0', 'violet2'] };
 function fed(cls, pose, on) {
   const [ramp, eye, glow] = LEFT[cls], F = new Fig(84, 64).soft(), g = 58, M = mat(ramp, 4, 5, 7, 8), D = mat(ramp, 5, 6, 8, 8), sk = mat('cloth', 3, 4, 6, 7), dust = (pts) => { for (const [x, y] of pts) F.dot(x, y, 'stone2'); };

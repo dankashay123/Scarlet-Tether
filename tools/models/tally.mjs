@@ -1,7 +1,7 @@
 // Round 200: the Tallyman, what waits under the sixth grave (sheet `mon_warden`). The clerk who counted the dead for the
 // Choir and was paid by the head: a thin giant bent under a yoke, with a light on it for each of the five he sold twice
 // (gold, moss, ember, blue, bone), a coat hung with coins and tally sticks, and five strokes of light under his hat.
-import { Fig, chain, ell, poly, rect, ring, mat, bands, pleats, C, leg, arm, hand, robe, links, sag, stage, lerp, joint, sin, cos, PI, hyp } from './kit.mjs';
+import { chain, ell, poly, rect, mat, bands, pleats, C, arm, links, sag, stage, lerp, joint, sin, cos, PI } from './kit.mjs';
 import { HALF, reactions } from './base.mjs';
 import { deathFrames } from '../deaths.mjs';
 

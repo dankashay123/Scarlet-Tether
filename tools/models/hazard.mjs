@@ -1,11 +1,11 @@
 // Round 197: what comes up out of the floor when an attack lands (drawn by `rise` in index.html). One set of three per
 // material, each a single upright piece anchored at its foot: r_<material>. The marks on the floor themselves are
 // worked out in the game (hzStamp), because their size changes.
-import { Fig, chain, ell, poly, mat, bands, C, links, sin, cos, PI } from './kit.mjs';
+import { Fig, chain, ell, poly, mat, C, links, sin, cos, PI } from './kit.mjs';
 
 const hh = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const W = 34, H = 46, X = 17, G = 42, NL = { line: false, cast: 0 };
-const INK = mat('ink', 5, 4, 3, 2, 1), ICE = mat('holy', 0, 1, 2, 3, 4), VIO = mat('violet', 0, 1, 3, 5, 6), WAX = mat('bone', 0, 0, 1, 2, 4), ROCK = mat('stone', 1, 2, 4, 6, 7), ROCKD = mat('stone', 3, 4, 6, 7, 8), BLOOD = mat('blood', 0, 1, 2, 3, 4), SEA = mat('sea', 0, 1, 2, 3, 4), ROT = mat('rot', 0, 1, 2, 3, 4), THORN = mat('moss', 1, 2, 4, 5, 6), SPINE = mat('bone', 0, 1, 2, 3, 5);
+const INK = mat('ink', 5, 4, 3, 2, 1), ICE = mat('holy', 0, 1, 2, 3, 4), WAX = mat('bone', 0, 0, 1, 2, 4), ROCK = mat('stone', 1, 2, 4, 6, 7), ROCKD = mat('stone', 3, 4, 6, 7, 8), BLOOD = mat('blood', 0, 1, 2, 3, 4), SEA = mat('sea', 0, 1, 2, 3, 4), ROT = mat('rot', 0, 1, 2, 3, 4), THORN = mat('moss', 1, 2, 4, 5, 6), SPINE = mat('bone', 0, 1, 2, 3, 5);
 // Broken floor round the foot.
 const collar = (F, v, M = ROCKD, r = 7) => { for (let i = 0; i < 5; i++) { const a = PI * (0.06 + i * 0.22), x = X - cos(a) * r, y = G - 0.5 + sin(a) * 2.2, w = 2 + hh(i, v) * 1.6, t = (x - X) * 0.12; F.piece(poly([[x - w, y + 1.4], [x - w * 0.5 + t, y - 2 - hh(i, v + 5) * 2], [x + w * 0.7 + t, y - 1.4], [x + w, y + 1.4]]), M, { bev: 1 }); } };
 // A blade or shard: a leaning triangle with a ridge down it.

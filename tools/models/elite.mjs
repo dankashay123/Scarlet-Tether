@@ -1,6 +1,6 @@
 // The elites and the Collection Imp. Round 193: drawn in separate inked pieces (tools/ink.mjs, kit.mjs). About 95 to
 // 115 px tall, facing right, frames anchored at the feet. t runs 0 to 4 over a walk; atk 0 and 1 wind up, 2 strikes.
-import { Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, sword, haft, links, sag, candle, torso, hood, stage, mouth, shackle, boneL, skullAt, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, join, cut, both, ring, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, sword, links, sag, candle, torso, stage, shackle, boneL, skullAt, face, eyes, sin, cos, PI, lerp } from './kit.mjs';
 import { HALF, reactions } from './base.mjs';
 
 const W = 200, H = 166, GY = 156, CX = 84, start = stage(W, H, GY, CX);

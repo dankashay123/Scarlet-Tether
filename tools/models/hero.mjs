@@ -4,7 +4,7 @@
 //   HEROES[id]: a body (mats, eyes, gown, slim, face); SKINS[id]: a set's cloth plus its own pieces; PREMIUM: shop skins.
 // A body or a skin may carry hooks, each given J (the figure and where its parts are): back (behind the cape), body
 // (over the coat), head (over the hood), hand (over the front hand).
-import { Fig, chain, ell, poly, rect, join, cut, both, half, ring, rotS, mat, glow, bands, pleats, C, leg, hand as handP, robe, cape as capeP, joint, wing, links, sag, candle, face, eyes as eyesP, sin, cos, PI, lerp, hyp } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, ring, mat, glow, bands, pleats, C, leg, hand as handP, robe, cape as capeP, joint, wing, links, sag, candle, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { setModelK } from '../sdf.mjs';
 
 export const OX = 22, OY = 24; // room round the old 72 x 68 frame for capes, wings and blades

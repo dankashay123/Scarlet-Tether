@@ -2,7 +2,7 @@
 // townfolk.mjs) seen against candlelight: four dark tones, a thin warm edge where the light comes round them, the light
 // under the hood as on the street. Only head to waist is kept (`TALL` rows), the feet are below the sill. Every frame's
 // anchor is the crown of the head, `ay` 0, so the game hangs a figure from the top of the pane (drawWins in index.html).
-import { Fig, chain, ell, poly, rect, C, robe, hand, eyes } from './kit.mjs';
+import { Fig, chain, ell, poly, C, robe, hand } from './kit.mjs';
 import { person, child, walk, CAST } from './townfolk.mjs';
 import { IDX, RGB } from '../palette.mjs';
 

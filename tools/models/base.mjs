@@ -1,5 +1,5 @@
 // Sculpted models for the sprite renderer (tools/sdf.mjs).
-import { Scene, sphere, ellipsoid, capsule, box, skirt, rotZ, render, folds, bumpy, clip, dot, pline, setPose } from '../sdf.mjs';
+import { setPose } from '../sdf.mjs';
 
 export function torus(c, R, r, tilt, mat, o = {}) {
   const ct = Math.cos(tilt), st = Math.sin(tilt);

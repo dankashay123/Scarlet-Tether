@@ -2,9 +2,9 @@
 // shafts meet the block in a curve, and nothing ends in a flat line. (The owner: pillars looked like stickers laid on the
 // ground.) `block` and `disc` are the parts; wins over the older sets by name. Colours stay on the ramps the stratum
 // remaps know. The dark line under every foot is taken off in sprites.mjs (`seat`); the game lays the shadow there.
-import { Art, rect, pg, oval, arch, but, and, noise as nz, hash as hh, sin, PI, abs, round, floor, min, max } from './build.mjs';
+import { Art, rect, pg, oval, but, and, noise as nz, hash as hh, sin, abs, round, floor, min, max } from './build.mjs';
 import { statue, hood } from './vael.mjs';
-import { skull, bone, candle } from './chapel.mjs';
+import { skull, candle } from './chapel.mjs';
 
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));
 const TURN = (fn) => [fn(0), fn(-1), fn(1)];
@@ -120,7 +120,7 @@ function setting(w, h, seed, { ring = 5, fill = 'dark' } = {}) {
 const band = (v, up) => { const w = up ? 9 : 16, h = up ? 16 : 9, A = new Art(w, h); A.each(rect(0, 0, w - 1, h - 1), (x, y) => { const a = up ? x : y, b = up ? y : x; A.set(x, y, 'stone', a === 0 || a === 8 ? 7.8 : b === 15 ? 7.4 : 4.6 + (hh(v, up ? 5 : 2) - 0.5) * 1.4 + (a === 1 || b === 0 ? -1.3 : a === 7 || b === 14 ? 1 : 0) + (nz(x * 0.22 + v * 7, y * 0.3, 3) > 0.7 ? 0.8 : 0)); }); return A.frame({ line: false }); };
 
 export default {
-  floor: { set_s: K(3, (v) => setting(34, 24, v)), set_m: K(3, (v) => setting(44, 27, v + 4)), set_l: K(2, (v) => setting(68, 32, v + 8)), set_g: K(3, (v) => setting(26, 40, v + 12, { ring: 3, fill: 'earth' })), band_h: K(4, (v) => band(v, false)), band_v: K(4, (v) => band(v, true)), band_x: () => [setting(17, 17, 21, { ring: 3 })] },
+  floor: { set_s: K(3, (v) => setting(34, 24, v)), set_m: K(3, (v) => setting(44, 27, v + 4)), set_l: K(2, (v) => setting(68, 32, v + 8)), set_g: K(3, (v) => setting(26, 40, v + 12, { ring: 3, fill: 'earth' })), band_h: K(4, (v) => band(v, false)), band_v: K(4, (v) => band(v, true)), },
   hall: { pillar: K(2, pillar), pilaster: () => [pilaster()], statue_saint: () => TURN(statueSaint), statue_angel: () => TURN(statueAngel), statue_knight: () => TURN(statueKnight) },
   props: { column: () => [column()], statue: () => TURN(statue2), skullpillar: () => [skullpillar()], cairn: K(2, cairn) },
   loot: { altar: () => [altar()], coffin: K(2, coffin) },

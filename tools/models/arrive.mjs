@@ -34,7 +34,7 @@ function hole(v) {
   return F.frame(cx, cy);
 }
 // Round 197: out in the open a pack comes out of the place itself. Four frames each: still, stirring, bursting, left open.
-const TH = mat('sand', 1, 2, 4, 5, 7), THD = mat('sand', 3, 4, 5, 7, 8), REED = mat('grass', 1, 3, 4, 6, 7), REEDD = mat('pine', 3, 4, 5, 6, 7), CAT = mat('wood', 2, 3, 5, 6, 7), HULL = mat('wood', 2, 4, 5, 6, 8), HULLD = mat('wood', 5, 6, 7, 8), WET = mat('slate', 3, 5, 6, 7, 8), STN = mat('stone', 1, 3, 4, 6, 7), STND = mat('stone', 4, 5, 6, 7, 8), PIT = mat('ink', 1, 1, 1, 0);
+const TH = mat('sand', 1, 2, 4, 5, 7), THD = mat('sand', 3, 4, 5, 7, 8), REED = mat('grass', 1, 3, 4, 6, 7), REEDD = mat('pine', 3, 4, 5, 6, 7), CAT = mat('wood', 2, 3, 5, 6, 7), HULL = mat('wood', 2, 4, 5, 6, 8), HULLD = mat('wood', 5, 6, 7, 8), STN = mat('stone', 1, 3, 4, 6, 7), STND = mat('stone', 4, 5, 6, 7, 8), PIT = mat('ink', 1, 1, 1, 0);
 // A bed of reeds: stems parted from the middle as something stands up in it.
 function reeds(i) {
   const F = new Fig(84, 70), cx = 42, G0 = 62; F.light = false; const n = 46, open = [0, 0.12, 0.7, 0.9][i];

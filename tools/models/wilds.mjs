@@ -3,7 +3,7 @@
 // (the Abbey Isle). Each has its walk, its three attack frames, its hit frames, its own end (`<id>_end`, five frames, the
 // last one stays on the ground), what it hides in (sheet `arrive`: gibbet, creel, scarecrow, saltcairn, lectern, four frames
 // each: still, stirring, bursting, left empty) and what it throws (wcage, weel, wsickle, wpage).
-import { Fig, chain, ell, poly, rect, ring, mat, bands, pleats, C, leg, arm, hand, robe, cape, joint, links, sag, stage, eyes, torso, lerp, sin, cos, PI, boneL } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, ring, mat, bands, pleats, C, leg, arm, hand, robe, cape, links, sag, stage, eyes, torso, lerp, sin, cos, PI } from './kit.mjs';
 import { HALF, reactions } from './base.mjs';
 
 const W = 200, H = 176, GY = 164, CX = 84, start = stage(W, H, GY, CX), VOID = mat('ink', 1, 1, 0, 0, 0), FL = { flat: true, cast: 0, line: false };
@@ -175,9 +175,6 @@ function saltDown(i) { // it cracks across, the top slides off, and there is a h
 }
 
 // ======================================================= the Bookbinder ===
-// The monk who bound what should have been left loose. The habit is leaves, sewn on; the boards of a great book are on
-// its back; a smaller one, open and face down, is the hood, and the light is between its pages.
-const lines = (x, y) => (Math.floor(y) % 3 === 0 && hh(Math.floor(x / 3), Math.floor(y / 3)) > 0.24 ? 1 : 0);
 const leaf = (F, x, y, a, l, w, M = PAGE, o = {}) => { const c = cos(a), q = sin(a), P = (u, v) => [x + c * u - q * v, y + q * u + c * v]; const id = F.piece(poly([P(0, -w), P(l, -w * 0.9), P(l * 0.93, w * 0.2), P(l * 1.02, w), P(0, w)]), M, { bev: 1, ...o }); for (let i = 1; i < 4; i++) line(F, [P(l * 0.16, -w + w * 0.5 * i), P(l * (0.86 - (i % 2) * 0.2), -w * 0.94 + w * 0.5 * i)], 'bone5', id); return id; };
 function board(F, P, M = C.crimsonD, o = {}) { // a book's board: leather, a sunk panel, corners, a clasp
   const id = F.piece(poly([P(0, 0), P(1, 0), P(1, 1), P(0, 1)]), M, { bev: 2, ...o }); line(F, [P(0.12, 0.1), P(0.88, 0.1), P(0.88, 0.9), P(0.12, 0.9), P(0.12, 0.1)], 'crimson8', id); for (const [a, b, c, d] of [[0, 0, 1, 1], [1, 0, -1, 1], [1, 1, -1, -1], [0, 1, 1, -1]]) F.piece(poly([P(a, b), P(a + c * 0.24, b), P(a, b + d * 0.15)]), C.goldD, { cast: 0 }); { const p = P(0.5, 0.5); F.piece(ell(p, 3.2), C.goldD); F.dot(p[0] - 0.5, p[1] - 0.5, 'gold7'); } return id;

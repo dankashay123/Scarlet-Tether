@@ -2,7 +2,7 @@
 // fx sheet (vfx.mjs).
 import { IDX, FINE } from '../palette.mjs';
 import { hash, noise } from './build.mjs';
-import { Fig, chain, ell, poly, rect, ring, C, glow } from './kit.mjs';
+import { chain, poly, rect, ring, C } from './kit.mjs';
 import { ic } from './icons.mjs';
 
 const { sin, cos, PI, hypot, round, floor, min, max, abs } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

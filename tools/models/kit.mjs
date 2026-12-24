@@ -3,7 +3,7 @@
 // near limbs. Everyone stands three-quarter on, facing right, feet apart, so both arms and both legs read.
 import { Art } from './build.mjs';
 import { skull as skullArt } from './chapel.mjs';
-import { tone, Fig, chain, ell, poly, rect, join, cut, half, both, ring, rotS, smooth, mat, glow, pleats, bands, OUT } from '../ink.mjs';
+import { tone, Fig, chain, ell, poly, rect, join, ring, mat, glow, pleats, bands } from '../ink.mjs';
 import { stride, bobAt } from './base.mjs';
 export * from '../ink.mjs';
 export * from './faces.mjs';
@@ -22,7 +22,7 @@ export const C = {
   // bodies
   skin: tone('skin', 'sand0h', 'shroud0', 'shroud0h', 'skin3', 'skin3h'), skinD: tone('skin', 'shroud0', 'shroud1', 'shroud1h', 'skin3h', 'skin4'), pale: mat('cloth', 0, 1, 3, 4), rot: mat('rot', 0, 1, 2, 4), rotD: mat('rot', 2, 3, 4, 6), bone: mat('bone', 0, 0, 2, 4, 6), boneD: mat('bone', 2, 3, 5, 6, 7), wax: mat('bone', 0, 0, 1, 3, 4), gore: mat('blood', 0, 2, 3, 5), goreD: mat('blood', 2, 4, 5, 7), drown: mat('teal', 0, 0, 2, 4), rock: mat('stone', 0, 0, 2, 4, 6), rockD: mat('stone', 2, 3, 5, 6, 8), scale: mat('slate', 0, 1, 2, 4), char: mat('shroud', 4, 5, 6, 8),
   // lights
-  maw: mat('blood', 7, 7, 7, 8), 
+  maw: mat('blood', 7, 7, 7, 8),
   flame: glow('flame', 0, 2, 4), ember: glow('ember', 0, 2, 4), holy: glow('holy', 0, 3, 5), spirit: glow('violet', 0, 2, 4), hot: glow('gold', 0, 2, 4),
 };
 export const sin = Math.sin, cos = Math.cos, PI = Math.PI, hyp = Math.hypot, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

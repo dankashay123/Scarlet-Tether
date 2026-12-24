@@ -3,7 +3,7 @@
 // A slot is drawn from a palette P (materials by role) and leaves one spot, its MARK, where a set's emblem or a Hallowed
 // piece's own detail goes, so the emblem is part of the piece: sewn on a hood, set in a ring, hung from the beads.
 import { mir } from '../mirror.mjs';
-import { Fig, join, tone, chain, ell, poly, smooth, rect, ring, cut, C, mat, glow, sin, cos, PI, hyp, skullAt } from './kit.mjs';
+import { Fig, join, tone, chain, ell, poly, smooth, rect, ring, cut, C, mat, glow, sin, cos, PI } from './kit.mjs';
 import { getModelK } from '../sdf.mjs';
 
 const crop = (f, w, h) => { if ((f.w === w && f.h === h) || getModelK() !== 1) return { w: f.w, h: f.h, px: f.px }; const px = new Int16Array(w * h).fill(-1); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = f.px[y * f.w + x]; return { w, h, px }; };
@@ -12,7 +12,6 @@ export const ic = (fn, w = 24, h = w) => { const F = new Fig(w, h); fn(F); retur
 // the right. Every gear, Wound and ingredient picture goes through it (`icm`).
 export { mir };
 export const icm = (fn, w = 24, h = w) => mir(ic(fn, w, h));
-const lerp2 = ([a, b], [c, d], t) => [a + (c - a) * t, b + (d - b) * t];
 const L = (F, a, b, r, M, o) => F.piece(chain([[...a, r], [...b, r]]), M, o); // a rod
 const dark = mat('ink', 2, 2, 1, 0);
 const cream = C.creamD, G = (r) => glow(r, 0, 2, 5);

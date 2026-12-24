@@ -2,7 +2,7 @@
 // open on darkness (or on light), and all that looks out is a faint glow. What tells one from another is the SHAPE of
 // that glow (EYES): slits, crescents, a ring, a cross, too many eyes, one eye. Never draw a nose, a mouth, teeth or a
 // white eye with a pupil. When something strikes, the dark in its head stretches and the eyes flare.
-import { ell, poly, both, mat } from '../ink.mjs';
+import { poly, both, mat } from '../ink.mjs';
 
 // a: the bright heart; b: the glow; c: the last faint light.
 export const EYES = {

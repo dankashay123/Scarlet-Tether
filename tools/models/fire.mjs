@@ -4,7 +4,7 @@
 //   hearth(A, f, { cx, y, w, h, i }) fire filling a mouth f (a furnace, a forge), black where it does not reach
 // Sheet `props`: `wick` (a candle's flame), `sconce` (a torch on a wall), `pyre` (a big open fire). The game lays `wick`
 // over every candle a frame lists in its `wick` (see `candle` in chapel.mjs and `Art.wick` in build.mjs).
-import { Art, floor, abs, sin, cos, PI, min, max, round, hash as hh } from './build.mjs';
+import { Art, floor, abs, sin, PI, min, max, hash as hh } from './build.mjs';
 
 export const N = 8;
 const pn = (x, y, P, s) => { const X = floor(x), Y = floor(y), u = x - X, v = y - Y, k = (t) => t * t * (3 - 2 * t), m = (q) => ((q % P) + P) % P, a = hh(X, m(Y), s), b = hh(X + 1, m(Y), s), c = hh(X, m(Y + 1), s), d = hh(X + 1, m(Y + 1), s); return a + (b - a) * k(u) + (c - a) * k(v) + (a - b - c + d) * k(u) * k(v); };

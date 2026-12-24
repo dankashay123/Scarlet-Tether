@@ -1,8 +1,8 @@
 // Round 201: the oldest dungeon furniture drawn again to the standard of the Wardens' rooms: pews with carved ends, crates,
 // urns, the torch stand, the candelabra, the round column and the chest. Frame sizes and feet are as before, colours stay on
 // the ramps the strata remap. Loaded after chapel.mjs and bits.mjs, so it wins. No faces anywhere.
-import { Art, rect, pg, oval, arch, but, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max, hypot } from './build.mjs';
-import { skull, bone, candle, slab } from './chapel.mjs';
+import { Art, rect, pg, oval, arch, but, noise as nz, hash as hh, sin, PI, abs, round, floor, max } from './build.mjs';
+import { skull, bone, candle } from './chapel.mjs';
 import { fire } from './bits.mjs';
 
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));
@@ -80,16 +80,6 @@ function candelabra(i) {
   return A.frame();
 }
 
-// The column: four thin shafts bound together, a capital of curled leaves, an iron band and a ring to tie things to.
-function column() {
-  const A = new Art(29, 76), cx = 14, f = rect(cx - 8, 15, cx + 8, 60); A.rim(f);
-  A.each(f, (x, y) => { const u = x - cx, k = floor((u + 8.5) / 4.25), c = -6.4 + k * 4.25, q = (u - c) / 2.2, dr = (y + k * 5) % 19; A.set(x, y, 'stone', 4 + k * 0.5 + (q < -0.5 ? -1.4 : q > 0.5 ? 1.8 : q > 0.1 ? 0.6 : -0.3) + (dr === 0 ? 1.6 : dr === 1 ? -0.8 : 0) + (nz(x * 0.25, y * 0.12, 3) > 0.74 ? 1 : 0)); });
-  slab(A, 1, 27, 1, 3, 2.4); slab(A, 3, 25, 5, 2, 3.8); const cap = pg([[4, 8], [24, 8], [22, 15], [6, 15]]); A.rim(cap); A.fill(cap, 'stone', 5.4); for (let k = 0; k < 5; k++) { const x = 6 + k * 4; for (let j = 0; j < 6; j++) { A.set(x, 14 - j, 'stone', 2.4 + k * 0.4); A.set(x + 1, 14 - j, 'stone', 6.6); } A.set(x - 1, 8, 'stone', 1.8 + k * 0.4); A.set(x - 1, 9, 'stone', 3 + k * 0.4); A.dot(x + 2, 13, 'ink0'); }
-  const b = rect(cx - 9, 36, cx + 9, 39); A.rim(b); A.fill(b, 'iron', 4.4, (x, y) => (x - cx) * 0.2 + (y === 36 ? -1.4 : y === 39 ? 1.6 : 0)); for (const x of [cx - 6, cx + 6]) A.dot(x, 37, 'iron0h'); const rg = but(oval(cx, 43, 3.6, 4), oval(cx, 43, 2, 2.4)); A.rim(rg); A.fill(rg, 'iron', 4, (x, y) => (x - cx + y - 43) * 0.4);
-  let X = 19; for (let y = 19; y < 33; y++) { A.set(X, y, 'ink', 2); A.set(X + 1, y, 'stone', 2.6); X += hh(y, 9) > 0.6 ? 1 : hh(y, 8) > 0.6 ? -1 : 0; }
-  slab(A, 4, 24, 59, 3, 3); slab(A, 2, 26, 63, 4, 3.6); slab(A, 0, 28, 68, 6, 3); for (let x = 4; x < 26; x += 5) { A.fill(rect(x, 70, x + 2, 72), 'stone', 6.4); A.dot(x, 70, 'ink1'); } A.moss(rect(0, 44, 28, 74), { h: 24, seed: 3, amt: 0.4, ramp: 'moss' }); return A.frame();
-}
-
 // The chest: a barrel lid under three iron ribs, a lock plate with the nail, claw feet. Open: gold, and what kept it.
 function chest(open) {
   const A = new Art(32, 36), g = 32; const b = rect(3, 20, 28, g); A.rim(b); A.planks(b, { level: true, w: 4, base: 5.2, seed: 4, len: 26, nails: false }); A.fill(rect(3, 20, 28, 20), 'wood', 7.4);
@@ -101,6 +91,6 @@ function chest(open) {
 
 export default {
   loot: { pew: K(3, (v) => pew(v)), chest: K(2, chest) },
-  props: { sunkpew: () => [pew(-1, 'wet', 42)], bonepew: () => [pew(-1, 'stone', 42)], candelabra: K(6, candelabra), column: () => [column()], urn: () => [urn(0)] },
+  props: { sunkpew: () => [pew(-1, 'wet', 42)], bonepew: () => [pew(-1, 'stone', 42)], candelabra: K(6, candelabra), urn: () => [urn(0)] },
   hall: { crate: K(3, crate), urn: K(2, urn), torch: K(8, torch) },
 };

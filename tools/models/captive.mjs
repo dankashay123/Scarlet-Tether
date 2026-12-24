@@ -4,11 +4,11 @@
 //   merrin a novice with a sack over their head and candles burnt onto it, who throws the flames
 //   tamsin a sexton in a bird cage, with a grave spade
 // `<id>_bound` (4 frames), `<id>_walk` (8), `<id>_attack` (3: wind-up, wind-up, strike); `posts` still has the broken chains.
-import { Fig, chain, ell, poly, rect, ring, mat, bands, pleats, C, leg, arm, hand, robe, belt, gait, haft, links, sag, candle, torso, shackle, eyes, sin, cos, PI, lerp } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, ring, mat, C, leg, arm, hand, robe, belt, gait, haft, links, sag, candle, torso, shackle, eyes, sin, cos, lerp } from './kit.mjs';
 import { HALF } from './base.mjs';
 
 const W = 124, H = 92, G0 = 85, CX = 58;
-const dark = mat('ink', 2, 1, 1, 0, 0), skin = C.pale, rag = mat('shroud', 1, 2, 4, 6), irons = mat('iron', 2, 3, 5, 7), rustI = mat('roof', 1, 2, 4, 6);
+const dark = mat('ink', 2, 1, 1, 0, 0), skin = C.pale, irons = mat('iron', 2, 3, 5, 7), rustI = mat('roof', 1, 2, 4, 6);
 const WHO = {
   odo: { body: mat('sand', 2, 3, 5, 6), skirt: mat('sand', 3, 4, 6, 7), w: 9.6, eye: 'gold0', glow: 'ember2', shape: 'cross' },
   merrin: { body: mat('cloth', 2, 3, 5, 6), skirt: mat('cloth', 3, 4, 6, 7), w: 7, eye: 'gold0', glow: 'ember1', shape: 'candle' },

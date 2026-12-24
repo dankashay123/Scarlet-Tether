@@ -3,11 +3,11 @@
 // same) and <id>_mark (lies flat, baked into the floor, anchored in its middle). ARENA in index.html places them.
 // No faces: skulls are shells with one dark hollow, hoods are empty.
 import { IDX } from '../ink.mjs';
-import { Fig, chain, ell, poly, ring, rect, cut, mat, glow, tone, bands, pleats, C, skullAt, links, sag, candle, sin, cos, PI } from './kit.mjs';
+import { Fig, chain, ell, poly, ring, rect, cut, mat, bands, pleats, C, skullAt, links, sag, candle, sin, cos, PI } from './kit.mjs';
 
-const { abs, floor } = Math;
+const { floor } = Math;
 const hh = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const WAX = mat('bone', 0, 0, 1, 3, 4), WAXD = mat('bone', 1, 2, 3, 5, 6), SEA = mat('sea', 3, 4, 6, 7, 8), WET = mat('teal', 1, 3, 5, 6, 7), CHAR = mat('shroud', 4, 5, 7, 8), GR = mat('stone', 5, 6, 7, 8), DUST = mat('slate', 1, 2, 3, 5), WOODW = mat('wood', 2, 4, 5, 7), PAPER = mat('bone', 0, 1, 2, 3), ROBE = mat('crimson', 2, 3, 5, 6), VOID = C.inkD;
+const WAX = mat('bone', 0, 0, 1, 3, 4), WAXD = mat('bone', 1, 2, 3, 5, 6), SEA = mat('sea', 3, 4, 6, 7, 8), CHAR = mat('shroud', 4, 5, 7, 8), GR = mat('stone', 5, 6, 7, 8), DUST = mat('slate', 1, 2, 3, 5), WOODW = mat('wood', 2, 4, 5, 7), PAPER = mat('bone', 0, 1, 2, 3), ROBE = mat('crimson', 2, 3, 5, 6), VOID = C.inkD;
 // `n` frames: 0 as it stands in the room, the rest for the Warden's entrance (round 195, ENTER in index.html).
 const tall = (w, h, fn, n = 1) => () => Array.from({ length: n }, (_, i) => { const F = new Fig(w, h); F.light = false; fn(F, w / 2, h - 2, i); return F.frame(w / 2, h - 2); });
 const flat = (w, h, fn) => () => { const F = new Fig(w, h); F.light = false; fn(F, w / 2, h / 2); return [F.frame(w / 2, h / 2)]; };

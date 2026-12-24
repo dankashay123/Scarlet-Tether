@@ -4,87 +4,13 @@
 //
 // Same 3/4 view as the moor (tools/models/moor.mjs). Sizes follow the Saint (about 52 px head to feet): a door
 // about 1.2x, the bell tower about 3.5x. Everything that stands in water has its waterline on the frame's bottom row.
-import { Scene, sphere, ellipsoid, capsule, box, bumpy, render, clip, noise3, dot, pline } from '../sdf.mjs';
-import { MATS } from './base.mjs';
-import { IDX, FINE } from '../palette.mjs';
-import { Art, rect, pg, oval, arch, but, and, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, min, max } from './build.mjs';
+import { dot } from '../sdf.mjs';
+import { Art, rect, pg, oval, arch, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, max } from './build.mjs';
 
-const TILT = 0.38;
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 function hash(x, y, s = 0) { let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-const NAME = Object.fromEntries(Object.entries(IDX).map(([k, v]) => [v, k]));
-// A palette name by ramp and step (0 light to 8 dark), and the step of a name.
-const step = (ramp, i) => FINE[ramp][clamp(Math.round(i), 0, 8)];
-const stepOf = (nm) => { const m = nm && nm.match(/^([a-z]+)\d/); return m && FINE[m[1]] ? [m[1], FINE[m[1]].indexOf(nm)] : null; };
-
-const FM = {
-  ...MATS,
-  stone: { ramp: 'stone', spec: 0.05, min: 1, bias: -0.08 }, stoneD: { ramp: 'stone', bias: -0.22, min: 2 }, stoneG: { ramp: 'moss', bias: -0.3, min: 3 },
-  wood: { ramp: 'wood', spec: 0.08, bias: -0.04 }, woodB: { ramp: 'wood', bias: -0.16, min: 2 }, woodW: { ramp: 'shroud', spec: 0.05, bias: -0.06, min: 2 },
-  thatch: { ramp: 'sand', spec: 0.03, bias: -0.18, min: 2 }, thatchD: { ramp: 'rot', bias: -0.2, min: 3 },
-  slate: { ramp: 'slate', spec: 0.15, min: 1, bias: -0.06 }, iron: { ramp: 'iron', spec: 0.5, bias: -0.15, min: 2 }, bronze: { ramp: 'gold', spec: 0.5, bias: -0.25, min: 2 },
-  hole: { ramp: 'ink', bias: -0.5, min: 6 }, weed: { ramp: 'moss', spec: 0.04, bias: -0.28, min: 3 }, weedL: { ramp: 'moss', bias: -0.1, min: 2 }, bark: { ramp: 'shroud', spec: 0.05, bias: -0.1, min: 2 },
-  plaster: { ramp: 'sand', bias: -0.24, min: 3, max: 7 }, cloth: { ramp: 'cloth', bias: -0.1, min: 2 },
-};
 
 // ------------------------------------------------------------- 3/4 view ---
-function oblique(p) {
-  const f = p.f;
-  if (!p.bb) return { ...p, f: (x, y, z) => f(x, y - z * TILT, z) };
-  const [x0, y0, z0, x1, y1, z1] = p.bb;
-  return { ...p, bb: [x0, y0 + Math.min(z0, z1) * TILT, z0, x1, y1 + Math.max(z0, z1) * TILT, z1], f: (x, y, z) => f(x, y - z * TILT, z) };
-}
-class View extends Scene {
-  add(p, k = 0, op = 'add') { return super.add(oblique(p), k, op); }
-  paint(p) { return super.paint(oblique(p)); }
-}
-const groundY = (H, zf) => H - 0.5 - zf * TILT;
-function rod(a, b, r, mat) {
-  const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], L = Math.hypot(bx, by, bz), ux = bx / L, uy = by / L, uz = bz / L;
-  return { mat, bb: [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r, Math.max(a[2], b[2]) + r],
-    f: (x, y, z) => { const px = x - a[0], py = y - a[1], pz = z - a[2], t = px * ux + py * uy + pz * uz; const q = Math.hypot(px - ux * t, py - uy * t, pz - uz * t) - r; const e = Math.abs(t - L / 2) - L / 2; return Math.max(q, e) < 0 ? Math.max(q, e) : Math.hypot(Math.max(q, 0), Math.max(e, 0)); } };
-}
-const lump = (c, r, mat, seed = 0, amp = 0.8) => { const s0 = ellipsoid(c, r, mat); return { ...s0, bb: s0.bb.map((v, i) => v + (i < 3 ? -amp : amp)), f: (x, y, z) => s0.f(x, y, z) + amp * noise3(x * 0.45 + seed, y * 0.45, z * 0.45) }; };
-// A roof prism along x: eaves at y = ye (front z = zf, back z = zb), ridge at y = yr.
-function roof(x0, x1, zb, zf, ye, yr, mat) {
-  const zm = (zb + zf) / 2, hz = (zf - zb) / 2, rise = ye - yr;
-  return { mat, bb: [x0, yr - 1, zb - 1, x1, ye + 1, zf + 1], f: (x, y, z) => Math.max(x0 - x, x - x1, yr + (Math.abs(z - zm) / hz) * rise - y, y - ye) * 0.6 };
-}
-function castShadow(fr, { by = 3, maxT = 50, bias = 0.6, elev = 0.45 } = {}) {
-  const d = fr.depth; if (!d) return fr;
-  const L = [-0.49, -0.67, 0.55], lxy = Math.hypot(L[0], L[1]), ux = L[0] / lxy, uy = L[1] / lxy;
-  const out = new Int16Array(fr.px);
-  for (let y = 0; y < fr.h; y++) for (let x = 0; x < fr.w; x++) {
-    const i = y * fr.w + x, z = d[i]; if (z < -1e8 || fr.px[i] < 0 || fr.px[i] === IDX.outline) continue;
-    let hit = false;
-    for (let t = 1.5; t < maxT; t += 1) { const qx = Math.round(x + ux * t), qy = Math.round(y + uy * t); if (qx < 0 || qy < 0 || qx >= fr.w || qy >= fr.h) break; if (d[qy * fr.w + qx] > z + t * elev + bias) { hit = true; break; } }
-    if (!hit) continue;
-    const q = stepOf(NAME[fr.px[i]]); if (!q) continue;
-    out[i] = IDX[step(q[0], q[1] + by)];
-  }
-  fr.px = out; return fr;
-}
-const R = (S, w, h, o = {}) => castShadow(render(S, w, h, FM, { zmin: -90, zmax: 70, contrast: 1.25, contourDepth: 6, ground: h - 1, ...o }), o.shadow);
 const blank = (w, h) => ({ w, h, px: new Int16Array(w * h).fill(-1) });
-const px2 = (fr, x, y, name) => { x = Math.floor(x / 2) * 2; y = Math.floor(y / 2) * 2; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (x + i >= 0 && y + j >= 0 && x + i < fr.w && y + j < fr.h) fr.px[(y + j) * fr.w + x + i] = IDX[name]; };
-const solidAt = (fr, x, y) => x >= 0 && y >= 0 && x < fr.w && y < fr.h && fr.px[y * fr.w + x] >= 0 && fr.px[y * fr.w + x] !== IDX.outline;
-// The tide line: anything near the foot of a frame that stood in water goes dark and green with weed.
-function waterline(fr, h = 10, seed = 0) {
-  for (let y = fr.h - h; y < fr.h; y++) for (let x = 0; x < fr.w; x++) {
-    const i = y * fr.w + x, q = stepOf(NAME[fr.px[i]]); if (!q) continue;
-    const t = (y - (fr.h - h)) / h + (hash(x >> 1, y >> 1, seed) - 0.5) * 0.5;
-    if (t > 0.55) fr.px[i] = IDX[step('moss', clamp(q[1] + 2, 5, 8))]; else if (t > 0.2) fr.px[i] = IDX[step(q[0], q[1] + 1)];
-  }
-  return fr;
-}
-// Weed and moss on stone and wood (recolours a few pixels).
-function weeds(fr, seed, k = 0.2) {
-  for (let y = 0; y < fr.h; y++) for (let x = 0; x < fr.w; x++) {
-    const i = y * fr.w + x, nm = NAME[fr.px[i]]; if (!nm || !/^(stone|wood|slate)\d/.test(nm)) continue;
-    const n = noise3(x * 0.16 + seed, y * 0.16, seed) * 0.5 + 0.5; if (n > 1 - k) fr.px[i] = IDX[step('moss', clamp(stepOf(nm)[1] + 1, 3, 7))];
-  }
-  return fr;
-}
 
 // ===================================================== the punt-house ===
 // Old Tobe's hut on stilts: a plank platform over the water, a board hut with a reed-thatched roof, a ladder down
@@ -192,28 +118,6 @@ function punt() {
   A.beam([28, 8], [28, 16], 4, { base: 4.4 }); A.beam([56, 8], [56, 16], 4, { base: 4.8 }); A.beam([16, 14], [83, 5], 2, { base: 5 }); for (let k = 0; k < 9; k++) A.set(38 + k, 12 + round(sin(k) * 1.2), 'sand', 4 + (k % 2)); A.moss(side, { h: 10, seed: 3, amt: 0.5 }); return A.frame();
 }
 
-// ======================================================= mooring post ===
-function post(v) {
-  const W = 16, H = 44, S = new View(), G = groundY(H, 4), cx = 8;
-  S.add(bumpy(capsule([cx, G, 0], [cx + (v ? 1.5 : -1), G - (v ? 30 : 38), 0], 3.2, 2.8, 'woodW'), 0.4, 0.5, v), 0);
-  S.add(ellipsoid([cx, G - 18, 0], [3.8, 1.6, 3.8], 'thatch'), 0.6);
-  return waterline(R(S, W, H), 10, v);
-}
-
-// ================================================ flat bits on the water ===
-function lily(v) {
-  const W = 22, H = 12, fr = blank(W, H);
-  for (let k = 0; k < 3 + v; k++) { const cx = 5 + Math.floor(hash(k, 1, v) * 12), cy = 3 + Math.floor(hash(k, 2, v) * 6), r = 2.5 + hash(k, 3, v) * 1.5;
-    for (let y = -3; y <= 3; y++) for (let x = -4; x <= 4; x++) { const d = Math.hypot(x / r, y / (r * 0.6)); if (d <= 1 && !(x > 0 && Math.abs(y) < 1)) dot(fr, cx + x, cy + y, d < 0.5 ? 'moss2' : 'moss3'); }
-    if (hash(k, 4, v) < 0.35) dot(fr, cx, cy - 1, 'rose2'); }
-  return fr;
-}
-function scum(v) {
-  const W = 40, H = 18, fr = blank(W, H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = (x - W / 2) / (W / 2), dy = (y - H / 2) / (H / 2), d = dx * dx + dy * dy + noise3(x * 0.3 + v, y * 0.3, v) * 0.5; if (d > 1 || hash(x >> 1, y >> 1, v) < 0.3) continue; fr.px[y * W + x] = IDX[d < 0.4 ? 'moss2h' : 'moss3']; }
-  return fr;
-}
-
 export default {
   fen: {
     stilthouse: () => [stilthouse()],
@@ -223,8 +127,5 @@ export default {
     reeds: () => [0, 1, 2].map(reeds),
     willow: () => [0, 1].map(willow),
     punt: () => [punt()],
-    post: () => [0, 1].map(post),
-    lily: () => [0, 1].map(lily),
-    scum: () => [0, 1].map(scum),
   },
 };

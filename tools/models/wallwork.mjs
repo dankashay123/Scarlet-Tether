@@ -1,9 +1,9 @@
 // Round 204: the back walls, built like the floors: big dressed stones, each its own tone, under a coping on corbels, with
 // a ledge that runs the whole wall and a stepped foot. `wallface` is 192 px wide and comes round without a seam. What is
 // let into the wall or stands out of it: buttresses, niches, the wall graves, and what people left on the ledge.
-import { Art, rect, pg, oval, arch, but, hash as hh, sin, PI, abs, round, floor, min, max } from './build.mjs';
+import { Art, rect, pg, oval, arch, but, hash as hh, sin, PI, abs, round, floor } from './build.mjs';
 import { block } from './masonry.mjs';
-import { skull, candle } from './chapel.mjs';
+import { skull } from './chapel.mjs';
 
 const mod = (a, n) => ((a % n) + n) % n, P = 192;
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));

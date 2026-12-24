@@ -1,9 +1,9 @@
 // Round 198: a picture for every Wound, 40 x 40, and the same picture at half size (`_s`) for small tiles. Sheet `wounds`:
 // anims are the Wound ids of index.html. The Wounds about the weapon (TOOL) are drawn once a class: `<id>`, `<id>_m`
 // (the Vesper's blades), `<id>_a` (the Anchoress's shards). A new Wound needs a line in W.
-import { Fig, chain, ell, poly, smooth, rect, ring, cut, join, C, mat, glow, sin, cos, PI, skullAt, lerp } from './kit.mjs';
+import { Fig, chain, ell, poly, smooth, rect, ring, cut, join, C, mat, glow, sin, cos, PI, lerp } from './kit.mjs';
 import { getModelK, setModelK } from '../sdf.mjs';
-import { SLOT, plain, MYTHIC, ic, mir } from './icons.mjs';
+import { SLOT, MYTHIC, mir } from './icons.mjs';
 
 const G = (r, a = 0, b = 2, c = 5) => glow(r, a, b, c), dark = mat('ink', 2, 2, 1, 0), venom = G('moss', 0, 2, 5), glass = mat('violet', 0, 1, 3, 5, 7, { shiny: 1, bright: 1 }), glassR = mat('blood', 1, 3, 5, 7, 8, { shiny: 1 });
 const FIRE = G('gold', 0, 1, 4);
@@ -40,7 +40,6 @@ const crownS = (F, x, y, w, M = C.gold) => { F.piece(poly([[x - w, y + 3], [x - 
 const cowl = (F, x, y, s, M, eye = 'gold') => { F.piece(poly([[x - 8 * s, y + 15 * s], [x - 6.4 * s, y + 3 * s], [x - 6 * s, y - 3 * s], [x - 2 * s, y - 8 * s], [x + 2.6 * s, y - 8.4 * s], [x + 6 * s, y - 3 * s], [x + 6.4 * s, y + 3 * s], [x + 8 * s, y + 15 * s]]), M); F.piece(ell([x + 0.4 * s, y - 0.8 * s], 3.7 * s, 4.9 * s), dark, { flat: true, line: false, cast: 0 }); F.fold([[x - 4 * s, y + 6 * s], [x - 5 * s, y + 14 * s]], 1); F.fold([[x + 3 * s, y + 6 * s], [x + 4 * s, y + 14 * s]], 1); if (eye) F.piece(poly([[x + 0.4 * s, y - 4 * s], [x + 1.2 * s, y], [x + 0.4 * s, y + 3 * s], [x - 0.4 * s, y]]), G(eye), { cast: 0, line: false }); };
 const hourglass = (F, x, y, s, M) => { const q = mat('slate', 1, 3, 5, 7); F.piece(poly([[x - 6 * s, y - 11 * s], [x + 6 * s, y - 11 * s], [x + 5 * s, y - 5 * s], [x + 1 * s, y], [x + 5 * s, y + 5 * s], [x + 6 * s, y + 11 * s], [x - 6 * s, y + 11 * s], [x - 5 * s, y + 5 * s], [x - 1 * s, y], [x - 5 * s, y - 5 * s]]), q); F.piece(poly([[x - 4.4 * s, y - 6 * s], [x + 4.4 * s, y - 6 * s], [x, y - 1 * s]]), M, { line: false, cast: 0 }); F.piece(poly([[x - 4.8 * s, y + 10 * s], [x - 1.4 * s, y + 5 * s], [x + 1.6 * s, y + 5 * s], [x + 4.8 * s, y + 10 * s]]), M, { line: false, cast: 0 }); F.line([[x, y - 2 * s], [x, y + 6 * s]], 'blood2'); for (const j of [-1, 1]) F.piece(rect(x - 8 * s, y + (j < 0 ? -13.6 : 11) * s, 16 * s, 2.8 * s, 0.4), C.gold); for (const j of [-7, 7]) rod(F, [x + j * s, y - 11 * s], [x + j * s, y + 11 * s], 0.8 * s, C.goldD); };
 const bolt = (F, pts, r = 'holy') => { F.piece(chain(pts.map((p, i) => [...p, 1.7 * (1 - i / pts.length * 0.6)])), G(r, 1, 3, 5), { cast: 0 }); F.line(pts, 'white'); };
-const wavy = (F, x, y, w, M, s = 1) => { F.piece(poly([[x - w, y + 6 * s], [x - w * 0.8, y - 2 * s], [x - w * 0.2, y - 9 * s], [x + w * 0.5, y - 10 * s], [x + w, y - 5 * s], [x + w * 0.9, y - 1 * s], [x + w * 0.55, y - 4 * s], [x + w * 0.1, y - 4 * s], [x + w * 0.05, y + 1 * s], [x + w * 0.5, y + 4 * s], [x + w, y + 6 * s]], { smooth: true }), M); };
 const holyM = mat('holy', 0, 1, 3, 5, 7), greenM = mat('moss', 1, 2, 4, 6, 7), fan = (F, t, p, n, sp, len, r, a0 = -PI / 2) => { const o = []; for (let k = 0; k < n; k++) o.push(k - (n - 1) / 2); o.sort((a, b) => Math.abs(b) - Math.abs(a)); for (const k of o) { const a = a0 + k * sp; TOOLS[t](F, at(p, a)(3), a, len * (1 - Math.abs(k) / n * 0.3), r); } };
 
 // -------------------------------------------------------- weapon Wounds ---
