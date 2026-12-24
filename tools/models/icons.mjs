@@ -314,6 +314,12 @@ export const LEGENDS = [
   H('girdle', { le: C.violetD, ld: D, tr: C.steel }, at((F, x, y) => sliver(F, x, y, -PI / 2, 4.6, C.spirit, 1.9))),
   // The Pulsing Heart: caught in a silver cage.
   () => icm((F) => { F.piece(poly([[12, 20.6], [4.6, 13], [4.8, 7.6], [8.6, 5.6], [12, 8], [15.4, 5.6], [19.2, 7.6], [19.4, 13]]), C.violet); F.fold([[8, 9], [10, 13], [9, 16]], 1); F.fold([[15, 8], [14, 12], [15.6, 14]], 1); F.piece(ell([12, 12], 2, 2.6), C.spirit, { line: false }); L(F, [10, 6.4], [9, 2.6], 1.1, C.violetD); L(F, [14, 6.4], [15.6, 3], 1.1, C.violetD); for (const x of [6, 12, 18]) F.piece(chain([[12, 22, 0.6], [x + (x - 12) * 0.6, 14, 0.6], [x, 7, 0.6], [12, 3.4, 0.6]].map((q) => q)), C.steel, { cast: 0 }); }),
+  // Round 201, the Tallyman's. His Case: dead grey hide, a row of five cut into it in bone.
+  H('quiver', { le: C.stoneD, ld: D, tr: C.boneD, bo: C.bone }, none, (F) => { for (let k = 0; k < 4; k++) F.line([[6 + k * 2, 11 + k * 0.6], [7 + k * 2, 16 + k * 0.6]], k % 2 ? 'bone1' : 'bone0'); F.line([[5, 14], [19, 14]], 'crimson2'); }),
+  // The Seal of the Sixth Cut: five strokes and the one that closes them.
+  H('seal', { tr: C.boneD }, at((F, x, y) => { F.piece(ell([x, y - 0.4], 5, 4.4), dark); for (const q of [-3, -1, 1, 3]) F.line([[x + q, y - 3], [x + q, y + 2]], 'bone1'); F.line([[x - 4, y - 0.5], [x + 4, y - 0.5]], 'crimson2'); })),
+  // The Hands of the Buried: finger bones through grave cloth, earth still on them.
+  H('gloves', { le: mat('shroud', 1, 3, 5, 7), cl: C.boneD, ld: mat('earth', 3, 5, 6, 8), me: C.bone }, none, (F) => { for (const [x, y] of [[2.4, 5.4], [4.6, 3.8], [6.9, 3.8], [9, 5]]) F.piece(chain([[x, y + 1, 0.8], [x, y - 2.6, 0.6]]), C.bone, { cast: 0 }); for (const [x, y] of [[4, 20], [7, 21], [6, 18]]) F.dot(x, y, 'earth4'); }),
 ];
 
 // -------------------------------------------------------- mythic Wounds ---

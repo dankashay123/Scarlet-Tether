@@ -627,11 +627,12 @@ const RITE_SET = { font: 'flask wave asperse font',
   thorn: 'flight shardchain relicpyre',
   lantern: 'emberrelic shardknell relicjudge' };
 
-// The joystick ring: a thin pale circle with four direction ticks.
+// The joystick ring (round 201): a dark well in a thin iron hoop, a nail's point at each quarter and a stud between them.
 function ring() {
   const S = 78, f = { w: S, h: S, px: new Int16Array(S * S).fill(-1) }, c = S / 2;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy), l = dy / (d + 0.01), a = Math.atan2(dy, Math.abs(dx)) * 8 / Math.PI, n = Math.abs(a - Math.round(a)) < 0.07; if (d > 38.6 || d < 33.8) continue; put(f, x, y, d > 37.7 || d < 34.8 ? 'outline' : n ? 'iron4' : fine('iron', 3.6 + l * 2 + (ih(Math.floor(Math.abs(dx)), y) > 0.9 ? 1.4 : 0))); }
-  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) for (let k = 0; k < 5; k++) for (let u = -k; u <= k; u++) { const bx = c - 0.5 + dx * (31 - k) + (dy ? u : 0), by = c - 0.5 + dy * (31 - k) + (dx ? u : 0); put(f, bx, by, k === 4 || Math.abs(u) === k ? 'outline' : fine('bone', 2 + k * 0.6)); }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy), l = dy / (d + 0.01); if (d > 38.6) continue; const k = Math.abs(Math.abs(dx) - Math.abs(dy)) < 2.2;
+    if (d > 37.6 || (d < 34.4 && d > 33.4)) put(f, x, y, 'outline'); else if (d >= 34.4) put(f, x, y, k ? l < 0 ? 'gold0' : 'gold2' : l < -0.45 ? 'iron1' : l < 0.35 ? 'iron2' : 'iron3'); else if ((x + y) % 2 && d > 31.4) put(f, x, y, 'ink1'); }
+  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) for (let k = 0; k < 9; k++) { const h = k < 3 ? 2 : k < 6 ? 1 : 0; for (let u = -h - 1; u <= h + 1; u++) { const bx = c - 0.5 + dx * (33 - k) + (dy ? u : 0), by = c - 0.5 + dy * (33 - k) + (dx ? u : 0); put(f, bx, by, Math.abs(u) > h ? 'outline' : u < 0 ? 'iron0' : u ? 'iron3' : 'iron1'); } }
   return f;
 }
 
