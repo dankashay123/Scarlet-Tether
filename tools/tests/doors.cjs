@@ -1,0 +1,8 @@
+// Round 207: every chapter door out in a region answers to E, on 14 maps a region. Serve on :8123. Usage: node tools/tests/doors.cjs
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+(async()=>{let bad=0,n=0;for(const [rg,k] of [['moor',1],['fen',2],['ash',3],['salt',5],['isle',6]]){const b=await chromium.launch(),p=await b.newPage({viewport:{width:844,height:390}});p.on('pageerror',e=>console.log('PE',e.message));await p.goto('http://localhost:8123/?town&dev');await p.waitForFunction(()=>window.HS&&HS.room&&HS.room.wins);
+for(let s=0;s<14;s++){const r=await p.evaluate(async([rg,k,s])=>{const S=HS.SAVE,g=HS.game;S.story=k;S.ending=k>5?1:0;S.cleared=k>4?1:0;HS.DEV.god=true;HS.tut.on=false;g.dialog=null;g.news=null;
+const q=HS.qOf(`story${k}`);S.q[`story${k}`]={st:'active',c:{}};for(const [a,m] of [...(HS.STORY[k].steps||[]),...HS.STORY[k].goals])S.q[`story${k}`].c[a]=(HS.STORY[k].steps||[]).some(z=>z[0]===a)?m:0;
+g.nextRegion=rg;g.nextSeed=9000+s*13;g.nextDiff=0;HS.newRun();g.state='play';const it=HS.room.interact.find(z=>z.label==='ENTER');if(!it)return 'no door';for(const e of HS.enemies)e.dead=true;HS.player.x=it.x;HS.player.y=it.y+4;await new Promise(z=>setTimeout(z,260));if(g.state!=='play'){const st=g.state;g.dialog=null;g.state='play';await new Promise(z=>setTimeout(z,150));if(!HS.interact)return 'state '+st;}
+const l=HS.interact&&HS.interact.label;return l==='ENTER'?null:`${l} pl ${HS.player.x|0},${HS.player.y|0} door ${it.x|0},${it.y|0} near ${HS.room.interact.filter(z=>Math.hypot(z.x-it.x,z.y-it.y)<60).map(z=>z.label)}`;},[rg,k,s]);n++;if(r){bad++;console.log(rg,9000+s*13,r);}}await b.close();}
+console.log('doors',n,'bad',bad);})();

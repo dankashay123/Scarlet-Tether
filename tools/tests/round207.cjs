@@ -7,7 +7,7 @@
 const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
 const out = process.argv[2] || '/tmp/r207', [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), parts = (process.argv[4] || 'houses,resume,ways,bag,crier,pit,last').split(','); require('fs').mkdirSync(out, { recursive: true });
 (async () => {
-  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: VW, height: VH }, hasTouch: true, isMobile: true })).newPage(); const er = []; let bad = 0; p.on('pageerror', (e) => er.push(e.message));
+  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: VW < 700 ? 2 : 3, hasTouch: true, isMobile: true })).newPage(); const er = []; let bad = 0; p.on('pageerror', (e) => er.push(e.message));
   const say = (ok, t) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'BAD ', t); };
   const open = async () => { await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&dev`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500); };
   await open();

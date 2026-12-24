@@ -28,5 +28,5 @@ const N = +(process.argv[2] || 4), HARD = !!process.env.HARD;
     return { maps, per, tally, ex };
   }, { N, HARD });
   console.log(JSON.stringify(res, null, 1));
-  console.log('errors', errs.length, errs.slice(0, 3)); await b.close();
+  console.log(Object.keys(res.per).length || res.ex.length ? 'BAD' : 'all ok'); console.log('errors', errs.length, errs.slice(0, 3)); await b.close();
 })();

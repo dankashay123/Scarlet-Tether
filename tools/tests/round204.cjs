@@ -20,7 +20,7 @@ fs.mkdirSync(`${out}/shots`, { recursive: true }); const errors = [], bad = [];
     bad.push(...r.out, ...r.clash); console.log('walk', JSON.stringify({ ...r, out: r.out.length, clash: r.clash.length }));
   }
   if (P.has('night')) {
-    const r = await p.evaluate(async () => { const R = HS.room, w = R.wins.find((q) => q.w > 18 && q.y > 700); w.on = true; w.k = 1; w.t = 99; w.near = true; w.s = { t: 0, d: 4, dir: 1, stop: true }; HS.player.x = w.x + 10; HS.player.y = w.y + 130; return { x: w.x, y: w.y }; });
+    const r = await p.evaluate(async () => { const R = HS.room, w = R.wins.find((q) => q.w > 18 && q.y > 700); w.on = true; w.k = 1; w.t = 99; w.near = true; w.s = { id: 'carry', act: 'stand', dir: 1, x: -14, to: w.w / 2, t: 0, st: 'in' }; HS.player.x = w.x + 10; HS.player.y = w.y + 130; return { x: w.x, y: w.y }; });
     await p.waitForTimeout(1700); await shot('window');
     const s = await p.evaluate(() => { const R = HS.room, n = R.lighter; if (!n) return null; let j = n.lampi; for (let k = 0; k < 60; k++) { const q = HS.room.lampRound[(n.lampi + k) % HS.room.lampRound.length]; if (q[2] !== undefined) { j = n.lampi + k; break; } } const q = HS.room.lampRound[j % HS.room.lampRound.length], L = R.lamps[q[2]]; L.on = false; L.k = 0; n.lampi = j; n.x = q[0] - 20; n.y = q[1] + 6; HS.player.x = q[0] - 60; HS.player.y = q[1] + 44; window.__L = L; return q[2]; });
     if (s == null) bad.push('no lamplighter'); await p.waitForTimeout(900); await shot('lamp-dark'); await p.waitForTimeout(3200); await shot('lamp-lit'); const ok = await p.evaluate(() => window.__L && window.__L.on && window.__L.k > 0.6); if (!ok) bad.push('the lamplighter did not light his lamp');
