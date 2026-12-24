@@ -630,7 +630,7 @@ function caseNames() {
   try { walk([PETS, LEGENDS, RITES, MRITES, ARITES, VSETS, TALENT_TREES, SITES, STRATA, CHRISM, CENSER_UP, HALOS, OMENS, ENCHANTS, PASSIVES, WOUNDS, MON], 0); Object.values(LEGENDARIES).forEach(add); } catch { /* data not ready yet */ }
   // Round 170: quest titles keep their capitals inside a sentence, and so do one-word monster names (the Bellwright).
   try { for (const P of Object.values(SPEAKER)) add(P.name); } catch { /* round 179: SISTER HEW, BROTHER ANSEL keep their capitals mid-line */ }
-  try { for (const R0 of Object.values(REGIONS)) { add(R0.name); Object.values(R0.marks).forEach(add); } for (const C of [...STORY, ...Object.values(SIDE), ...Object.values(QSITE)]) add(C.title); for (const q of SUTURES) add(q.name); for (const m of Object.values(MON)) { const n = String(m.name || '').replace(/^THE /, ''); if (/^[A-Z][A-Z'-]{3,}$/.test(n)) CASE_TERMS.add(n); } } catch { /* data not ready yet */ }
+  try { for (const R0 of Object.values(REGIONS)) { add(R0.name); Object.values(R0.marks).forEach(add); } for (const C of [...STORY, ...Object.values(SIDE), ...Object.values(QSITE)]) add(C.title); for (const k in HUNT) add(HUNT[k].name); for (const q of SUTURES) add(q.name); for (const m of Object.values(MON)) { const n = String(m.name || '').replace(/^THE /, ''); if (/^[A-Z][A-Z'-]{3,}$/.test(n)) CASE_TERMS.add(n); } } catch { /* data not ready yet */ }
   for (const k in HOMES) add(HOMES[k].name); for (const s of ['LAMP KEEPER', 'WEST GATE', 'TITHE COLLECTOR', 'EAST GATE', 'OLD TOBE', 'SISTER MARL', 'SERGEANT BRASK', 'SOUTH GATE', 'ARCHDEACON VANE', 'BROTHER CINDER', 'BROTHER PELL', 'BROTHER ULM', 'SISTER ODILE', 'OLD BARNABY', 'BLOODROSE KEY', 'BLOODROSE KEYS', 'EMBER FORGE', 'ASHEN ALTAR', 'TRAINING YARD', 'BLEEDING VIGIL', 'WEEPING RELIQUARY', 'QUIET ACRE', 'PILGRIMS\' GATE', 'VIGIL ROLL', 'SCRYING POOL', 'BOUNTY BOARD', 'PENITENT CELLS', 'SAINT LEVEL', 'DROWNED NAVE', 'OSSUARY SPIRE', 'GREAT FONT', 'BELL CROW', 'TOWN CRIER', 'PLUSH SELLER', 'GILDED LAMB', 'PILGRIMS\' GATE', 'HOLLOW MOOR']) add(s);
   const list = [...CASE_NAMES.keys()].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   CASE_RX = list.length ? new RegExp(`(?<![A-Z'])(?:${list.join('|')})(?![A-Z])`, 'g') : /$^/g;
@@ -9671,13 +9671,15 @@ function drawQuestTracker(x, y) {
       const boss = game.scene === 'wound' && game.warden && !game.warden.dead; // round 152: while a Warden lives, only its row, to keep clear of its speech
       const looks = new Set(Object.values(LORE_STEP)); // round 186: a step counted by LOOK says so
       for (const [k, n, t] of d.goals) { if (boss && k !== 'warden') continue; const c = Math.min(n, q.c[k] || 0); rows.push([n > 1 ? `${t} ${c}/${n}` : looks.has(k) && c < n ? `${t} (LOOK)` : t, c >= n]); } }
-    const h = 14 + rows.length * 11;
+    // Round 209: a line too long for the box runs on below, never cut off.
+    const lines = []; for (const [t, done] of rows) { const L = textW(t, 1, true) <= w - 16 ? [t] : wrapW(t, w - 16, true).slice(0, 2); L.forEach((s, i) => lines.push([s, done, i > 0])); }
+    const h = 14 + lines.length * 11;
     { const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(8,10,18,0.62)'); g.addColorStop(1, 'rgba(8,10,18,0)'); ctx.fillStyle = g; ctx.fillRect(x - 2, yy - 2, w + 2, Math.min(h, lim - yy) + 2); }
     ctx.fillStyle = PAL.outline; ctx.beginPath(); ctx.moveTo(x + 5, yy); ctx.lineTo(x + 10, yy + 5); ctx.lineTo(x + 5, yy + 10); ctx.lineTo(x, yy + 5); ctx.fill();
     ctx.fillStyle = d.daily ? '#ffd155' : '#8ad4ff'; ctx.beginPath(); ctx.moveTo(x + 5, yy + 2); ctx.lineTo(x + 8, yy + 5); ctx.lineTo(x + 5, yy + 8); ctx.lineTo(x + 2, yy + 5); ctx.fill();
     { const pre = d.num ? `${d.num}` : '', pw = pre ? textW(pre, 1, true) + 5 : 0; if (pre) text(pre, x + 14, yy + 1, PAL.gold1, { small: true, bold: true }); text(fitText(d.title, w - 16 - pw, null, true), x + 14 + pw, yy + 1, d.daily ? '#ffd155' : '#8ad4ff', { small: true, bold: true }); } // the number apart, so the title keeps its capitals
     let ry = yy + 13;
-    for (const [t, done] of rows) { if (ry + 10 > lim) break; ctx.fillStyle = done ? PAL.stone3 : PAL.gold1; ctx.fillRect(x + 5, ry + 4, 3, 3); text(fitText(t, w - 16, null, true), x + 13, ry, done ? PAL.stone3 : PAL.cloth0, sm); ry += 11; }
+    for (const [t, done, more] of lines) { if (ry + 10 > lim) break; if (!more) { ctx.fillStyle = done ? PAL.stone3 : PAL.gold1; ctx.fillRect(x + 5, ry + 4, 3, 3); } text(fitText(t, w - 16, null, true), x + 13, ry, done ? PAL.stone3 : PAL.cloth0, sm); ry += 11; }
     yy = ry + 5;
   }
   if (all.length > shown && yy + 10 < lim + 12) { text(`${all.length - shown} MORE IN QUESTS`, x + 13, yy - 1, PAL.stone3, sm); yy += 11; }
