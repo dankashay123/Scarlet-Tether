@@ -24,7 +24,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '932x430').split('x').
   out.max = await p.evaluate(() => Math.round(HS.enchGeo(HS.featLayout()).max));
   // Choose the last enchant and a bare piece through the showcase, view tier II, enchant.
   out.enchant = await p.evaluate(() => { const N = HS.game.ench, L = HS.featLayout(), G = HS.enchGeo(L), last = HS.ENCHANTS.length - 1, I = HS.ingrs(); for (let k = 0; k < 3; k++) I[last * 3 + k] = 1;
-    const r = G.row(last); HS.enchantTap(r.x + 40, r.y + 10); const sel = N.sel;
+    const r = G.row(HS.enchOrder().indexOf(last)); HS.enchantTap(r.x + 40, r.y + 10); const sel = N.sel;
     HS.enchantTap(G.show.x + 10, G.show.y + 10); const picking = N.pick; const c = HS.forgeCell(L, 1); HS.enchantTap(c.x + 4, c.y + 4);
     const T2 = G.tier(1); HS.enchantTap(T2.x + 4, T2.y + 4); const tier = N.tier;
     HS.enchantTap(G.go.x + 4, G.go.y + 4); if (HS.game.ask) { const A = HS.askLayout(); HS.askTap(A.yes.x + 4, A.yes.y + 4); }

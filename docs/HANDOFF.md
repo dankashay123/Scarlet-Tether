@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-24, after round 207 (build 207 on `master`). Read
+Last updated 2026-12-24, after round 208 (build 208 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -397,7 +397,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 207:** (1) ask the owner whether gold feels right now, and let the price of Emberstones grow with depth so gold keeps a use;
+- **After round 208:** (1) let the Enchanter trade spare ingredients for one the player picks (three of a kind for one, five common for one rare);
+  (2) ask the owner how often they find rare ingredients (0.08 a Warden at XIV, 0.13 at XX, 0.25 at XXX) and which rare enchants they like;
+  (3) the lodgers of the lodging house could give errands, and the house could fill further; (4) the insides of dungeon rooms at the
+  regions' level: worn paths from door to door; (5) Pell's stall, the Bounty Board and the Canonry are the last windows in older dress beside the
+  redrawn ones. The owner does NOT want a rest scene at the camp fires. `AUTO_CUT` is still off: remind the owner by round 210.
+- **After round 207 (1, 2, 3, 4 done in round 208; 5 not wanted):** (1) ask the owner whether gold feels right now, and let the price of Emberstones grow with depth so gold keeps a use;
   (2) more houses: one that changes between visits, a second quest from what stayed in them; (3) a second look at the five regions' ground and
   camps at the level of Vael; (4) the remaining menus in the new iron, leather and parchment (talents, Rites, Codex); (5) a rest scene at the
   camps' fires. `AUTO_CUT` is still off: remind the owner.
@@ -927,6 +932,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 208:** the owner's "1,2,3,4, no 5" plus a request on the way: "add like 10 more different enchants ... Make them fun, and with rarer
+  ingredients. I would like it to be more obvious looking at a piece of gear that it is enchanted as well". (1) Emberstones cost more with depth.
+  (2) Region grounds redrawn, roads found by a path search, way marks and signs, five lived-in camps (`camp.mjs`). (3) Rites, Talents, Censer,
+  Codex, story and quest pages redrawn. (4) Four houses in Vael that change with the story: a mapmaker's map that draws itself, a lodging house that
+  fills, a painter's canvas, and a door that comes through a wall. (5) Ten rare enchants, enchanted gear marked everywhere, the Enchanter's list
+  sorted by what is worn. Also: a storm's message no longer covers the region's name.
 - **Round 207:** the owner's "2-5" plus what they sent on the way. (1) All older music replaced by eleven pieces written for the game
   (`tools/sound/pieces.py`); each premium skin has its own weapon voice (`skins.py`, `skin.pack`). (2) Five of Vael's empty houses can be entered,
   with the lamplighter's quest NOBODY LIVES THERE. (3) The bag, forge and Descent panel redrawn. (4) Everything that burns, hangs or grows moves

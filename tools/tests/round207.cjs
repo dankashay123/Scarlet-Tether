@@ -17,7 +17,7 @@ const at=(x,y,f)=>p.evaluate(([x,y,f])=>{HS.player.x=x;HS.player.y=y;if(f)HS.pla
 const use=async l=>{await wait(180);const r=await p.evaluate(l=>{const i=HS.game.interact;if(!i||i.label!==l)return i?i.label:'none';i.use();return 'ok';},l);if(r!=='ok')say(false,`${l}: got ${r}`);await wait(150);};
 const talk=async()=>{for(let i=0;i<12;i++){if(!await p.evaluate(()=>HS.game.state==='dialog'))break;await p.touchscreen.tap(VW/2,VH*0.86);await wait(300);}};
 const lamp = async () => { await p.evaluate(() => { const it = HS.room.interact.find((q) => q.who && q.who.talk === 'lamplighter'); HS.player.x = it.x + 14; HS.player.y = it.y + 12; }); await wait(200); await use('TALK'); await talk(); };
-if (parts.includes('houses')) { await lamp(); const q = await p.evaluate(() => ({ st: HS.qOf('side_homes').st, pins: HS.questTargets().filter((t) => t.door).length, tr: HS.trackList()[0] })); say(q.st === 'active' && q.pins === 5 && q.tr === 'side_homes', `the lamplighter's quest: ${JSON.stringify(q)}`); }
+if (parts.includes('houses')) { await lamp(); const q = await p.evaluate(() => ({ st: HS.qOf('side_homes').st, pins: HS.questTargets().filter((t) => t.door).length, tr: HS.trackList()[0] })); say(q.st === 'active' && q.pins === 9 && q.tr === 'side_homes', `the lamplighter's quest: ${JSON.stringify(q)}`); }
 if (parts.includes('houses')) for (const id of ['table', 'nursery', 'glass', 'tailor', 'chandler']) {
  await p.evaluate(k=>HS.enterHome(k),id);await wait(700);
  if(id==='table'){await at(176,196);await wait(900);await shot(id+'-a');await wait(1200);await shot(id+'-b');await use('TAKE');}

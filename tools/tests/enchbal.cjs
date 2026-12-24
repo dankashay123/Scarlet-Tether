@@ -12,9 +12,12 @@ const secs = +(process.argv[2] || 15), station = +(process.argv[3] || 10), only 
 // HERO=mendicant runs it as the Mendicant with his Nails rites.
 const HERO = process.env.HERO || 'saint';
 const IDS = ['emberwake', 'stormlink', 'hunger', 'reaper', 'breath', 'boneward', 'thorns', 'bloodlet', 'splinter', 'frostbite', 'echo', 'lastlight', 'relentless', 'phantom', 'tithe', 'ghoststep'];
+const RARE = ['soullamp', 'plate', 'deepwell', 'soles', 'leftbehind', 'stopclock', 'firststone', 'millstone', 'lots', 'longfuse']; // round 208
 const SLOTS = ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver'];
 const BUILDS = [['none', [], 1]];
 for (const t of [1, 2]) for (const id of IDS) BUILDS.push([`${id} ${t === 1 ? 'I' : 'II'}`, [id], t]);
+for (const t of [1, 2]) for (const id of RARE) BUILDS.push([`${id} ${t === 1 ? 'I' : 'II'}`, [id], t]);
+for (const t of [1, 2]) BUILDS.push([`combo R ${t === 1 ? 'I' : 'II'}`, RARE, t]);
 for (const t of [1, 2]) { BUILDS.push([`combo A ${t === 1 ? 'I' : 'II'}`, IDS.slice(0, 10), t]); BUILDS.push([`combo B ${t === 1 ? 'I' : 'II'}`, IDS.slice(6), t]); }
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();

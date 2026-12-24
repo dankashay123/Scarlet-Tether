@@ -90,6 +90,10 @@ const INGR = [
   ['violet', 'thread', 'dust', 'stone'], ['teal', 'thread', 'bone', 'vial'], ['sand', 'dust', 'wax', 'stone'], ['slate', 'thread', 'vial', 'bone'],
   // Round 102, the class enchants: Twin String, Still Water (Saint), Weighted Head, Long Haft (Mendicant), Spare Relic, Prism (Anchoress).
   ['gold', 'thread', 'bone', 'wax'], ['sea', 'dust', 'stone', 'vial'], ['iron', 'dust', 'stone', 'bone'], ['wood', 'bone', 'wax', 'thread'], ['violet', 'dust', 'bone', 'stone'], ['rose', 'stone', 'thread', 'vial'],
+  // Round 208, the rare ones, three each: [ramp, shape] pairs, since the parts of one differ in stuff. Order as in ENCHANTS.
+  [['sea', 'lamp'], ['flame', 'coil'], ['iron', 'fork']], [['gold', 'coin'], ['iron', 'nail'], ['teal', 'coin']], [['slate', 'curb'], ['sea', 'bell'], ['holy', 'vial']], [['holy', 'fork'], ['slate', 'feather'], ['sea', 'nail']],
+  [['violet', 'feather'], ['slate', 'knot'], ['wood', 'nail']], [['gold', 'hours'], ['bone', 'fork'], ['gold', 'bell']], [['slate', 'pebble'], ['sand', 'knot'], ['blood', 'lot']], [['sand', 'wheel'], ['wood', 'dust'], ['bone', 'bone']],
+  [['violet', 'lot'], ['gold', 'knot'], ['gold', 'crown']], [['ember', 'coil'], ['ink', 'dust'], ['blood', 'bell']],
 ];
 
 const turns = (fn) => () => Array.from({ length: 16 }, (_, i) => fn(i));
@@ -122,7 +126,7 @@ export default {
     // Chrism vials by kind: common, blessed, consecrated, Hallowed.
     chrism: () => ['cloth', 'holy', 'gold', 'ember'].map((m) => IC.flask(m)), emberstone: () => [IC.emberstone()], rtear: () => [IC.relTear()],
     // The reagents: frame = enchant * 3 + k (INGR).
-    ingr: () => INGR.flatMap(([r, ...shapes]) => shapes.map((s) => Object.assign(IC.INGR_SHAPES[s](r), { ax: 9, ay: 9 }))),
+    ingr: () => INGR.flatMap(([r, ...shapes]) => (Array.isArray(r) ? [r, ...shapes] : shapes.map((s) => [r, s])).map(([q, s]) => Object.assign(IC.INGR_SHAPES[s](q), { ax: 9, ay: 9 }))),
     ...Object.fromEntries(Object.entries(IC.SHOTS).map(([k, f]) => [k, () => [f()]])),
   },
 };
