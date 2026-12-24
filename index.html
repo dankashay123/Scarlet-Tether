@@ -1530,7 +1530,7 @@ function drawRegionMarks(cx, cy) {
     if (q && q.st === 'active' && C.goals.some(([g, m]) => (g === P.goal || (P.ch && P.ch[k] && g === P.ch[k].goal)) && (q.c[g] || 0) < m)) ch = '!';
     for (const [rk, D] of Object.entries(RSIDE)) { if (D.giver !== n.talk) continue; const sq = qOf(`rside_${rk}`); if (sq && sq.st === 'active' && sq.step === 1) ch = '?'; else if (!ch && rsideOffer(rk)) ch = '!'; }
     if (ch) questMark(n.x - cx - 1, n.y - cy - 62 - (game.interact && game.interact.who === n ? 14 : 0), ch);
-    if (Math.hypot(n.x - player.x, n.y - player.y) < 90 && !(game.interact && game.interact.who === n)) text(qName(n.talk), n.x - cx, n.y - cy - 60, PAL.gold1, { align: 'center', small: true }); }
+    if (Math.hypot(n.x - player.x, n.y - player.y) < 90 && !(game.interact && game.interact.who === n)) text(qName(n.talk), n.x - cx, clearOfHud(n.x - cx, n.y - cy - 60, textW(qName(n.talk), 1, true)), PAL.gold1, { align: 'center', small: true }); }
   for (const it of loreStepSpots()) questMark(Math.round(it.x - cx) - 1, Math.round(it.y - cy) - 40, '!'); // round 185: a step's LOOK spot, read before or not
   for (const it of room.interact) if (it.hunt && !it.done) questMark(Math.round(it.x - cx) - 1, Math.round(it.y - cy) - 74, '!'); // round 199: the hunt's tracks and bait
   for (const it of room.interact) if (it.lore && !loreFound()[it.lore]) { const a = 0.5 + 0.5 * Math.sin(game.real * 3 + it.x); ctx.globalAlpha = a; ctx.fillStyle = PAL.holy0; ctx.fillRect(Math.round(it.x - cx) - 1, Math.round(it.y - cy) - 22, 2, 6); ctx.fillRect(Math.round(it.x - cx) - 3, Math.round(it.y - cy) - 20, 6, 2); ctx.globalAlpha = 1; }
@@ -9655,7 +9655,7 @@ function drawTelegraphs() {
     ctx.fillStyle = PAL.outline; ctx.beginPath(); ctx.moveTo(x, hy - 9); ctx.lineTo(x + 7, hy); ctx.lineTo(x, hy + 9); ctx.lineTo(x - 7, hy); ctx.closePath(); ctx.fill();
     ctx.fillStyle = fast && pulse > 0.5 ? PAL.gold0 : PAL.blood0; ctx.beginPath(); ctx.moveTo(x, hy - 7); ctx.lineTo(x + 5, hy); ctx.lineTo(x, hy + 7); ctx.lineTo(x - 5, hy); ctx.closePath(); ctx.fill();
     ctx.fillStyle = PAL.outline; ctx.fillRect(x - 1, hy - 4, 2, 5); ctx.fillRect(x - 1, hy + 2, 2, 2);
-    text('DASH', x, hy - 20, fast && pulse > 0.5 ? PAL.gold0 : PAL.blood0, { small: true, align: 'center' });
+    text('DASH', x, clearOfHud(x, hy - 20, 24), fast && pulse > 0.5 ? PAL.gold0 : PAL.blood0, { small: true, align: 'center' });
   }
   for (const h of hazards) { // round 197: each mark is made of what the attack is made of (hzMat)
     if (h.kind === 'circle' && !h.done) {
@@ -11141,13 +11141,16 @@ function twinkles(x, y, r, seed, ri = 3, n = 3) {
 // Round 200: the parts of the screen the HUD uses, in screen space, so names and numbers from the world keep off them.
 function hudZones() {
   const Z = [{ x: 0, y: 0, w: HUD_X() + hudW() + 6, h: hudY + 2 }], B = topBand(), M = HUD.minimap, bar = game.warden && !game.warden.dead || game.focus && !game.focus.dead;
-  Z.push({ x: B.L - 8, y: 0, w: B.w + 16, h: bar ? 50 : 27 }); if (M) Z.push({ x: M.x - 4, y: M.y - 4, w: M.w + 8, h: M.h + 26 }); // with the gold and kills under it
+  Z.push({ x: B.L - 8, y: 0, w: B.w + 16, h: bar ? 62 : 27 }); if (M) Z.push({ x: M.x - 4, y: M.y - 4, w: M.w + 8, h: M.h + 26 }); // with the gold and kills under it
   if (game.real - (game.cardAt || 0) < 3.5) Z.push({ x: Math.round(W / 2 - 84), y: Math.round(H * 0.22) - 4, w: 168, h: 24 }); // the place's name on arriving
   if (autoHudShown()) { const A = autoIcons(); for (const b of [A.play, A.wounds]) Z.push({ x: b.x - b.r - 2, y: b.y - b.r - 2, w: b.r * 2 + 4, h: b.r * 2 + 4 }); }
   if (HUD.say && game.real - HUD.say.t < 0.1) Z.push(HUD.say);
+  if (game.toast && HUD.note && game.real - HUD.note.t < 1) Z.push(HUD.note); // round 203: the message on the screen
   for (const k of ['pause', 'bag', 'dash', 'm1', 'm2', 'pen']) { const b = HUD[k]; if (b) Z.push({ x: b.x - b.r - 2, y: b.y - b.r - 2, w: b.r * 2 + 4, h: b.r * 2 + 4 }); }
   return Z;
 }
+// Round 203: a label in the world (centred on x) moves below the HUD's own text and the message on the screen.
+function clearOfHud(x, y, w) { const hw = w / 2 + 3; for (const z of hudZones()) if ((z.y < 60 || z.note) && x + hw > z.x && x - hw < z.x + z.w && y < z.y + z.h + 2 && y > z.y - 12) y = z.y + z.h + 3; return y; }
 const boxHits = (L, x, y, w, h) => L.some((q) => x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y);
 // Item names over the ground. Round 200: the best few in view (LABEL_MAX), each in a free spot near its piece and never on
 // the HUD; the rest keep only their light. In a big pile plain pieces are named only right beside the Saint.
@@ -13370,7 +13373,7 @@ function render() {
   if (game.interact && game.state === 'play') {
     const it = game.interact, ty = it.who ? it.y - (it.who.sheet === 'captive' ? 70 : 40) : it.door ? it.y - 30 : it.y - (it.lift || 46);
     const k0 = it.who && (it.who.talk || it.who.npc), label = it.who ? (NPC_INFO[k0] || SPEAKER[k0] || { name: 'TALK' }).name : it.label; // round 172: people out in a region (Brask, Wenna) are not in NPC_INFO; that crashed the frame by the barrows
-    let ly = ty; if (game.scene === 'wound') { const hw = textW(label, 1) / 2 + 3; for (const z of hudZones()) if (z.y < 60 && it.x - cx + hw > z.x && it.x - cx - hw < z.x + z.w && ly - cy < z.y + z.h + 2 && ly - cy > z.y - 10) ly = z.y + z.h + 3 + cy; } // round 203: a label never lies under the HUD's own text
+    const ly = game.scene === 'wound' ? clearOfHud(it.x - cx, ty - cy, textW(label, 1)) + cy : ty;
     text(label, it.x, ly + Math.round(Math.sin(game.real * 5)), it.who ? PAL.gold1 : PAL.holy1, { align: 'center' });
   }
   drawAbilitiesAir(); if (game.scene === 'wound' && game.enter) safe('drawEnter', drawEnter);
@@ -14875,7 +14878,7 @@ function renderHud() {
   // Banners, messages and tutorial hints wait while the game is paused.
   if (game.state !== 'pause') {
     renderBanner();
-    if (game.toast) { const T0 = game.toast; { /* round 201: narrow enough to miss the minimap, or the buttons when it sits low */ const side = T0.low ? Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => HUD[k] ? HUD[k].x - HUD[k].r : W), W - 24) : HUD.minimap && game.state === 'play' ? HUD.minimap.x - 6 : W - 24, tw0 = Math.max(200, Math.min(W - 48, 2 * Math.abs(side - W / 2))); if (T0.w !== tw0) { T0.w = tw0; T0.lines = wrapW(String(T0.msg), tw0).slice(0, 3); } } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) - (game.interact ? 13 * T0.lines.length + 8 : 0) : Math.round(H * 0.3) + (game.banner && !game.banner.foe ? 40 : 0); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && W / 2 - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); } /* round 177: below the quest tracker, not over it */ T0.lines.forEach((l, i) => text(l, W / 2, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
+    if (game.toast) { const T0 = game.toast; { /* round 201: narrow enough to miss the minimap, or the buttons when it sits low */ const side = T0.low ? Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => HUD[k] ? HUD[k].x - HUD[k].r : W), W - 24) : HUD.minimap && game.state === 'play' ? HUD.minimap.x - 6 : W - 24, tw0 = Math.max(200, Math.min(W - 48, 2 * Math.abs(side - W / 2))); if (T0.w !== tw0) { T0.w = tw0; T0.lines = wrapW(String(T0.msg), tw0).slice(0, 3); } } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) - (game.interact ? 13 * T0.lines.length + 8 : 0) : Math.round(H * 0.3) + (game.banner && !game.banner.foe ? 40 : 0); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && W / 2 - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); } /* round 177: below the quest tracker, not over it */ { const tw = Math.max(...T0.lines.map((l) => textW(l))); HUD.note = { x: W / 2 - tw / 2 - 3, y: ty - 3, w: tw + 6, h: T0.lines.length * 13, t: game.real, note: true }; } T0.lines.forEach((l, i) => text(l, W / 2, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
     if (game.toast && game.toast.t < 0.05) game.toastColor = null;
     renderTutorial();
   }
