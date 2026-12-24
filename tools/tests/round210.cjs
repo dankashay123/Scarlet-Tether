@@ -90,6 +90,11 @@ fs.mkdirSync(`${out}/shots`, { recursive: true });
     await p.evaluate(`(() => { player.x -= 90; game.state = 'map'; })()`); await p.waitForTimeout(400); await shot('lair1-map'); await text('lair map'); await p.evaluate(`(() => { game.state = 'play'; })()`); await p.waitForTimeout(6500); await shot('lair2-later'); await text('lair later');
     await p.evaluate(`(() => { player.x = room.arena.x; player.y = room.arena.y + 40; game.toll.v = game.toll.max; game.toll.done = true; spawnWarden(); })()`); await p.waitForTimeout(700); if (!(await p.evaluate(`game.warden && roomOf(game.warden.x, game.warden.y) === room.arena.room`))) bad('the Warden did not rise in its room'); await text('lair warden');
   }
+  // AUTO EQUIP marks what it put on until the bag is closed.
+  if (parts.includes('fresh')) {
+    await open('?town'); const r = await p.evaluate(`(() => { SAVE.lvl = 40; SAVE.cleared = 8; SAVE.bag = []; for (let k = 0; k < 24; k++) SAVE.bag.push(rollItem(2, 8)); for (const sl of ['hood', 'relic']) SAVE.bag = SAVE.bag.filter((it) => it.slot !== sl); openInventory(); autoEquip(); game.toast = null; return [game.inv.fresh && game.inv.fresh.size, SAVE.bag.length]; })()`); console.log('fresh', JSON.stringify(r)); if (!r[0]) bad('nothing marked');
+    await p.waitForTimeout(500); await shot('fresh0'); await text('fresh'); const q = await p.evaluate(`(() => { closeInventory(); openInventory(); return !!game.inv.fresh; })()`); if (q) bad('the marks stay after the bag is closed'); await p.waitForTimeout(300); await shot('fresh1-again');
+  }
   if (parts.includes('rose')) { await open('?town'); await p.evaluate(() => { HS.SAVE.cleared = 25; HS.SAVE.lvl = 60; }); await fill('mix'); await p.evaluate(() => { HS.game.state = 'play'; HS.game.toast = null; HS.player.x = 1440 - 20; HS.player.y += 120; }); await p.waitForTimeout(1600); await shot('rose'); }
   if (parts.includes('glass')) {
     await open('?run'); await p.evaluate(() => { HS.SAVE.cleared = 25; HS.SAVE.lvl = 60; });

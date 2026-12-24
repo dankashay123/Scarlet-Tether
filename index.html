@@ -113,7 +113,7 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 const BUILD = '210';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
-  '210': ['THE WINDOW: WARDENS DROP PANES OF STAINED GLASS FROM STATION IV. LAY THEM ON THE BAG\'S WINDOW PAGE. FULL ROWS AND WELL-PLACED PANES GIVE MORE.', 'THE GAOL: SOME ELITES YOU KILL ARE LOCKED UP IN VAEL. FIGHT UP TO FIVE OF THEM AT ONCE FOR THE LOOT THEY GUARD.', 'THOSE BEFORE YOU: A HALL UNDER THE QUIET ACRE WHERE FALLEN SAINTS FIGHT YOU IN WAVES, SOME WITH YOUR OWN EARLIER BUILDS.', 'FOUR SET GEMS NOW CIRCLE YOU. SETTINGS CAN TURN THIS OFF.', 'MARK A WOUND ALWAYS OR NEVER FOR AUTO WOUNDS. IT NOW SAYS WHY IT TOOK A WOUND.', 'THE WARDEN\'S ROOM HAS A CROWN ON THE MAP, AND THE TOLL BAR SAYS SO WHILE YOU STAND IN IT.'],
+  '210': ['THE WINDOW: WARDENS DROP PANES OF STAINED GLASS FROM STATION IV. LAY THEM ON THE BAG\'S WINDOW PAGE. FULL ROWS AND WELL-PLACED PANES GIVE MORE.', 'THE GAOL: SOME ELITES YOU KILL ARE LOCKED UP IN VAEL. FIGHT UP TO FIVE OF THEM AT ONCE FOR THE LOOT THEY GUARD.', 'THOSE BEFORE YOU: A HALL UNDER THE QUIET ACRE WHERE FALLEN SAINTS FIGHT YOU IN WAVES, SOME WITH YOUR OWN EARLIER BUILDS.', 'FOUR SET GEMS NOW CIRCLE YOU. SETTINGS CAN TURN THIS OFF.', 'MARK A WOUND ALWAYS OR NEVER FOR AUTO WOUNDS. IT NOW SAYS WHY IT TOOK A WOUND.', 'THE WARDEN\'S ROOM HAS A CROWN ON THE MAP, AND THE TOLL BAR SAYS SO WHILE YOU STAND IN IT.', 'FOES WALK ROUND PEWS, COFFINS AND PILLARS AND NO LONGER GET STUCK ON THEM. YOU SLIDE ROUND THEIR CORNERS.', 'PIECES PUT ON BY AUTO EQUIP ARE MARKED IN GREEN UNTIL YOU CLOSE THE BAG.'],
   '209': ['GEMS: FOUR STONES IN FIVE RARITIES, WITH ONE TO FIVE STATS THAT NOTHING ELSE GIVES. SET ONE OF EACH ON THE BAG\'S GEMS PAGE. WARDENS DROP THEM FROM STATION II.', 'EVERY PAGE OF THINGS YOU COLLECT HAS A WHERE TO FIND BUTTON.', 'THE ENCHANTER TRADES SPARE INGREDIENTS FOR THE ONE YOU PICK, AND HER CARDS NAME EACH INGREDIENT.', 'RARE INGREDIENTS DROP MORE OFTEN, AND THE RARE ENCHANTS THAT DEAL DAMAGE HIT MORE THAN TWICE AS HARD.', 'THE LODGING HOUSE KEEPS FILLING. ITS LODGERS HAVE EIGHT ERRANDS, AND A SMALL ONE EACH DAY AFTER THAT.', 'DUNGEON FLOORS ARE WORN FROM DOOR TO DOOR, WITH FOOTPRINTS, SOOT, WAX AND DRAG MARKS.', 'PELL\'S STALL, THE ASHEN ALTAR AND THE TRAINING YARD ARE REDRAWN.', 'FIXED: RARE EVENTS COULD PAY TWICE OR LOSE THEIR REWARD AFTER A RESUME.', 'FIXED: AUTO WOUNDS WERE IGNORED IN THE TUTORIAL. A STOP FOR A STIGMA NOW SAYS SO.'],
   '208.1': ['FIXED: THE BELL IN THE FALLEN CHAPEL KEPT PAYING OUT LOOT WITHOUT END AND SLOWED THE GAME DOWN. IT NOW PAYS ONCE.'],
   '208': ['TEN RARE ENCHANTS WITH THEIR OWN INGREDIENTS. WARDENS OF STATION XIV AND DEEPER, WORLD BOSSES, RARE ROOMS AND REGION ELITES DROP THEM.', 'AN ENCHANTED PIECE GLOWS IN ITS ENCHANT\'S COLOUR AND CARRIES A GEM. THE ENCHANTER LISTS THE ENCHANTS YOU OWN FIRST AND SHOWS THE PIECE EACH ONE IS ON.', 'THE REGIONS HAVE NEW GROUND, ROADS THAT LEAD SOMEWHERE, WAY MARKS, AND CAMPS WHERE SOMEBODY LIVES.', 'FOUR MORE HOUSES IN VAEL CAN BE ENTERED. WHAT IS IN THEM CHANGES AS THE STORY GOES ON.', 'THE RITES, TALENTS, CENSER, CODEX AND QUEST PAGES ARE REDRAWN.', 'EMBERSTONES COST MORE THE DEEPER YOU HAVE BEEN.'],
@@ -3837,12 +3837,21 @@ function unstick(o, r) {
   }
   return false;
 }
-function moveCircle(o, dx, dy, r) {
+// Round 210: what a body takes up on the ground, apart from its size in a fight. It must fit through a gap one tile wide:
+// big foes (r 9 to 18) used to wedge between two pews, and with only their corners tested they seeped through a single tile.
+const WALK_R = 5, walkR = (e) => Math.min(e.r, e.boss ? 7 : 6);
+// `slip`: how far it steps aside, by itself, to get round a corner it is held up by.
+function moveCircle(o, dx, dy, r, slip = 0) {
   let bumped = false;
   const tryAxis = (ax, d) => {
     if (!d) return;
     const nx = o.x + (ax === 'x' ? d : 0), ny = o.y + (ax === 'y' ? d : 0);
-    if (solidAt(nx - r, ny - r) || solidAt(nx + r, ny - r) || solidAt(nx - r, ny + r) || solidAt(nx + r, ny + r)) { bumped = true; return; }
+    if (boxSolid(nx, ny, r)) { bumped = true;
+      const side = ax === 'x' ? dy : dx, main = ax === 'x' ? dx : dy; if (!slip || Math.abs(side) > Math.abs(main) * 0.8) return; // already sliding along it
+      const ux = ax === 'x' ? Math.sign(d) * 2 : 0, uy = ax === 'y' ? Math.sign(d) * 2 : 0, first = Math.sign(side) || 1;
+      for (let k = 1; k <= slip; k++) for (const s of [first, -first]) { if (s !== first && Math.abs(side) > Math.abs(main) * 0.35) continue; const sx = ax === 'y' ? k * s : 0, sy = ax === 'x' ? k * s : 0; if (boxSolid(o.x + sx + ux, o.y + sy + uy, r)) continue;
+        const st = Math.min(k, Math.abs(d) * 0.9), X = o.x + Math.sign(sx) * st, Y = o.y + Math.sign(sy) * st; if (!boxSolid(X, Y, r)) { o.x = X; o.y = Y; } return; }
+      return; }
     o.x = nx; o.y = ny;
   };
   const steps = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4) || 1;
@@ -7466,7 +7475,7 @@ function resumeRun(S) {
   if (S.relicDone > 1) for (const p of room.props) if (p.reliquary) p.frame = 1;
   game.kills = S.kills || 0; applyGear(true);
   player.x = S.px; player.y = S.py; player.hp = Math.max(1, Math.round(player.maxHp * (S.hpK || 1)));
-  if (boxSolid(player.x, player.y, player.r) && !unstick(player, player.r)) { player.x = (room.start.cx + 0.5) * TILE; player.y = (room.start.cy + 2) * TILE; } // an older save on a changed map
+  if (boxSolid(player.x, player.y, WALK_R) && !unstick(player, WALK_R)) { player.x = (room.start.cx + 0.5) * TILE; player.y = (room.start.cy + 2) * TILE; } // an older save on a changed map
   if (S.seen && room.seen) { const a = unrle(S.seen, room.seen.length); for (let i = 0; i < a.length; i++) if (a[i]) room.seen[i] = 1; inkPaint(room.fogCtx, room, 0, 0, room.w, room.h, 1, 0, 0); room.inkV = (room.inkV || 0) + 1; }
   const ids = new Set(S.items || []); for (const it of SAVE.bag) if (ids.has(it.id)) it.run = true;
   if (S.toll && game.toll) { game.toll.v = S.toll.v; game.toll.done = S.toll.done; }
@@ -8516,7 +8525,7 @@ function captiveTick(dt) {
   if (A.id === 'tamsin') { A.dig = (A.dig || 0) + (e ? 0 : dt); if (!e && A.dig > TAMSIN_DIG && d <= stop + 20 && pd < 90) { A.dig = 0; A.atk = { t: 0, e: { x: A.x + A.face * 40, y: A.y + 4 }, hit: false, dig: true }; return; } }
   if (d <= stop) { A.moving = false; if (!e) A.face = p.face; return; }
   if (!e && d > 40 && !autoSees(A.x, A.y - 4, p.x, p.y - 4)) { const w = foeStep(A); if (w) { dx = w[0]; dy = w[1]; d = 1; } }
-  const v = (e ? 120 : pd > 90 ? 190 : 130) * dt, ox = A.x, oy = A.y; moveCircle(A, dx / d * v, dy / d * v, 6); A.moving = Math.hypot(A.x - ox, A.y - oy) > v * 0.2; if (!e && Math.abs(dx) > 0.3 * d) A.face = dx < 0 ? -1 : 1;
+  const v = (e ? 120 : pd > 90 ? 190 : 130) * dt, ox = A.x, oy = A.y; moveCircle(A, dx / d * v, dy / d * v, 6, 10); A.moving = Math.hypot(A.x - ox, A.y - oy) > v * 0.2; if (!e && Math.abs(dx) > 0.3 * d) A.face = dx < 0 ? -1 : 1;
   A.stuck = A.moving ? 0 : A.stuck + dt; if (A.stuck > 1.2) { A.stuck = 0; A.tg = null; A.lookT = 0.8; if (!e) { A.x = p.x; A.y = p.y + 2; } }
 }
 function drawAlly() {
@@ -10480,14 +10489,14 @@ function updateWalls(dt) {
 // ------------------------------------------------------- monster brains ---
 function updateEnemy(e, dt) {
   const d = e.def;
-  if (!e.under && e.state !== 'spawn') unstick(e, Math.min(e.r, 7));
+  if (!e.under && e.state !== 'spawn') unstick(e, walkR(e));
   e.t += dt; e.animT += dt; e.flash = Math.max(0, e.flash - dt); e.hitT = Math.max(0, (e.hitT || 0) - dt);
   if (e.spawnDelay > 0) { e.spawnDelay -= dt; e.t = 0; return; }
   updateStatus(e, dt);
   if (e.dead) return;
   if (e.ward > 0) e.ward -= dt;
   if (e.illusion) { e.life -= dt; if (e.life <= 0) { e.dead = true; playFx('fx', 'smoke', e.x, e.y - 8, 14); return; } }
-  if (e.kx || e.ky) { moveCircle(e, e.kx * dt, e.ky * dt, e.r); e.kx *= Math.pow(0.001, dt); e.ky *= Math.pow(0.001, dt); if (Math.abs(e.kx) + Math.abs(e.ky) < 2) e.kx = e.ky = 0; }
+  if (e.kx || e.ky) { moveCircle(e, e.kx * dt, e.ky * dt, walkR(e)); e.kx *= Math.pow(0.001, dt); e.ky *= Math.pow(0.001, dt); if (Math.abs(e.kx) + Math.abs(e.ky) < 2) e.kx = e.ky = 0; }
   if (e.state === 'spawn') {
     if (e.elite && (!e.arr || e.arr.kind === 'grave') && !LOWFX && e.t < 1 && rng() < dt * 22) vemit(e.x + rand(-1, 1) * (e.hr || 12), e.y, { n: 2, ramp: 'dust', sp: 30, up: 8, life: 0.6, grav: 12, size: 2, glow: 0 }); // round 166: dust as it rises
     if (e.t > ((e.arr && { drop: 0.6, coffin: 0.75, mist: 0.95, place: 0.72 }[e.arr.kind]) || (e.elite ? 1.1 : 0.7))) { e.state = 'move'; e.t = 0; playFx('fx', 'smoke', e.x, e.y - 6, 14, { alpha: 0.8 }); if (e.tier === 'elite') { rings.push({ x: e.x, y: e.y - 12, t: 0, max: 0.6, r: 60, color: '255,209,85' }); game.shake = 4; } }
@@ -10530,15 +10539,15 @@ function updateEnemy(e, dt) {
 function moveEnemy(e, dt, dx, dy, dist) {
   const d = e.def, sp = d.speed * e.speedK * e.slowK * (e.still ? 1.5 : 1);
   let vx = 0, vy = 0;
-  const way = !d.fly && d.move !== 'flee' && (e.wayT || 0) > game.time ? foeStep(e) : null; // round 202: round a corner
+  const way = !d.fly && d.move !== 'flee' ? foeWay(e, dt, dist) : null; // round 202: round a corner; round 210: as soon as something stands between
   const to = (k) => { if (way && k > 0) { vx = way[0] * sp * k; vy = way[1] * sp * k; return; } vx = dx / dist * sp * k; vy = dy / dist * sp * k; };
-  if (d.move === 'chase' || (way && d.move === 'circle' && dist > d.keep)) to(1);
+  if (d.move === 'chase' || (way && d.move === 'circle')) to(1);
   else if (d.move === 'kite' || d.move === 'fly') {
-    if (dist < d.keep - 15) to(-0.9); else if (dist > d.keep + 25) to(1);
-    else { const s = Math.sin(e.animT * 0.7 + e.x) > 0 ? 1 : -1; vx = -dy / dist * sp * 0.6 * s; vy = dx / dist * sp * 0.6 * s; }
+    if (way) to(1); else if (dist < d.keep - 15) to(-0.9); else if (dist > d.keep + 25) to(1);
+    else { const s = (Math.sin(e.animT * 0.7 + e.x) > 0 ? 1 : -1) * (e.turn || 1); vx = -dy / dist * sp * 0.6 * s; vy = dx / dist * sp * 0.6 * s; }
   } else if (d.move === 'circle') {
     const k = dist > d.keep + 10 ? 1 : dist < d.keep - 10 ? -0.6 : 0;
-    vx = dx / dist * sp * k - dy / dist * sp * 0.9; vy = dy / dist * sp * k + dx / dist * sp * 0.9;
+    const s = e.turn || 1; vx = dx / dist * sp * k - dy / dist * sp * 0.9 * s; vy = dy / dist * sp * k + dx / dist * sp * 0.9 * s;
   } else if (d.move === 'flee') {
     if (dist < 160) to(-1.1); else { vx = Math.cos(e.animT) * sp * 0.4; vy = Math.sin(e.animT * 1.3) * sp * 0.4; }
     if (e.hp < e.maxHp) { e.escape = (e.escape ?? 12) - dt; if (e.escape <= 0) { rings.push({ x: e.x, y: e.y - 10, t: 0, max: 0.6, r: 30, color: '154,106,230' }); playFx('fx', 'smoke', e.x, e.y - 8, 12); e.dead = true; e.escaped = true; toast('THE IMP ESCAPED', 2); return; } }
@@ -10553,13 +10562,13 @@ function moveEnemy(e, dt, dx, dy, dist) {
   const fx = d.move === 'flee' ? vx : dx;
   if (Math.abs(vx) > 2 && Math.abs(fx) > 6) e.face = fx < 0 ? -1 : 1;
   const ox = e.x, oy = e.y;
-  moveCircle(e, vx * dt, vy * dt, e.r);
+  moveCircle(e, vx * dt, vy * dt, walkR(e), way ? 10 : 7);
   // A Warden keeps to its room; everything else follows the Saint through the doors (round 202: foes used to stop at a
   // corridor's mouth, so a Saint in a corridor was out of reach of a whole room).
   const r = e.boss && e.room !== undefined && room.rooms && room.rooms[e.room];
   if (r && !roomOf(e.x, e.y)) { e.x = ox; e.y = oy; }
   // Held up by a wall for a moment: look for the way round for a while.
-  if (!d.fly && dist > 40 && Math.hypot(vx, vy) > 8) { const got = Math.hypot(e.x - ox, e.y - oy), want = Math.hypot(vx, vy) * dt; e.heldT = got < want * 0.45 ? (e.heldT || 0) + dt : Math.max(0, (e.heldT || 0) - dt * 2); if (e.heldT > 0.25) { e.heldT = 0; e.wayT = game.time + 1.6; } }
+  if (!d.fly && dist > 40 && Math.hypot(vx, vy) > 8) { const got = Math.hypot(e.x - ox, e.y - oy), want = Math.hypot(vx, vy) * dt; e.heldT = got < want * 0.45 ? (e.heldT || 0) + dt : Math.max(0, (e.heldT || 0) - dt * 2); if (e.heldT > 0.25) { e.heldT = 0; e.wayT = game.time + 0.8; if (!way) e.turn = -(e.turn || 1); } } // round 210: one that circles turns about at a wall
 }
 
 const shotAt = (e, ang, a) => (sfxAt(SHOT_OF[a.shot] || 'eshot', e.x, e.y, { gap: 0.1, vol: e.boss ? 1.25 : 1, rate: e.boss ? 0.85 : 1 }), shots.push({ x: e.x + Math.cos(ang) * 6, y: e.y - e.hy, vx: Math.cos(ang) * a.speed * SHOT_K, vy: Math.sin(ang) * a.speed * SHOT_K, kind: a.shot, dmg: a.dmg * e.dmgK, life: a.home ? 2.6 : 3, home: a.home, src: e }));
@@ -10652,7 +10661,7 @@ function actUpdate(e, dt) {
   if (a.type === 'lunge' || a.type === 'multidash') {
     if (e.subWind > 0) { e.subWind -= dt; e.ang = Math.atan2(player.y - e.y, player.x - e.x); return; }
     e.actT -= dt;
-    const bumped = moveCircle(e, Math.cos(e.ang) * a.speed * dt, Math.sin(e.ang) * a.speed * dt, e.r);
+    const bumped = moveCircle(e, Math.cos(e.ang) * a.speed * dt, Math.sin(e.ang) * a.speed * dt, walkR(e));
     if (!e.hitDone && Math.hypot(player.x - e.x, player.y - e.y) < e.r + 10) { e.hitDone = true; damagePlayer(e, a.dmg * e.dmgK, [[player.x, player.y]], 'lunge'); }
     if (rng() < 0.5) parts.push({ kind: 'spark', x: e.x, y: e.y - 4, z: 0, vx: rand(-20, 20), vy: rand(-20, 20), vz: 0, c: PAL.stone1, life: 0.25 });
     if (e.actT <= 0 || bumped) {
@@ -10677,7 +10686,7 @@ function actUpdate(e, dt) {
   } else if (a.type === 'burrow') {
     e.actT -= dt;
     const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy) || 1;
-    if (e.actT > 0) { moveCircle(e, dx / d * 110 * dt, dy / d * 110 * dt, e.r); if (rng() < 0.6) parts.push({ kind: 'spark', x: e.x + rand(-6, 6), y: e.y, z: 0, vx: rand(-15, 15), vy: rand(-10, 0), vz: 0, c: PAL.shroud1, life: 0.4 }); }
+    if (e.actT > 0) { moveCircle(e, dx / d * 110 * dt, dy / d * 110 * dt, walkR(e), 6); if (rng() < 0.6) parts.push({ kind: 'spark', x: e.x + rand(-6, 6), y: e.y, z: 0, vx: rand(-15, 15), vy: rand(-10, 0), vz: 0, c: PAL.shroud1, life: 0.4 }); }
     else if (!e.emerge) { e.emerge = { x: player.x, y: player.y }; hazards.push({ kind: 'circle', x: player.x, y: player.y, r: a.rad, t: 0, delay: 0.6, dmg: a.dmg * e.dmgK, src: e, style: 'burrow' }); e.emergeT = 0.6; }
     else { e.emergeT -= dt; if (e.emergeT <= 0) { e.x = e.emerge.x; e.y = e.emerge.y; e.emerge = null; e.under = false; e.state = 'recover'; e.t = 0; game.shake = 5; playFx('fx', 'burst', e.x, e.y - 8, 18, { big: true }); } }
   }
@@ -12687,6 +12696,21 @@ function foeStep(e) { // the way to go from here: [x, y], or null where the fiel
   foeField(); if (!FOE.f) return null; const w = FOE.w, x = Math.floor(e.x / TILE) - FOE.x0, y = Math.floor(e.y / TILE) - FOE.y0, at = (i, j) => (i < 0 || j < 0 || i >= w || j >= w ? -1 : FOE.f[j * w + i]), here = at(x, y); if (here < 0 || here < 2) return null;
   let bx = 0, by = 0, bv = here; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const v = at(x + i, y + j); if (v < 0 || v >= bv || (i && j && (at(x + i, y) < 0 || at(x, y + j) < 0))) continue; bv = v; bx = i; by = j; }
   if (bv === here) return null; const tx = (x + bx + FOE.x0 + 0.5) * TILE - e.x, ty = (y + by + FOE.y0 + 0.5) * TILE - e.y, d = Math.hypot(tx, ty) || 1; return [tx / d, ty / d];
+}
+
+// Round 210: whether a body of half width r can walk straight from one spot to another.
+function walkClear(x0, y0, x1, y1, r) { const d = Math.hypot(x1 - x0, y1 - y0) || 1, n = Math.max(1, Math.ceil(d / 6)), ox = -(y1 - y0) / d * r, oy = (x1 - x0) / d * r;
+  for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; if (solidAt(x + ox, y + oy) || solidAt(x - ox, y - oy)) return false; } return true; }
+// Round 210: where a foe should head: straight at the Saint (null) while the floor between is clear, else at the furthest
+// spot along the field it can walk straight to. Looked at again five times a second, each foe at its own moment.
+function foeWay(e, dt, dist) {
+  e.navT = (e.navT ?? rng() * 0.2) - dt; if (e.nav && Math.hypot(e.nav[0] - e.x, e.nav[1] - e.y) < 5) e.navT = 0;
+  if (e.navT <= 0) { e.navT = 0.2; e.nav = null; const r = walkR(e) + 1;
+    if (dist < FOE_R * TILE && ((e.wayT || 0) > game.time || !walkClear(e.x, e.y, player.x, player.y, r))) { foeField(); const w = FOE.w, f = FOE.f;
+      if (f) { let x = Math.floor(e.x / TILE) - FOE.x0, y = Math.floor(e.y / TILE) - FOE.y0; const at = (i, j) => (i < 0 || j < 0 || i >= w || j >= w ? -1 : f[j * w + i]);
+        for (let k = 0, v = at(x, y); k < 9 && v > 0; k++) { let bx = 0, by = 0, bv = v; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const q = at(x + i, y + j); if (q < 0 || q >= bv || (i && j && (at(x + i, y) < 0 || at(x, y + j) < 0))) continue; bv = q; bx = i; by = j; }
+          if (bv === v) break; x += bx; y += by; v = bv; const X = (x + FOE.x0 + 0.5) * TILE, Y = (y + FOE.y0 + 0.5) * TILE; if (k && !walkClear(e.x, e.y, X, Y, r)) break; e.nav = [X, Y]; } } } }
+  if (!e.nav) return null; const dx = e.nav[0] - e.x, dy = e.nav[1] - e.y, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d];
 }
 
 // The Nail Crossbow floats beside the Saint, guided by his raised hand. It
@@ -15021,7 +15045,7 @@ function kickDust(x, y, dx, dy, n) { if (LOWFX) return; vemit(x + dx * 6, y - 1,
 function updatePlayer(dt) {
   const p = player;
   // Remember the last clear spot; if a push out of a wall fails, go back to it.
-  if (!boxSolid(p.x, p.y, p.r)) { p.safeX = p.x; p.safeY = p.y; } else if (!unstick(p, p.r) && p.safeX !== undefined) { p.x = p.safeX; p.y = p.safeY; }
+  if (!boxSolid(p.x, p.y, WALK_R)) { p.safeX = p.x; p.safeY = p.y; } else if (!unstick(p, WALK_R) && p.safeX !== undefined) { p.x = p.safeX; p.y = p.safeY; }
   p.iframes = Math.max(0, p.iframes - dt); p.hurt = Math.max(0, p.hurt - dt); p.castT = Math.max(0, (p.castT || 0) - dt);
   p.slowT = Math.max(0, (p.slowT || 0) - dt); p.rootT = Math.max(0, (p.rootT || 0) - dt);
   // The Sentence: a mark that bursts unless the Saint dashes or is warded.
@@ -15046,7 +15070,7 @@ function updatePlayer(dt) {
   if (p.rainT > 0 && sb('choir', 4)) { p.slowT = 0; p.rootT = 0; }
   if (p.pull) { // dragged by a chain or knocked back
     const k = Math.min(1, dt / Math.max(0.01, p.pull.t));
-    moveCircle(p, (p.pull.x - p.x) * k, (p.pull.y - p.y) * k, p.r);
+    moveCircle(p, (p.pull.x - p.x) * k, (p.pull.y - p.y) * k, WALK_R);
     p.pull.t -= dt; if (p.pull.t <= 0) p.pull = null;
   }
   if (p.charges < G.charges) { p.recharge += dt; if (p.recharge >= T.dash.recharge * G.dashK * (isMelee() ? MELEE.dashK : 1)) { p.recharge = 0; p.charges++; } }
@@ -15075,7 +15099,7 @@ function updatePlayer(dt) {
     if (!p.target && Math.abs(input.mx) > 0.15) p.face = Math.sign(input.mx);
   }
   const ox = p.x, oy = p.y;
-  moveCircle(p, vx * dt, vy * dt, p.r);
+  moveCircle(p, vx * dt, vy * dt, WALK_R, p.dashT > 0 ? 8 : 12);
   tut.flags.moved += Math.hypot(p.x - ox, p.y - oy);
   p.animT += dt;
   // A puff of dust at each footfall while running (round 62).
@@ -18437,7 +18461,7 @@ function autoEquip() {
     const worn = SAVE.equip[slot];
     let best = null, bs = itemScore(worn) + 0.2;
     for (const it of SAVE.bag) if (it.slot === slot && itemScore(it) > bs) { best = it; bs = itemScore(it); }
-    if (best) { equip(best); n++; }
+    if (best) { equip(best); n++; (game.inv.fresh = game.inv.fresh || new Map()).set(slot, best); }
   }
   game.inv.sel = null;
   toast(n ? `WORE ${n} UPGRADE${n > 1 ? 'S' : ''}` : 'NOTHING IN THE BAG BEATS WHAT YOU WEAR', 2);
@@ -18594,6 +18618,12 @@ function itemSlot(r, it, { ghost = null, sel = false, bag = false } = {}) {
   }
   if (sel) { ctx.strokeStyle = Math.floor(game.real * 4) % 2 ? PAL.white : PAL.gold0; ctx.lineWidth = 1; ctx.strokeRect(r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3); }
 }
+// Round 210: a piece AUTO EQUIP has just put on, marked until the bag is closed: a lit green rim and an arrow in its corner.
+function freshMark(r) {
+  const k = 0.5 + 0.5 * Math.sin(game.real * 4); glowRGB(r.x + r.w / 2, r.y + r.h / 2, r.w * 0.95, '143,224,90', 0.16 + 0.14 * k);
+  for (const [o, c] of [[2, PAL.outline], [1, k > 0.5 ? PAL.moss0 : PAL.moss1], [0, k > 0.5 ? PAL.moss1 : PAL.moss2]]) { const x = r.x - o, y = r.y - o, w = r.w + o * 2, h = r.h + o * 2; ctx.fillStyle = c; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h); }
+  const ax = r.x + r.w - 9, ay = r.y - 1; ctx.fillStyle = PAL.outline; ctx.fillRect(ax, ay, 9, 10); ctx.fillStyle = PAL.moss3; ctx.fillRect(ax + 1, ay + 1, 7, 8); ctx.fillStyle = PAL.moss0; for (let i = 0; i < 4; i++) ctx.fillRect(ax + 4 - i, ay + 2 + i, 1 + i * 2, 1); ctx.fillRect(ax + 3, ay + 6, 3, 2);
+}
 // Buttons (round 66): a bright plate. Gold for the main action and silver for
 // plain ones, both with dark text; coloured ones (descend, sell) keep white
 // text. A sheen crosses the right end; they dip when pressed (UI_PRESS, set in onTap).
@@ -18737,7 +18767,7 @@ function renderInventory() {
   ctx.save(); ctx.translate(D.x + D.w / 2, D.y + 134); ctx.scale(2, 2); spr(saintSheet(), 'idle', Math.floor(game.real * 6), 0, 0); ctx.restore();
   for (const [sl, r] of Object.entries(L.slots)) {
     const sel = game.inv.sel && game.inv.sel.from === 'equip' && game.inv.sel.slot === sl;
-    itemSlot(r, SAVE.equip[sl], { ghost: sl, sel });
+    itemSlot(r, SAVE.equip[sl], { ghost: sl, sel }); if (game.inv.fresh && SAVE.equip[sl] && game.inv.fresh.get(sl) === SAVE.equip[sl]) freshMark(r);
   }
   // Round 68: the rites and the Censer have their own tabs now, so the space
   // under the doll is one stats panel: health and Sanctity in its header,
