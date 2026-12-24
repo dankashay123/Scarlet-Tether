@@ -402,6 +402,18 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   and 12 at XX with trading); (3) the ideas from Diablo 3 and Torchlight Infinite given to the owner at the end of the round (in our own terms);
   (4) the regions have no rare rooms or worn floors of their own; (5) the errands' finds could show in the lodgers' rooms.
   `AUTO_CUT` is still off: remind the owner by round 211.
+- **Ideas from Diablo 3 and Torchlight Infinite (round 209, given to the owner; none started, all in our own terms, no borrowed names):**
+  what we have already: burning a Hallowed piece for its power (the altar), gems, bounties, an endless trial, map curses (omens), rare rooms.
+  (1) The Window: a stained window by the altar with a grid of leads; panes in different shapes drop from deep Wardens, are laid like a puzzle,
+  and strengthen or copy the panes beside them (their divinity slates). (2) Those Before You: a sealed hall where Saints who fell come back with
+  the player's own earlier builds, and foes come faster until the player falls; pays by how long it lasted (echoing nightmare). (3) The
+  Offering Wall: about 24 niches in the cathedral, each opened by giving up things (gold, spare gems, a Hallowed piece), each with a lasting
+  gift for every character (altar of rites). (4) The Gaol: elites killed below leave a name; in the cells the player sets the named ones against
+  themselves, more and worse ones for a better reward (their prison season). (5) Seams: a crack in a region leads into a small piece of the
+  Hollow Below, which may hold the next crack (visions). (6) Grafts: a part of a Warden sewn onto a piece of gear, strong, with a price, and seen on
+  the Saint (their grafting season). (7) The freed prisoners as companions who come along when asked, with one item each (followers). (8) An omen
+  deck the player builds; three are drawn each descent (confusion and trait cards). (9) A weekly trial: one map, one lent build, best time
+  pays (challenge rifts). (10) Vows: each class takes one of three that change how its weapon works (hero traits).
 - **After round 208 (all done in round 209):** (1) let the Enchanter trade spare ingredients for one the player picks (three of a kind for one, five common for one rare);
   (2) ask the owner how often they find rare ingredients (0.08 a Warden at XIV, 0.13 at XX, 0.25 at XXX) and which rare enchants they like;
   (3) the lodgers of the lodging house could give errands, and the house could fill further; (4) the insides of dungeon rooms at the
