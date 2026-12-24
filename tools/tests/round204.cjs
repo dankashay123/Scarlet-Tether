@@ -10,6 +10,7 @@ fs.mkdirSync(`${out}/shots`, { recursive: true }); const errors = [], bad = [];
   const shot = (n) => p.screenshot({ path: `${out}/shots/r204-${n}-${vw}.png` }), go = (x, y) => p.evaluate(([x, y]) => { HS.player.x = x; HS.player.y = y; HS.game.toast = null; HS.game.banner = null; }, [x, y]);
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&dev`); await p.waitForFunction(() => window.HS && HS.room && HS.room.lamps, null, { timeout: 30000 }); await p.waitForTimeout(900);
   await p.evaluate(() => { HS.tut.on = false; });
+  if (process.env.SEASON) await p.evaluate(async (n) => { HS.SAVE.story = 5; HS.game.forceSeason = n; await HS.seasonArt(HS.seasonNow().S.fall); HS.enterTown(false); HS.game.state = 'play'; HS.game.dialog = null; }, +process.env.SEASON); // round 211: 0 snow, 1 flood, 2 candles, 3 ash
   if (P.has('walk')) {
     const r = await p.evaluate(() => { const R = HS.room, w = R.w, h = R.h, seen = new Uint8Array(w * h), q = [[Math.floor(HS.player.x / 16), Math.floor(HS.player.y / 16)]]; seen[q[0][1] * w + q[0][0]] = 1;
       while (q.length) { const [x, y] = q.pop(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + c; if (X < 0 || Y < 0 || X >= w || Y >= h || seen[Y * w + X] || R.solid[Y][X]) continue; seen[Y * w + X] = 1; q.push([X, Y]); } }
