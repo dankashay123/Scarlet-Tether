@@ -1,8 +1,9 @@
 // Round 211: node tools/tests/round211.cjs <outDir> [WxH] [parts] [ids]
 // parts: shapes (every shape and way, the 54 parts, what each piece fits), moved (a save from build 210 keeps its glass), pics (each broken
-// picture laid, its page, its power in a fight; ids are pictures).
+// picture laid, its page, its power in a fight; ids are pictures), guide
+// (every explanation: the slip of paper in play, the curses on a foe's name, the map's legend, the Codex; ids are lines of GUIDE).
 const { chromium } = require('playwright'), fs = require('fs');
-const out = process.argv[2] || '.', [w, h] = (process.argv[3] || '844x390').split('x').map(Number), parts = (process.argv[4] || 'shapes,moved,pics').split(','), ids = (process.argv[5] || '').split(',').filter(Boolean);
+const out = process.argv[2] || '.', [w, h] = (process.argv[3] || '844x390').split('x').map(Number), parts = (process.argv[4] || 'shapes,moved,pics,guide').split(','), ids = (process.argv[5] || '').split(',').filter(Boolean);
 (async () => {
   fs.mkdirSync(`${out}/shots`, { recursive: true }); const b = await chromium.launch(), p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 }), errs = [];
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
@@ -31,6 +32,17 @@ const out = process.argv[2] || '.', [w, h] = (process.argv[3] || '844x390').spli
       console.log(id, r, await p.evaluate(`JSON.stringify({ cnd: player.cnd, relics: relics.map((q) => q.kind), slow: enemies.filter((e) => (e.boltSlowT || 0) > game.time).length, still: enemies.filter((e) => e.bound > 0).length, k: Math.round(picFoeK(enemies[0]) * 100) / 100 })`));
       if (id === 'thread') console.log('tie', await p.evaluate(`(() => { const r = relics.find((q) => q.kind === 'tie'); if (!r) return 'none'; const h = r.L.map((e) => e.hp); hurtEnemy(r.L[0], 1000, false, 0, 0, 0, { share: true }); return JSON.stringify(r.L.map((e, i) => h[i] - e.hp)); })()`)); if (id === 'sower') console.log('reap', await p.evaluate(`(() => { const r = relics.find((q) => q.kind === 'wheat'); if (!r) return 'none'; player.hp = 5e4; player.x = r.x; player.y = r.y; r.t = 1; picTick(0.01); return player.hp; })()`));
     }
+  }
+  if (parts.includes('guide')) { // every line of the GUIDE: its slip of paper in play, its picture mirrored and in the Codex, the map's legend answers a tap, each is shown once
+    await open('?run'); await p.evaluate(`(() => { SAVE.told = {}; game.cardAt = -99; DEV.god = true; game.interact = null; for (const e of enemies) e.dead = true; })()`); const gids = await p.evaluate('Object.keys(GUIDE)');
+    const fits = await p.evaluate(`(() => { const bad = []; for (const id in GUIDE) { const [n, t, ic, r] = GUIDE[id]; if (!t || !MAP_ICON[ic] || !PAL[r + '1'] || !PAL[r + '3'] || MAP_ICON[ic].length !== 9 || MAP_ICON[ic].some((q) => q.length !== 5)) bad.push(id); } for (const k in MARK_TELL) if (!GUIDE[MARK_TELL[k]]) bad.push(k); for (const k in DROP_TELL) if (!GUIDE[DROP_TELL[k]]) bad.push(k); for (const a in AFFIX) if (!CURSE_TEXT[a]) bad.push(a); return bad; })()`); if (fits.length) bad('guide ' + fits);
+    for (const id of ids.length ? ids : ['toll', 'foes', 'imp', 'glass']) { await p.evaluate(`(() => { SAVE.told = { toll: 1, zeal: 1, foes: 1, sleep: 1 }; delete SAVE.told['${id}']; game.told = null; game.toldAt = -9; game.tellQ = []; game.banner = null; game.toast = null; tell('${id}'); })()`); await p.waitForTimeout(700); if (!(await p.evaluate(`!!(game.told && game.told.id === '${id}')`))) bad(`${id} not shown`); await text(`slip ${id}`); await shot(`slip-${id}`); }
+    const again = await p.evaluate(`(() => { game.told = null; game.tellQ = []; tell('toll'); return game.tellQ.length; })()`); if (again) bad('told twice');
+    await p.evaluate(`(() => { const P = player; game.told = null; const e = spawnMonster(Object.keys(MON).find((k) => MON[k].tier === 'elite' && !MON[k].warden && !MON[k].region), P.x + 60, P.y - 10, { room: 0, tier: 'elite', name: 'OTTILIE', affixes: ['penitent', 'hoarfrost', 'warded'] }); e.spawnDelay = 0; e.state = 'move'; e.hp = e.maxHp = 1e6; })()`); await p.waitForTimeout(500);
+    const tip = await p.evaluate(`(() => { const q = HOLD_TIPS.find((r) => r.title === 'Ottilie'); if (!q) return null; game.statTip = { title: q.title, text: q.text, x: q.x + q.w / 2, y: q.y, st: 'play', t0: game.real, below: q.y + q.h }; return q.text; })()`); if (!tip) bad('no tip on the name'); await p.waitForTimeout(150); await shot('curses');
+    await p.evaluate(`(() => { game.statTip = null; const P = player, r = room.rooms.find((q) => q.shrine) || room.rooms[0]; room.seen.fill(1); room.inkV = (room.inkV || 0) + 1; game.state = 'map'; })()`); await p.waitForTimeout(200); await text('map'); await shot('map'); const rows = await p.evaluate('game.mapRows.map((r) => r.id)'); console.log('legend', rows.join(' ')); if (!rows.length) bad('empty legend');
+    const at = await p.evaluate(`(() => { const r = game.mapRows[0]; onTap(r.x + 10, r.y + 6); return [game.state, game.statTip && game.statTip.title]; })()`); if (at[0] !== 'map' || !at[1]) bad('legend tap ' + at); await p.waitForTimeout(150); await shot('map-tip');
+    await p.evaluate(`(() => { game.statTip = null; for (const id in GUIDE) SAVE.told[id] = 1; openCodex(8); game.codex.sel = 5; })()`); await p.waitForTimeout(200); await text('codex'); await shot('codex'); for (let k = 0; k < gids.length; k++) { await p.evaluate((q) => { HS.game.codex.sel = q; }, k); await p.waitForTimeout(30); await text(`codex ${gids[k]}`); }
   }
   await logged(); console.log('errors', errs.length, errs.slice(0, 3)); if (errs.length) process.exitCode = 1; await b.close();
 })();
