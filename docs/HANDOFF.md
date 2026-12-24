@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-24, after round 204 (build 204, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-24, after round 205 (build 205, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -324,20 +324,14 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 - **Settings and tools:** settings panel (effects, shake, damage numbers,
   text size, haptics, music, sounds, voices, monster cries, left-handed),
   dev menu (`devRows()`), `?prof` and `?fps` profiling.
-- **Sound (round 77):** every attack has a sound: the Vesper's slash and
-  stab (the mace's swing and blow before round 122), monster swings, casts and slams (`sfxAt`, quieter with distance,
-  deeper for elites and Wardens), a cast on every rite, glass on a shard
-  crit, the Anchoress's chime. Built from CC0 OpenGameArt packs already in
-  `docs/CREDITS.md` (`build-sfx.py`; the packs download from
-  opengameart.org here, kenney.nl is blocked; the chime is synthesised by
-  `tools/build-chime.py`; the Vesper's blade sounds by
-  `tools/build-blades.py`, round 122).
-- **Not yet checked by ear:** the round 77 attack sounds and the chime, and
-  the round 31 sounds (`roar_`/`fall_ossuarch`, `roar_`/`fall_ashWidow`,
-  `music_ossuary`, `music_warden_ossuary`) were only measured. Ask the owner
-  how they sound and whether any are too loud (`VOL`). A backup battle track
-  ("Heavy Dungeon", MintoDog, CC0) was noted but not downloaded.
-
+- **Sound (round 205, everything made again):** 180 effects in about 700 takes, from CC0 recordings and our own
+  synthesis (`tools/sound/`, read its README), in two packs of 8.9 MB. Blows sound like what is hit and what hits;
+  things sound from where they are, with the echo of the place; monsters cry when they notice the Saint and before a
+  long attack; footsteps by the ground; a heartbeat under 30% health; far-off sounds in every place. The Sallow Fen,
+  the Ossuary and its Wardens have music written for the game. Tune a sound's loudness by `mix` in its recipe.
+- **Not checked by ear:** the machine that builds this has no ears. Everything was judged by measurement (loudness,
+  clipping, spectrum, what a phone speaker loses, pitch against the chords): ask the owner which sounds are too loud,
+  too quiet or wrong.
 ## The owner's preferences
 
 - **REMIND THE OWNER (round 146): auto play's pay cut is OFF.** The owner asked for it off to farm without playing,
@@ -396,6 +390,13 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   outcome, attach screenshots.
 
 ## Next steps (ideas, building on what is there)
+
+- **After round 205:** (1) ask the owner what they hear: levels (footsteps, monster cries, far-off sounds above all) and any
+  sound that does not fit; name it and change `mix` or the recipe. (2) The other music (Vael, the Undercroft, the Nave, the
+  moor, the Ashfields, the Saltreach, the first Warden loop) is still the older CC0 tracks: `music.py` could replace them one
+  by one, if the owner likes the three new pieces. (3) Each rite now has its own family of sound, but premium skins share
+  the plain weapon sounds. (4) The town's people murmur; they could have a cough or a door of their own at night. The ideas after
+  round 204 below still stand. The auto play pay cut is still OFF: remind the owner.
 
 - **After round 204:** (1) ask the owner whether Vael feels like the city they meant (few people, many empty houses), and
   whether the walk between vendors is still short enough. (2) Rare rooms come in 14% of descents (`RARE_SHARE`): ask whether that is right; the
@@ -915,6 +916,17 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
    elites, no dashing) with their own leaderboard.
 
 ## History by round
+
+- **Round 205:** the owner: "find some free sound packs to add or replace what we have. I want the sound to be super quality. If
+  nothing exists for certain things, please create them yourself as if you were a god like sound engineer". (A) A sound
+  workshop (`tools/sound/`): six CC0 libraries from GitHub, instruments by note, synthesis, 180 recipes, about 700 takes;
+  the 110 old effects and their scripts are gone. (B) A new engine (`AUDIO`): packs, takes that never repeat back to back, pan,
+  distance, an echo per place, priorities, a limiter; two overlapping ducks used to leave the music quiet for good. (C) Sounds
+  by material for blows, landings, shots, breakables and steps; cries, breaths before attacks, pain, a heartbeat, far-off
+  sounds; a menu tap says whether a page opened, turned or closed. (D) Music by the recorded orchestra for the Sallow Fen,
+  the Ossuary Spire and its Wardens, with a hand-over that leaves no gap; new rain and embers. (E) Sites whose robots.txt or
+  terms keep automated tools out (OpenGameArt, Freesound, Pixabay, Mixkit, itch.io, Sonniss, Kenney) must be left alone;
+  packs the owner downloads can be added by hand. `round205.cjs` checks names, takes, a recorded fight, menus and echoes.
 
 - **Round 204:** the owner: "All including the undefined folder" (round 203's five) and "totally redesign Vael. Its looks super
   sparse and bare. I want it to be a lively city, not with tons of people, but a city that you can tell used to be populated

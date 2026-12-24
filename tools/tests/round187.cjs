@@ -15,7 +15,7 @@ const out = {};
   const clear = () => p.evaluate(() => { for (const e of HS.enemies) e.dead = true; HS.game.banner = null; HS.game.dialog = null; if (HS.game.state !== 'play') HS.game.state = 'play'; });
   await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1800);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 10; HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.SAVE.lvl = 60; HS.DEV.god = true; HS.SAVE.god = 1; HS.SAVE.trackFold = true; });
-  out.voice = await p.evaluate(async () => { const r = {}; for (const n of ['roar_hollowSaint', 'fall_hollowSaint']) { const buf = await (await fetch(`assets/audio/${n}.mp3`)).arrayBuffer(); const ac = new OfflineAudioContext(1, 44100, 44100); const d = await ac.decodeAudioData(buf); r[n] = Math.round(d.duration * 10) / 10; } return r; });
+  out.voice = await p.evaluate(async () => { const r = {}; for (const n of ['roar_hollowSaint', 'fall_hollowSaint']) { const d = await HS.AUDIO.sample(n); r[n] = Math.round(d.duration * 10) / 10; } return r; });
   // 1. The region camps.
   for (const id of ['salt', 'moor', 'ash']) {
     await p.evaluate((r) => { HS.game.state = 'play'; HS.travelRegion(r); }, id);

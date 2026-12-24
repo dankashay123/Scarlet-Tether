@@ -2,7 +2,7 @@
 # Builds the music and ambience loops in assets/audio from the tracks in
 # docs/CREDITS.md. The sources are not committed: put the OpenGameArt files
 # in <src>/oga/, then run:  tools/build-audio.sh <src>
-# Sound effects (and the fire loop) come from tools/build-sfx.py.
+# Sound effects (and the fire loop) come from tools/build-loops.py.
 set -euo pipefail
 SRC=${1:?usage: tools/build-audio.sh <src>}
 OUT="$(cd "$(dirname "$0")/.." && pwd)/assets/audio"
@@ -18,7 +18,7 @@ loop() { # name input start length xfade bitrate extra-filter
 
 # --- music and ambience ---
 O="$SRC/oga"
-# The Bleeding Vigil's music (Vael and the strata: tools/build-sfx.py).
+# The Bleeding Vigil's music (Vael and the strata: tools/build-loops.py).
 loop music_dungeon "$O/dungeon002_0.ogg" 0 196 6 96k
 loop amb_town "$O/wind%20background%20noise%202.wav" 4 28 2 64k "lowpass=f=2400,aformat=channel_layouts=mono"
 loop amb_crickets "$O/crickets_1.mp3" 0 10 1.2 48k "highpass=f=1500,aformat=channel_layouts=mono"

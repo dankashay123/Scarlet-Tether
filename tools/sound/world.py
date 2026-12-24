@@ -1,0 +1,147 @@
+# Menus, loot, doors, stone, water, weather, and the far-off things a place
+# makes when nobody is near.
+from kit import *
+from players import note, held, chord
+from book import snd
+from voices import breathy, rattle, hiss
+def soft(x, f=5000): return lp(x, f)
+
+# --- menus: paper, leather, bone and small iron, never a beep ---
+@snd('tap', 4, -35, pr=0, vary=0.03, fade=0.02)
+def _(t, r): return at((0, S(f'book/softcover tap {1 + t % 2}', dur=0.09, lo=250, hi=6500)), (0, struck('bone', 620 + 30 * t, 0.035, r), -8), (0, thump(260, 150, 0.01, 0.04), -8))
+@snd('open', 3, -30, pr=0, vary=0.03)  # a page comes up
+def _(t, r): return at((0, S(['kr/bookopen', 'kr/bookflip2', 'kr/bookflip3'][t], dur=0.45, lo=160, hi=7500, fade=0.2)), (0.02, whoosh(r, 0.22, (300, 1100, 500), 0.8, 0.3, 1.6), -10), (0.05, thump(170, 90, 0.02, 0.08), -9))
+@snd('close', 3, -31, pr=0, vary=0.03)
+def _(t, r): return at((0, S(['kr/bookclose', 'kr/bookplace2', 'kr/bookplace3'][t], dur=0.35, hi=6000, fade=0.15)), (0, thump(150, 80, 0.015, 0.09), -6))
+@snd('page', 5, -32, pr=0, vary=0.04)
+def _(t, r): return S(['book/page turn 1', 'book/page turn 2', 'book/page turn 3', 'kr/bookflip1', 'book/riffle turn page 1'][t], dur=0.4, lo=300, hi=8500, fade=0.15)
+@snd('toggle', 3, -32, pr=0, vary=0.02)
+def _(t, r): return at((0, S(f'mech/click button {1 + t}', dur=0.1, lo=300, hi=7000)), (0, struck('iron', 900, 0.05, r), -10))
+@snd('deny', 3, -27, pr=1, vary=0.02, bal=0.4)
+def _(t, r): return at((0, struck('wood', 150, 0.12, r)), (0.09, struck('wood', 128, 0.16, r), -1), (0, S('ken/wood_heavy_002', dur=0.12, hi=2500), -5), (0.09, S('ken/wood_heavy_003', dur=0.12, hi=2500), -5))
+@snd('equip', 5, -25, pr=1, vary=0.04)  # cloth and buckles
+def _(t, r): return at((0, S(f'kr/cloth{1 + t % 4}', dur=0.4, fade=0.15)), (0.05, S(f'kr/{["belthandle1", "belthandle2", "clothbelt", "handlesmallleather", "dropleather"][t]}', dur=0.4, fade=0.15), -2), (0.1, S(f'ken/metal_light_00{t}', dur=0.15), -10))
+@snd('equip_iron', 4, -24, pr=1, vary=0.04)
+def _(t, r): return at((0, S(f'kr/drawknife{1 + t % 3}', dur=0.4, lo=700, fade=0.2)), (0.1, S('kr/metallatch', dur=0.3), -3), (0, S('kr/handlesmallleather2', dur=0.3), -6), (0.1, thump(190, 90, 0.02, 0.08), -8))
+@snd('quest', 3, -21, send=0.3, pr=2, vary=0.005)  # a deed done
+def _(t, r): return at((0, S('kr/bookplace1', dur=0.2), -6), *[(0.0 + 0.1 * i, note('harp', 62 + q, 1.6, r=1), -2 - i) for i, q in enumerate([(0, 7, 12), (0, 5, 12), (0, 7, 14)][t])], (0.2, struck('bell', 587, 1.4, r, det=0.002), -9))
+@snd('quest_new', 3, -23, send=0.25, pr=2, vary=0.005)
+def _(t, r): return at((0, S('book/page turn 2', dur=0.35, hi=7000, fade=0.15), -5), (0.06, S(f'book/pen writing {1 + t}', dur=0.55, lo=400, hi=8000, fade=0.2), -8), (0.08, note('harp', [57, 55, 60][t], 1.4, r=1), -1), (0.2, note('harp', [64, 62, 67][t], 1.4, r=1), -3))
+@snd('buy', 4, -22, pr=2, vary=0.03)
+def _(t, r): return at((0, S(f'kr/{["handlecoins", "handlecoins2"][t % 2]}', dur=0.45, fade=0.15)), (0.12, S(f'rpg/item_coins_0{1 + t}', dur=0.4, fade=0.15), -3), (0.02, S('kr/bookplace2', dur=0.15, hi=3000), -7))
+@snd('learn', 3, -17, send=0.35, pr=2, vary=0.005, bal=0.4)
+def _(t, r):
+    f = 146.8 * semi([0, 2, 5][t]); c = choir(r, [f, f * 1.5, f * 2], 1.5, 'o', 'a', voices=2, breath=0.3, buzz=1.1).mean(1); return at((0, struck('iron', f * 1.5, 0.5, r), -8), (0, thump(110, 50, 0.05, 0.35)), (0, c * curve(len(c), (0, 0), (0.1, 1), (1, 0)), -4), (0.03, struck('bell', f * 2, 1.5, r, det=0.002), -4), (0.0, whoosh(r, 0.6, (300, 3000, 900), 0.8, 0.25, 1.6), -10))
+@snd('legend', 2, -15, send=0.4, pr=3, vary=0, st=True, fade=0.8, q=2, bal=0.15)  # a Hallowed piece
+def _(t, r):
+    k = [50, 53][t]; hz = lambda m: 440 * 2 ** ((m - 69) / 12); c = choir(r, [hz(k), hz(k + 7), hz(k + 12), hz(k + 15), hz(k + 19)], 3.0, 'u', 'a', voices=3, breath=0.25); return room(at((0, struck('bell', hz(k), 3.4, r, det=0.002)), (0, thump(84, 34, 0.08, 0.7), -2), (0, c * curve(len(c), (0, 0), (0.18, 1), (0.5, 0.7), (1, 0))[:, None], -2), *[(0.12 + 0.09 * i, pan(note('harp', k + 12 + q, 2, r=1.4), -0.6 + 0.3 * i), -5) for i, q in enumerate((0, 7, 12, 15, 19))], (0, held('pedal', k - 12, 2.8, a=0.05, r=1.6), -8)), 'nave', 0.3, 7000)
+@snd('levelup', 3, -17, send=0.35, pr=3, vary=0, fade=0.5, bal=0.15)
+def _(t, r):
+    k = [55, 57, 58][t]; hz = lambda m: 440 * 2 ** ((m - 69) / 12); c = choir(r, [hz(k), hz(k + 7), hz(k + 12)], 1.7, 'u', 'a', voices=2, breath=0.3, scoop=-0.05).mean(1); return at((0, whoosh(r, 0.45, (250, 2600, 1200), 0.9, 0.55, 1.7), -8), (0.18, struck('bell', hz(k), 1.9, r, det=0.002)), (0.18, struck('bell', hz(k + 7), 1.6, r, det=0.002), -4), (0.3, struck('bell', hz(k + 12), 1.6, r, det=0.002), -5), (0.12, c * curve(len(c), (0, 0), (0.2, 1), (1, 0)), -4), (0.18, thump(120, 48, 0.06, 0.4), -3))
+
+# --- loot ---
+@snd('gold', 6, -29, pr=0, vary=0.05)
+def _(t, r): return at((0, S(['rpg/item_coins_01', 'rpg/item_coins_02', 'rpg/item_coins_03', 'rpg/item_coins_04', 'kr/handlecoins', 'kr/handlecoins2'][t], dur=0.32, lo=900, fade=0.12)), (0.01, struck('iron', 2300 + 170 * t, 0.12, r, det=0.03), -14))
+@snd('pickup', 5, -25, pr=1, vary=0.04)  # a piece of gear goes into the bag
+def _(t, r): return at((0, S(f'kr/{["dropleather", "handlesmallleather", "cloth2", "belthandle1", "cloth4"][t]}', dur=0.28, fade=0.12)), (0.03, S(f'ken/metal_light_00{t}', dur=0.14), -8), (0, thump(200, 100, 0.015, 0.07), -7))
+@snd('pickup_rare', 3, -21, send=0.2, pr=2, vary=0.01)
+def _(t, r): f = 440 * semi([0, 2, -2][t]); return at((0, S('kr/dropleather', dur=0.25), -5), (0, struck('bell', f, 1.0, r, det=0.002)), (0.07, struck('bell', f * 1.5, 1.0, r, det=0.002), -3), (0.0, struck('iron', f * 3, 0.3, r), -13))
+@snd('ember_pick', 4, -24, pr=1, vary=0.04)  # an Emberstone
+def _(t, r): return at((0, S(f'ken/glass_light_00{t}', dur=0.15), -5), (0, struck('stone', 900 + 80 * t, 0.09, r)), (0.01, S('rpg/spell_fire_06', rate=1.3, dur=0.35, fade=0.2), -7), (0.02, crackle(r, 0.3, 90), -12))
+@snd('key', 3, -22, pr=2, vary=0.02)
+def _(t, r): return at((0, S(f'wm/keys_0{[2, 5, 7][t]}', dur=0.5, fade=0.2)), (0.02, struck('bell', 660 * semi(t), 0.9, r, det=0.002), -9))
+@snd('dose', 4, -23, pr=1, vary=0.04)  # an orb or a vial
+def _(t, r): return at((0, S(f'm1/plop_0{1 + t % 2}', rate=0.85 + 0.08 * t)), (0.01, S(f'water/bubble_0{1 + t % 3}', dur=0.3, fade=0.1), -7), (0.02, struck('glass', 760 + 60 * t, 0.35, r), -12))
+@snd('drop', 5, -28, send=0.15, pr=0, vary=0.06)  # gear lands
+def _(t, r): return at((0, S(f'ken/metal_medium_00{t}', dur=0.2), -4), (0, S('kr/dropleather', dur=0.2), -3), (0.09, S(f'ken/metal_light_00{t}', dur=0.15), -8), (0, thump(140, 70, 0.02, 0.1), -4))
+@snd('drop_rare', 3, -19, send=0.4, pr=2, vary=0.01, bal=0.4)  # a beam stands up over it
+def _(t, r): f = 330 * semi([0, 3, -2][t]); c = choir(r, [f, f * 1.5], 1.3, 'u', 'a', voices=2, breath=0.3).mean(1); return at((0, S(f'ken/metal_heavy_00{t}', dur=0.3), -4), (0, thump(120, 50, 0.04, 0.3), -2), (0.02, struck('bell', f, 1.6, r, det=0.002), -1), (0.03, c * curve(len(c), (0, 0), (0.15, 1), (1, 0)), -6))
+@snd('chest', 4, -18, send=0.3, pr=2, vary=0.03)
+def _(t, r): return at((0, S('kr/metallatch', rate=0.8, dur=0.25), -3), (0.12, S(f'kr/creak{1 + t % 3}', rate=0.75, dur=0.7, fade=0.2), -2), (0.55, S(f'wm/wood_slam_0{1 + t}', rate=0.7, dur=0.5, fade=0.2), -2), (0.55, thump(110, 50, 0.03, 0.25), -3), (0.62, S('kr/handlecoins2', dur=0.5, fade=0.2), -9))
+@snd('forge', 4, -19, send=0.25, pr=2, vary=0.02)
+def _(t, r): return at((0, S(f'vcsl/{like("vcsl", "anvil_hit")[t % max(1, len(like("vcsl", "anvil_hit")))]}', dur=1.0, fade=0.5)), (0, S(f'wm/hammer_0{1 + t}', dur=0.2), -4), (0, thump(180, 80, 0.015, 0.12), -4), (0.02, crackle(r, 0.4, 120), -14))
+@snd('grind', 2, -18, send=0.2, pr=2, vary=0.02)
+def _(t, r): return at((0, S('vsco/brick_scrape', rate=0.75 + 0.1 * t, dur=1.1, fade=0.3)), (0.1, S(f'bfh/bfh1_rock_breaking_0{1 + t}', dur=0.8, fade=0.3), -4), (0, S('loop/rolling', rate=0.6, dur=1.1, fade=0.3), -7), (0.9, S('bfh/bfh1_glass_breaking_03', dur=0.4), -9), (0.9, thump(120, 50, 0.03, 0.25), -4))
+
+# --- doors, chains, stone ---
+@snd('gate_lock', 2, -18, send=0.45, pr=3, vary=0.02, bal=0.3)
+def _(t, r): return at((0, S('rpg/chain_02', rate=0.6, dur=0.5), -4), (0.1, S(f'm1/slam_0{5 + t}', rate=0.6), 0), (0.1, S('ken/plate_heavy_001', rate=0.6), -3), (0.1, struck('iron', 95, 1.5, r), -4), (0.1, thump(95, 36, 0.05, 0.5), -1), (0.42, S('rpg/lock_02', rate=0.7), -8))
+@snd('gate_open', 2, -20, send=0.45, pr=2, vary=0.02, bal=0.2)
+def _(t, r): return at((0, S('rpg/lock_03', rate=0.7), -5), (0.12, S('vsco/chain_grind', rate=0.7, dur=1.2, fade=0.5), -4), (0.15, S(f'kr/creak{2 + t}', rate=0.4, fade=0.4), -2), (0.2, lp(noise(r, 1.2, -6), 160) * env(int(1.2 * SR), 0.2, 0.9), -6), (1.2, thump(80, 36, 0.05, 0.4), -4))
+@snd('scrape', 5, -27, send=0.35, pr=0, vary=0.06)
+def _(t, r): return at((0, S('vsco/brick_scrape', skip=0.12 * t, rate=0.72, dur=0.5, fade=0.2)), (0, lp(noise(r, 0.5, -5), 300) * env(int(0.5 * SR), 0.08, 0.4), -5), (0.0, S(f'rpg/item_stone_0{1 + t % 4}', rate=0.7), -8))
+@snd('stone', 5, -26, send=0.25, pr=1, vary=0.06, bal=0.4)
+def _(t, r): return at((0, S(f'ken/mining_00{t}', rate=0.8, dur=0.3), -1), (0, struck('stone', 300 + 25 * t, 0.12, r), -4), (0.05, S(f'rpg/stones_0{1 + t % 4}', dur=0.4, fade=0.2), -7), (0, thump(140, 60, 0.02, 0.12), -4))
+@snd('knock', 5, -21, send=0.4, pr=1, vary=0.04)
+def _(t, r): a = lambda g: at((0, S(f'wm/wood_hit_0{1 + (t + g) % 9}', rate=0.62)), (0, struck('wood', 118, 0.2, r), -3), (0, thump(120, 62, 0.02, 0.14), -4)); return at((0, a(0)), (0.17 + r.uniform(0, 0.03), a(2), -2), *([(0.36, a(4), -4)] if t % 2 else []))
+@snd('lidslam', 4, -19, send=0.4, pr=2, vary=0.04, bal=0.4)
+def _(t, r): return at((0, S(f'wm/wood_slam_0{1 + t}', rate=0.55)), (0, S(f'm1/slam_0{1 + t}', rate=0.7), -4), (0, struck('wood', 88, 0.4, r), -4), (0, thump(100, 38, 0.04, 0.35), -1), (0.08, S(f'bfh/bfh1_wood_falling_0{1 + t % 2}', rate=0.8, dur=0.5, fade=0.2), -9))
+@snd('above', 5, -21, send=0.5, pr=1, vary=0.05)  # something moving over the ceiling
+def _(t, r): return lp(at(*[(0.02 + 0.13 * i + r.uniform(0, 0.03), at((0, S(f'ken/footstep_wood_00{(t + i) % 5}', rate=0.55)), (0, thump(95, 50, 0.02, 0.12), -2)), -2 * i) for i in range(3 + t % 2)], (0.3, S(f'kr/creak{1 + t % 3}', rate=0.5, dur=0.6, fade=0.3), -8), (0.35, S(f'bfh/bfh1_rock_falling_0{3 + t}', dur=0.4, fade=0.2), -13)), 2600)
+@snd('dig', 5, -25, send=0.12, pr=1, vary=0.06)
+def _(t, r): return at((0, S(f'ken/footstep_snow_00{t}', rate=0.62)), (0.02, S(f'mud/mud_{[3, 6, 8, 11, 15][t]:02d}', rate=0.7), -4), (0.09, S(f'ken/footstep_grass_00{t}', rate=0.6), -3), (0.16, S(f'rpg/stones_0{1 + t % 4}', dur=0.3, fade=0.1), -11))
+@snd('rustle', 5, -25, send=0.05, pr=1, vary=0.07)
+def _(t, r): return at((0, S(f'ken/footstep_grass_00{t}', rate=0.8)), (0.07, S(f'ken/footstep_grass_00{(t + 2) % 5}', rate=0.95), -2), (0.02, S(f'shop/course fabric {1 + t}', dur=0.4, lo=700, fade=0.2), -7), (0.17, S(f'ken/footstep_grass_00{(t + 3) % 5}', rate=1.1), -5))
+@snd('welldeep', 4, -22, send=0.7, pr=1, vary=0.04)
+def _(t, r): f = [82, 77, 87, 73][t]; return at((0, breathy(r, 1.5, 'o', size=0.55), -1), (0.1, bp(noise(r, 1.4), f * 1.9, f * 2.1) * env(int(1.4 * SR), 0.4, 0.9), -4), (0.35, S(f'water/bubble_0{1 + t % 3}', rate=0.5), -9), (0.8, S(f'water/splash_{[9, 12, 13, 14][t]:02d}', rate=0.6, dur=0.6, fade=0.3), -13))
+@snd('haul', 4, -23, send=0.2, pr=1, vary=0.04)
+def _(t, r): return at((0, S('vsco/chain_grind', skip=0.15 * t, rate=0.85, dur=0.7, fade=0.25)), (0.05, S(f'loop/rolling', skip=0.3 * t, rate=0.7, dur=0.7, fade=0.3), -6), (0, S(f'rpg/chain_0{1 + t % 3}', rate=0.7), -5), (0.05, S(f'mud/mud_{[13, 14, 17, 20][t]:02d}', rate=0.6), -9))
+@snd('breath', 5, -25, send=0.4, pr=1, vary=0.05)
+def _(t, r): return at((0, breathy(r, [1.0, 1.2, 0.9, 1.1, 1.3][t], 'aoeou'[t], size=0.75)), (0.05, S(f'ork/inhale_rr{1 + t}', rate=0.6, fade=0.2, hi=4000), -8))
+
+# --- water, fire, air ---
+@snd('wave', 4, -21, send=0.15, pr=1, vary=0.04)
+def _(t, r): return at((0, S(f'vcsl/{like("vcsl", "oceandrum_sus")[t % len(like("vcsl", "oceandrum_sus"))]}', dur=1.4, fade=0.8), -3), (0.1, S(f'water/splash_{[3, 5, 2, 9][t]:02d}', rate=0.6, fade=0.4), -1), (0, whoosh(r, 1.3, (180, 900, 300), 1.2, 0.3, 1.3), -4))
+@snd('fire_up', 3, -23, send=0.2, pr=1, vary=0.04)  # a flame takes
+def _(t, r): return at((0, S(f'rpg/spell_fire_0{[6, 1, 5][t]}', rate=0.9, dur=0.8, fade=0.4)), (0, whoosh(r, 0.45, (200, 1100, 400), 1, 0.2, 1.4), -5), (0.05, crackle(r, 0.7, 70), -10))
+@snd('thunder', 4, -17, pr=2, vary=0.04, fade=1.0, q=2, bal=0.2)
+def _(t, r):
+    n = int(4.2 * SR); roll = lp(noise(r, 4.2, -7), 190) * curve(n, (0, 0), (0.05, 1), (0.16, 0.5), (0.3, 0.85), (0.5, 0.4), (1, 0)); return at((0, roll), (0, S(f'bang/{["cannon_01", "cannon_03", "bang_02", "cannon_05"][t]}', rate=0.5, fade=0.6, hi=2200), -4), (0.1, S('m2/thunder_01', rate=0.7 + 0.08 * t, dur=3.8, fade=1.5), -3), (0.05, lp(noise(r, 1.2, -3), 1500) * env(int(1.2 * SR), 0.004, 0.5), -9))
+
+# --- pipes, clocks, the rare rooms ---
+@snd('pipe', 3, -21, send=0.6, pr=1, vary=0.004)
+def _(t, r): return at((0, note('organ', 43, 1.2, a=0.01, r=0.4)), (0, note('reed', 43, 1.2, a=0.02, r=0.4), -7), (0, breathy(r, 1.1, 'u'), -20))
+@snd('bell_great', 3, -14, send=0.6, pr=3, vary=0.004, fade=1.0, q=2, bal=0.4)
+def _(t, r): f = 98; return at((0, struck('bell', f, 5, r, det=0.003, bright=0.95)), (0, struck('bell', f * 1.004, 4.5, r, det=0.003), -6), (0, S('m1/gong_02', rate=0.6, fade=1.5), -9), (0, S('wm/hammer_02', rate=0.5), -8), (0, thump(100, 48, 0.06, 0.5), -4))
+@snd('book_slam', 4, -21, send=0.25, pr=1, vary=0.04, bal=0.4)
+def _(t, r): return at((0, S(f'book/hardcover tap {1 + t % 2}', rate=0.7)), (0, S('kr/bookclose', rate=0.75), -3), (0.03, S(f'book/riffle pages {1 + t % 3}', dur=0.4, fade=0.2), -7), (0, thump(130, 60, 0.02, 0.14), -3))
+
+# --- what a place does by itself, heard from far off ---
+def far(x, f=1500): return lp(x, f)
+@snd('far_door', 3, -31, send=0.95, pr=0, vary=0.04)
+def _(t, r): return far(at((0, S(f'kr/creak{1 + t}', rate=0.4, fade=0.3), -3), (1.1, S(f'm1/slam_0{1 + t}', rate=0.6)), (1.1, thump(80, 36, 0.05, 0.5), -2)), 1400)
+@snd('far_chain', 3, -32, send=0.95, pr=0, vary=0.05)
+def _(t, r): return far(at((0, S('vsco/chain_loop', skip=0.4 * t, rate=0.7, dur=1.6, fade=0.8)), (0.4, S(f'rpg/chain_0{1 + t}', rate=0.6), -3)), 2600)
+@snd('far_moan', 5, -32, send=1.0, pr=0, vary=0.05)
+def _(t, r): x = S(['c1/howl', 'c1/ooh', 'ork/oh_rr1', 'ork/o_from_go_rr1', 'c2/human_08'][t], rate=[0.45, 0.45, 0.6, 0.55, 0.5][t], fade=0.6); return edge(far(x, 1300), 0.2, 0.5)
+@snd('far_knock', 3, -31, send=0.95, pr=0, vary=0.04)
+def _(t, r): return far(at(*[(0.36 * i + r.uniform(0, 0.05), S(f'wm/wood_hit_0{1 + (t + i) % 9}', rate=0.5), -i) for i in range(3)]), 1500)
+@snd('far_stone', 3, -32, send=0.9, pr=0, vary=0.06)
+def _(t, r): return far(at((0, S(f'bfh/bfh1_rock_falling_0{1 + t}', rate=0.6, fade=0.4)), (0.1, S(f'ken/mining_00{t}', rate=0.5), -6)), 2200)
+@snd('far_choir', 4, -34, send=1.0, pr=0, vary=0.02)
+def _(t, r): f = 146.8 * semi([0, 3, -2, 5][t]); c = choir(r, [f, f * 1.5, f * [1.06, 2, 1.19, 1.41][t]], 3.2, 'o', 'u', voices=3, breath=0.3).mean(1); return far(c * curve(len(c), (0, 0), (0.35, 1), (0.6, 0.8), (1, 0)), 1500)
+@snd('far_organ', 3, -34, send=1.0, pr=0, vary=0)
+def _(t, r): return far(at(*[(0.8 * i, held('organ', m, 1.3, a=0.08, r=0.5), -2 * (i % 2)) for i, m in enumerate([(50, 53, 49), (45, 46, 41), (57, 56, 50)][t])]), 1500)
+@snd('far_bones', 3, -32, send=0.95, pr=0, vary=0.06)
+def _(t, r): return far(rattle(r, 1.3, 22, (320, 1000), lambda u: u ** 1.7), 2600)
+@snd('far_whisper', 5, -34, send=0.8, pr=0, vary=0.04)
+def _(t, r):
+    y = []; p = 0.0
+    for i in range(5 + t % 3): d = r.uniform(0.07, 0.17); n = int(d * SR); s = r.uniform(1800, 5200); x = norm(bp(noise(r, d), s * 0.7, s * 1.3)) * 0.6 + norm(breathy(r, d, 'aeou'[r.integers(4)], size=1.1))[: n] * 0.8; y.append((p, x * env(n, d * 0.3, d * 0.6), -r.uniform(0, 6))); p += d * r.uniform(0.85, 1.5)
+    return lp(at(*y), 6000)
+@snd('crow', 4, -31, send=0.5, pr=0, vary=0.06)
+def _(t, r):
+    def caw(d, f): x = choir(r, [f], d, 'a', 'e', voices=2, breath=0.5, scoop=0.12, size=1.35, det=0.05, buzz=0.5).mean(1); x = rough(x, r, 0.7, 75); n = len(x); return drive(x * curve(n, (0, 0), (0.12, 1), (0.7, 0.8), (1, 0)), 2.5)
+    return bp(at(*[(0.42 * i + r.uniform(0, 0.06), caw(r.uniform(0.24, 0.34), r.uniform(430, 520)), -2 * i) for i in range(2 + t % 2)]), 600, 4200)
+@snd('far_forge', 3, -33, send=0.6, pr=0, vary=0.02)
+def _(t, r): h = like('vcsl', 'anvil_hit'); return far(at(*[(0.55 * i + r.uniform(0, 0.04), S(f'vcsl/{h[(t + i) % len(h)]}', dur=0.7, fade=0.4), -r.uniform(0, 5)) for i in range(4)]), 3400)
+@snd('far_bell', 2, -31, send=0.8, pr=0, vary=0, fade=0.8)
+def _(t, r): return far(at(*[(2.1 * i, struck('bell', 147, 3, r, det=0.003), -i) for i in range(2 + t)]), 1500)
+@snd('far_dog', 3, -34, send=0.7, pr=0, vary=0.05)
+def _(t, r):
+    def bark(): x = beast(S(f'c2/{["attack_01", "misc_19", "grunt_08"][t]}', dur=0.2, fade=0.06), -2, r, sub=0.2, shake=0.4, g=2); return x
+    return far(at(*[(0.3 * i + r.uniform(0, 0.08), bark(), -r.uniform(0, 4)) for i in range(3 + t)]), 2200)
+@snd('shutter', 3, -30, send=0.4, pr=0, vary=0.05)
+def _(t, r): return far(at((0, S(f'kr/creak{1 + t}', rate=0.7, dur=0.6, fade=0.2), -4), (0.5, S(f'kr/doorclose_{1 + t}', rate=0.8)), (0.68, S('wm/wood_hit_05', rate=0.9), -8)), 4000)
+@snd('gust', 4, -31, pr=0, vary=0.04)
+def _(t, r): return whoosh(r, 2.6, (200, [700, 520, 900, 610][t], 220), 0.7, [0.4, 0.55, 0.35, 0.5][t], 1.2, 0.35)

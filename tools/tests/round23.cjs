@@ -14,7 +14,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play'; HS.SAVE.gold = 5000; HS.SAVE.deaths = 6; });
   await p.mouse.click(300, 200); await p.waitForTimeout(2500);
   const out = {};
-  out.audio = await p.evaluate(() => Object.keys(HS.AUDIO.buf).length);
+  out.audio = await p.evaluate(() => HS.AUDIO.buf.size);
   // The Plush stall.
   out.open = await p.evaluate(() => { HS.openSite(HS.SITES.find((q) => q.id === 'plush')); return HS.game.state; });
   await p.waitForTimeout(300); await p.screenshot({ path: `${S}/shots/r23-plush-robes${tag}.png` });

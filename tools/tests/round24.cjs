@@ -13,8 +13,8 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(2200);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play'; HS.SAVE.gold = 9000; HS.SAVE.deaths = 6; });
   await p.mouse.click(300, 200); await p.waitForTimeout(3000);
-  const want = ['music_town', 'amb_choir', 'music_undercroft', 'music_nave', 'sting_warden', 'die_bone0', 'die_spirit1', 'die_cleric0', 'roar_charnelKing', 'fall_organist'];
-  out.audio = await p.evaluate((w) => ({ n: Object.keys(HS.AUDIO.buf).length, missing: w.filter((k) => !k.startsWith('music') && !k.startsWith('amb') && !HS.AUDIO.has(k)) }), want);
+  const want = ['music_town', 'amb_choir', 'music_undercroft', 'music_nave', 'sting_warden', 'die_bone', 'die_spirit', 'die_cleric', 'roar_charnelKing', 'fall_organist'];
+  out.audio = await p.evaluate((w) => ({ n: HS.AUDIO.buf.size, missing: w.filter((k) => !k.startsWith('music') && !k.startsWith('amb') && !HS.AUDIO.has(k)) }), want);
   // Walk to the cathedral doors: the choir rises, the organ falls.
   out.choir = await p.evaluate(async () => {
     const T = HS.AUDIO.tracks, D = HS.room.interact.find((q) => q.door), A = HS.SITES.find((q) => q.id === 'stall');

@@ -110,9 +110,10 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // BUILD names this version. Raise it whenever a round ships: assets load
 // with it in their URL (so phones never keep stale sheets), and a running
 // game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '204';
+const BUILD = '205';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '205': ['EVERY SOUND IS NEW: 180 SOUNDS IN OVER 700 RECORDINGS, SO REPEATED HITS NO LONGER SOUND THE SAME.', 'HITS SOUND LIKE WHAT YOU HIT: FLESH, BONE, IRON OR SPIRIT.', 'SOUNDS COME FROM WHERE THEY HAPPEN, WITH A DIFFERENT ECHO IN EACH PLACE.', 'MONSTERS CRY OUT WHEN THEY NOTICE YOU AND BEFORE THEY STRIKE. ALL TWELVE WARDENS HAVE NEW ROARS.', 'NEW MUSIC FOR THE SALLOW FEN, THE OSSUARY SPIRE AND ITS WARDENS.', 'YOU CAN HEAR YOUR FOOTSTEPS, YOUR HEARTBEAT AT LOW HEALTH AND FAR-OFF SOUNDS IN EVERY PLACE.'],
   '204': ['VAEL IS A WHOLE CITY NOW: STREETS, TERRACES, A CANAL, SHUT SHOPS AND EMPTY HOUSES.', 'VAEL AT NIGHT: ROOMS LIGHT UP, PEOPLE PASS THE WINDOWS, AND A LAMPLIGHTER LIGHTS THE LAMPS.', 'EACH STRATUM HAS A RARE ROOM WITH ITS OWN TASK AND REWARD.', 'EACH PRISONER HAS ONE JOB: ODO GUARDS YOU, MERRIN LIGHTS YOUR FOES, TAMSIN DIGS UP HEALTH AND GOLD.', 'SHADOWS TURN AWAY FROM TORCHES, CANDLES AND YOUR RITES.', 'DUNGEON WALLS HAVE NICHES, BUTTRESSES AND LEDGES.'],
   '203': ['EVERYTHING THAT STANDS NOW CASTS A REAL SHADOW: PILLARS, STATUES, TREES, HOUSES, MONSTERS AND YOU.', 'PILLARS, STATUES, ALTARS AND CHESTS ARE BUILT INTO THE FLOOR, WITH CUT STONE ROUND THEM AND PAVING FROM PILLAR TO PILLAR.', 'POOLS IN THE UNDERCROFT HAVE A STONE KERB. COFFINS LIE ON THE FLOOR IN ROWS.', 'VAEL HAS A PATH FROM EVERY DOOR, KERBS ROUND ITS PAVING, AND GRAVES IN ROWS.', 'OUT IN THE REGIONS, WALLS RUN IN FROM THE BANKS, SHEAVES STAND IN ROWS, AND STONES AND GORSE GATHER AT THE EDGES.', 'FIXED: A DESCENT YOU CAME BACK TO COULD BE LAID OUT DIFFERENTLY.'],
   '202': ['THE MINIMAP AND ALL MAPS ARE DRAWN IN INK ON PARCHMENT, WITH A PICTURE FOR EVERY MARK AND A LIST OF WHAT THEY MEAN.', 'THE DIALOGUE BOX, THE BOUNTY BOARD AND THE TRAVEL MAP ARE REDRAWN. TAP A PLACE ON THE TRAVEL MAP TO READ ABOUT IT.', 'A PRISONER IS SOMETIMES CHAINED UP IN A DESCENT. FREE THEM AND THEY FIGHT BESIDE YOU UNTIL THE WARDEN COMES.', 'A NEW QUEST FROM THE LEECHWIFE TELLS YOU WHO SHE FEEDS. IT ENDS WITH A NEW ROBE.', 'DEEP STATIONS HAVE FEWER COMMON FOES AND MORE RARE AND ELITE PACKS.', 'FOES NOW FIND THEIR WAY ROUND WALLS AND INTO THE NEXT ROOM, AND YOU NO LONGER SHOOT AT FOES BEHIND A WALL.'],
@@ -742,53 +743,142 @@ function layerBreak() { blit(); flushText(); ctx.save(); ctx.setTransform(1, 0, 
 if (document.fonts) Promise.all([document.fonts.load(fontOf(22, false)), document.fonts.load(fontOf(22, false, true)), document.fonts.load(fontOf(22, false, 't'))]).then(() => TEXT_W.clear()).catch(() => {});
 
 // -------------------------------------------------------------- audio ---
-// Effects are decoded Web Audio buffers. Music and ambience stream from
-// <audio> elements routed through the same context, so memory stays low.
+// Round 205. Effects live in two packs (assets/audio/near.pack, far.pack: mp3 takes end to end, listed in
+// sounds.json, built by tools/sound/build.py). A take is decoded when it is first asked for and kept while
+// there is room. Each voice has a place: left or right, near or far, and an echo that fits the room.
+// Music and ambience stream from <audio> elements through the same context, so memory stays low.
 // iOS 17+: audioSession 'ambient' makes the game follow the silent switch.
 const AUDIO = (() => {
-  const SFX = ['voice_lo', 'voice_mid', 'voice_hi', 'slash', 'shing', 'stab', 'whirl', 'swing', 'mace', 'mswing', 'mslam', 'mcast', 'cast', 'glass', 'chime', 'buff', 'chirp', 'bleat', 'puff', 'sacrifice', 'shoot', 'hit0', 'hit1', 'hit2', 'block', 'kill0', 'kill1', 'hurt', 'break', 'perfect', 'thurible', 'flask', 'chain', 'penance', 'gate_lock', 'gate_open', 'pickup', 'heal', 'gold', 'shrine', 'chest', 'elite', 'death', 'tap', 'dash', 'eshot', 'knell', 'drip', 'roar', 'levelup', 'legend', 'buy', 'burn', 'learn', 'ash', 'grind', 'sting_warden', 'die_bone0', 'die_bone1', 'die_flesh0', 'die_flesh1', 'die_spirit0', 'die_spirit1', 'die_vermin0', 'die_vermin1', 'die_cleric0', 'die_cleric1', 'roar_bellwright', 'fall_bellwright', 'roar_candlemass', 'fall_candlemass', 'roar_cardinal', 'fall_cardinal', 'roar_charnelKing', 'fall_charnelKing', 'roar_ladyOfNails', 'fall_ladyOfNails', 'roar_tideBishop', 'fall_tideBishop', 'roar_organist', 'fall_organist', 'roar_ossuarch', 'fall_ossuarch', 'roar_doorkeeper', 'roar_tallyman', 'fall_tallyman', 'roar_hollowSaint', 'fall_hollowSaint', 'fall_doorkeeper', 'roar_ashWidow', 'fall_ashWidow', 'thunder', 'splat', 'clatter', 'pop', 'stone', 'scrape', 'pipe', 'wave', 'knock', 'above', 'dig', 'breath', 'rustle', 'welldeep', 'haul', 'lidslam'];
-  const VOL = { knock: 0.5, above: 0.5, dig: 0.42, breath: 0.42, rustle: 0.4, welldeep: 0.5, haul: 0.42, lidslam: 0.55, stone: 0.3, scrape: 0.26, pipe: 0.4, wave: 0.5, splat: 0.45, clatter: 0.4, pop: 0.4, thunder: 0.6, voice_lo: 0.1, voice_mid: 0.1, voice_hi: 0.09, slash: 0.45, shing: 0.35, stab: 0.5, whirl: 0.45, swing: 0.4, mace: 0.5, mswing: 0.35, mslam: 0.5, mcast: 0.35, cast: 0.45, glass: 0.35, chime: 0.3, buff: 0.06, chirp: 0.06, bleat: 0.08, puff: 0.1, sacrifice: 0.55, shoot: 0.35, hit0: 0.45, hit1: 0.45, hit2: 0.45, block: 0.4, kill0: 0.55, kill1: 0.55, hurt: 0.7, break: 0.45, perfect: 0.7, thurible: 0.25, flask: 0.55, chain: 0.55, penance: 0.6, gate_lock: 0.7, gate_open: 0.55, pickup: 0.5, heal: 0.5, gold: 0.35, shrine: 0.7, chest: 0.7, elite: 0.8, death: 0.9, tap: 0.5, dash: 0.4, eshot: 0.3, knell: 0.35, drip: 0.5, roar: 0.8, levelup: 0.6, legend: 0.7, buy: 0.5, burn: 0.6, learn: 0.75, ash: 0.6, grind: 0.6, sting_warden: 0.8, die_bone0: 0.45, die_bone1: 0.45, die_flesh0: 0.45, die_flesh1: 0.45, die_spirit0: 0.45, die_spirit1: 0.45, die_vermin0: 0.45, die_vermin1: 0.45, die_cleric0: 0.45, die_cleric1: 0.45, roar_bellwright: 0.85, fall_bellwright: 0.9, roar_candlemass: 0.85, fall_candlemass: 0.9, roar_cardinal: 0.85, fall_cardinal: 0.9, roar_charnelKing: 0.85, fall_charnelKing: 0.9, roar_ladyOfNails: 0.85, fall_ladyOfNails: 0.9, roar_tideBishop: 0.85, fall_tideBishop: 0.9, roar_organist: 0.85, fall_organist: 0.9, roar_ossuarch: 0.85, roar_doorkeeper: 0.9, roar_tallyman: 0.9, fall_tallyman: 0.9, roar_hollowSaint: 0.9, fall_hollowSaint: 0.9, fall_doorkeeper: 0.9, fall_ossuarch: 0.9, roar_ashWidow: 0.85, fall_ashWidow: 0.9 };
-  const A = { ctx: null, buf: {}, last: {}, muted: false, master: null, sfxBus: null, voiceBus: null, musicBus: null, tracks: {}, want: [] };
+  const ALIAS = { hit0: 'hit_flesh', hit1: 'hit_flesh', hit2: 'hit_flesh', kill0: 'kill', kill1: 'kill' }; // names from before round 205
+  const CORE = ['tap', 'open', 'close', 'page', 'shoot', 'slash', 'stab', 'shing', 'chime', 'glass', 'dash', 'hit_flesh', 'hit_bone', 'hit_spirit', 'hit_vermin', 'crit', 'kill', 'hurt', 'gold', 'pickup', 'dose', 'swing', 'mswing', 'mslam', 'mcast', 'eshot', 'block', 'thunk', 'splat', 'break', 'cast', 'knell', 'step_stone', 'step_dirt', 'chain', 'thurible', 'flask']; // decoded first
+  const KEEP = 44e6, MAX_VOICES = 30; // bytes of decoded sound kept; voices at once
+  const A = { ctx: null, snd: {}, buf: new Map(), bytes: 0, last: {}, took: {}, live: [], muted: false, master: null, sfxBus: null, voiceBus: null, musicBus: null, tracks: {}, want: [], packs: {}, played: null };
   try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* not supported */ }
   try { A.muted = !!JSON.parse(localStorage.getItem('hollow-saint') || '{}').muted; } catch { /* private mode */ }
+  // --- the packs: fetched once the page is up, near sounds first
+  let fetching = null;
+  const load = () => fetching || (fetching = fetch(`assets/audio/sounds.json?v=${BUILD}`).then((r) => r.json()).then(async (ix) => {
+    A.snd = ix.snd;
+    for (const p of ['near', 'far']) { A.packs[p] = await (await fetch(`assets/audio/${p}.pack?v=${ix.packs[p][1]}`)).arrayBuffer(); if (p === 'near') warm(); }
+  }).catch(() => { fetching = null; }));
+  if (document.readyState === 'complete') setTimeout(load, 600); else addEventListener('load', () => setTimeout(load, 600));
+  A.sample = async (n, t = 0) => { while (!A.snd[n] || !A.packs[A.snd[n].p]) { load(); await new Promise((r) => setTimeout(r, 60)); } const S = A.snd[n], [off, len] = S.t[t]; return new OfflineAudioContext(1, 44100, 44100).decodeAudioData(A.packs[S.p].slice(off, off + len)); }; // for the tests
+  // --- decoding: at most three at a time, what is being asked for first
+  const queue = []; let busy = 0;
+  const pump = () => {
+    while (busy < 3 && queue.length && A.ctx) {
+      const j = queue.shift(), S = A.snd[j.n], P = A.packs[S.p]; if (!P || A.buf.has(j.key)) { j.done(A.buf.get(j.key)); continue; }
+      const [off, len, , dur] = S.t[j.t]; busy++;
+      const end = (b) => {
+        busy--;
+        if (b) {
+          let at = 0; const room = b.duration - dur, d = b.getChannelData(0), n = Math.max(0, Math.floor(room * b.sampleRate)); while (at < n && Math.abs(d[at]) < 0.0012) at++; // a decoder may leave the mp3's silent start in
+          const e = { b, at: at / b.sampleRate, size: b.length * b.numberOfChannels * 4 }; A.buf.set(j.key, e); A.bytes += e.size;
+          for (const [k, v] of A.buf) { if (A.bytes <= KEEP) break; if (k !== j.key) { A.buf.delete(k); A.bytes -= v.size; } }
+          j.done(e);
+        } else j.done(null);
+        pump();
+      };
+      A.ctx.decodeAudioData(P.slice(off, off + len), end, () => end(null));
+    }
+  };
+  const need = (n, t, now) => new Promise((ok) => { const key = n + t, got = A.buf.get(key); if (got) return ok(got); const w = queue.find((q) => q.key === key); if (w) { const f = w.done; w.done = (b) => { f(b); ok(b); }; if (now) { queue.splice(queue.indexOf(w), 1); queue.unshift(w); } } else queue[now ? 'unshift' : 'push']({ key, n, t, done: ok }); pump(); });
+  const warm = () => { if (A.ctx) for (let t = 0; t < 3; t++) for (const n of CORE) if (A.snd[n] && t < A.snd[n].t.length) need(n, t); };
+  A.warm = (names) => { if (A.ctx) for (const n of names) if (A.snd[n]) for (let t = 0; t < Math.min(2, A.snd[n].t.length); t++) need(n, t); };
+  // --- the desk: effects and voices are held together by one compressor, everything ends in a limiter
+  const squash = (th, ratio, att, rel) => { // the browser's compressor turns itself up by a fixed amount: turned back down here
+    const c = A.ctx.createDynamicsCompressor(), g = A.ctx.createGain(); c.threshold.value = th; c.knee.value = 0; c.ratio.value = ratio; c.attack.value = att; c.release.value = rel;
+    g.gain.value = Math.pow(10, 0.6 * (th - th / ratio) / 20); c.connect(g); return { in: c, out: g };
+  };
+  const gainTo = (dest, v = 1) => { const g = A.ctx.createGain(); g.gain.value = v; g.connect(dest); return g; };
+  // --- the echo of a place: made here, not recorded. [seconds, darkness, level, first echoes in ms]
+  const PLACES = { out: [0.7, 0.75, 0.24, [46, 83, 131]], town: [1.0, 0.6, 0.42, [31, 58, 88, 127]], crypt: [1.5, 0.5, 0.8, [13, 21, 34, 47]], nave: [2.7, 0.35, 0.95, [23, 41, 62, 97]], hall: [2.0, 0.42, 0.85, [17, 32, 51, 74]], below: [3.0, 0.72, 0.8, [29, 53, 90, 141]], cell: [0.55, 0.62, 0.55, [6, 11, 17]] };
+  const echo = (kind) => {
+    const [secs, dark, , first] = PLACES[kind], sr = A.ctx.sampleRate, n = Math.floor(sr * secs), b = A.ctx.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c); let lp = 0, s = 7919 * (c + 1);
+      for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; const u = i / n, k = Math.min(0.96, dark + (1 - dark) * u * 0.9), q = s / 1073741823 - 1; lp = lp * k + q * (1 - k); d[i] = lp / Math.sqrt((1 - k) / (1 + k)) * Math.exp(-6.2 * u) * Math.min(1, i / (sr * first[0] / 1000 * 2)) * 0.5; }
+      first.forEach((ms, i) => { const p = Math.floor((ms + c * 1.7 * (i + 1)) * sr / 1000); for (let j = 0; j < 40 && p + j < n; j++) d[p + j] += (i & 1 ? -1 : 1) * 2.4 / (i + 1.5) * Math.exp(-j / 9) * (j & 1 ? -0.5 : 1); });
+    }
+    return b;
+  };
+  A.echo = echo;
+  A.place = (kind) => {
+    if (!A.ctx || A.at === kind || !PLACES[kind]) return; A.at = kind; const now = A.ctx.currentTime;
+    A.wetOut.gain.cancelScheduledValues(now); A.wetOut.gain.setTargetAtTime(0, now, 0.05);
+    setTimeout(() => { if (A.at !== kind) return; A.verb.buffer = A.echoes[kind] || (A.echoes[kind] = echo(kind)); A.wetOut.gain.setTargetAtTime(PLACES[kind][2], A.ctx.currentTime, 0.12); }, 260);
+  };
   // Create or resume the context inside a user gesture (iOS requires it).
   A.unlock = () => {
     if (!A.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      A.ctx = new AC();
-      A.master = A.ctx.createGain(); A.master.connect(A.ctx.destination); A.master.gain.value = A.muted ? 0 : 1;
-      A.sfxBus = A.ctx.createGain(); A.sfxBus.connect(A.master);
-      A.voiceBus = A.ctx.createGain(); A.voiceBus.connect(A.master);
-      A.musicBus = A.ctx.createGain(); A.musicBus.gain.value = 0.55; A.musicBus.connect(A.master);
-      A.setVol();
-      for (const n of SFX) fetch(`assets/audio/${n}.mp3?v=${BUILD}`).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => A.ctx.decodeAudioData(b, ok, no))).then((d) => { A.buf[n] = d; }).catch(() => {});
+      A.ctx = new AC({ latencyHint: 'interactive' }); const c = A.ctx;
+      const lim = squash(-2.5, 20, 0.001, 0.09); A.out = lim.out; lim.out.connect(c.destination);
+      A.master = gainTo(lim.in, A.muted ? 0 : 1);
+      const glue = squash(-15, 2.6, 0.004, 0.14); glue.out.connect(A.master);
+      A.sfxBus = gainTo(glue.in); A.voiceBus = gainTo(glue.in);
+      A.echoes = {}; A.verb = c.createConvolver(); A.wetOut = gainTo(glue.in, 0); A.verb.connect(A.wetOut); A.sfxWet = gainTo(A.verb); A.voiceWet = gainTo(A.verb);
+      A.dipG = gainTo(A.master); A.duckG = gainTo(A.dipG); A.musicLP = c.createBiquadFilter(); A.musicLP.type = 'lowpass'; A.musicLP.frequency.value = 20000; A.musicLP.Q.value = 0.5; A.musicLP.connect(A.duckG); A.musicBus = gainTo(A.musicLP, 0.55);
+      A.setVol(); A.place('town'); load().then(warm);
     }
     if (A.away) { A.comeBack(); return; }
     if (A.ctx.state === 'suspended') A.ctx.resume();
     for (const t of Object.values(A.tracks)) if (t.on && t.el.paused) t.el.play().catch(() => {});
   };
-  A.has = (name) => !!A.buf[name];
+  const real = (name) => A.snd[name] ? name : ALIAS[name];
+  A.has = (name) => { const S = A.snd[real(name)]; return !!(S && A.packs[S.p]); };
   // Voices (monster cries, Warden roars and falls) have their own level in settings.
-  A.isVoice = (name) => /^(die_|roar|fall_)/.test(name);
-  // Play an effect. Repeats of one sound are spaced at least `gap` seconds.
-  A.play = (name, { vol = 1, rate = 1, gap = 0.045, vary = 0.06, bus } = {}) => {
-    if (!A.ctx || A.muted || !A.buf[name]) return;
-    const now = A.ctx.currentTime; if (now - (A.last[name] || 0) < gap) return;
-    // At most 10 new voices per tenth of a second: a crowd of hits stays clean.
-    if (now - (A.win || 0) > 0.1) { A.win = now; A.voices = 0; } if (++A.voices > 10) return;
+  A.isVoice = (name) => /^(die_|cry_|atk_|roar|fall_|growl|pain)/.test(name);
+  // Play an effect. Repeats of one sound are spaced at least `gap` seconds. `x`, `y`: where it is in the world.
+  A.play = (name0, { vol = 1, rate = 1, gap = 0.045, vary, bus, x, y, pan = 0, wet = 1, take } = {}) => {
+    const name = real(name0); if (A.log) A.log[name0] = (A.log[name0] || 0) + 1;
+    if (!A.ctx || A.muted || !name || !A.packs[A.snd[name].p]) return;
+    const S = A.snd[name], now = A.ctx.currentTime, since = now - (A.last[name] ?? -9); if (since < gap) return;
+    let far = 0;
+    if (x != null && player) { const dx = x - player.x, dy = (y ?? player.y) - player.y; far = Math.hypot(dx, dy); if (far > 460) return; vol *= Math.pow(1 - far / 470, 1.25); pan = Math.max(-0.8, Math.min(0.8, dx / 250)); }
+    if (vol < 0.004) return;
+    // At most 11 new voices per tenth of a second, and quick repeats step back: a crowd of hits stays clean.
+    if (now - (A.win || 0) > 0.1) { A.win = now; A.voices = 0; } if (++A.voices > 11 && S.k < 2) return;
+    if (since < 0.14 && S.k < 2) vol *= 0.72;
     A.last[name] = now;
-    const src = A.ctx.createBufferSource(), g = A.ctx.createGain();
-    src.buffer = A.buf[name]; src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary);
-    g.gain.value = (VOL[name] ?? 0.5) * vol; src.connect(g); g.connect(bus === 'sfx' || !A.isVoice(name) ? A.sfxBus : A.voiceBus); src.start();
+    // Any take but the last one; one that is already decoded if the choice is not.
+    const n = S.t.length, was = A.took[name]; let t = take ?? Math.floor(Math.random() * n); if (n > 1 && t === was && take == null) t = (t + 1 + Math.floor(Math.random() * (n - 1))) % n;
+    if (!A.buf.has(name + t)) { let alt = -1; for (let i = 1; i < n; i++) { const q = (t + i) % n; if (A.buf.has(name + q) && (q !== was || alt < 0)) { alt = q; if (q !== was) break; } } if (alt >= 0 && take == null) { need(name, t); t = alt; } }
+    A.took[name] = t;
+    const o = { vol, rate: rate * (1 + (Math.random() * 2 - 1) * (vary ?? S.v)), bus, pan, far, wet }, got = A.buf.get(name + t);
+    if (got) { A.buf.delete(name + t); A.buf.set(name + t, got); voice(name, t, got, o); } // the last used stay longest
+    else need(name, t, true).then((e) => { if (e && !A.muted && !A.away && A.ctx.currentTime - now < (S.k > 1 ? 0.9 : 0.22)) voice(name, t, e, o); });
   };
+  const voice = (name, t, e, o) => {
+    const S = A.snd[name], c = A.ctx, now = c.currentTime, V = A.isVoice(name) && o.bus !== 'sfx';
+    A.live = A.live.filter((v) => v.end > now);
+    if (A.live.length >= MAX_VOICES) { let w = null; for (const v of A.live) if (!w || v.k < w.k || (v.k === w.k && v.v < w.v)) w = v; if (w.k > S.k) return; w.g.gain.setTargetAtTime(0, now, 0.012); w.src.stop(now + 0.08); A.live.splice(A.live.indexOf(w), 1); }
+    const src = c.createBufferSource(), g = c.createGain(), v = S.t[t][2] * o.vol; src.buffer = e.b; src.playbackRate.value = o.rate; g.gain.value = v; src.connect(g);
+    let out = g;
+    if (o.far > 110) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = Math.max(1100, 17000 * Math.exp(-(o.far - 110) / 125)); out.connect(f); out = f; } // air takes the top off
+    if (Math.abs(o.pan) > 0.02 && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; out.connect(p); out = p; }
+    out.connect(V ? A.voiceBus : A.sfxBus);
+    const wet = S.r * o.wet * (1 + o.far / 160); if (wet > 0.03) { const w = c.createGain(); w.gain.value = Math.min(1.6, wet); out.connect(w); w.connect(V ? A.voiceWet : A.sfxWet); }
+    src.start(now, e.at); const end = now + (e.b.duration - e.at) / o.rate; A.live.push({ src, g, k: S.k, v, end });
+    if (S.k > 2 && o.vol > 0.3) dip(0.5, Math.min(1.6, end - now)); else if (name === 'hurt') dip(0.7, 0.3);
+    if (A.played) A.played.push({ name, t: now, v, pan: +o.pan.toFixed(2), far: Math.round(o.far), wet: +wet.toFixed(2) });
+  };
+  // The music steps back for a big sound, and comes back by itself.
+  const dip = (to, secs) => { const g = A.dipG.gain, now = A.ctx.currentTime; g.cancelScheduledValues(now); g.setTargetAtTime(to, now, 0.03); g.setTargetAtTime(1, now + secs, 0.45); };
+  // The music's brightness (Hz): dull when the Saint is close to death, a little behind a menu.
+  A.tone = (hz) => { if (!A.ctx || A.hz === hz) return; A.hz = hz; A.musicLP.frequency.cancelScheduledValues(A.ctx.currentTime); A.musicLP.frequency.setTargetAtTime(hz, A.ctx.currentTime, 0.25); };
   // Looping streams: music and ambience. `set` fades the named ones in and the rest out.
+  // Round 205: pieces that ring on past the end of the loop (tools/sound/music.py): the second player starts the loop again while the first still rings.
+  const LOOP_AT = { music_fen: 96, music_ossuary: 86.4, music_warden_ossuary: 87.273 };
+  A.handOver = () => { for (const n in LOOP_AT) { const t = A.tracks[n]; if (!t || !t.on || !t.el2 || t.el.currentTime < LOOP_AT[n] - 0.02) continue; const o = t.el, q = t.el2; t.el = q; t.el2 = o; q.currentTime = 0; q.play().catch(() => { t.el = o; t.el2 = null; o.loop = true; o.currentTime = 0; o.play().catch(() => {}); }); /* a phone that refuses the second player loops the first */ setTimeout(() => { if (t.el2 === o) o.pause(); }, 6000); } };
   const track = (name, vol) => {
     if (A.tracks[name]) return A.tracks[name];
-    const el = new Audio(`assets/audio/${name}.mp3`); el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+    const el = new Audio(`assets/audio/${name}.mp3?v=${MUSIC_V[name] || 1}`); el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
     const t = { el, vol, on: false, g: null };
-    try { const src = A.ctx.createMediaElementSource(el); t.g = A.ctx.createGain(); t.g.gain.value = 0; src.connect(t.g); t.g.connect(A.musicBus); } catch { el.volume = 0; }
+    try { const src = A.ctx.createMediaElementSource(el); t.g = A.ctx.createGain(); t.g.gain.value = 0; src.connect(t.g); t.g.connect(A.musicBus); if (LOOP_AT[name]) { t.el2 = new Audio(el.src); t.el2.preload = 'auto'; t.el2.crossOrigin = 'anonymous'; A.ctx.createMediaElementSource(t.el2).connect(t.g); el.loop = false; el.onended = () => { if (t.on && t.el === el) { el.currentTime = 0; el.play().catch(() => {}); } }; } } catch { el.volume = 0; }
     return (A.tracks[name] = t);
   };
+  const MUSIC_V = { amb_rain: 2, amb_embers: 2, music_fen: 2, music_ossuary: 2, music_warden_ossuary: 2 }; // raise when a file changes, so no phone keeps the old one
   const LOOPS = { music_town: 0.8, music_dungeon: 0.75, music_warden: 0.85, music_warden_nave: 0.85, music_warden_ossuary: 0.85, music_warden_hollow: 0.85, music_undercroft: 0.8, music_nave: 0.8, music_ossuary: 0.8, music_hollow: 0.8, amb_choir: 0.85, amb_town: 0.5, amb_crickets: 0.18, amb_fire: 0.7, music_moor: 0.7, music_fen: 0.75, music_ash: 0.75, music_salt: 0.7, amb_wind: 0.5, amb_swamp: 0.55, amb_waves: 0.6, amb_rain: 0.32, amb_embers: 0.42, amb_hum: 0.24 }; // round 182: rain about 10 dB under the music (it was 5) // round 174: the regions' own
   // Loops whose level follows the Saint (A.level): their start level.
   const LEVELED = { music_town: 1, amb_choir: 0, amb_fire: 0, amb_rain: 0, amb_embers: 0, amb_hum: 0 }; // round 195: the hum by the Warden's room // round 179: rain and embers follow the weather
@@ -801,17 +891,14 @@ const AUDIO = (() => {
     if (t.g) t.g.gain.setTargetAtTime(t.vol * v, A.ctx.currentTime, 0.3); else t.el.volume = t.vol * v * 0.55;
   };
   // Duck the music for a moment (the Warden's sting).
-  A.duck = (secs, to = 0.3) => {
-    if (!A.ctx) return; const g = A.musicBus.gain, now = A.ctx.currentTime, base = g.value;
-    g.cancelScheduledValues(now); g.setValueAtTime(base, now); g.linearRampToValueAtTime(base * to, now + 0.3); g.setValueAtTime(base * to, now + secs); g.linearRampToValueAtTime(base, now + secs + 2);
-  };
+  A.duck = (secs, to = 0.3) => { if (!A.ctx) return; const g = A.duckG.gain, now = A.ctx.currentTime; g.cancelScheduledValues(now); g.setTargetAtTime(to, now, 0.1); g.setTargetAtTime(1, now + secs, 0.7); };
   A.set = (names) => {
     A.want = names; if (!A.ctx) return;
     const now = A.ctx.currentTime;
     for (const n of new Set([...Object.keys(A.tracks), ...names])) {
       const on = names.includes(n), t = on ? track(n, LOOPS[n]) : A.tracks[n]; if (!t) continue;
       if (on && !t.on) { t.on = true; if (n.startsWith('music_warden')) t.el.currentTime = 0; if (n === 'amb_choir' && A.tracks.music_town) t.el.currentTime = A.tracks.music_town.el.currentTime; t.el.play().catch(() => {}); }
-      if (!on && t.on) { t.on = false; setTimeout(() => { if (!t.on) t.el.pause(); }, 1600); }
+      if (!on && t.on) { t.on = false; setTimeout(() => { if (!t.on) { t.el.pause(); if (t.el2) t.el2.pause(); } }, 1600); }
       const lv = n in LEVELED ? (t.lv ?? LEVELED[n]) : 1;
       if (t.g) { t.g.gain.cancelScheduledValues(now); t.g.gain.setValueAtTime(t.g.gain.value, now); t.g.gain.linearRampToValueAtTime(on ? t.vol * lv : 0, now + 1.5); } else t.el.volume = on ? t.vol * lv * 0.55 : 0;
     }
@@ -820,7 +907,7 @@ const AUDIO = (() => {
   A.setVol = () => {
     let o = {}; try { o = JSON.parse(localStorage.getItem('hollow-saint') || '{}').opts || {}; } catch { /* private mode */ }
     if (!A.ctx) return;
-    A.musicBus.gain.value = 0.55 * (o.music ?? 2) / 2; A.sfxBus.gain.value = (o.sound ?? 3) / 3; A.voiceBus.gain.value = (o.voices ?? 3) / 3;
+    A.musicBus.gain.value = 0.55 * (o.music ?? 2) / 2; A.sfxBus.gain.value = A.sfxWet.gain.value = (o.sound ?? 3) / 3; A.voiceBus.gain.value = A.voiceWet.gain.value = (o.voices ?? 3) / 3;
   };
   A.setMuted = (m) => {
     A.muted = m;
@@ -851,9 +938,38 @@ const AUDIO = (() => {
   for (const ev of ['touchend', 'mousedown', 'keydown']) addEventListener(ev, () => { A.unlock(); if (A.want.length) A.set(A.want); }, { passive: true });
   return A;
 })();
-const sfx = (name, o) => AUDIO.play(name, o);
-// Round 77: a monster's attack sound, only when it is in earshot, quieter with distance.
-const sfxAt = (name, x, y, o = {}) => { if (!player) return; const d = Math.hypot(x - player.x, y - player.y); if (d < 300) sfx(name, { ...o, vol: (o.vol || 1) * (1 - d / 400) }); };
+const sfx = (name, o) => { if (name === 'tap') SND.tap = [name, o || {}]; else AUDIO.play(name, o); };
+// A sound with a place in the world: quieter, duller and wetter with distance, left or right (rounds 77 and 205).
+const sfxAt = (name, x, y, o = {}) => { if (player) sfx(name, { ...o, x, y }); };
+// Round 205: which sound a thing makes. HIT_OF by the foe's material (GORE_MAT, WARDEN_MAT), LAND_OF by a blow's material (hzMat), SHOT_OF by the kind of shot.
+const HIT_OF = { blood: 'hit_flesh', dust: 'hit_bone', ecto: 'hit_spirit', iron: 'hit_iron', rust: 'hit_iron', gold: 'hit_iron', wax: 'hit_flesh', ash: 'hit_bone' };
+const LAND_OF = { salt: 'land_bone', ink: 'land_blood', blood: 'land_blood', stone: 'land_stone', bell: 'land_iron', bone: 'land_bone', nail: 'land_iron', wax: 'land_wax', frost: 'land_spirit', tide: 'land_water', seam: 'land_spirit', thorn: 'land_bone', venom: 'land_blood', ember: 'land_fire', chain: 'land_iron', beam: 'land_holy' };
+const SHOT_OF = { bone: 'eshot_bone', wpage: 'eshot_bone', ember: 'eshot_fire', bomb: 'eshot_fire', feather: 'eshot_holy', wax: 'eshot_holy', tear: 'eshot_water', frost: 'eshot_water', spit: 'eshot_water', blood: 'eshot_water', weel: 'eshot_water', shot: 'eshot_iron', wsickle: 'eshot_iron', coffin: 'eshot_iron' };
+const hitSound = (e) => !e.boss && VOICE[e.type] === 'vermin' ? 'hit_vermin' : HIT_OF[e.boss ? WARDEN_MAT[e.type] || 'blood' : GORE_MAT[VOICE[e.type]] || 'blood'] || 'hit_flesh';
+// What the Saint walks on. Regions by their ground, everything else is paved.
+const STEP_OF = { moor: 'step_dirt', fen: 'step_dirt', ash: 'step_ash', salt: 'step_dirt', isle: 'step_dirt', acre: 'step_dirt' };
+const stepSound = (p) => inWater(p.x, p.y) ? 'step_water' : isUnder() ? 'step_dirt' : (room && STEP_OF[room.region]) || 'step_stone';
+// The echo and the far-off sounds of each place. A far-off sound comes every FAR_GAP seconds or so, from a side.
+const PLACE_OF = () => game.scene === 'town' ? 'town' : !room || game.scene !== 'wound' ? 'town' : room.region ? 'out' : isUnder() || (game.run && game.run.cell) ? 'cell' : ['crypt', 'crypt', 'nave', 'hall', 'below'][stratum()] || 'crypt';
+const FAR_GAP = [11, 24], FAR = {
+  town: ['shutter', 'crow', 'far_dog', 'far_forge', 'far_bell', 'gust', 'far_door', 'far_choir'], out: ['gust', 'gust', 'crow', 'far_moan', 'far_bell'], cell: ['far_knock', 'far_whisper', 'far_stone', 'far_moan'],
+  crypt: ['far_door', 'far_chain', 'far_moan', 'far_knock', 'drip', 'far_stone', 'far_choir'], nave: ['drip', 'far_organ', 'far_moan', 'far_choir', 'far_stone', 'far_chain'], hall: ['far_bones', 'far_stone', 'gust', 'far_moan', 'far_whisper'], below: ['far_whisper', 'far_choir', 'far_moan', 'far_knock', 'far_organ'],
+};
+const PAGE_DEPTH = { play: 0, title: 0, loading: 0, dead: 0, dialog: 0, pause: 1, chars: 1 }; // everything else is a page: 2
+const SND = { state: 'title', tap: null, farT: 9, beat: 0 };
+// Once a frame: the sound of a tap is known only after the tap has done its work (a page opened, closed or turned).
+function soundTick(dt) {
+  if (game.state !== SND.state) { const a = PAGE_DEPTH[SND.state] ?? 2, b = PAGE_DEPTH[game.state] ?? 2; if (SND.tap) SND.tap[0] = b > a ? 'open' : b < a ? 'close' : a === 2 ? 'page' : 'tap'; SND.state = game.state; }
+  if (SND.tap) { const [n, o] = SND.tap; SND.tap = null; AUDIO.play(n, { ...o, vol: Math.min(1.4, (o.vol ?? 0.5) * 2) }); }
+  if (!AUDIO.ctx) return; AUDIO.handOver(); AUDIO.place(PLACE_OF());
+  const inPlay = game.state === 'play' && player && player.hp > 0 && (game.scene === 'wound' || game.scene === 'town'), k = inPlay && game.scene === 'wound' ? player.hp / player.maxHp : 1, low = k < 0.3;
+  AUDIO.tone(low ? 1100 + 5000 * k / 0.3 : inPlay || (PAGE_DEPTH[game.state] ?? 2) === 0 ? 20000 : 4200);
+  if (low && (SND.beat -= dt) <= 0) { SND.beat = 0.62 + k * 1.3; sfx('heart', { gap: 0, vol: 1.1 - k * 1.6, wet: 0 }); }
+  if (inPlay && (SND.farT -= dt) <= 0) {
+    SND.farT = FAR_GAP[0] + Math.random() * (FAR_GAP[1] - FAR_GAP[0]); if (game.warden) return;
+    const L = FAR[PLACE_OF()], n = L[Math.floor(Math.random() * L.length)]; if (n !== SND.far) sfx(SND.far = n, { gap: 0, vol: n === 'drip' ? 0.5 : 0.7 + Math.random() * 0.4, pan: (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.5) });
+  }
+}
 
 // -------------------------------------------------------------- input ---
 const keys = new Set();
@@ -1548,7 +1664,7 @@ function regionTick() {
   if (!room.crows) { room.crows = []; for (const p of room.props) if (p.sheet === 'salt' && ['boat', 'netrack', 'hut'].includes(p.anim) && Math.random() < 0.7) { const hx = p.x + (Math.random() - 0.5) * 30, hy = p.y - (p.anim === 'hut' ? 70 : p.anim === 'netrack' ? 56 : 14); room.crows.push({ x: hx, y: hy, hx, hy, state: 'sit', t: Math.random() * 3, vx: 0, vy: 0, gull: true }); } // round 175: gulls on the boats, nets and roofs
   for (const p of room.props) if ((p.anim === 'gibbet' || p.anim === 'thorn') && rng() < (p.anim === 'gibbet' ? 1 : 0.35)) { const hx = p.x + (p.anim === 'gibbet' ? 18 : 10), hy = p.y - (p.anim === 'gibbet' ? 108 : 120); room.crows.push({ x: hx, y: hy, hx, hy, state: 'sit', t: Math.random() * 3, vx: 0, vy: 0 }); } }
   for (const c of room.crows) { c.t += dt; const d = Math.hypot(c.x - player.x, c.y - 40 - player.y);
-    if (c.state === 'sit' && d < 90) { c.state = 'fly'; c.t = 0; c.vx = (c.x < player.x ? -1 : 1) * (50 + Math.random() * 40); c.vy = -40 - Math.random() * 30; if (Math.random() < 0.5) sfx('die_vermin0', { vol: 0.15, rate: 1.4, gap: 1, bus: 'sfx' }); }
+    if (c.state === 'sit' && d < 90) { c.state = 'fly'; c.t = 0; c.vx = (c.x < player.x ? -1 : 1) * (50 + Math.random() * 40); c.vy = -40 - Math.random() * 30; if (Math.random() < 0.5) sfxAt('atk_vermin', c.x, c.y, { vol: 0.35, rate: 1.4, gap: 1, bus: 'sfx' }); }
     if (c.state === 'fly') { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 10 * dt; if (c.t > 3) c.state = 'return'; }
     if (c.state === 'return') { const dx = c.hx - c.x, dy = c.hy - c.y, dd = Math.hypot(dx, dy); if (dd < 2 && Math.hypot(c.hx - player.x, c.hy - player.y) > 120) { c.state = 'sit'; c.x = c.hx; c.y = c.hy; } else if (dd >= 2) { c.x += dx / dd * 60 * dt; c.y += dy / dd * 60 * dt; c.vx = dx; } } }
   for (const p of room.props) if (p.anim === 'sheep' && !p.gone && Math.random() < dt * 0.25) p.frame = 1 - (p.frame || 0);
@@ -2602,7 +2718,7 @@ function updateArrivals(dt) {
       if (at(0.24)) { const big = e.tier === 'elite'; sfxAt('mslam', e.x, e.y, { rate: big ? 0.6 : 0.8, vol: 1.3, gap: 0 }); game.shake = Math.max(game.shake, big ? 9 : 5); pfxCrack(e.x, e.y, big ? 9 : 6, 'dust'); addPfx({ kind: 'quake', x: e.x, y: e.y, r: big ? 90 : 60, max: 0.45, ramp: 'dust', ground: true }); for (const s of [-1, 1]) kickDust(e.x, e.y, s, 0, 9); vemit(e.x, e.y, { n: big ? 22 : 12, ramp: 'dust', sp: 110, up: 60, life: 0.6, grav: 170, glow: 0 }); } }
     else if (K === 'grave') { if (at(-0.5)) sfxAt('dig', e.x, e.y, { rate: 1.3, vol: 1.2, gap: 0.1 }); if (at(-0.5) || at(-0.25)) { pfxCrack(e.x, e.y, 6, 'dust'); sfxAt('stone', e.x, e.y, { rate: 1.1, vol: 1.1, gap: 0.05 }); vemit(e.x, e.y, { n: 9, ramp: 'dust', sp: 34, up: 40, life: 0.5, grav: 150, spread: 10, glow: 0 }); }
       if (at(0) && inWater(e.x, e.y)) { sfxAt('wave', e.x, e.y, { rate: 1.3, vol: 0.9, gap: 0.05 }); vemit(e.x, e.y, { n: 20, ramp: 'water', sp: 60, up: 90, life: 0.7, grav: 220, spread: 10, glow: 0 }); }
-      else if (at(0)) { stampHole(e.x, e.y + 1, whash(e.sid || 1, 3, 3) < 0.5 ? 0 : 1); sfxAt('break', e.x, e.y, { rate: 0.6, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 4); for (let k = 0; k < (LOWFX ? 4 : 10); k++) { const a = k / 10 * Math.PI * 2; parts.push({ kind: 'gore', x: e.x + Math.cos(a) * 14, y: e.y + Math.sin(a) * 8, z: 4, vx: Math.cos(a) * rand(30, 80), vy: Math.sin(a) * rand(20, 50), vz: rand(70, 150), c: pick([PAL.stone3, PAL.stone2, PAL.stone4]), life: 0.8 }); } } }
+      else if (at(0)) { stampHole(e.x, e.y + 1, whash(e.sid || 1, 3, 3) < 0.5 ? 0 : 1); sfxAt('break_stone', e.x, e.y, { rate: 0.8, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 4); for (let k = 0; k < (LOWFX ? 4 : 10); k++) { const a = k / 10 * Math.PI * 2; parts.push({ kind: 'gore', x: e.x + Math.cos(a) * 14, y: e.y + Math.sin(a) * 8, z: 4, vx: Math.cos(a) * rand(30, 80), vy: Math.sin(a) * rand(20, 50), vz: rand(70, 150), c: pick([PAL.stone3, PAL.stone2, PAL.stone4]), life: 0.8 }); } } }
     else if (K === 'mist') { if (at(-0.58)) sfxAt('breath', e.x, e.y, { rate: 1.5, vol: 1.3, gap: 0.1 }); if (c < 0.7 && !LOWFX && rng() < dt * 60) { const a = rand(0, 6.28), d = rand(26, 60); vemit(e.x + Math.cos(a) * d, e.y - e.hy + Math.sin(a) * d * 0.7, { n: 1, ramp: e.type === 'lostSaint' ? 'violet' : 'holy', ang: a + Math.PI, arc: 0.1, sp: d * 1.7, life: 0.55, drag: 0, size: 2 }); } }
   }
 }
@@ -2677,6 +2793,7 @@ function drawArrival(e) {
 // Wake a sleeper and its pack.
 const STILL_SHARE = 0.07;
 function wake(e) {
+  if (e.asleep && !(e.arr && !e.arr.on)) cryOut(e, 'cry');
   e.asleep = false;
   if (e.pack) for (const m of e.pack.members) m.asleep = false;
   if (e.arr && !e.arr.on) arriveStart(e.pack); // round 196
@@ -2768,11 +2885,11 @@ function arenaBuild(resume) {
 const ENTER = {
   bellwright: { gap: 0.34, on(p, i, E) { p.ring = E.clock; sfx('knell', { rate: 0.62 - i * 0.05, vol: 1.7, gap: 0 }); rings.push({ x: p.x, y: p.y - 34, t: 0, max: 0.8, r: 74, color: '255,209,85' }); game.shake = Math.max(game.shake, 3); vemit(p.x, p.y - 62, { n: 8, ramp: 'dust', sp: 26, up: 0, life: 0.7, grav: 70, z: 0, glow: 0, spread: 12 }); },
     tick(E) { for (const p of E.tall) if (p.ring) { const t = E.clock - p.ring, k = Math.max(0, 1 - t / 4.5), s = Math.sin(t * 7.5) * k; p.frame = s > 0.3 ? 1 : s < -0.3 ? 2 : 0; } }, after: 5 },
-  candlemass: { gap: 0.26, dark: 0.62, on(p, i, E) { for (const q of [p, ...lows(E, i)]) { q.frame = 1; for (const [dx, dy] of q === p ? [[0, -64], [-13, -36], [13, -40]] : [[0, -14]]) vemit(q.x + dx, q.y + dy, { n: 5, ramp: 'dust', sp: 5, up: 34, life: 1.2, grav: -14, size: 2, glow: 0 }); } if (p.light) p.light.a = 0; sfx('puff', { rate: 0.55, vol: 3, gap: 0 }); },
-    end(E) { for (const p of [...E.tall, ...E.low]) { p.frame = 0; if (p.light) p.light.a = 0.32; vemit(p.x, p.y - (p.tall ? 60 : 14), { n: 9, ramp: 'fire', sp: 26, up: 60, life: 0.6, grav: -20, glow: 7 }); } sfx('burn', { rate: 0.8, gap: 0 }); } },
-  cardinal: { gap: 0.32, on(p, i) { p.frame = 1; sfx('voice_lo', { rate: 0.55 - i * 0.03, vol: 3.4, gap: 0 }); vemit(p.x, p.y - 34, { n: 10, ramp: 'blood', sp: 16, up: 12, life: 0.8, spread: 12, glow: 0 }); },
+  candlemass: { gap: 0.26, dark: 0.62, on(p, i, E) { for (const q of [p, ...lows(E, i)]) { q.frame = 1; for (const [dx, dy] of q === p ? [[0, -64], [-13, -36], [13, -40]] : [[0, -14]]) vemit(q.x + dx, q.y + dy, { n: 5, ramp: 'dust', sp: 5, up: 34, life: 1.2, grav: -14, size: 2, glow: 0 }); } if (p.light) p.light.a = 0; sfx('breath', { rate: 1.25, vol: 0.8, gap: 0 }); },
+    end(E) { for (const p of [...E.tall, ...E.low]) { p.frame = 0; if (p.light) p.light.a = 0.32; vemit(p.x, p.y - (p.tall ? 60 : 14), { n: 9, ramp: 'fire', sp: 26, up: 60, life: 0.6, grav: -20, glow: 7 }); } sfx('fire_up', { vol: 1.3, rate: 0.85, gap: 0 }); } },
+  cardinal: { gap: 0.32, on(p, i) { p.frame = 1; sfxAt('cry_cleric', p.x, p.y, { rate: 0.72 - i * 0.03, vol: 1.2, gap: 0, bus: 'sfx' }); vemit(p.x, p.y - 34, { n: 10, ramp: 'blood', sp: 16, up: 12, life: 0.8, spread: 12, glow: 0 }); },
     end(E) { for (const p of E.tall) { if (p.frame) for (let k = 0; k < 6; k++) fly(E, 'red', p.x + rand(-10, 10), p.y - rand(14, 56), rand(0, 0.12)); p.frame = 0; } sfx('mcast', { rate: 0.6, gap: 0 }); } },
-  charnelKing: { gap: 0.26, on(p, i, E) { p.frame = 1; if (p.light) p.light.a = 0.55; sfx('burn', { rate: 0.75 + i * 0.08, vol: 0.8, gap: 0 }); vemit(p.x, p.y - 50, { n: 10, ramp: 'fire', sp: 30, up: 60, life: 0.6, grav: -20 }); for (const q of [p, ...lows(E, i)]) for (let k = 0; k < 4; k++) fly(E, 'bone', q.x + rand(-14, 14), q.y - rand(4, 20), 0.1 + k * 0.05); }, end() { sfx('clatter', { rate: 0.7, vol: 1.6, gap: 0 }); } },
+  charnelKing: { gap: 0.26, on(p, i, E) { p.frame = 1; if (p.light) p.light.a = 0.55; sfxAt('fire_up', p.x, p.y, { rate: 0.8 + i * 0.07, vol: 1.1, gap: 0 }); vemit(p.x, p.y - 50, { n: 10, ramp: 'fire', sp: 30, up: 60, life: 0.6, grav: -20 }); for (const q of [p, ...lows(E, i)]) for (let k = 0; k < 4; k++) fly(E, 'bone', q.x + rand(-14, 14), q.y - rand(4, 20), 0.1 + k * 0.05); }, end() { sfx('clatter', { rate: 0.7, vol: 1.6, gap: 0 }); } },
   ladyOfNails: { gap: 0.28, on(p, i, E) { sfx('shing', { rate: 0.6 + i * 0.06, vol: 1.3, gap: 0 }); for (const q of [p, ...lows(E, i)]) { q.frame = 1; for (let k = 0; k < (q.tall ? 7 : 4); k++) fly(E, 'nail', q.x + rand(-16, 16), q.y - (q.tall ? rand(18, 66) : rand(4, 14)), k * 0.035); vemit(q.x, q.y - (q.tall ? 40 : 6), { n: 8, ramp: 'blood', sp: 30, up: 20, life: 0.5, grav: 120, glow: 0, spread: 8 }); } }, end() { sfx('stab', { rate: 0.6, vol: 1.5, gap: 0 }); } },
   tideBishop: { gap: 0.24, on(p, i, E) { if (!i) sfx('wave', { gap: 0 }); p.wet = 1; for (const q of lows(E, i)) q.frame = 1; vemit(p.x, p.y - 40, { n: 10, ramp: 'water', sp: 26, up: 10, life: 0.6, grav: 160, spread: 12, glow: 0 }); },
     tick(E) { for (const p of E.tall) if (p.wet) p.frame = E.done && E.clock > E.doneAt + 2.5 ? 0 : 1 + (Math.floor(E.clock * 3.2 + p.x) & 1); if (E.clock > (E.wT || 0) && !E.done) { E.wT = E.clock + 0.07; for (const p of E.tall) if (p.wet) vemit(p.x + rand(-14, 14), p.y - 2, { n: 1, ramp: 'water', sp: 14, up: 16, life: 0.4, grav: 60, glow: 0 }); } }, after: 3, end(E) { vemit(E.x, E.y, { n: 34, ramp: 'water', sp: 90, up: 130, life: 0.8, grav: 260, spread: 18, glow: 2 }); sfx('flask', { rate: 0.6, gap: 0 }); } },
@@ -2785,7 +2902,7 @@ const ENTER = {
     pre(E) { for (const p of E.tall) { p.frame = 2; room.lights.push({ x: p.x, y: p.y - 24, r: 40 * WS, c: 'gold', a: 0.3, flick: p.x }); vemit(p.x, p.y - 6, { n: 6, ramp: 'gold', sp: 12, up: 14, life: 0.9, grav: -8, spread: 8 }); } sfx('gate_open', { rate: 0.7, gap: 0 }); } },
   tallyman: { gap: 0.36, dark: 0.5, on(p, i) { p.frame = 1; sfx('scrape', { rate: 1.5 - i * 0.12, vol: 2.2, gap: 0 }); room.lights.push({ x: p.x, y: p.y - 40, r: 36 * WS, c: 'gold', a: 0.35, flick: p.x }); vemit(p.x, p.y - 40, { n: 8, ramp: 'gold', sp: 16, up: 20, life: 0.7, grav: 60, spread: 10 }); },
     end(E) { for (const p of E.tall) { p.frame = 2; vemit(p.x, p.y - 40, { n: 7, ramp: 'ember', sp: 40, up: 20, life: 0.5, grav: 120, spread: 8 }); } sfx('stab', { rate: 0.55, vol: 1.8, gap: 0 }); sfx('clatter', { rate: 1.3, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 5); } },
-  hollowSaint: { gap: 0.32, dark: 0.34, on(p, i) { p.frame = 1; sfx('die_spirit0', { rate: 0.5 - i * 0.03, vol: 1.6, gap: 0 }); vemit(p.x, p.y - 60, { n: 10, ramp: 'violet', sp: 14, up: 26, life: 0.9, grav: -12, spread: 10 }); },
+  hollowSaint: { gap: 0.32, dark: 0.34, on(p, i) { p.frame = 1; sfxAt('cry_spirit', p.x, p.y, { rate: 0.7 - i * 0.04, vol: 1.5, gap: 0, bus: 'sfx' }); vemit(p.x, p.y - 60, { n: 10, ramp: 'violet', sp: 14, up: 26, life: 0.9, grav: -12, spread: 10 }); },
     end(E) { for (const p of E.tall) { p.frame = 2; for (let k = 0; k < 5; k++) fly(E, 'soul', p.x + rand(-6, 6), p.y - rand(30, 60), k * 0.06); kickDust(p.x, p.y, 1, 0, 3); kickDust(p.x, p.y, -1, 0, 3); } sfx('mswing', { rate: 0.5, gap: 0 }); } },
 };
 const lows = (E, i) => E.low.filter((_, j) => j % E.tall.length === i);
@@ -2807,9 +2924,9 @@ const ACT = {
   bellwright: { gap: 0.6, hold: 0.4, on(p, i, E) { ENTER.bellwright.on(p, i, E); actHaz(E, { kind: 'ring', x: p.x, y: p.y, R: 8, speed: 105, max: 150, dmg: 8, slow: 0.6 }); }, tick: ENTER.bellwright.tick, after: 5 },
   candlemass: { gap: 0.12, dark: 0.74, hold: 3.4, preT: 1, on: ENTER.candlemass.on, pre(E) { for (const p of [...E.tall, ...E.low]) { actHaz(E, { kind: 'circle', x: p.x, y: p.y, r: p.tall ? 40 : 28, delay: 1, dmg: 11 }); vemit(p.x, p.y - (p.tall ? 60 : 14), { n: 5, ramp: 'fire', sp: 8, up: 16, life: 0.9, grav: -8 }); } }, end: ENTER.candlemass.end },
   cardinal: { gap: 0.5, hold: 1.1, on(p, i, E) { ENTER.cardinal.on(p, i, E); const y = p.y - 44; actHaz(E, { kind: 'line', x: p.x, y, ang: toSaint(p.x, y), len: 300, w: 10, delay: 0.95, dur: 0.22, dmg: 10, style: 'red' }); }, end: ENTER.cardinal.end },
-  charnelKing: { gap: 0.34, hold: 0.9, on(p, i, E) { p.frame = 1; if (p.light) p.light.a = 0.6; sfx('burn', { rate: 0.7 + i * 0.08, vol: 0.9, gap: 0 }); vemit(p.x, p.y - 54, { n: 16, ramp: 'fire', sp: 40, up: 90, life: 0.7, grav: -10 }); for (let k = 0; k < 2; k++) actHaz(E, { kind: 'circle', x: player.x + (k ? rand(-46, 46) : 0), y: player.y + (k ? rand(-32, 32) : 0), r: 20, delay: 0.95 + k * 0.15, dmg: 9, from: [p.x, p.y - 50], shot: 'bone', pool: 'fire', poolLife: 2.2, poolDps: 8 }); } },
+  charnelKing: { gap: 0.34, hold: 0.9, on(p, i, E) { p.frame = 1; if (p.light) p.light.a = 0.6; sfxAt('fire_up', p.x, p.y, { rate: 0.75 + i * 0.07, vol: 1.2, gap: 0 }); vemit(p.x, p.y - 54, { n: 16, ramp: 'fire', sp: 40, up: 90, life: 0.7, grav: -10 }); for (let k = 0; k < 2; k++) actHaz(E, { kind: 'circle', x: player.x + (k ? rand(-46, 46) : 0), y: player.y + (k ? rand(-32, 32) : 0), r: 20, delay: 0.95 + k * 0.15, dmg: 9, from: [p.x, p.y - 50], shot: 'bone', pool: 'fire', poolLife: 2.2, poolDps: 8 }); } },
   ladyOfNails: { gap: 0.46, hold: 0.9, on(p, i, E) { p.frame = 0; p.nailT = E.clock + 0.78; sfx('shing', { rate: 0.5 + i * 0.05, vol: 1.1, gap: 0 }); vemit(p.x, p.y - 42, { n: 8, ramp: 'blood', sp: 24, up: 10, life: 0.5, grav: 90, glow: 0, spread: 10 }); const y = p.y - 40, a = toSaint(p.x, y); for (const o of [-0.24, 0, 0.24]) actHaz(E, { kind: 'line', x: p.x, y, ang: a + o, len: 280, w: 6, delay: 0.78, dur: 0.14, dmg: 8, style: 'nail' }); },
-    tick(E) { for (const p of E.tall) if (p.nailT && E.clock >= p.nailT) { p.nailT = 0; p.frame = 1; sfx('stab', { rate: 0.8, vol: 1.1, gap: 0.05 }); } }, keep: true },
+    tick(E) { for (const p of E.tall) if (p.nailT && E.clock >= p.nailT) { p.nailT = 0; p.frame = 1; sfxAt('nail', p.x, p.y, { rate: 0.8, vol: 1.4, gap: 0.05 }); } }, keep: true },
   tideBishop: { gap: 0.9, hold: 2.6, on(p, i, E) { if (!i) sfx('wave', { gap: 0 }); p.wet = 1; vemit(p.x, p.y - 40, { n: 14, ramp: 'water', sp: 40, up: 30, life: 0.7, grav: 160, spread: 12, glow: 0 }); actHaz(E, { kind: 'ring', x: p.x, y: p.y, R: 8, speed: 95, max: 140, dmg: 7, slow: 1.2, col: '138,224,255' }); },
     tick(E) { ENTER.tideBishop.tick(E); if (!E.done && E.clock > 1.3 && Math.hypot(player.x - E.x, (player.y - E.y) / 0.55) < 136) player.slowT = Math.max(player.slowT || 0, 0.2); }, after: 3 },
   organist: { gap: 0.8, hold: 1.4, on(p, i, E) { ENTER.organist.on(p, i, E); const a = Math.atan2(player.y - p.y, player.x - p.x); for (let k = 1; k <= 8; k++) { const x = p.x + Math.cos(a) * k * 30, y = p.y + Math.sin(a) * k * 24; if (!room.isSolid(Math.floor(x / TILE), Math.floor(y / TILE))) actHaz(E, { kind: 'circle', x, y, r: 17, delay: 0.7 + k * 0.12, dmg: 9, style: 'frost' }); } }, tick: ENTER.organist.tick, after: 3 },
@@ -2820,7 +2937,7 @@ const ACT = {
     if (!room.isSolid(Math.floor(p.x / TILE), Math.floor((p.y + 14) / TILE))) { const m = spawnMonster(pick(['risen', 'barrowDead']), p.x, p.y + 14, { room: E.e.room, minion: true, spawnDelay: 0.3 }); m.asleep = false; } } },
   tallyman: { gap: 0.32, hold: 1.5, on(p, i, E) { p.frame = 1; sfx('scrape', { rate: 1.4 - i * 0.1, vol: 2, gap: 0 }); vemit(p.x, p.y - 40, { n: 8, ramp: 'gold', sp: 16, up: 20, life: 0.7, grav: 60, spread: 10 }); if (!i) E.at0 = [player.x, player.y]; const [x, y] = E.at0; if (i < 4) actHaz(E, { kind: 'line', x: x + (i - 1.5) * 38, y: y - 104, ang: Math.PI / 2, len: 200, w: 9, delay: 0.95, dur: 0.16, dmg: 10, style: 'stroke', mat: 'ink' }); },
     pre(E) { if (E.at0) { const [x, y] = E.at0; actHaz(E, { kind: 'line', x: x - 128, y: y + 46, ang: -0.42, len: 280, w: 13, delay: 0.95, dur: 0.2, dmg: 13, style: 'stroke', mat: 'ink', snd: ['stab', 0.6, 1.2] }); } }, preT: 0.9, end(E) { for (const p of E.tall) p.frame = 2; }, after: 1.4 },
-  hollowSaint: { gap: 0.45, hold: 0.9, on(p, i, E) { p.frame = 1; p.soulT = E.clock + 0.7; sfx('die_spirit0', { rate: 0.5 - i * 0.03, vol: 1.4, gap: 0 }); vemit(p.x, p.y - 60, { n: 12, ramp: 'violet', sp: 14, up: 26, life: 0.9, grav: -12, spread: 10 }); rings.push({ x: p.x, y: p.y - 40, t: 0, max: 0.7, r: 34, color: '170,120,255' }); },
+  hollowSaint: { gap: 0.45, hold: 0.9, on(p, i, E) { p.frame = 1; p.soulT = E.clock + 0.7; sfxAt('cry_spirit', p.x, p.y, { rate: 0.7 - i * 0.04, vol: 1.4, gap: 0, bus: 'sfx' }); vemit(p.x, p.y - 60, { n: 12, ramp: 'violet', sp: 14, up: 26, life: 0.9, grav: -12, spread: 10 }); rings.push({ x: p.x, y: p.y - 40, t: 0, max: 0.7, r: 34, color: '170,120,255' }); },
     tick(E) { for (const p of E.tall) if (p.soulT && E.clock >= p.soulT) { p.soulT = 0; p.frame = 2; kickDust(p.x, p.y, 1, 0, 3); kickDust(p.x, p.y, -1, 0, 3); const n = E.e.phase || 1, y = p.y - 40, a = toSaint(p.x, y); for (let k = 0; k < n; k++) { const g = a + (k - (n - 1) / 2) * 0.5; shots.push({ x: p.x, y, vx: Math.cos(g) * 100 * SHOT_K, vy: Math.sin(g) * 100 * SHOT_K, kind: 'violet', dmg: 8 * MON_DMG * E.e.dmgK, life: 2.8, home: 1.5, src: E.e }); } sfx('eshot', { rate: 0.7, vol: 1.3, gap: 0.05 }); } }, keep: true },
 };
 function actStart(e) {
@@ -2944,7 +3061,7 @@ const WORLD_CALL = { moor: ['spikes'], fen: ['spiral'], ash: ['shockwave'], salt
 function worldCall(e) {
   e.called = true; const rg = room.region, RG = REGIONS[rg] || {}, pool = e.type === 'doorkeeper' ? ['risen', 'barrowDead'] : RG.pool || ['risen'];
   game.banner = { text: `${titleWords(e.name, true)} Calls`, sub: `THE ${REGION_SHORT[rg] || 'LAND'} ANSWERS. ITS FOES COME TO ITS SIDE.`, t: 0, color: PAL.blood0 };
-  game.shake = 8; game.flash = 0.1; sfx(AUDIO.has(`roar_${e.type}`) ? `roar_${e.type}` : 'roar', { gap: 0 }); sfx('knell', { vol: 0.5, rate: 0.6, gap: 0 });
+  game.shake = 8; game.flash = 0.1; sfx(AUDIO.has(`roar_${e.type}`) ? `roar_${e.type}` : 'roar', { gap: 0 }); sfx('growl', { rate: 0.7, vol: 1.1, gap: 0 });
   rings.push({ x: e.x, y: e.y - 12, t: 0, max: 1, r: 150, color: '224,32,46' }); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 170, max: 0.9, ramp: 'blood', ground: true });
   const n = 4 + Math.min(4, curDiff().aff || 0);
   for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2, m = spawnMonster(pick(pool), e.x + Math.cos(a) * 70, e.y + Math.sin(a) * 50, { room: e.room, minion: true }); m.state = 'move'; }
@@ -2989,7 +3106,17 @@ for (const [fam, ids] of Object.entries({'bone': ['acolyte', 'knight', 'golem', 
 function deathVoice(e) {
   const fam = VOICE[e.type], cries = opt('cries'); if (!fam || e.boss || cries === 'off') return;
   const common = e.tier === 'common' || e.tier === 'imp' || !e.tier; if (common && (cries === 'fewer' || Math.random() > 0.25)) return;
-  sfx(`die_${fam}${Math.random() < 0.5 ? 0 : 1}`, { gap: common ? 0.22 : 0.08, vol: common ? 1 : 1.25, rate: (e.scaleK || 1) > 1.2 ? 0.85 : 1, vary: 0.1 });
+  sfxAt(`die_${fam}`, e.x, e.y, { gap: common ? 0.22 : 0.08, vol: common ? 1 : 1.25, rate: throat(e) });
+}
+// Round 205: how deep a monster's voice is: big ones low, and every kind a little different from its cousins.
+const throat = (e) => ((e.scaleK || 1) > 1.2 || e.tier === 'elite' ? 0.8 : e.tier === 'rare' ? 0.9 : 1) * (0.93 + (hashStr(e.type) % 15) / 100);
+const hashStr = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 99991; return h; };
+// A pack that notices the Saint cries out once; a wind-up long enough to hear has its own breath.
+let cryT = 0;
+function cryOut(e, kind) {
+  const fam = VOICE[e.type], cries = opt('cries'); if (!fam || e.boss || cries === 'off' || !player || e.spawnDelay > 0) return;
+  const common = e.tier === 'common' || e.tier === 'imp' || !e.tier; if (common && (cries === 'fewer' || Math.random() > (kind === 'cry' ? 0.6 : 0.22))) return; if (kind === 'cry' && game.time - cryT < (common ? 0.9 : 0.3)) return; if (kind === 'cry') cryT = game.time;
+  sfxAt(`${kind}_${fam}`, e.x, e.y, { gap: kind === 'cry' ? 0.5 : 0.35, vol: common ? 0.85 : 1.2, rate: throat(e) }); if (kind === 'atk' && e.tier === 'elite') sfxAt('growl', e.x, e.y, { gap: 1.2, vol: 0.7, rate: throat(e) });
 }
 // Round 195: a Warden killed in its own room (room.arena) pays a few more Emberstones.
 const lairPay = () => Math.ceil((1 + Math.ceil((curDiff().vigil ? Math.min(60, curDiff().vigil) / 2 : curDiff().n) / 10)) * autoK());
@@ -3273,7 +3400,7 @@ function updateDrips(dt) {
     if (!solidAt(x, y)) drips.push({ x, y, z: rand(110, 160) });
   }
   for (const d of drips) { d.z -= 300 * dt; if (d.z <= 0) { d.done = true; const w = inWater(d.x, d.y); ripples.push({ x: d.x, y: d.y, t: 0, max: w ? 0.7 : 0.35, r: w ? 12 : 6, a: w ? 0.75 : 0.45 });
-    if (Math.hypot(d.x - player.x, d.y - player.y) < 170) sfx('drip', { vol: rand(0.25, 0.6), rate: rand(0.75, 1.35), gap: 0.05 }); } }
+    if (Math.hypot(d.x - player.x, d.y - player.y) < 260) sfxAt('drip', d.x, d.y, { vol: rand(0.35, 0.8), rate: rand(0.8, 1.25), gap: 0.05, wet: 1.4 }); } }
   drips = drips.filter((d) => !d.done);
   // Wading: a ring at the feet as the Saint moves through the flood, a slow one standing still.
   if (player && inWater(player.x, player.y)) {
@@ -3325,7 +3452,7 @@ function updateCritters(dt) {
   if (game.scene === 'wound' && (game.run && game.run.stratum) === 3 && player) {
     const mv = Math.hypot(player.x - (player.lx ?? player.x), player.y - (player.ly ?? player.y)); player.lx = player.x; player.ly = player.y;
     if (mv > 0.3) for (const q of room.props) if (q.kind === 'skullheap' && game.time > (q.rattleT || 0) && Math.hypot(q.x - player.x, q.y - player.y) < 26) {
-      q.rattleT = game.time + 4; sfx(rng() < 0.5 ? 'die_bone0' : 'die_bone1', { vol: 0.2, rate: 1.45, gap: 0.6, bus: 'sfx' });
+      q.rattleT = game.time + 4; sfxAt('atk_bone', q.x, q.y, { vol: 0.8, rate: 1.2, gap: 0.6, bus: 'sfx' });
       vemit(q.x, q.y - 6, { n: LOWFX ? 2 : 5, ramp: 'bone', sp: 40, up: 50, life: 0.45, grav: 160, size: 2, glow: 0 });
     }
   }
@@ -3622,7 +3749,7 @@ function newRun() {
   if (tutStep() && tutStep().start && tutStep().scene === 'wound') tutStep().start();
 }
 
-function toast(msg, t = 2) { game.toast = { msg, t }; game.toastColor = null; }
+function toast(msg, t = 2) { game.toast = { msg, t }; game.toastColor = null; if (/^(NOT ENOUGH|NO FOE|YOUR BAG IS FULL|THE BAG IS FULL)|NOT CHARGED/.test(msg)) sfx('deny', { gap: 0.4 }); }
 const fervorTier = () => Math.min(3, Math.floor(game.fervor / 25));
 function addFervor(n) { if (player.inPool) n *= 2; if (player.rainT <= 0) player.penance = Math.min(T.penance.charge, player.penance + n * (G.powers.has('penance') ? 1.4 : 1) * (1 + (G.reck || 0) / 100) * (1 + ts('reckon') / 100) * (1 + rubV(riteOf('pen').id, 'swift') / 100)); game.fervor = Math.min(100, game.fervor + n * (1 + G.fervor / 100)); game.fervorT = 0; game.best = Math.max(game.best, game.fervor); }
 // One-shot sprite effects.
@@ -4089,12 +4216,12 @@ function townNight(dt) {
   }
   const n = R.lighter; if (n) {
     n.moving = false; n.glow.x = n.x + n.face * 10; n.glow.y = n.y - 44;
-    if (n.lightT > 0) { n.lightT -= dt; if (n.lightT <= 0.5 && n.lampId != null) { const L = R.lamps[n.lampId]; n.lampId = null; if (!L.on) { L.on = true; if (Math.hypot(L.x - player.x, L.y - player.y) < 260) { vemit(L.x, L.y - 50, { n: LOWFX ? 4 : 10, ramp: 'fire', sp: 18, up: 24, life: 0.7, size: 2, glow: 4 }); sfx('puff', { vol: 1.6, rate: 1.3, gap: 0.1 }); } } L.t = 170 + rng() * 90; } }
+    if (n.lightT > 0) { n.lightT -= dt; if (n.lightT <= 0.5 && n.lampId != null) { const L = R.lamps[n.lampId]; n.lampId = null; if (!L.on) { L.on = true; if (Math.hypot(L.x - player.x, L.y - player.y) < 260) { vemit(L.x, L.y - 50, { n: LOWFX ? 4 : 10, ramp: 'fire', sp: 18, up: 24, life: 0.7, size: 2, glow: 4 }); sfxAt('fire_up', L.x, L.y, { vol: 0.35, rate: 1.3, gap: 0.1 }); } } L.t = 170 + rng() * 90; } }
     else if (Math.hypot(n.x - player.x, n.y - player.y) > 22) { const q = R.lampRound[n.lampi % R.lampRound.length], dx = q[0] - n.x, dy = q[1] - n.y, d = Math.hypot(dx, dy), s = n.speed * dt; if (Math.abs(dx) > 1) n.face = dx > 0 ? 1 : -1;
       if (d <= s) { n.x = q[0]; n.y = q[1]; if (q[2] !== undefined && R.lamps[q[2]]) { const L = R.lamps[q[2]]; n.face = L.x > n.x ? 1 : -1; if (!L.on || L.t < 100) { n.lampId = q[2]; n.lightT = 1.6; } } n.lampi++; } else { n.x += dx / d * s; n.y += dy / d * s; n.moving = true; } }
   }
   for (const c of R.cats) { c.t += dt; const d = Math.hypot(c.x - player.x, c.y - player.y);
-    if (c.st === 'sit' && d < 46) { const a = Math.atan2(c.y - player.y, c.x - player.x); c.st = 'run'; c.t = 0; c.vx = Math.cos(a) * 130; c.vy = Math.sin(a) * 90;  if (rng() < 0.4) sfx('chirp', { vol: 0.6, rate: 0.5, gap: 2 }); }
+    if (c.st === 'sit' && d < 46) { const a = Math.atan2(c.y - player.y, c.x - player.x); c.st = 'run'; c.t = 0; c.vx = Math.cos(a) * 130; c.vy = Math.sin(a) * 90;  if (rng() < 0.4) sfxAt('crow', c.x, c.y, { vol: 0.8, gap: 6 }); }
     if (c.st === 'run') { const nx = c.x + c.vx * dt, ny = c.y + c.vy * dt; if (R.isSolid(Math.floor(nx / TILE), Math.floor(ny / TILE)) || c.t > 1.1) { c.st = 'sit'; c.t = 0; } else { c.x = nx; c.y = ny; } }
     c.frame = c.st === 'run' ? 2 + (Math.floor(c.t * 9) % 2) : Math.floor(c.t * 0.9 + c.ph) % 5 === 0 ? 1 : 0; if (c.st === 'run') c.flip = c.vx < 0; else if (c.t > 6 + c.ph) { c.t = 0; c.flip = !c.flip; } }
 }
@@ -4422,7 +4549,7 @@ function reforgeOnce(it, si, quiet = false, aim = false) {
   it.stats[si] = [key, qualRoll(key, it.ri, q), q];
   it.reforged = (it.reforged || 0) + 1; applyGear(); persist();
   if (!quiet) { toast(`${QUALITY[q].name}: ${statLine(it.stats[si])}`, 2.2); game.toastColor = QUALITY[q].col; }
-  sfx('chain', { rate: 0.7, gap: 0.1 }); if (q >= 3) { sfx('legend', { gap: 0.2 }); game.flash = 0.08; }
+  sfx('forge', { gap: 0.1 }); if (q >= 3) { sfx('legend', { gap: 0.2 }); game.flash = 0.08; }
   rings.push({ x: player.x, y: player.y - 20, t: 0, max: 0.4 + q * 0.1, r: 30 + q * 10, color: q >= 4 ? '232,56,63' : '255,122,31' });
   return q;
 }
@@ -4693,7 +4820,7 @@ function affixTap(L, items, x, y) {
       SAVE.embers -= c.embers; SAVE.gold -= c.gold; SAVE.tears = tears() - c.tears;
       const K = affixKeys(it, r.tier, q ? r.j : -1), k = K[Math.floor(Math.random() * K.length)];
       list[q ? r.j : list.length] = [k, affixRoll(r.tier, k)]; it.reforged = (it.reforged || 0) + 1;
-      applyGear(); persist(); sfx(r.tier === 'ult' ? 'legend' : 'chain', { rate: 0.7, gap: 0.1 }); game.flash = r.tier === 'ult' ? 0.12 : 0.05;
+      applyGear(); persist(); sfx('forge', { gap: 0.1 }); if (r.tier === 'ult') sfx('legend', { gap: 0.1 }); game.flash = r.tier === 'ult' ? 0.12 : 0.05;
       toast(`${A.name}: ${affixLine(r.tier, list[q ? r.j : list.length - 1])}`, 2.6); game.toastColor = A.col;
     };
     if (q) ask(`RECUT ${affixLine(r.tier, q)}? YOU LOSE THIS LINE. COSTS ${costText(c)}.`, cut, 'RECUT');
@@ -4759,7 +4886,7 @@ function forgeTap(x, y) {
     if (embers() < 1) { toast('NO EMBERSTONES. WARDENS DROP THEM.', 2); return; }
     guard(() => { if (embers() > 0) reforgeOnce(it, si); });
   }
-  if (inRect(L.btnB, x, y) && (it.il || 1) < bestIl() && spend(temperCost(it))) { it.il = bestIl(); applyGear(); persist(); sfx('shrine', { gap: 0.2 }); toast(named(`XNAMEAX TEMPERED TO STATION ${ROMAN[it.il - 1]}`, nm(it)), 2); }
+  if (inRect(L.btnB, x, y) && (it.il || 1) < bestIl() && spend(temperCost(it))) { it.il = bestIl(); applyGear(); persist(); sfx('forge', { rate: 0.85, gap: 0.2 }); toast(named(`XNAMEAX TEMPERED TO STATION ${ROMAN[it.il - 1]}`, nm(it)), 2); }
 }
 
 // ------------------------------------------------------------ the Enchanter ---
@@ -6908,7 +7035,7 @@ function settingsTap(x, y) {
   const L = setLayout();
   if (Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6 || !inRect({ x: L.x0, y: L.y0, w: L.pw, h: L.ph }, x, y)) { game.state = 'pause'; sfx('tap'); return; }
   for (let i = 0; i < SET_SECS.length; i++) if (inRect(L.tab(i), x, y)) { game.setSec = i; sfx('tap', { vol: 0.5 }); return; }
-  L.rows.forEach((r, i) => { const b = L.row(i); if (!inRect(b, x, y)) return; const j = Math.min(r.vals.length - 1, Math.floor((x - b.x) / (b.w / r.vals.length))); setOpt(r.k, r.vals[j]); sfx('tap', { vol: 0.6 }); });
+  L.rows.forEach((r, i) => { const b = L.row(i); if (!inRect(b, x, y)) return; const j = Math.min(r.vals.length - 1, Math.floor((x - b.x) / (b.w / r.vals.length))); setOpt(r.k, r.vals[j]); sfx('toggle', { gap: 0 }); });
 }
 
 // ------------------------------------------------------------ dev menu ---
@@ -7456,7 +7583,7 @@ const RARE = {
       lights.push({ x: (X + 0.5) * TILE, y: (Y + 0.5) * TILE, r: 150, c: 'holy', a: 0.75 }); for (const s of [-1, 1]) decals.push({ kind: 'bonestrew', x: (X + 0.5 + s * 5) * TILE, y: (Y + 2.6) * TILE, f: s < 0 ? 0 : 1 });
     },
     start(M) { const p = rareProp('bell')[0]; if (!p) return false; M.p = p; M.x = p.x; M.y = p.y; M.n = 0; room.interact.push({ x: p.x, y: p.y + 12, r: 40, lift: 70, label: 'RING', icon: 'use', hunt: true, get done() { return M.st === 'done' || M.wait > 0 || M.foes.some((e) => !e.dead); }, use() { RARE.chapel.ring(M); } }); },
-    ring(M) { const p = M.p; M.n++; M.swing = game.time; M.wait = 1.6; sfx('knell', { vol: 1.5, rate: 0.7 - M.n * 0.06, gap: 0 }); game.shake = Math.max(game.shake, 6); for (let k = 0; k < 3; k++) rings.push({ x: p.x, y: p.y - 26, t: -k * 0.16, max: 0.9, r: 150 + k * 40, color: '255,209,85' }); vemit(p.x, p.y - 80, { n: LOWFX ? 8 : 26, ramp: 'dust', sp: 60, up: 0, life: 1.1, grav: 130, spread: 60, size: 2, glow: 0 });
+    ring(M) { const p = M.p; M.n++; M.swing = game.time; M.wait = 1.6; sfxAt('bell_great', p.x, p.y, { rate: 1.06 - M.n * 0.06, gap: 0 }); game.shake = Math.max(game.shake, 6); for (let k = 0; k < 3; k++) rings.push({ x: p.x, y: p.y - 26, t: -k * 0.16, max: 0.9, r: 150 + k * 40, color: '255,209,85' }); vemit(p.x, p.y - 80, { n: LOWFX ? 8 : 26, ramp: 'dust', sp: 60, up: 0, life: 1.1, grav: 130, spread: 60, size: 2, glow: 0 });
       for (const e of enemies) if (!e.dead && !e.boss && !(e.spawnDelay > 0) && Math.hypot(e.x - p.x, e.y - p.y) < 260) { wake(e); e.bound = Math.max(e.bound || 0, 2.5); } rareFoes(M, 3 + M.n + Math.ceil(curDiff().n / 8), 70, 150); if (M.n === 1) rareSay('THE BURIED CONGREGATION RISES. KILL THEM, THEN RING AGAIN.'); },
     tick(M, dt) { M.wait = Math.max(0, (M.wait || 0) - dt); const t = game.time - (M.swing ?? -99); M.p.frame = t < 2.4 ? [0, 1, 0, 2][Math.floor(t * 5) % 4] : 0; if (M.n >= 3 && M.wait <= 0 && M.foes.every((e) => e.dead)) { sfx('break', { vol: 1.2, rate: 0.6, gap: 0 }); pfxCrack(M.x, M.y, 9, 'dust'); rarePay(M, M.x, M.y + 20, () => maybeTear(M.x, M.y + 18, 0.12)); rareSay('THE CONGREGATION LIES STILL. THE BELL HAS CRACKED.'); } } },
   // II: shelves standing in the flood. Four pages float loose; back in their book, it can be read.
@@ -7467,20 +7594,20 @@ const RARE = {
       P('desk', -2, -2, 4, 1); lights.push({ x: (X + 1.3) * TILE, y: (Y - 3.4) * TILE, gy: (Y - 1) * TILE, r: 105, c: 'ember', a: 0.85, flick: 1.4 }, { x: (X + 0.5) * TILE, y: (Y + 3) * TILE, r: 120, c: 'holy', a: 0.4 });
     },
     start(M) { const p = rareProp('desk')[0]; if (!p) return false; M.p = p; M.x = p.x; M.y = p.y + 30; M.n = 0; M.pages = []; const spots = [[-7, 4.2], [7, 4.2], [-6, -0.6], [6, -0.6], [0, 5], [-2.5, 2.5], [2.5, 2.5], [0, 3]]; for (const [dx, dy] of spots) { if (M.pages.length >= 4) break; const x = room.rareAt.x * TILE + 8 + dx * TILE, y = (room.rareAt.y + dy) * TILE; if (!rareClear(x, y)) continue; const q = { kind: 'r_page', sheet: 'rare', anim: 'page', frame: 0, x, y, solid: false, tiles: [], a: dx * 3 + dy, t: dx }; M.pages.push(q); room.props.push(q); } if (M.pages.length < 4) M.n = 4 - M.pages.length;
-      room.interact.push({ x: p.x, y: p.y + 12, r: 40, lift: 62, label: 'READ', icon: 'use', hunt: true, get done() { return M.st === 'done' || M.n < 4; }, use() { sfx('mcast', { vol: 0.9, rate: 0.8, gap: 0 }); vemit(p.x, p.y - 34, { n: LOWFX ? 10 : 30, ramp: 'gold', sp: 40, up: 70, life: 0.9, size: 2, glow: 5, spread: 14 }); rarePay(M, p.x, p.y + 16, () => { maybeRubric(p.x, p.y + 16, 1); game.run.pending++; levelBurst(); }); rareSay('THE BOOK LISTS EVERY SAINT SENT DOWN HERE. YOUR NAME IS THE LAST.', 5); } }); },
+      room.interact.push({ x: p.x, y: p.y + 12, r: 40, lift: 62, label: 'READ', icon: 'use', hunt: true, get done() { return M.st === 'done' || M.n < 4; }, use() { sfxAt('book_slam', p.x, p.y, { vol: 1.4, gap: 0 }); sfxAt('mcast', p.x, p.y, { vol: 0.9, rate: 0.8, gap: 0 }); vemit(p.x, p.y - 34, { n: LOWFX ? 10 : 30, ramp: 'gold', sp: 40, up: 70, life: 0.9, size: 2, glow: 5, spread: 14 }); rarePay(M, p.x, p.y + 16, () => { maybeRubric(p.x, p.y + 16, 1); game.run.pending++; levelBurst(); }); rareSay('THE BOOK LISTS EVERY SAINT SENT DOWN HERE. YOUR NAME IS THE LAST.', 5); } }); },
     tick(M, dt) { M.p.frame = Math.floor(game.time * 5) % 2; for (const q of M.pages) { q.t += dt; q.frame = Math.floor(q.t * 3) & 3; const dx = q.x - player.x, dy = q.y - player.y, d = Math.hypot(dx, dy) || 1, near = d < 74 && (q.run || 0) < 1.6; if (near) q.run = (q.run || 0) + dt; q.a += dt * 0.7; const v = (near ? 78 : 9) * dt, ux = near ? dx / d : Math.cos(q.a), uy = near ? dy / d : Math.sin(q.a) * 0.6; if (rareClear(q.x + ux * v, q.y)) q.x += ux * v; if (rareClear(q.x, q.y + uy * v)) q.y += uy * v; // it drifts off as you wade up, and gives in after a moment
-        if (d < 20 && game.state === 'play') { q.got = true; M.n++; sfx('shing', { vol: 0.5, rate: 1.5, gap: 0 }); vemit(q.x, q.y - 8, { n: 12, ramp: 'gold', sp: 40, up: 50, life: 0.6, size: 2, glow: 4 }); rareSay(M.n < 4 ? `PAGE ${M.n} OF 4` : 'YOU HAVE ALL FOUR PAGES. READ THE BOOK ON THE DESK.', M.n < 4 ? 1.6 : 4); room.props.splice(room.props.indexOf(q), 1); } } M.pages = M.pages.filter((q) => !q.got); } },
+        if (d < 20 && game.state === 'play') { q.got = true; M.n++; sfx('page', { vol: 1.6, gap: 0 }); sfx('pickup_rare', { vol: 0.5, gap: 0 }); vemit(q.x, q.y - 8, { n: 12, ramp: 'gold', sp: 40, up: 50, life: 0.6, size: 2, glow: 4 }); rareSay(M.n < 4 ? `PAGE ${M.n} OF 4` : 'YOU HAVE ALL FOUR PAGES. READ THE BOOK ON THE DESK.', M.n < 4 ? 1.6 : 4); room.props.splice(room.props.indexOf(q), 1); } } M.pages = M.pages.filter((q) => !q.got); } },
   // III: where the bones were burnt. Lit, it draws the dead; each one killed near it feeds it.
   furnace: { name: 'THE BONE FURNACE', sub: 'LIGHT IT, THEN KILL FOES NEAR IT',
     lay({ r, X, Y, hw, P, place, decals }) {
       P('furnace', -4, -4, 8, 2); for (const s of [-1, 1]) { P('ash', s < 0 ? -7 : 4, -2, 3, 1, { flip: s > 0 }); place(r, 'skullheap', X + (s < 0 ? -8 : 7), Y - 4, 1, 1, { sheet: 'props', anim: 'skullheap' }); for (const [x, y] of [[4, 3], [hw - 3, 3], [4, 6], [hw - 3, 6]]) place(r, 'coffin', X + (s < 0 ? -x - 1 : x), Y + y, 1, 1, { sheet: 'loot', anim: 'coffin', breakable: 2 }); for (const y of [0.5, 5]) decals.push({ kind: 'bonepile', x: (X + s * (hw - 1.5)) * TILE, y: (Y + y) * TILE }); }
     },
     start(M) { const p = rareProp('furnace')[0]; if (!p) return false; M.p = p; M.x = p.x; M.y = p.y + 34; M.need = 12; M.light = { x: p.x, y: p.y - 26, gy: p.y - 4, r: 10, c: 'ember', a: 0, flick: 2 }; room.lights.push(M.light);
-      room.interact.push({ x: p.x, y: p.y + 12, r: 46, lift: 120, label: 'LIGHT', icon: 'use', hunt: true, get done() { return M.st !== 'wait'; }, use() { M.st = 'burn'; M.burn = 50; M.n = 0; M.wave = 0; sfx('burn', { vol: 1.4, rate: 0.6, gap: 0 }); game.shake = Math.max(game.shake, 5); vemit(p.x, p.y - 20, { n: LOWFX ? 14 : 44, ramp: 'fire', sp: 90, up: 90, life: 0.8, size: 2, glow: 6, spread: 26 }); rareSay('KILL 12 FOES NEAR THE FURNACE BEFORE IT GOES OUT.', 4); } }); },
-    tick(M, dt) { const p = M.p, L = M.light, on = M.st === 'burn'; L.a += ((on ? 0.95 : 0) - L.a) * Math.min(1, dt * 3); L.r = 30 + L.a * 150; p.frame = on ? 1 + Math.floor(game.time * 7) % 3 : 0; for (const b of M.fly || []) { b.t += dt; const k = Math.min(1, b.t / 0.7); if (k >= 1 && !b.done) { b.done = true; sfx('puff', { vol: 2.4, rate: 0.8, gap: 0.06 }); vemit(p.x, p.y - 24, { n: LOWFX ? 4 : 10, ramp: 'fire', sp: 60, up: 90, life: 0.6, size: 2, glow: 5, spread: 20 }); } } M.fly = (M.fly || []).filter((b) => !b.done); if (!on) return;
-      M.burn -= dt; if (rng() < dt * 14) vemit(p.x + rand(-22, 22), p.y - 30, { n: 1, ramp: 'fire', sp: 12, up: 70, life: 0.8, size: 1, glow: 3 }); sfx('burn', { vol: 0.35, rate: 0.5, gap: 1.7 }); if (M.wave < 4 && 50 - M.burn > M.wave * 9) { M.wave++; rareFoes(M, 4 + Math.ceil(curDiff().n / 10), 60, 150); }
+      room.interact.push({ x: p.x, y: p.y + 12, r: 46, lift: 120, label: 'LIGHT', icon: 'use', hunt: true, get done() { return M.st !== 'wait'; }, use() { M.st = 'burn'; M.burn = 50; M.n = 0; M.wave = 0; sfxAt('fire_up', p.x, p.y, { vol: 1.5, rate: 0.8, gap: 0 }); sfxAt('burn', p.x, p.y, { vol: 1, rate: 0.7, gap: 0 }); game.shake = Math.max(game.shake, 5); vemit(p.x, p.y - 20, { n: LOWFX ? 14 : 44, ramp: 'fire', sp: 90, up: 90, life: 0.8, size: 2, glow: 6, spread: 26 }); rareSay('KILL 12 FOES NEAR THE FURNACE BEFORE IT GOES OUT.', 4); } }); },
+    tick(M, dt) { const p = M.p, L = M.light, on = M.st === 'burn'; L.a += ((on ? 0.95 : 0) - L.a) * Math.min(1, dt * 3); L.r = 30 + L.a * 150; p.frame = on ? 1 + Math.floor(game.time * 7) % 3 : 0; for (const b of M.fly || []) { b.t += dt; const k = Math.min(1, b.t / 0.7); if (k >= 1 && !b.done) { b.done = true; sfxAt('fire_up', p.x, p.y, { vol: 0.7, rate: 1.2, gap: 0.06 }); vemit(p.x, p.y - 24, { n: LOWFX ? 4 : 10, ramp: 'fire', sp: 60, up: 90, life: 0.6, size: 2, glow: 5, spread: 20 }); } } M.fly = (M.fly || []).filter((b) => !b.done); if (!on) return;
+      M.burn -= dt; if (rng() < dt * 14) vemit(p.x + rand(-22, 22), p.y - 30, { n: 1, ramp: 'fire', sp: 12, up: 70, life: 0.8, size: 1, glow: 3 }); sfxAt('burn', p.x, p.y, { vol: 0.35, rate: 0.7, gap: 1.2 }); if (M.wave < 4 && 50 - M.burn > M.wave * 9) { M.wave++; rareFoes(M, 4 + Math.ceil(curDiff().n / 10), 60, 150); }
       if (M.n >= M.need) { M.burn = 0; rarePay(M, p.x, p.y + 24, () => { dropLoot(p.x, p.y + 24, { item: 2, itemBoost: 4 }); }); for (let k = 0; k < 3; k++) vemit(p.x, p.y - 20, { n: LOWFX ? 10 : 26, ramp: k ? 'fire' : 'gold', sp: 120, up: 60, life: 0.9, size: 2, glow: 6, spread: 24 }); rareSay('THE FURNACE GIVES BACK WHAT IT MADE.'); }
-      else if (M.burn <= 0) { M.burn = 0; M.st = 'done'; game.run.rare.st = 'done'; dropLoot(p.x, p.y + 22, { gold: 4 + M.n, globe: 1 }); sfx('puff', { vol: 3, rate: 0.5, gap: 0 }); rareSay('THE FURNACE HAS GONE COLD.'); persist(); } } },
+      else if (M.burn <= 0) { M.burn = 0; M.st = 'done'; game.run.rare.st = 'done'; dropLoot(p.x, p.y + 22, { gold: 4 + M.n, globe: 1 }); sfxAt('breath', p.x, p.y, { vol: 1.2, rate: 0.7, gap: 0 }); rareSay('THE FURNACE HAS GONE COLD.'); persist(); } } },
   // IV: robes that kneel round a hole with nobody in them. One throws no shadow; that one is owed something.
   robes: { name: 'THE KNEELING ROBES', sub: 'ONE OF THEM CASTS NO SHADOW',
     lay({ X, Y, P, decals, solid }) {
@@ -7542,7 +7669,7 @@ function captiveTick(dt) {
   const M = room.captive, A = game.ally; if (M && M.st === 'bound' && !M.met && Math.hypot(M.x - player.x, (M.y - player.y) * 1.3) < 170 && game.state === 'play') { M.met = true; toast('SOMEBODY IS CHAINED UP HERE. FREE THEM AND THEY FIGHT BESIDE YOU.', 4); game.toast.low = true; game.toastColor = PAL.gold1; sfx('chain', { vol: 0.7, rate: 0.6, gap: 0 }); }
   if (!A) return; A.t += dt; A.animT += dt; A.cd -= dt;
   if (A.id === 'merrin') { if (!A.light) room.lights.push(A.light = { x: A.x, y: A.y, gy: A.y, r: 96, c: 'ember', a: 0.8, flick: 1 }); A.light.x = A.x; A.light.y = A.y - 40; A.light.gy = A.y; A.light.a = A.st === 'bye' ? Math.max(0, 0.8 - A.t * 0.25) : 0.8; if (!LOWFX && rng() < 0.3) for (const e of enemies) if ((e.litT || 0) > game.time && !e.dead && Math.abs(e.x - player.x) < W / 2 && Math.abs(e.y - player.y) < H / 2) vemit(e.x + rand(-6, 6), e.y - (e.hy || 10), { n: 1, ramp: 'fire', sp: 8, up: 26, life: 0.45, size: 1, glow: 3 }); }
-  for (const f of A.flames) { f.t += dt; const e = f.e; if (e && !e.dead) { f.tx = e.x; f.ty = e.y - (e.hy || 10); } const d = Math.hypot(f.tx - f.x, f.ty - f.y) || 1, v = 230 * dt; f.x += (f.tx - f.x) / d * Math.min(d, v); f.y += (f.ty - f.y) / d * Math.min(d, v); if (!LOWFX && Math.random() < 0.5) vemit(f.x, f.y, { n: 1, ramp: 'fire', sp: 14, up: 16, life: 0.3, size: 2, glow: 3 }); if (d < 9 || f.t > 1.6) { f.done = true; allyHit(A, f.tx, f.ty + 10, A.K.r, A.K.dmg, { kb: 40, lit: true }); addPfx({ kind: 'quake', x: f.tx, y: f.ty + 8, r: A.K.r, max: 0.3, ramp: 'fire' }); vemit(f.tx, f.ty, { n: LOWFX ? 4 : 12, ramp: 'fire', sp: 90, up: 40, life: 0.4, size: 2, glow: 5 }); sfx('puff', { vol: 3, rate: 0.9, gap: 0.08 }); } }
+  for (const f of A.flames) { f.t += dt; const e = f.e; if (e && !e.dead) { f.tx = e.x; f.ty = e.y - (e.hy || 10); } const d = Math.hypot(f.tx - f.x, f.ty - f.y) || 1, v = 230 * dt; f.x += (f.tx - f.x) / d * Math.min(d, v); f.y += (f.ty - f.y) / d * Math.min(d, v); if (!LOWFX && Math.random() < 0.5) vemit(f.x, f.y, { n: 1, ramp: 'fire', sp: 14, up: 16, life: 0.3, size: 2, glow: 3 }); if (d < 9 || f.t > 1.6) { f.done = true; allyHit(A, f.tx, f.ty + 10, A.K.r, A.K.dmg, { kb: 40, lit: true }); addPfx({ kind: 'quake', x: f.tx, y: f.ty + 8, r: A.K.r, max: 0.3, ramp: 'fire' }); vemit(f.tx, f.ty, { n: LOWFX ? 4 : 12, ramp: 'fire', sp: 90, up: 40, life: 0.4, size: 2, glow: 5 }); sfxAt('eshot_fire', A.x, A.y, { vol: 0.6, rate: 1.1, gap: 0.08 }); } }
   A.flames = A.flames.filter((f) => !f.done);
   if (A.st === 'bye') { A.moving = false; if (A.t > 0.5 && !A.said) { A.said = true; game.bossSay = { e: A, text: A.K.bye, t: game.real, friend: true }; } if (A.t > 4) { vemit(A.x, A.y - 24, { n: LOWFX ? 8 : 24, ramp: 'dust', sp: 40, up: 50, life: 0.8, size: 2, glow: 0 }); game.ally = null; } return; }
   if (game.toll && game.toll.done && (game.warden || game.waystone)) return allyLeave();
@@ -8237,7 +8364,7 @@ function readLore(L) {
 }
 // Round 171: people out in a region. A first talk plays their lines and counts the chapter's step; their own side
 // quest (RSIDE) is offered after, and handed in to them there.
-function rsideStart(k) { if (qOf(`rside_${k}`)) return; QS()[`rside_${k}`] = { st: 'active', step: 0, c: {} }; persist(); toast(named('NEW QUEST: XNAMEAX.', RSIDE[k].title), 3); game.toastColor = PAL.gold1; sfx('learn', { gap: 0.2 }); if (RSIDE[k].hunt && regionRun()) huntShow(); }
+function rsideStart(k) { if (qOf(`rside_${k}`)) return; QS()[`rside_${k}`] = { st: 'active', step: 0, c: {} }; persist(); toast(named('NEW QUEST: XNAMEAX.', RSIDE[k].title), 3); game.toastColor = PAL.gold1; sfx('quest_new', { gap: 0.2 }); if (RSIDE[k].hunt && regionRun()) huntShow(); }
 function regionTalk(id) {
   const P = REGION_NPC[id]; if (!P || !regionRun()) return false;
   const seen = (SAVE.rtalk = SAVE.rtalk || {});
@@ -8502,13 +8629,13 @@ function questTalk(npc) {
     const q = QS()[id]; if (!id.startsWith('story')) continue;
     const d = qDef(id), C = STORY[d.story];
     if (d.story < storyN() && q.st !== 'done') { q.st = 'done'; continue; } // round 170: a chapter already done is never offered again
-    if (q.st === 'offer' && d.giver === npc) { playScene(C.intro, () => { q.st = 'active'; q.step = 0; q.c = q.c || {}; persist(); toast(named(STORY[d.story].region ? 'NEW QUEST: XNAMEAX. LEAVE BY THE PILGRIMS\' GATE TO BEGIN.' : 'NEW QUEST: XNAMEAX. WALK INTO THE CATHEDRAL TO BEGIN.', d.title), 4); game.toastColor = PAL.gold1; sfx('learn', { gap: 0.2 }); }); return true; }
+    if (q.st === 'offer' && d.giver === npc) { playScene(C.intro, () => { q.st = 'active'; q.step = 0; q.c = q.c || {}; persist(); toast(named(STORY[d.story].region ? 'NEW QUEST: XNAMEAX. LEAVE BY THE PILGRIMS\' GATE TO BEGIN.' : 'NEW QUEST: XNAMEAX. WALK INTO THE CATHEDRAL TO BEGIN.', d.title), 4); game.toastColor = PAL.gold1; sfx('quest_new', { gap: 0.2 }); }); return true; }
     if (q.st === 'active' && q.step === 1 && d.turn === npc) { playScene(C.outro, () => storyTurnIn(d.story)); return true; }
   }
   for (const id in QS()) {
     const q = QS()[id]; if (!id.startsWith('side_')) continue;
     const d = qDef(id), D = SIDE[d.side];
-    if (q.st === 'offer' && d.giver === npc) { playScene(D.intro, () => { q.st = 'active'; q.step = 0; q.c = {}; persist(); toast(named('NEW QUEST: XNAMEAX.', D.title), 3); game.toastColor = PAL.gold1; sfx('learn', { gap: 0.2 }); }); return true; }
+    if (q.st === 'offer' && d.giver === npc) { playScene(D.intro, () => { q.st = 'active'; q.step = 0; q.c = {}; persist(); toast(named('NEW QUEST: XNAMEAX.', D.title), 3); game.toastColor = PAL.gold1; sfx('quest_new', { gap: 0.2 }); }); return true; }
     if (q.st === 'active' && q.step === 1 && d.turn === npc) { playScene(D.outro, () => sideTurnIn(d.side)); return true; }
   }
   return false;
@@ -8518,7 +8645,7 @@ function questFanfare(big) {
   if (!player) return;
   rings.push({ x: player.x, y: player.y - 18, t: 0, max: big ? 0.8 : 0.55, r: big ? 74 : 44, color: '255,209,85' });
   vemit(player.x, player.y - 20, { n: LOWFX ? 4 : big ? 16 : 8, ramp: 'gold', sp: big ? 90 : 60, up: 70, life: 0.7, glow: 5 });
-  sfx('chime', { vol: big ? 0.5 : 0.3, rate: big ? 0.8 : 1.25, gap: 0.25 });
+  sfx('quest', { vol: big ? 1.1 : 0.6, gap: 0.25 });
 }
 // Round 152: a banner that waits for the district's name card to fade, so the two never sit on top of each other.
 function bannerSoon(b, ms = 0) { setTimeout(() => { const wait = Math.max(0, 3.5 - (game.real - (game.cardAt || 0))); setTimeout(() => { if (game.scene === 'town' || b.any) { game.banner = { ...b, t: 0 }; } }, wait * 1000); }, ms); }
@@ -9320,7 +9447,7 @@ function spawnMonster(id, x, y, o = {}) {
 }
 // A blue rare pack (2-3 of a kind sharing affixes) or a gold elite with minions.
 function spawnPack(id, tier, x, y, nAff, roomId) {
-  if (tier === 'elite') sfx('elite', { gap: 1 });
+  if (tier === 'elite') sfxAt('elite', x, y, { gap: 1 });
   const affixes = [...AFFIX_POOL].map((v) => [rng(), v]).sort((a, b) => a[0] - b[0]).map((q) => q[1]).filter((a) => tier === 'rare' ? a !== 'chained' || true : true).slice(0, nAff);
   const pack = { id: Math.random(), affixes, tier, members: [] };
   if (tier === 'rare') {
@@ -9407,7 +9534,7 @@ function updateEnemy(e, dt) {
         if (e.cds[i] > 0 || dist > a.range || dist < (a.min || 0)) continue;
         if (a.big) { if ((e.bigT || 0) > game.time) continue; e.bigT = game.time + a.big; } // round 200: marks that cover the room take turns
         e.state = 'windup'; e.t = 0; e.atk = a; e.cds[i] = a.cd * rand(0.85, 1.2);
-        e.ang = Math.atan2(player.y - e.y, player.x - e.x); e.tx = player.x; e.ty = player.y; e.face = dx < 0 ? -1 : 1; e.hitDone = false;
+        e.ang = Math.atan2(player.y - e.y, player.x - e.x); e.tx = player.x; e.ty = player.y; e.face = dx < 0 ? -1 : 1; e.hitDone = false; if (a.windup >= 0.3) { if (e.boss) { if (a.windup > 0.45) sfxAt('growl', e.x, e.y, { gap: 2.2, vol: 1.1, rate: 0.72 }); } else cryOut(e, 'atk'); }
         break;
       }
       break;
@@ -9456,7 +9583,7 @@ function moveEnemy(e, dt, dx, dy, dist) {
   if (!d.fly && dist > 40 && Math.hypot(vx, vy) > 8) { const got = Math.hypot(e.x - ox, e.y - oy), want = Math.hypot(vx, vy) * dt; e.heldT = got < want * 0.45 ? (e.heldT || 0) + dt : Math.max(0, (e.heldT || 0) - dt * 2); if (e.heldT > 0.25) { e.heldT = 0; e.wayT = game.time + 1.6; } }
 }
 
-const shotAt = (e, ang, a) => (sfx('eshot', { gap: 0.12, vol: e.boss ? 1.3 : 1 }), shots.push({ x: e.x + Math.cos(ang) * 6, y: e.y - e.hy, vx: Math.cos(ang) * a.speed * SHOT_K, vy: Math.sin(ang) * a.speed * SHOT_K, kind: a.shot, dmg: a.dmg * e.dmgK, life: a.home ? 2.6 : 3, home: a.home, src: e }));
+const shotAt = (e, ang, a) => (sfxAt(SHOT_OF[a.shot] || 'eshot', e.x, e.y, { gap: 0.1, vol: e.boss ? 1.25 : 1, rate: e.boss ? 0.85 : 1 }), shots.push({ x: e.x + Math.cos(ang) * 6, y: e.y - e.hy, vx: Math.cos(ang) * a.speed * SHOT_K, vy: Math.sin(ang) * a.speed * SHOT_K, kind: a.shot, dmg: a.dmg * e.dmgK, life: a.home ? 2.6 : 3, home: a.home, src: e }));
 function performAttack(e) {
   const a = e.atk, d = e.def, k = e.dmgK;
   e.state = 'recover'; e.t = 0;
@@ -9590,7 +9717,7 @@ function huntAttack(e, a, dmg) {
   const px = player.x, py = player.y, line = (o) => hazards.push({ kind: 'line', t: 0, src: e, dmg, dur: 0.18, ...o });
   if (a.type === 'firing') { // two ranks of the dead, one each side: the second shoots through the gaps of the first
     let side = e.x > px ? -1 : 1; for (const v of [0, 1]) { const q = v ? -side : side, wait = v * 1.05; for (let i = 0; i < 5; i++) { const y = py + (i - 2) * 42 + (v ? 21 : 0) + 13, L = 1.15 + wait; let d = 0; for (const D of i % 2 ? [148, 132, 116, 100, 84, 70] : [176, 160, 144, 128, 112, 96, 80]) if (!solidAt(px + q * D, y)) { d = D; break; } if (!d) continue;
-        const x = px + q * d; addPfx({ kind: 'wshade', x, y, flip: q > 0, wait, hold: L, max: L + 0.6 }); line({ x: x - q * 14, y: y - 25, ang: q > 0 ? Math.PI : 0, len: d + 170, w: 8, delay: L, wait, dur: 0.16, style: 'nail', mat: 'nail', snd: ['stab', 0.75, 0.9], oy: 13 }); } } sfxAt('chain', e.x, e.y, { rate: 0.5, vol: 1.2, gap: 0 }); }
+        const x = px + q * d; addPfx({ kind: 'wshade', x, y, flip: q > 0, wait, hold: L, max: L + 0.6 }); line({ x: x - q * 14, y: y - 25, ang: q > 0 ? Math.PI : 0, len: d + 170, w: 8, delay: L, wait, dur: 0.16, style: 'nail', mat: 'nail', snd: ['nail', 0.8, 1.2], oy: 13 }); } } sfxAt('chain', e.x, e.y, { rate: 0.5, vol: 1.2, gap: 0 }); }
   else if (a.type === 'net') { hazards.push({ kind: 'ring', x: px, y: py, R: 132, min: 15, max: 140, speed: -100, wait: 0.55, t: 0, dmg, slow: 1.2, src: e, net: true, mat: 'tide' }); sfxAt('wave', px, py, { rate: 0.8, vol: 1.2, gap: 0 });
     hazards.push({ kind: 'circle', x: px, y: py, r: 30, t: 0, delay: 1.72, dmg, mat: 'tide', src: e, land() { for (let i = 0; i < 12; i++) { shotAt(e, i / 12 * Math.PI * 2, { dmg: dmg * 0.62 / (e.dmgK || 1), speed: 88, shot: 'weel' }); const s = shots[shots.length - 1]; s.x = px; s.y = py - 8; s.life = 2.6; s.wv = { a: i / 12 * Math.PI * 2, ph: i % 2 ? Math.PI : 0, t: 0 }; } } }); }
   else if (a.type === 'rows') { sfxAt('rustle', px, py, { rate: 0.7, vol: 1.4, gap: 0 }); for (let i = -3; i <= 3; i++) line({ x: px - 170, y: py - 12 + i * 36, ang: 0, len: 340, w: 20, delay: i % 2 ? 1.95 : 1.05, dur: 0.42, style: 'row', mat: 'ember', snd: ['burn', 0.9, 1.1] }); }
@@ -9613,7 +9740,7 @@ function updateHazards(dt) {
         if (inside && h.root && !(player.iframes > 0)) player.rootT = h.root;
         if (h.pool) addPool(h.x, h.y, h.r * 0.9, h.poolLife || 4, h.poolDps || 10, h.pool, h.src, h.poolRate);
         const big = h.r > 20;
-        sfxAt('mslam', h.x, h.y, { vol: big ? 1 : 0.6, rate: (big ? 0.85 : 1.15) * (0.94 + Math.random() * 0.12), gap: 0.1 });
+        sfxAt('mslam', h.x, h.y, { vol: big ? 0.75 : 0.4, rate: big ? 0.85 : 1.15, gap: 0.1 }); sfxAt(LAND_OF[hzMat(h)] || 'land_blood', h.x, h.y, { vol: big ? 1.1 : 0.75, rate: big ? 0.9 : 1.1, gap: 0.06 });
         hzLand(h, big); if (h.land) h.land();
         if (h.style === 'bell') rings.push({ x: h.x, y: h.y, t: 0, max: 0.3, r: h.r, color: '255,209,85', flat: true });
         game.shake = Math.max(game.shake, big ? 2.5 : 1.5);
@@ -10106,8 +10233,8 @@ function hurtEnemy(e, dmg, crit, dirx, diry, kb = 60, opts = {}) {
   if (L0 && game.real - L0.born < 0.35 && L0.small === small && !blocked && typeof L0.v === 'number' && L0.ref === e) { L0.v += dmg; if (crit) { L0.crit = true; L0.heat = Math.max(L0.heat || 0, heat); L0.color = CRIT_COL(L0.heat); L0.small = false; } L0.t = Math.min(L0.t, 0.06); }
   else if (nums.length < 60 || crit) { const n = { x: e.x + rand(-5, 5), y: e.y - e.hy * 2 - 4, v: dmg, t: 0, color: blocked ? PAL.iron1 : crit ? CRIT_COL(heat) : opts.color || PAL.cloth0, crit, heat, small, ref: e, born: game.real }; nums.push(n); e.lastNum = n; }
   const hy = e.y - e.hy;
-  if (blocked) { sparks(e.x + e.face * 10, hy, PAL.gold0, 5); sfx('block'); playFx('fx', 'impact', e.x + e.face * 10, hy, 30); }
-  else if (dirx || diry) { bleed(e.x, hy, crit ? 5 : 2, dirx, e.boss ? WARDEN_MAT[e.type] || 'blood' : GORE_MAT[VOICE[e.type]] || 'blood'); if (!opts.status) { sfx('hit' + Math.floor(rng() * 3), { vol: crit ? 1.3 : 1 }); } if (!opts.status) playFx('fx', 'impact', e.x - dirx * 4, hy, 30, { small: !crit }); }
+  if (blocked) { sparks(e.x + e.face * 10, hy, PAL.gold0, 5); sfxAt('block', e.x, e.y); playFx('fx', 'impact', e.x + e.face * 10, hy, 30); }
+  else if (dirx || diry) { bleed(e.x, hy, crit ? 5 : 2, dirx, e.boss ? WARDEN_MAT[e.type] || 'blood' : GORE_MAT[VOICE[e.type]] || 'blood'); if (!opts.status) { sfxAt(hitSound(e), e.x, e.y, { vol: crit ? 1.2 : 1, gap: 0.035 }); if (crit) sfxAt('crit', e.x, e.y, { gap: 0.07 }); if (dmg > 0 && e.hp > 0 && (e.boss || e.tier === 'elite' || e.tier === 'rare') && opt('cries') !== 'off') sfxAt('pain', e.x, e.y, { gap: e.boss ? 1.6 : 0.8, vol: crit ? 1 : 0.6, rate: e.boss ? 0.62 : e.tier === 'elite' ? 0.8 : 1 }); } if (!opts.status) playFx('fx', 'impact', e.x - dirx * 4, hy, 30, { small: !crit }); }
   // REMORSEFUL: each hit stores 0.4% of the Saint's health, paid back every
   // half second, at most 5% of health a second (it used to scale with damage
   // dealt, which one-shot a strong Saint).
@@ -10129,7 +10256,7 @@ function hurtEnemy(e, dmg, crit, dirx, diry, kb = 60, opts = {}) {
 function boltArms(b, e) {
   if (b.fire) e.burn = T.thurible.burn.time;
   if (sbw('font')) { e.boltSlowT = game.time + 1.5; if (e.dead && pools.length < 14) pools.push({ x: e.x, y: e.y, r: 16, t: T.flask.time - 1.6 }); }
-  if (b.bind && !e.boss) { for (const o of [e, ...nearestFoes(e.x, e.y, 3, 60).filter((q) => q !== e && !q.boss).slice(0, 2)]) { o.bound = Math.max(o.bound || 0, 1.5); sparks(o.x, o.y - o.hy, PAL.iron0, 4); } sfx('chain', { vol: 0.5, rate: 1.3, gap: 0.2 }); }
+  if (b.bind && !e.boss) { for (const o of [e, ...nearestFoes(e.x, e.y, 3, 60).filter((q) => q !== e && !q.boss).slice(0, 2)]) { o.bound = Math.max(o.bound || 0, 1.5); sparks(o.x, o.y - o.hy, PAL.iron0, 4); } sfxAt('chain', e.x, e.y, { vol: 0.5, rate: 1.2, gap: 0.2 }); }
   if (b.crit && G.powers.has('quiverZeal')) addFervor(1);
   if (b.crit && G.powers.has('critBurn')) e.burn = T.thurible.burn.time;
   if (b.crit && sbw('choir') && player.rainT <= 0) player.penance = Math.min(T.penance.charge, player.penance + 2);
@@ -10181,7 +10308,7 @@ function hitStop(t, big = false) {
 function killEnemy(e, dirx, diry, executed = false) {
   if (e.dead) return; if (room.rare && room.rare.burn) furnaceFeed(e);
   if (tal('frenzy') && player) { player.frenzyN = (player.frenzyT || 0) > game.time ? Math.min(25, (player.frenzyN || 0) + 1) : 1; player.frenzyT = game.time + 4; }
-  e.dead = true; sfx(rng() < 0.5 ? 'kill0' : 'kill1', { vol: e.elite ? 1.3 : 1, rate: e.tier === 'elite' ? 0.8 : 1 }); deathVoice(e);
+  e.dead = true; sfxAt('kill', e.x, e.y, { vol: e.elite ? 1.3 : 1, rate: e.tier === 'elite' ? 0.8 : 1, gap: 0.05 }); deathVoice(e);
   if (player.lock === e) player.lock = null;
   if (e.illusion) { playFx('fx', 'smoke', e.x, e.y - 8, 14); return; }
   if (game.yard) { // the yard: the kill shows, but nothing is gained
@@ -10358,7 +10485,7 @@ function crumbleMess(e, kind, dirx, diry) {
   if (kind === 'fade' || mat === 'ecto') { goreDecal('s_ecto', v % 4, e.x, e.y + 2, { a: 0.7 }); return; }
   if (mat === 'dust') { goreDecal('s_dust', v % 3, e.x, e.y + 2, { a: 0.6 }); return; }
   if (kind === 'melt') { gores.push({ kind: 'stain', e, mat, dirx, diry, t: 0, x: e.x, y: e.y, chunks: [], end: 2.2, pool: 5, v }); gush(e.x, e.y, hy * 0.5, 10, mat, { sp: 50, up: 40 }); }
-  else if (kind === 'burst') { gush(e.x, e.y, hy, 40, mat, { sp: 120, up: 100, w: 10 }); playFx('gore', 'b_blood', e.x, e.y - hy, 18, { scale: 1.4 }); goreDecal('s_blood', v, e.x, e.y + 2); goreDecal('s_blood', (v + 3) % 8, e.x + dirx * 18, e.y + 4); sfx('splat', { vol: 0.5, gap: 0.06 }); }
+  else if (kind === 'burst') { gush(e.x, e.y, hy, 40, mat, { sp: 120, up: 100, w: 10 }); playFx('gore', 'b_blood', e.x, e.y - hy, 18, { scale: 1.4 }); goreDecal('s_blood', v, e.x, e.y + 2); goreDecal('s_blood', (v + 3) % 8, e.x + dirx * 18, e.y + 4); sfxAt('splat', e.x, e.y, { vol: 0.5, gap: 0.06 }); }
   else { gush(e.x, e.y, hy * 0.6, 14, mat, { sp: 70, up: 50 }); goreDecal('s_blood', v, e.x, e.y + 2, { a: 0.8 }); }
 }
 // Round 181: a Warden settling leaves a mess that fits it (WARDEN_MAT): a wide pool and spray, a field of dust and
@@ -10376,7 +10503,7 @@ function wardenBleed(e, phase) {
 function wardenMess(e) {
   if (!SPR.gore) return; const mat = WARDEN_MAT[e.type] || 'blood', w = Math.max(24, (e.r || 14) * 1.6), v = Math.floor(rng() * 8), g = { e, dirx: 0, diry: 0, mat };
   if (mat === 'blood') { goreDecal('s_radial', v % 3, e.x, e.y + 2); for (let k = 0; k < 3; k++) goreDecal('s_blood', (v + k * 3) % 8, e.x + Math.cos(k * 2.1) * w, e.y + 2 + Math.sin(k * 2.1) * w * 0.5); gores.push({ kind: 'stain', e, mat, t: 0, x: e.x, y: e.y + 4, chunks: [], end: 2.4, pool: 5, v }); gush(e.x, e.y, 20, 60, mat, { sp: 160, up: 90, w: 20 }); goreGibs({ ...g, mat: 'blood' }, 'flesh', 5, { z: 20 }); }
-  else if (mat === 'dust') { for (let k = 0; k < 4; k++) goreDecal('s_dust', k % 3, e.x + Math.cos(k * 1.6) * w * 0.8, e.y + 2 + Math.sin(k * 1.6) * w * 0.4, { a: 0.7 }); goreGibs({ ...g, mat: 'dust' }, 'bone', 8, { z: 24, skull: true }); sfx('clatter', { vol: 0.6, rate: 0.8, gap: 0.05 }); }
+  else if (mat === 'dust') { for (let k = 0; k < 4; k++) goreDecal('s_dust', k % 3, e.x + Math.cos(k * 1.6) * w * 0.8, e.y + 2 + Math.sin(k * 1.6) * w * 0.4, { a: 0.7 }); goreGibs({ ...g, mat: 'dust' }, 'bone', 8, { z: 24, skull: true }); sfxAt('clatter', e.x, e.y, { vol: 0.7, rate: 0.85, gap: 0.05 }); }
   else if (mat === 'wax' || mat === 'gold' || mat === 'rust' || mat === 'iron') { const an = { wax: 's_wax', gold: 's_gold', rust: 's_rust', iron: 's_iron' }[mat]; goreDecal(an, v % 3, e.x, e.y + 2); for (let k = 0; k < 3; k++) goreDecal(an, (v + k + 1) % 3, e.x + Math.cos(k * 2.1) * w, e.y + 2 + Math.sin(k * 2.1) * w * 0.5, { a: 0.85 }); gush(e.x, e.y, 20, 50, mat, { sp: 150, up: 90, w: 20 }); if (mat === 'gold' && !LOWFX) vemit(e.x, e.y - 20, { n: 16, ramp: 'gold', sp: 40, up: 50, life: 1, size: 2, glow: 5 }); } // round 183: Candlemass's wax, the Cardinal's gilt ichor
   else { for (let k = 0; k < 3; k++) goreDecal('s_scorch', k % 3, e.x + Math.cos(k * 2.1) * w * 0.7, e.y + 2 + Math.sin(k * 2.1) * w * 0.35, { a: 0.9 }); if (!LOWFX) vemit(e.x, e.y - 10, { n: 20, ramp: 'fire', sp: 40, up: 60, life: 1, grav: -20, size: 2, glow: 4, spread: w }); }
 }
@@ -10525,42 +10652,42 @@ function goreStart(e, dirx, diry, force) {
   if (kind === 'burst') {
     goreChunks(g, 9, (c) => { const dx = c.cx, dz = -c.cy - hy, l = Math.hypot(dx, dz) || 1, s = 70 + rng() * 100; c.b.vx = dx / l * s + dirx * 60 + rand(-30, 30); c.b.vy = rand(-50, 50) + diry * 50; c.b.vz = dz / l * s * 0.7 + 80 + rng() * 70; });
     playFx('gore', 'b_blood', e.x, e.y - hy, 18, { scale: big ? 1.5 : 1 }); gush(e.x, e.y, hy, big ? 40 : 26, mat, { sp: 100, up: 90, w: 8 });
-    goreGibs(g, 'flesh', big ? 3 : 2); goreDecal('s_blood', g.v, e.x + dirx * 8, e.y + 2); sfx('splat', { vol: 0.5, gap: 0.06, vary: 0.12 });
+    goreGibs(g, 'flesh', big ? 3 : 2); goreDecal('s_blood', g.v, e.x + dirx * 8, e.y + 2); sfxAt('splat', e.x, e.y, { vol: 0.5, gap: 0.06, vary: 0.12 });
   } else if (kind === 'shred') {
     goreChunks(g, 8, (c) => { const s = 150 + rng() * 170; c.b.vx = dirx * s + rand(-40, 40); c.b.vy = diry * s * 0.7 + rand(-35, 35); c.b.vz = 40 + rng() * 90; });
     gush(e.x, e.y, hy, big ? 46 : 34, mat, { dx: dirx, dy: diry, spread: 0.3, sp: 200, up: 40, w: 10 });
     if (mat === 'blood') { goreStreak(e.x, e.y + 2, dirx, diry, g.v % 4); goreGibs(g, 'flesh', 2, { sp: 1.6, small: true }); } else if (mat === 'dust') goreGibs(g, 'bone', 3, { sp: 1.6 });
-    sfx('splat', { vol: 0.55, rate: 1.2, gap: 0.06, vary: 0.12 });
+    sfxAt('splat', e.x, e.y, { vol: 0.55, rate: 1.2, gap: 0.06, vary: 0.12 });
   } else if (kind === 'cleave') {
     const s = rng() < 0.5 ? 1 : -1, cut = (x, y) => y < -H * 0.48 + s * x * 0.4 + Math.sin(x * 1.3) * 1.2, cutH = H * 0.5;
     const top = { x: e.x, y: e.y, z: 0, vx: dirx * 85 + rand(-15, 15), vy: diry * 30, vz: 75, grav: 520, rest: false, hold: 0, low: 0 };
     goreChunks(g, 11, (c) => { if (c.grp) { c.b = top; c.ox2 = c.ox; c.oz = -(c.oy + c.h); return; } c.b.hold = 0.45 + rng() * 0.15; c.b.vx = rand(-12, 12) + dirx * 10; c.b.vz = 0; }, cut, 'cut' + s);
     top.low = Math.min(...g.chunks.filter((c) => c.b === top).map((c) => c.oz), 0); top.z = 0;
     g.jet = { x: e.x, z: cutH, until: 0.7, mat }; g.top = top;
-    playFx('gore', 'b_blood', e.x, e.y - cutH, 22, { scale: 0.7 }); goreDecal('s_blood', g.v, e.x, e.y + 2); goreStreak(e.x, e.y + 2, dirx, diry, g.v % 4); sfx('slash', { vol: 0.35, rate: 0.8, gap: 0.08 }); sfx('splat', { vol: 0.4, gap: 0.06 });
+    playFx('gore', 'b_blood', e.x, e.y - cutH, 22, { scale: 0.7 }); goreDecal('s_blood', g.v, e.x, e.y + 2); goreStreak(e.x, e.y + 2, dirx, diry, g.v % 4); sfxAt('slash', e.x, e.y, { vol: 0.35, rate: 0.85, gap: 0.08 }); sfxAt('splat', e.x, e.y, { vol: 0.4, gap: 0.06 });
   } else if (kind === 'pop') {
     const neck = -H * 0.72, head = { x: e.x, y: e.y, z: 0, vx: dirx * 50 + rand(-30, 30), vy: rand(-25, 25), vz: 170 + rng() * 60, grav: 520, rest: false, hold: 0, low: 0, head: true };
     goreChunks(g, 11, (c) => { if (c.grp) { c.b = head; c.ox2 = c.ox; c.oz = -(c.oy + c.h); return; } c.b.hold = 0.5 + rng() * 0.2; c.b.vx = rand(-10, 10); c.b.vz = 0; }, (x, y) => y < neck + Math.sin(x * 1.7), 'neck');
     head.low = Math.min(...g.chunks.filter((c) => c.b === head).map((c) => c.oz), 0);
     g.jet = { x: e.x, z: -neck, until: 0.55, mat, up: true }; gush(e.x, e.y, -neck, 10, mat, { sp: 60, up: 140 });
-    goreDecal('s_blood', g.v, e.x, e.y + 2); sfx('splat', { vol: 0.5, rate: 0.9, gap: 0.06 });
+    goreDecal('s_blood', g.v, e.x, e.y + 2); sfxAt('splat', e.x, e.y, { vol: 0.5, rate: 0.9, gap: 0.06 });
   } else if (kind === 'crush') {
     goreChunks(g, 7, (c) => { c.b.vx = c.cx * 3.5 + rand(-20, 20); c.b.vy = rand(-26, 26); c.b.vz = -190 - rng() * 60; c.b.bounce = 0.14; }); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 34, max: 0.3, ramp: mat === 'dust' ? 'dust' : 'blood', ground: true }); game.shake = Math.max(game.shake, 2.5);
     gush(e.x, e.y, 4, big ? 40 : 28, mat, { sp: 130, up: 22 });
     if (mat === 'blood') { goreDecal('s_radial', g.v % 3, e.x, e.y); goreGibs(g, 'flesh', 2, { up: 0.4, small: true }); } else if (mat === 'dust') { goreDecal('s_dust', g.v % 3, e.x, e.y); goreGibs(g, 'bone', 2, { up: 0.4 }); }
-    sfx('mslam', { vol: 0.25, rate: 1.5, gap: 0.08 }); sfx('splat', { vol: 0.5, rate: 0.75, gap: 0.06 });
+    sfxAt('mslam', e.x, e.y, { vol: 0.25, rate: 1.4, gap: 0.08 }); sfxAt('splat', e.x, e.y, { vol: 0.5, rate: 0.75, gap: 0.06 });
   } else if (kind === 'bones') {
     goreChunks(g, 8, (c) => { c.b.hold = rng() * 0.12; c.b.vx = rand(-30, 30) + dirx * 25; c.b.vy = rand(-18, 18); c.b.vz = rng() * 40; c.b.bounce = 0.5; });
     playFx('gore', 'b_dust', e.x, e.y - hy * 0.6, 14, { scale: big ? 1.4 : 1 }); if (fam === 'bone') goreGibs(g, 'bone', big ? 4 : 2 + Math.floor(rng() * 2), { skull: rng() < 0.5, mat: 'dust' });
-    goreDecal('s_dust', g.v % 3, e.x, e.y + 2, { a: 0.6 }); sfx('clatter', { vol: 0.5, gap: 0.05, vary: 0.15 });
+    goreDecal('s_dust', g.v % 3, e.x, e.y + 2, { a: 0.6 }); sfxAt('clatter', e.x, e.y, { vol: 0.6, gap: 0.05 });
   } else if (kind === 'ash') {
     g.mode = 'char'; g.dark = g.B.tint('22,16,20');
     playFx('gore', 'b_ash', e.x, e.y - hy * 0.4, 9); goreDecal('s_scorch', g.v % 3, e.x, e.y + 2, { a: 0.8 });
-    if (!LOWFX) vemit(e.x, e.y - hy, { n: 10, ramp: 'fire', sp: 30, up: 50, life: 0.8, grav: -20, size: 2, glow: 4 }); sfx('burn', { vol: 0.45, rate: 1.3, gap: 0.1 });
+    if (!LOWFX) vemit(e.x, e.y - hy, { n: 10, ramp: 'fire', sp: 30, up: 50, life: 0.8, grav: -20, size: 2, glow: 4 }); sfxAt('burn', e.x, e.y, { vol: 0.45, rate: 1.2, gap: 0.1 });
   } else if (kind === 'ecto') {
     g.mode = 'rise'; g.glow = g.B.tint('176,122,255');
     playFx('gore', 'b_ecto', e.x, e.y - hy, 14, { scale: big ? 1.4 : 1 }); goreDecal('s_ecto', g.v % 4, e.x, e.y + 2, { a: 0.75 }); gush(e.x, e.y, hy, 12, 'ecto', { sp: 80, up: 70 });
-    if (!LOWFX) vemit(e.x, e.y - hy, { n: 10, ramp: 'violet', sp: 20, up: 45, life: 1.1, grav: -25, size: 2, glow: 5 }); sfx('shrine', { vol: 0.2, rate: 1.7, gap: 0.1 });
+    if (!LOWFX) vemit(e.x, e.y - hy, { n: 10, ramp: 'violet', sp: 20, up: 45, life: 1.1, grav: -25, size: 2, glow: 5 }); sfxAt('die_spirit', e.x, e.y, { vol: 0.5, rate: 1.1, gap: 0.1, bus: 'sfx' });
   } else if (kind === 'bile') {
     g.mode = 'swell'; g.sick = g.B.tint('127,165,72'); g.popT = 0.2;
   }
@@ -10582,7 +10709,7 @@ function updateGore(dt) {
       g.popped = true; g.mode = null; const hy = e.hy || 12;
       goreChunks(g, 8, (c) => { if (rng() < 0.4) return false; const dx = c.cx, dz = -c.cy - hy, l = Math.hypot(dx, dz) || 1, s = 60 + rng() * 80; c.b.vx = dx / l * s + rand(-30, 30); c.b.vy = rand(-40, 40); c.b.vz = dz / l * s * 0.6 + 70; });
       playFx('gore', 'b_bile', e.x, e.y - hy, 18); gush(e.x, e.y, hy, 28, 'bile', { sp: 100, up: 80, w: 8 }); goreGibs(g, 'bile', 3); goreDecal('s_bile', g.v % 4, e.x, e.y + 2);
-      if (!LOWFX) vemit(e.x, e.y - hy * 0.5, { n: 8, ramp: 'life', sp: 14, up: 12, life: 1.6, grav: -8, size: 2, glow: 0 }); sfx('pop', { vol: 0.5, gap: 0.06, vary: 0.15 });
+      if (!LOWFX) vemit(e.x, e.y - hy * 0.5, { n: 8, ramp: 'life', sp: 14, up: 12, life: 1.6, grav: -8, size: 2, glow: 0 }); sfxAt('pop', e.x, e.y, { vol: 0.6, gap: 0.06 });
     }
     if (g.mode === 'char' && g.t >= 0.3 && !g.crumbled) { // charred, the body falls to ash
       g.crumbled = true; g.mode = 'charred';
@@ -11298,7 +11425,7 @@ function equip(it) {
   SAVE.bag.splice(i, 1); if (old) SAVE.bag.splice(i, 0, old);
   const was = playerSanctity(); // round 141: say what the swap did to Sanctity
   it.run = false; it.isNew = false; SAVE.equip[it.slot] = it;
-  applyGear(); persist(); sfx('chain', { rate: 1.4, vol: 0.6 });
+  applyGear(); persist(); sfx(it.slot === 'bow' || it.slot === 'quiver' ? 'equip_iron' : 'equip', { gap: 0 });
   { const now = playerSanctity(); if (now !== was) { toast(`SANCTITY ${was.toLocaleString('en-US')} TO ${now.toLocaleString('en-US')}`, 1.8); game.toastColor = now > was ? PAL.flame1 : PAL.blood0; } }
 }
 function unequip(slot) {
@@ -11313,6 +11440,7 @@ function salvage(it) {
 }
 
 let drops = [];
+const TAKE_OF = { gold: 'gold', globe: 'heal', knell: 'knell', ember: 'ember_pick', vkey: 'key', chrism: 'dose' }; // round 205: the sound of picking a thing up
 function dropLoot(x, y, { gold = 0, item = 0, itemBoost = 0, globe = 0, warden = false } = {}) {
   const df = curDiff(); item *= df.drop * (game.run && game.run.martyr ? 2 : 1); if (autoRun()) { game.run.autoGear = (game.run.autoGear || 0) + item * (1 - autoK()); item *= autoK(); } itemBoost += df.boost + (pas('sense') ? 0.5 : 0);
   if (df.vigil && !warden) item = 0; // in the Vigil only the Warden pays in gear
@@ -11321,12 +11449,12 @@ function dropLoot(x, y, { gold = 0, item = 0, itemBoost = 0, globe = 0, warden =
   for (let k = 0; k < gold; k++) { const full = rand(3, 9) * df.gold * (game.buff && game.buff.kind === 'plenty' ? 2 : 1), amt = Math.max(1, Math.round(full * autoK())); if (autoRun()) game.run.autoGold = (game.run.autoGold || 0) + Math.max(0, full - amt); pop({ kind: 'gold', amount: amt }); }
   if (pas('gravesense')) globe *= 1.5; if (pet('orbtoad')) globe *= 1.3; if (pet('relicrat')) item *= 1.2;
   for (let k = 0; k < Math.floor(globe) + (rng() < globe % 1 ? 1 : 0); k++) pop({ kind: 'globe' });
-  for (let k = 0; k < Math.floor(item) + (rng() < item % 1 ? 1 : 0); k++) { const it = rollItem(itemBoost); pop({ kind: 'item', item: it }); if (it.ri >= 3) sfx('legend', { gap: 0.3 }); }
+  for (let k = 0; k < Math.floor(item) + (rng() < item % 1 ? 1 : 0); k++) { const it = rollItem(itemBoost); pop({ kind: 'item', item: it }); if (it.ri >= 3) sfx('legend', { gap: 0.3 }); else if (it.ri === 2 || it.set) sfxAt('drop_rare', x, y, { gap: 0.3 }); }
 }
 function updateDrops(dt) {
   for (const d of drops) {
     d.t += dt;
-    if (d.z > 0 || d.vz > 0) { d.vz -= 300 * dt; d.z += d.vz * dt; moveCircle(d, d.vx * dt, d.vy * dt, 2); if (d.z <= 0) { d.z = 0; if (Math.abs(d.vz) > 40) { d.vz = -d.vz * 0.35; d.vx *= 0.5; d.vy *= 0.5; } else { d.vz = 0; d.vx = d.vy = 0; } } }
+    if (d.z > 0 || d.vz > 0) { d.vz -= 300 * dt; d.z += d.vz * dt; moveCircle(d, d.vx * dt, d.vy * dt, 2); if (d.z <= 0) { d.z = 0; if (!d.fell) { d.fell = true; if (d.kind === 'item') sfxAt('drop', d.x, d.y, { gap: 0.07 }); } if (Math.abs(d.vz) > 40) { d.vz = -d.vz * 0.35; d.vx *= 0.5; d.vy *= 0.5; } else { d.vz = 0; d.vx = d.vy = 0; } } }
     const dist = Math.hypot(d.x - player.x, d.y - player.y);
     if (!d.vac && d.kind !== 'globe' && autoRun()) d.vac = true; // round 112: an auto run draws in gold and every other drop as it falls (health orbs stay)
     const magnet = d.kind === 'gold' ? 60 : d.kind === 'knell' ? 80 : d.kind === 'globe' || d.kind === 'chrism' || d.kind === 'vkey' || d.kind === 'ember' || d.kind === 'ingr' || d.kind === 'rtear' || d.kind === 'rubric' || d.kind === 'testament' || d.kind === 'indul' ? 40 : 0;
@@ -11335,7 +11463,7 @@ function updateDrops(dt) {
     if (d.t > 0.4 && dist > 0.5 && (dist < magnet || (d.vac && !full))) { const s = (d.vac ? (autoRun() ? Math.max(330, dist * 2) : 330) : 210) * dt; /* an auto run draws them in within a second or two */ d.x += (player.x - d.x) / dist * Math.min(dist, s); d.y += (player.y - d.y) / dist * Math.min(dist, s); }
     if (full && d.t > 0.4 && dist < 14 && !(game.toast && game.toast.msg === 'YOUR BAG IS FULL')) toast('YOUR BAG IS FULL', 1.5);
     if (!full && d.t > 0.4 && dist < (d.kind === 'item' ? 14 : 10)) {
-      d.taken = true; sfx(d.kind === 'gold' ? 'gold' : d.kind === 'globe' ? 'heal' : d.kind === 'knell' ? 'knell' : 'pickup', { gap: d.kind === 'knell' ? 0.07 : 0.045, rate: d.kind === 'item' && d.item.ri >= 3 ? 0.8 : 1 });
+      d.taken = true; sfx(TAKE_OF[d.kind] || (d.kind === 'item' && d.item.ri < 2 ? 'pickup' : 'pickup_rare'), { gap: d.kind === 'knell' ? 0.07 : 0.045 }); if (d.kind === 'globe') sfx('dose');
       if (d.kind === 'knell') { const T0 = game.toll; if (T0 && !T0.done) { T0.v = Math.min(T0.max, T0.v + 3); nums.push({ x: player.x, y: player.y - 46, v: 'TOLL', t: 0, color: PAL.gold1, small: true }); if (T0.v >= T0.max) { T0.done = true; spawnWarden(); } } }
       if (d.kind === 'vkey') { SAVE.vkeys = (SAVE.vkeys || 0) + 1; persist(); toast('BLOODROSE KEY FOUND', 3); game.toastColor = `rgb(${VKEY_RGB})`; game.flash = 0.12; rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.6, r: 50, color: VKEY_RGB }); }
       if (d.kind === 'rtear') { SAVE.tears = tears() + 1; persist(); toast('RELIQUARY TEAR FOUND', 3); game.toastColor = AFF_TIER.ult.col; game.flash = 0.14; sfx('legend', { gap: 0.2 }); rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.7, r: 60, color: AFF_TIER.ult.rgb }); }
@@ -11483,7 +11611,7 @@ function massacre() {
   const m = game.massacre || (game.massacre = { n: 0, last: -9 });
   if (game.time - m.last < 1.2) m.n++; else m.n = 1;
   m.last = game.time;
-  if (m.n === 10 && !game.yard) { sfx('knell', { vol: 0.7, rate: 1.35, gap: 0.3 }); sfx('kill1', { vol: 0.5, rate: 0.8 }); } // round 131: the plate turns red as CARNAGE
+  if (m.n === 10 && !game.yard) { sfx('knell', { vol: 0.7, rate: 1.35, gap: 0.3 }); sfx('kill', { vol: 0.5, rate: 0.8, gap: 0 }); } // round 131: the plate turns red as CARNAGE
 }
 function updateMassacre() {
   const m = game.massacre;
@@ -11498,7 +11626,7 @@ function updateMassacre() {
 
 // Breakables: urns and coffins.
 function breakProp(p) {
-  if (p.broken) return; sfx('break');
+  if (p.broken) return; sfxAt({ urn: 'break_pot', crate: 'break', coffin: 'break' }[p.kind] || 'break', p.x, p.y, { gap: 0.05, rate: p.kind === 'coffin' ? 0.82 : 1 });
   p.broken = true;
   for (const [x, y] of p.tiles) room.solid[y][x] = false;
   room.props = room.props.filter((q) => q !== p);
@@ -11513,7 +11641,7 @@ function hitBreakables(x, y, r) { for (const p of room.props) if (p.breakable &&
 const SHRINES = { judgement: { name: 'SHRINE OF JUDGEMENT', sub: 'LIGHTNING HITS NEARBY FOES', t: 15, rgb: '216,247,255' }, fervor: { name: 'SHRINE OF ZEAL', sub: 'DOUBLE DAMAGE', t: 25, rgb: '224,32,46' }, haste: { name: 'SHRINE OF HASTE', sub: 'FASTER MOVEMENT AND RITES', t: 25, rgb: '95,220,108' }, warding: { name: 'SHRINE OF WARDING', sub: 'HALF DAMAGE TAKEN', t: 25, rgb: '138,224,255' }, plenty: { name: 'SHRINE OF PLENTY', sub: 'EXTRA GOLD', t: 20, rgb: '255,209,85' } };
 function useShrine(p) {
   bumpBounty('shrines');
-  if (p.used) return; sfx('shrine');
+  if (p.used) return; sfxAt('shrine', p.x, p.y);
   p.used = true; const S = SHRINES[p.shrineKind];
   const st = S.t * (pas('shrine') ? 2 : 1); game.buff = { kind: p.shrineKind, t: st, max: st };
   game.banner = { text: S.name, sub: S.sub, t: 0, color: `rgb(${S.rgb})` };
@@ -11522,7 +11650,7 @@ function useShrine(p) {
 }
 function openChest(p) {
   bumpBounty('chests'); questBump('chest');
-  if (p.open) return; sfx('chest');
+  if (p.open) return; sfxAt('chest', p.x, p.y);
   p.open = true; p.frame = 1;
   dropLoot(p.x, p.y + 6, { gold: 10, item: 2, itemBoost: 1, globe: 1 });
   rings.push({ x: p.x, y: p.y - 8, t: 0, max: 0.5, r: 40, color: '255,209,85' });
@@ -11666,7 +11794,7 @@ function updateMelee(dt) {
     const crit = rng() < T.crossbow.crit + G.crit / 100;
     player.cutAt.push({ t: game.time, dir, crit }); if (crit) player.swingCrit = true;
     addPfx({ kind: 'smear', x: player.x, y: player.y - 16, a, arc, r: reach * 0.9, max: 0.14, ramp: shotRamp(), dir, th: crit ? 5 : 3 });
-    sfx('slash', { vol: 0.8, rate: 0.92 + Math.random() * 0.18, gap: 0.05 });
+    sfx('slash', { vol: 0.8, gap: 0.05 });
     let n = 0;
     for (const e of enemies) {
       if (e.dead || e.state === 'spawn' || e.under || (e.spawnDelay > 0)) continue;
@@ -11678,7 +11806,7 @@ function updateMelee(dt) {
       if (first) strikeSets(SW, e);
     }
     hitBreakables(player.x + Math.cos(a) * 26, player.y + Math.sin(a) * 26, 16);
-    if (n) { sfx('stab', { vol: 0.7, rate: 0.9 + Math.random() * 0.25, gap: 0.05 }); if (crit) { game.shake = Math.max(game.shake, 1.2); sfx('shing', { vol: 0.6, rate: 0.95 + Math.random() * 0.15, gap: 0.1 }); } }
+    if (n) { sfx('stab', { vol: 0.8, gap: 0.05 }); if (crit) { game.shake = Math.max(game.shake, 1.2); sfx('shing', { vol: 0.6, rate: 0.95 + Math.random() * 0.15, gap: 0.1 }); } }
     if (!first && !extra) afterSwingSets(SW, a);
   };
   later(MELEE.strike, () => cut(1, true));
@@ -11707,7 +11835,7 @@ function vdaggerLaunch() {
   if (!t) return;
   V.n = 0; V.st = 'fly'; V.t = 0; V.tgt = t; V.cx = t.x; V.cy = t.y; V.tick = 0;
   vSpin(0.16); later(0.16, () => vPose('throw', 0.2)); whirlFx(player.x, player.y, 40, shotRamp(), 3); // round 123: he spins and sends them
-  sfx('shing', { vol: 0.7, rate: 1.1, gap: 0.1 }); sfx('whirl', { vol: 0.5, rate: 1.3, gap: 0.1 });
+  sfx('storm', { gap: 0.1 });
 }
 function updateVDaggers(dt) {
   const p = player; if (!p) return;
@@ -11893,7 +12021,7 @@ function updateBolts(dt) {
       b.x += b.vx * dt / 3; b.y += b.vy * dt / 3;
       if (room.props.some((q) => q.breakable && Math.hypot(q.x - b.x, q.y - 8 - b.y) < 9)) { hitBreakables(b.x, b.y + 2, 4); b.life = 0; break; }
       b.z = Math.max(4, (b.z ?? 10) + (b.zv || 0) * dt / 3);
-      if (solidAt(b.x, b.y + b.z)) { b.life = 0; sparks(b.x, b.y, PAL.iron0, 4); playFx('fx', 'impact', b.x, b.y, 30, { small: true }); break; }
+      if (solidAt(b.x, b.y + b.z)) { b.life = 0; sfxAt(b.shard ? 'bolt_glass' : 'thunk', b.x, b.y, { gap: 0.08 }); sparks(b.x, b.y, PAL.iron0, 4); playFx('fx', 'impact', b.x, b.y, 30, { small: true }); break; }
       for (const e of enemies) {
         if (e.dead || e.state === 'spawn' || b.hit.has(e)) continue;
         const hy = e.y - e.hy, hr = e.hr;
@@ -12616,7 +12744,7 @@ function castCenser() {
   for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; parts.push({ kind: 'spark', x: player.x + Math.cos(a) * 30, y: player.y + Math.sin(a) * 20, z: 0, vx: Math.cos(a) * 90, vy: Math.sin(a) * 60, vz: 0, c: pick([PAL.ember0, PAL.ember1]), life: 0.4 }); }
   addFervor(15 + wound('riteCenser') * 5); sfx('thurible', { rate: 0.7, vol: 1.4 }); game.shake = Math.max(game.shake, 3);
 }
-function castWard() { player.wardT = game.time + (G.powers.has('wardLong') ? 6 : 3) + wound('riteWard'); if (wound('riteWard')) player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.05 * wound('riteWard')); player.freePerfect = true; if (G.powers.has('wardLong')) player.charges = G.charges; rings.push({ x: player.x, y: player.y - 20, t: 0, max: 0.5, r: 40, color: '216,247,255' }); sfx('shrine', { rate: 1.4, vol: 0.6 }); }
+function castWard() { player.wardT = game.time + (G.powers.has('wardLong') ? 6 : 3) + wound('riteWard'); if (wound('riteWard')) player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.05 * wound('riteWard')); player.freePerfect = true; if (G.powers.has('wardLong')) player.charges = G.charges; rings.push({ x: player.x, y: player.y - 20, t: 0, max: 0.5, r: 40, color: '216,247,255' }); sfx('hymn', { gap: 0.1 }); }
 // ------------------------------------------------- the Mendicant's rites ---
 const mSyn = (id) => { const st = RITE_BY[id].set; return sb(st, 2) || sbw(st); };
 // The way a blow faces: the aimed drag, else the best cluster in reach, else ahead.
@@ -12637,7 +12765,7 @@ function maceHit(x, y, r, dmgK, o = {}) {
     if (o.each) o.each(e); out.push(e);
   }
   hitBreakables(x, y, Math.min(r, 30));
-  if (!o.quiet) { rings.push({ x, y, t: 0, max: 0.3, r: r * 1.05, color: o.rgb || '255,244,176', flat: true }); vemit(x, y - 8, { n: 10, ramp: o.ramp || SR, sp: 130, up: 30, life: 0.3, grav: 160, size: 2, glow: 4 }); game.shake = Math.max(game.shake, out.length ? 1.8 : 0.8); sfx('slash', { vol: 0.9, rate: 0.85 + Math.random() * 0.15, gap: 0.06 }); if (out.length) sfx('stab', { vol: 0.8, rate: 0.85, gap: 0.06 }); }
+  if (!o.quiet) { rings.push({ x, y, t: 0, max: 0.3, r: r * 1.05, color: o.rgb || '255,244,176', flat: true }); vemit(x, y - 8, { n: 10, ramp: o.ramp || SR, sp: 130, up: 30, life: 0.3, grav: 160, size: 2, glow: 4 }); game.shake = Math.max(game.shake, out.length ? 1.8 : 0.8); sfx('slash', { vol: 0.95, rate: 0.9, gap: 0.06 }); if (out.length) sfx('stab', { vol: 0.9, rate: 0.9, gap: 0.06 }); }
   return out;
 }
 const maceRing = (r, dmgK, o = {}) => maceHit(player.x, player.y, r, dmgK, o);
@@ -12699,7 +12827,7 @@ function castMM2(aim) {
     const ring = () => { vPose('clash', 0.3); sparks(player.x + player.face * 4, player.y - 44, PAL.gold0, 12); maceRing(95, 1, { rgb: '255,209,85', ramp: 'gold', each: (e) => { if (!e.boss) e.bound = Math.max(e.bound || 0, 1); if (e.state === 'windup') { e.state = 'move'; e.t = 0; } } }); chimeFx(95); addFervor((12 + (mSyn('toll') ? 6 : 0) + wound('riteToll') * 5) * (G.powers.has('loudToll') ? 2 : 1)); sfx('knell', { vol: 0.9 }); };
     ring(); if (tw) later(0.6, ring);
   }
-  else if (id === 'vow') { player.vowT = game.time + (3 + (mSyn('vow') ? 1 : 0) + wound('riteVow')) * (G.powers.has('longVow') ? 2 : 1); if (tw) player.charges = G.charges; rings.push({ x: player.x, y: player.y, t: 0, max: 0.5, r: 50, color: '255,122,31', flat: true }); sfx('shrine', { vol: 0.6 }); }
+  else if (id === 'vow') { player.vowT = game.time + (3 + (mSyn('vow') ? 1 : 0) + wound('riteVow')) * (G.powers.has('longVow') ? 2 : 1); if (tw) player.charges = G.charges; rings.push({ x: player.x, y: player.y, t: 0, max: 0.5, r: 50, color: '255,122,31', flat: true }); sfx('ember', { vol: 0.7 }); sfx('hymn', { vol: 0.8 }); }
   else if (id === 'shards') { player.shardN = 6 + (mSyn('shards') ? 2 : 0) + wound('riteShards') * 2; sparks(player.x, player.y - 30, PAL.iron0, 10); sfx('shoot', { rate: 0.6 }); }
   else if (id === 'wellspring') {
     player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.1); player.wellT = game.time + 4 + wound('riteWellspring');
@@ -12907,11 +13035,11 @@ function castAM1(aim) {
 }
 function castAM2() {
   const p = player, id = riteOf('m2').id, tw = twist(id), n = shardCount(), S = p.shards || [];
-  if (id === 'sward') { p.swardT = game.time + 4 + wound('riteSward'); if (tw) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15); rings.push({ x: p.x, y: p.y - 16, t: 0, max: 0.5, r: 34, color: '190,130,255' }); sfx('shrine', { rate: 1.5, vol: 0.5 }); }
+  if (id === 'sward') { p.swardT = game.time + 4 + wound('riteSward'); if (tw) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15); rings.push({ x: p.x, y: p.y - 16, t: 0, max: 0.5, r: 34, color: '190,130,255' }); sfx('hymn', { rate: 1.05, gap: 0.1 }); }
   else if (id === 'votive') {
     const k = (tw ? 5 : 3) + wound('riteVotive'), until = game.time + 8 + (aSyn('votive') ? 4 : 0);
     p.votives = (p.votives || []).filter((t) => t > game.time); for (let i = 0; i < k && p.votives.length < 12; i++) p.votives.push(until);
-    rings.push({ x: p.x, y: p.y - 20, t: 0, max: 0.5, r: 44, color: '190,130,255' }); vemit(p.x, p.y - 24, { n: 18, ramp: 'violet', sp: 80, life: 0.5, glow: 5 }); sfx('shrine', { rate: 1.2, vol: 0.6 });
+    rings.push({ x: p.x, y: p.y - 20, t: 0, max: 0.5, r: 44, color: '190,130,255' }); vemit(p.x, p.y - 24, { n: 18, ramp: 'violet', sp: 80, life: 0.5, glow: 5 }); sfx('hymn', { rate: 0.94, gap: 0.1 });
   }
   else if (id === 'splinter') { p.splinterT = game.time + 5 + wound('riteSplinter') * 2 + (aSyn('splinter') ? 2 : 0); sparks(p.x, p.y - 30, PAL.violet0, 12); sfx('shoot', { rate: 0.6 }); }
   else if (id === 'shardchain') {
@@ -13248,7 +13376,7 @@ function updatePlayer(dt) {
   // Round 124: the Baptist's Hood (heal in your own pools) and the Still Cloak (a ward after 1 s standing still).
   if (G.powers.has('poolHeal') && pools.some((pl) => Math.hypot((p.x - pl.x) / pl.r, (p.y - pl.y) / (pl.r * 0.6)) <= 1)) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02 * dt);
   if (G.powers.has('stillWard')) { if (Math.hypot(input.mx, input.my) < 0.1 && !(p.dashT > 0)) p.stillT = (p.stillT || 0) + dt; else p.stillT = 0;
-    if (p.stillT >= 1 && !p.stillWard) { p.stillWard = true; rings.push({ x: p.x, y: p.y - 20, t: 0, max: 0.4, r: 26, color: '138,224,255' }); sfx('shrine', { vol: 0.3, rate: 1.4, gap: 0.5 }); }
+    if (p.stillT >= 1 && !p.stillWard) { p.stillWard = true; rings.push({ x: p.x, y: p.y - 20, t: 0, max: 0.4, r: 26, color: '138,224,255' }); sfx('hymn', { vol: 0.6, gap: 0.5 }); }
     if (p.stillWard && (p.wardBlink = (p.wardBlink || 0) - dt) <= 0) { p.wardBlink = 0.6; rings.push({ x: p.x, y: p.y - 22, t: 0, max: 0.45, r: 22, color: '138,224,255' }); } }
   game.boundN = sb('confessor', 4) ? enemies.reduce((n, e) => n + (!e.dead && e.bound > 0 ? 1 : 0), 0) : 0;
   if (p.rainT > 0 && sb('choir', 4)) { p.slowT = 0; p.rootT = 0; }
@@ -13268,7 +13396,7 @@ function updatePlayer(dt) {
     if (sb('stride', 6)) for (const e of enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 16 + e.r) e.brandT = game.time + 6;
     // The Penitent's Stride: the dash leaves a line of holy fire.
     if (p.dashT <= 0 && (sb('stride', 2) || p.stepTrail)) skillFx.push({ kind: 'trail', rite: p.stepTrail ? p.trailRite || null : null, seed: rng() * 9, x0: p.dashX, y0: p.dashY, x1: p.x, y1: p.y, t: 0, max: p.stepTrail ? 3 + wound('riteStep') : 2, tick: 0, k: p.stepTrail ? 4 * (1 + wound('riteStep') * 0.5) : 1 });
-    if (p.dashT <= 0 && p === player) { p.skidT = game.time + 0.09; kickDust(p.x, p.y, p.dashDx, p.dashDy, 7); } // round 194: he plants a foot and skids
+    if (p.dashT <= 0 && p === player) { p.skidT = game.time + 0.09; sfx('land', { gap: 0.1 }); kickDust(p.x, p.y, p.dashDx, p.dashDy, 7); } // round 194: he plants a foot and skids
     p.ghostT -= dt;
     if (p.ghostT <= 0) { p.ghostT = 0.025; ghosts.push({ x: p.x, y: p.y, face: p.face, i: Math.floor((T.dash.time - p.dashT) / T.dash.time * 3), t: 0 }); }
     p.anim = 'dash';
@@ -13286,7 +13414,7 @@ function updatePlayer(dt) {
   tut.flags.moved += Math.hypot(p.x - ox, p.y - oy);
   p.animT += dt;
   // A puff of dust at each footfall while running (round 62).
-  if (p.anim === 'run') { const si = Math.floor(p.animT * 16) % 8; if (si !== p.stepI && (si === 0 || si === 4) && !LOWFX && game.scene === 'wound') vemit(p.x - p.face * 3, p.y - 1, { n: 3, ramp: 'bone', sp: 18, up: 14, life: 0.3, grav: 50, size: 2, glow: 0 }); p.stepI = si; }
+  if (p.anim === 'run') { const si = Math.floor(p.animT * 16) % 8; if (si !== p.stepI && (si === 0 || si === 4) && p === player) sfx(stepSound(p), { gap: 0.12, pan: si ? 0.07 : -0.07, wet: 0.7 }); if (si !== p.stepI && (si === 0 || si === 4) && !LOWFX && game.scene === 'wound') vemit(p.x - p.face * 3, p.y - 1, { n: 3, ramp: 'bone', sp: 18, up: 14, life: 0.3, grav: 50, size: 2, glow: 0 }); p.stepI = si; }
   if (p.dashT <= 0 && game.time - p.dashStart > 0.3) { p.dashX = undefined; p.dashY = undefined; }
 }
 
@@ -13312,6 +13440,7 @@ function update(realDt) {
   if (game.news && game.state === 'play' && game.scene === 'town' && !game.dialog && !tut.on && game.real > 1.2) { game.newsFor = game.news; game.news = null; game.state = 'news'; persist(); sfx('shrine', { rate: 1.4, vol: 0.5 }); }
   // Music and ambience follow the scene.
   // While a Warden lives its battle loop plays: orchestral, or the organ in the Drowned Nave.
+  soundTick(realDt);
   const mus = game.state === 'dead' ? 'dead' : ['title', 'chars', 'create'].includes(game.state) ? 'title' : game.scene === 'wound' && game.warden ? 'warden' : game.scene === 'wound' && room && REGION_MUSIC[room.region] ? `region_${room.region}` : game.scene;
   if (mus !== game.music) { game.music = mus; AUDIO.set(mus.startsWith('region_') ? REGION_MUSIC[mus.slice(7)] : mus === 'town' || mus === 'title' ? ['music_town', 'amb_choir', 'amb_town', 'amb_crickets'] : mus === 'warden' ? [curDiff().vigil ? 'music_warden' : ['music_warden', 'music_warden', 'music_warden_nave', 'music_warden_ossuary', 'music_warden_hollow'][stratum()]] : mus === 'wound' ? [curDiff().vigil ? 'music_dungeon' : ['music_undercroft', 'music_undercroft', 'music_nave', 'music_ossuary', 'music_hollow'][stratum()]] : []); }
   // The altar's and the forge's fires crackle as the Saint walks by.
@@ -13974,16 +14103,16 @@ const dieStep = (e) => DIE_STEP * (e.tier === 'elite' ? 1.6 : 1);
 const WDIE = { step: 0.15, hold: 1.6 }; // round 161: the remains stay on the floor until the level is left
 const wardenDies = (e) => e.def.warden && SPR[e.def.sheet].anims[e.def.die] && SPR[e.def.sheet].anims[e.def.die].length > 3;
 const WDIE_FX = {
-  tallyman: (f, i, e) => { if (i === 0) sfx('voice_lo', { rate: 0.5, vol: 3, gap: 0 }); if (i % 3 === 0 && i < 15) { sfx('scrape', { rate: 1.5 - i * 0.05, vol: 1.6, gap: 0 }); if (!LOWFX) vemit(e.x + [-34, 30, -24, 34, 0][i / 3], e.y - 74 + i * 4, { n: 8, ramp: i === 6 ? 'water' : 'gold', sp: 20, up: 40, life: 1, grav: -10 }); } if (i === 7) sfx('clatter', { rate: 1.3, vol: 1.8, gap: 0 }); }, // round 200: his five lights go out one by one, and the coins run out of the coat
+  tallyman: (f, i, e) => { if (i === 0) sfx('voice_lo', { rate: 0.7, vol: 3, gap: 0 }); if (i % 3 === 0 && i < 15) { sfx('scrape', { rate: 1.5 - i * 0.05, vol: 1.6, gap: 0 }); if (!LOWFX) vemit(e.x + [-34, 30, -24, 34, 0][i / 3], e.y - 74 + i * 4, { n: 8, ramp: i === 6 ? 'water' : 'gold', sp: 20, up: 40, life: 1, grav: -10 }); } if (i === 7) sfx('clatter', { rate: 1.3, vol: 1.8, gap: 0 }); }, // round 200: his five lights go out one by one, and the coins run out of the coat
   hollowSaint: (f, i, e) => { if (i === 0) sfx('ash', { vol: 0.8, rate: 0.7 }); if (i === 3) sfx('shrine', { vol: 0.5, rate: 0.6, gap: 0 }); if (!LOWFX && i < 14) vemit(e.x + rand(-10, 10), e.y - 70 + i * 4, { n: 4, ramp: 'violet', ang: -0.4, arc: 0.6, sp: 24, up: 30, life: 1, grav: -10 }); }, // round 186: the shadow lifts away as violet smoke
   candlemass: (f, i, e) => { if (i === 0) sfx('burn', { vol: 0.6, rate: 0.7 }); if (i === 11) { sfx('puff', { vol: 0.7, rate: 0.6, gap: 0 }); if (!LOWFX) vemit(e.x, e.y - 14, { n: 10, ramp: 'bone', sp: 10, up: 26, life: 1.6, grav: -12, size: 2 }); } },
   tideBishop: (f, i, e) => { if (i % 3 === 0) rings.push({ x: e.x + rand(-14, 14), y: e.y - 2, t: 0, max: 0.9, r: 26 + i * 2, color: '111,224,208' }); if (i === 2) sfx('drip', { vol: 0.8, rate: 0.6 }); },
   charnelKing: (f, i, e) => { if (i === 0) sfx('burn', { vol: 0.8, rate: 0.8 }); if (!LOWFX && i < 15) vemit(e.x, e.y - Math.max(4, 40 - i * 2.5), { n: 5, ramp: 'fire', sp: 18, up: 60, life: 0.9, grav: -30, size: 2, glow: 4 }); },
-  ladyOfNails: (f, i, e) => { if (i === 1) sfx('block', { vol: 0.9, rate: 0.6, gap: 0 }); if (i === 3) { sfx('glass', { vol: 0.9, rate: 0.5, gap: 0 }); pfxHit(e.x, e.y - 30, true, 'iron'); game.shake = Math.max(game.shake || 0, 4); } },
-  bellwright: (f, i, e) => { if (i === 2) { sfx('knell', { vol: 1, rate: 0.55, gap: 0 }); rings.push({ x: e.x, y: e.y - 30, t: 0, max: 1.2, r: 120, color: '255,192,74' }); } if (i === 6) { sfx('break', { vol: 0.8, rate: 0.6 }); game.shake = Math.max(game.shake || 0, 6); } },
+  ladyOfNails: (f, i, e) => { if (i === 1) sfx('block', { vol: 0.9, rate: 0.6, gap: 0 }); if (i === 3) { sfxAt('break_glass', e.x, e.y, { vol: 1.2, rate: 0.8, gap: 0 }); pfxHit(e.x, e.y - 30, true, 'iron'); game.shake = Math.max(game.shake || 0, 4); } },
+  bellwright: (f, i, e) => { if (i === 2) { sfx('knell', { vol: 1, rate: 0.55, gap: 0 }); rings.push({ x: e.x, y: e.y - 30, t: 0, max: 1.2, r: 120, color: '255,192,74' }); } if (i === 6) { sfxAt('break_iron', e.x, e.y, { vol: 1.2, rate: 0.75 }); game.shake = Math.max(game.shake || 0, 6); } },
   organist: (f, i, e) => { if (i === 1) sfx('drip', { vol: 0.8, rate: 0.5 }); if (!LOWFX && i > 5 && i < 15) vemit(e.x + rand(-12, 12), e.y - 2, { n: 2, ramp: 'water', sp: 4, up: 26, life: 0.7, grav: -10, size: 2 }); },
-  doorkeeper: (f, i, e) => { if (i === 1) sfx('break', { vol: 0.9, rate: 0.6 }); if (i === 6) sfx('break', { vol: 0.7, rate: 0.9 }); if (!LOWFX && i > 2 && i < 12) vemit(e.x + rand(-12, 12), e.y - 50 + rand(-10, 10), { n: 3, ramp: 'gold', sp: 20, up: 30, life: 0.9, size: 2, glow: 4 }); if (i === 10 && !LOWFX) vemit(e.x, e.y - 40, { n: 14, ramp: 'gold', sp: 10, up: 70, life: 1.6, grav: -30, size: 2, glow: 6 }); }, // round 182: light leaks from the breaking stone, then rises
-  ossuarch: (f, i, e) => { if (i === 2) sfx('break', { vol: 0.9, rate: 0.75 }); if (i === 7) sfx('break', { vol: 0.6, rate: 1.1 }); if (!LOWFX && i > 3 && i < 12) vemit(e.x + rand(-20, 20), e.y - 4, { n: 3, ramp: 'bone', sp: 16, up: 14, life: 0.8, size: 2 }); },
+  doorkeeper: (f, i, e) => { if (i === 1) sfxAt('break_stone', e.x, e.y, { vol: 1.2, rate: 0.75 }); if (i === 6) sfxAt('break_stone', e.x, e.y, { vol: 0.9, rate: 1 }); if (!LOWFX && i > 2 && i < 12) vemit(e.x + rand(-12, 12), e.y - 50 + rand(-10, 10), { n: 3, ramp: 'gold', sp: 20, up: 30, life: 0.9, size: 2, glow: 4 }); if (i === 10 && !LOWFX) vemit(e.x, e.y - 40, { n: 14, ramp: 'gold', sp: 10, up: 70, life: 1.6, grav: -30, size: 2, glow: 6 }); }, // round 182: light leaks from the breaking stone, then rises
+  ossuarch: (f, i, e) => { if (i === 2) sfxAt('clatter', e.x, e.y, { vol: 1.8, rate: 0.8, gap: 0 }); if (i === 7) sfxAt('clatter', e.x, e.y, { vol: 1.4, rate: 1, gap: 0 }); if (!LOWFX && i > 3 && i < 12) vemit(e.x + rand(-20, 20), e.y - 4, { n: 3, ramp: 'bone', sp: 16, up: 14, life: 0.8, size: 2 }); },
   ashWidow: (f, i, e) => { if (i === 0) sfx('ash', { vol: 0.8 }); if (!LOWFX && i < 14) vemit(e.x - 6 + rand(-8, 8), e.y - 50 + i * 3, { n: 4, ramp: 'bone', ang: -0.3, arc: 0.4, sp: 30, up: 12, life: 1.2, size: 2 }); },
   cardinal: (f, i, e) => { if (i === 2) sfx('shrine', { vol: 0.6, rate: 0.8 }); if (!LOWFX && i > 2 && i < 13) vemit(e.x, e.y - 40 + i * 2, { n: 4, ramp: 'holy', sp: 8, up: 50, life: 1.1, grav: -20, size: 2, glow: 3 }); },
 };
@@ -14045,7 +14174,7 @@ function startCrumble(e) {
     else if (kind === 'burn') { c.ash = r < 0.09; }
     return c; });
   for (const ch of cr.chunks.values()) ch.z = -ch.by;
-  if (kind === 'burn') sfx('burn', { vol: 0.6, rate: 1.2 }); else if (kind === 'shatter') sfx('break', { vol: 0.8, rate: 0.75 }); else if (kind === 'melt') sfx('drip', { vol: 0.7, rate: 0.7 }); else if (kind === 'fade') sfx('shrine', { vol: 0.35, rate: 1.4 });
+  if (kind === 'burn') sfx('burn', { vol: 0.6, rate: 1.2 }); else if (kind === 'shatter') sfx('break_glass', { vol: 0.9, rate: 0.85 }); else if (kind === 'melt') sfx('drip', { vol: 0.7, rate: 0.7 }); else if (kind === 'fade') sfx('hymn', { vol: 0.7, rate: 0.8 });
   return cr;
 }
 // A cell landing on the heap: it rolls to a lower column up to two over, then stacks there.
@@ -14121,7 +14250,7 @@ const WEND_FX = {
   gibbeted: (e, i, m) => { if (i === 0) { sfxAt('chain', e.x, e.y, { rate: 0.8, vol: 1.2, gap: 0 }); if (m) gush(e.x, e.y, 60, 16, m, { sp: 60, up: 80 }); } if (i === 3) { sfxAt('mslam', e.x, e.y, { rate: 0.6, vol: 1.3, gap: 0 }); sfxAt('clatter', e.x, e.y, { rate: 0.7, gap: 0 }); game.shake = Math.max(game.shake, 7); for (const s of [-1, 1]) kickDust(e.x, e.y, s, 0, 9); vemit(e.x, e.y, { n: 16, ramp: 'iron', sp: 90, up: 70, life: 0.6, grav: 200, glow: 0 }); if (m) { gush(e.x, e.y, 14, 22, m, { sp: 70, up: 50 }); goreDecal('s_pool', 0, e.x + 6, e.y + 2, { a: 0.85 }); } } },
   eelkeeper: (e, i, m) => { if (i === 0) { sfxAt('wave', e.x, e.y, { rate: 1, vol: 1.1, gap: 0 }); wendFly(e, 'weel', 5); if (m) gush(e.x, e.y, 34, 18, m, { sp: 60, up: 70 }); } if (i < 4) vemit(e.x, e.y - 10, { n: 9, ramp: 'water', sp: 70, up: 60, life: 0.6, grav: 220, spread: 16, glow: 0 }); if (i === 2) { sfxAt('break', e.x, e.y, { rate: 0.8, vol: 1.1, gap: 0 }); game.shake = Math.max(game.shake, 4); if (m) goreDecal('s_pool', 1, e.x, e.y + 2, { a: 0.8 }); } if (i === 3) sfxAt('splat', e.x, e.y, { rate: 0.8, gap: 0 }); },
   fieldhand: (e, i) => { if (i === 0) sfxAt('burn', e.x, e.y, { rate: 0.8, vol: 1.3, gap: 0 }); if (i < 4) vemit(e.x, e.y - 70 + i * 16, { n: 12, ramp: 'fire', sp: 34, up: 80, life: 0.9, grav: -30, spread: 14 }); if (i === 2) { sfxAt('clatter', e.x, e.y, { rate: 1.2, gap: 0 }); goreDecal('s_scorch', 0, e.x, e.y, { a: 0.8 }); } if (i === 4) { sfxAt('ash', e.x, e.y, { vol: 0.8, gap: 0 }); vemit(e.x, e.y - 8, { n: 18, ramp: 'dust', sp: 26, up: 50, life: 1.3, grav: 0, spread: 16, glow: 0 }); } },
-  saltbride: (e, i) => { if (i === 0) sfxAt('glass', e.x, e.y, { rate: 0.6, vol: 1.3, gap: 0 }); if (i < 4) vemit(e.x + (i > 1 ? 24 * (e.face < 0 ? -1 : 1) : 0), e.y - 44 + i * 13, { n: 12, ramp: 'bone', sp: 60, up: 40, life: 0.7, grav: 220, spread: 10, glow: 0 }); if (i === 2) { sfxAt('break', e.x, e.y, { rate: 0.7, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 5); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 70, max: 0.45, ramp: 'bone', ground: true }); } if (i === 3) { sfxAt('ash', e.x, e.y, { rate: 1.2, vol: 0.8, gap: 0 }); vemit(e.x, e.y - 6, { n: 22, ramp: 'bone', sp: 80, up: 20, life: 0.9, grav: 40, spread: 20, glow: 0 }); } },
+  saltbride: (e, i) => { if (i === 0) sfxAt('glass', e.x, e.y, { rate: 0.6, vol: 1.3, gap: 0 }); if (i < 4) vemit(e.x + (i > 1 ? 24 * (e.face < 0 ? -1 : 1) : 0), e.y - 44 + i * 13, { n: 12, ramp: 'bone', sp: 60, up: 40, life: 0.7, grav: 220, spread: 10, glow: 0 }); if (i === 2) { sfxAt('break_glass', e.x, e.y, { rate: 0.8, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 5); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 70, max: 0.45, ramp: 'bone', ground: true }); } if (i === 3) { sfxAt('ash', e.x, e.y, { rate: 1.2, vol: 0.8, gap: 0 }); vemit(e.x, e.y - 6, { n: 22, ramp: 'bone', sp: 80, up: 20, life: 0.9, grav: 40, spread: 20, glow: 0 }); } },
   bookbinder: (e, i, m) => { if (i === 0) { sfxAt('rustle', e.x, e.y, { rate: 1.2, vol: 1.4, gap: 0 }); if (m) gush(e.x, e.y, 40, 14, m, { sp: 60, up: 80 }); } if (i < 3) wendFly(e, 'wpage', 7, 150); if (i === 3) { sfxAt('lidslam', e.x, e.y, { rate: 1.1, vol: 1.3, gap: 0 }); game.shake = Math.max(game.shake, 6); for (const s of [-1, 1]) kickDust(e.x, e.y, s, 0, 8); if (m) goreDecal('s_blood', 1, e.x, e.y + 3, { a: 0.8 }); } },
 };
 function updateFalls(dt) {
@@ -15710,7 +15839,7 @@ function spriteBust(sheet, anim) {
   return (SPR_BUST[key] = r);
 }
 const monBust = (id) => (MON[id] && MON[id].sheet ? spriteBust(MON[id].sheet, MON[id].walk) : null);
-// Round 157: a quiet wordless murmur as each townsperson's line opens (tools/build-voices.py): register and pitch.
+// Round 157: a quiet wordless murmur as each townsperson's line opens (tools/sound/voices.py): register and pitch.
 const VOICE_OF = { leechwife: ['hi', 0.62], fed: ['mid', 0.6], odo: ['lo', 0.85], merrin: ['hi', 0.85], tamsin: ['mid', 0.85], ansel: ['lo', 0.9], hew: ['hi', 0.9], odile: ['hi', 1], plushseller: ['hi', 1.12], enchanter: ['hi', 0.9], vane: ['lo', 0.95], hollis: ['lo', 0.86], cinder: ['lo', 1.1], priest: ['lo', 1.1], guard: ['lo', 1], lamplighter: ['lo', 1.05], beggar: ['lo', 0.8], barkeep: ['mid', 0.9], crier: ['mid', 1.08], pell: ['mid', 1] };
 function renderDialog() {
   const d = game.dialog, x = 70, w = W - 140, who = d.who ? d.who[d.i] : d.id, SP = SPEAKER[who];
@@ -16255,7 +16384,7 @@ function updateSkills(dt) {
     HIT_RITE = f.rite || null; f.t += dt;
     skillFxEmit(f, dt); pfxSkill(f);
     if (f.kind === 'pillar' && !f.hit && f.t >= 0.22) {
-      f.hit = true; game.shake = Math.max(game.shake, 3); sfx('penance', { vol: 0.35, rate: 1.4, gap: 0.08 });
+      f.hit = true; game.shake = Math.max(game.shake, 3); sfxAt('judge', f.x, f.y, { vol: 0.6, rate: 1.1, gap: 0.08 });
       for (const e of nearestFoes(f.x, f.y, 99, 24 * WS)) { hurtEnemy(e, f.dmg, rng() < 0.3, 0, 1, 40); if (f.stun && !e.boss) e.bound = Math.max(e.bound || 0, f.stun); }
       if (isAnch() && player.penRite === 'relicjudge') { const t = nearestFoes(f.x, f.y, 1, 30)[0]; if (t) for (const s of player.shards || []) fireShard(s, t, shardCount(), { quiet: true }); } // Judgement of Relics
       playFx('fx', 'impact', f.x, f.y - 10, 22);
@@ -16282,7 +16411,7 @@ function updateSkills(dt) {
     // The holy fire a Penitent's dash leaves: foes on the line burn.
     if (f.kind === 'trail' && f.t < f.max - 0.4 && rng() < dt * 40) { const u = rng(); vemit(f.x0 + (f.x1 - f.x0) * u, f.y0 + (f.y1 - f.y0) * u, { n: 1, ramp: 'fire', sp: 12, up: 45, life: 0.9, grav: -10, drag: 1, size: 2, glow: 5 }); }
     if (f.kind === 'trail' && (f.tick -= dt) <= 0) { f.tick = 0.3; const lx = f.x1 - f.x0, ly = f.y1 - f.y0, L2 = lx * lx + ly * ly || 1; for (const e of enemies) { if (e.dead || e.state === 'spawn') continue; const u = Math.max(0, Math.min(1, ((e.x - f.x0) * lx + (e.y - f.y0) * ly) / L2)); if (Math.hypot(e.x - f.x0 - lx * u, e.y - f.y0 - ly * u) < 10 + e.r) hurtEnemy(e, 5 * (f.k || 1) * (G.powers.has('hotTrail') ? 2 : 1), false, 0, 0, 0, { status: true, color: PAL.ember1, kind: 'trail' }); } }
-    if (f.kind === 'choir' && !f.hit && f.t >= 0.55) { f.hit = true; game.shake = 6; game.flash = 0.08; sfx('elite', { vol: 0.5, rate: 1.5, gap: 0.2 }); for (const e of nearestFoes(f.x, f.y, 99, f.r)) { const dx = e.x - f.x, dy = e.y - f.y, d = Math.hypot(dx, dy) || 1; hurtEnemy(e, f.dmg, true, dx / d, dy / d, 140); } }
+    if (f.kind === 'choir' && !f.hit && f.t >= 0.55) { f.hit = true; game.shake = 6; game.flash = 0.08; sfxAt('judge', f.x, f.y, { vol: 1.1, rate: 0.9, gap: 0.1 }); for (const e of nearestFoes(f.x, f.y, 99, f.r)) { const dx = e.x - f.x, dy = e.y - f.y, d = Math.hypot(dx, dy) || 1; hurtEnemy(e, f.dmg, true, dx / d, dy / d, 140); } }
   }
   skillFx = skillFx.filter((f) => f.t < f.max);
 }
@@ -16746,7 +16875,7 @@ function renderBagRubrics(L) {
 function salvageRubrics(list) {
   const n = list.reduce((a, q) => a + RUB_SALVAGE[q.t - 1], 0), gone = new Set(list.map((q) => q.u));
   SAVE.rubrics = rubrics().filter((q) => !gone.has(q.u)); SAVE.embers = embers() + n; rubBuild(); persist();
-  toast(`+${n} EMBERSTONE${n > 1 ? 'S' : ''}`, 1.8); game.toastColor = PAL.ember1; sfx('gold', { rate: 0.8 });
+  toast(`+${n} EMBERSTONE${n > 1 ? 'S' : ''}`, 1.8); game.toastColor = PAL.ember1; sfx('ember_pick', { gap: 0 });
 }
 function bagRubricsTap(L, x, y) {
   const G0 = rubBagGeo(L), I = game.inv;
@@ -17293,7 +17422,7 @@ function propClash() {
   for (const sp of room.interact.filter((q) => !q.who)) for (const n of room.npcs) { if (n.path || n.circle) continue; const d = Math.hypot(sp.x - n.x, sp.y - n.y); if (d < sp.r + 8) out.push(`${n.npc}@${Math.round(n.x)},${Math.round(n.y)} on the ${sp.site ? sp.site.id : sp.label} spot (${Math.round(d)} px)`); }
   return out;
 }
-window.HS = { LAMP_ROUND, townNight, castPic, useStratum, captiveFree, captiveBuild, fedBuild, allyLeave, CAPTIVE, FREED_TOWN, leechCalls, revealAround, mapMarks, inkPaint, stampIcon, MAP_ICON, townInk, get fxs() { return fxs; }, TRADE, tradeBuild, tradeRoll, openTrade, closeTrade, tradeDo, tradeTap, tradeLayout, tradeStop, graveDrop, graveLegend, legDrops, tallyHit, tallyCut, deadHands, takeRanks, UNDER_MIX, graveKills, gravePay, underMix, huntState, huntsDone, sixthOpen, goUnder, GRAVES, UNDER, SIDE, crierEvents, openTravel, renderTravel, drawDropLabels, hudZones, HUNT_ATK, huntAttack, HUNT, huntShow, huntPart, rsideStart, rsideOffer, RSIDE, nightWakes, sutK, AFX, autoFx, GA, nightBuild, nightAttack, NIGHT, NIGHT_KIND, DEV, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, enchRow, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openMartyr, martyrTap, martyrGeo, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarRow, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, boardGeo, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
+window.HS = { sfx, soundTick, LAMP_ROUND, townNight, castPic, useStratum, captiveFree, captiveBuild, fedBuild, allyLeave, CAPTIVE, FREED_TOWN, leechCalls, revealAround, mapMarks, inkPaint, stampIcon, MAP_ICON, townInk, get fxs() { return fxs; }, TRADE, tradeBuild, tradeRoll, openTrade, closeTrade, tradeDo, tradeTap, tradeLayout, tradeStop, graveDrop, graveLegend, legDrops, tallyHit, tallyCut, deadHands, takeRanks, UNDER_MIX, graveKills, gravePay, underMix, huntState, huntsDone, sixthOpen, goUnder, GRAVES, UNDER, SIDE, crierEvents, openTravel, renderTravel, drawDropLabels, hudZones, HUNT_ATK, huntAttack, HUNT, huntShow, huntPart, rsideStart, rsideOffer, RSIDE, nightWakes, sutK, AFX, autoFx, GA, nightBuild, nightAttack, NIGHT, NIGHT_KIND, DEV, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, enchRow, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openMartyr, martyrTap, martyrGeo, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarRow, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, boardGeo, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
 </script>
 </body>
 </html>

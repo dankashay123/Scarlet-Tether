@@ -42,7 +42,7 @@ let bad = 0; const ok = (c, m) => { console.log(c ? 'ok  ' : 'BAD ', m); if (!c)
     }
   }
   if (PARTS.includes('cues')) {
-    ok(await p.evaluate(async () => { for (const n of ['knock', 'above', 'dig', 'breath', 'rustle', 'welldeep', 'haul', 'lidslam']) { const r = await fetch(`assets/audio/${n}.mp3`); if (!r.ok) return false; const d = await new AudioContext().decodeAudioData(await r.arrayBuffer()); if (d.duration < 0.5) return false; } return true; }), 'the eight sounds decode');
+    ok(await p.evaluate(async () => { for (const n of ['knock', 'above', 'dig', 'breath', 'rustle', 'welldeep', 'haul', 'lidslam']) { const d = await HS.AUDIO.sample(n); if (d.duration < 0.3) return false; } return true; }), 'the eight sounds decode');
     const got = {}; for (let s = 50; s < 64 && Object.keys(got).length < 4; s++) { await run({ seed: s, st: 1 + s % 3, diff: 8 }); const ks = await p.evaluate(() => { const r = {}; for (const e of HS.enemies) if (e.arr && !e.minion) r[e.arr.kind] = 1; return Object.keys(r); });
       for (const k of ks) { if (got[k]) continue; await p.evaluate((k) => { const e = HS.enemies.find((q) => q.arr && !q.arr.on && !q.minion && q.arr.kind === k), P = HS.player; if (!e) return; for (const o of HS.enemies) if (o.pack !== e.pack) o.dead = true; HS.game.lurk = null; P.x = e.x - 230; P.y = e.y; e.asleep = true; }, k); await p.waitForFunction(() => HS.game.lurk, null, { timeout: 5000 }).catch(() => {}); got[k] = await p.evaluate(() => { const L = HS.game.lurk; return L && `${L.n} at ${L.d}`; }); await run({ seed: s, st: 1 + s % 3, diff: 8 }); } }
     ok(Object.keys(got).length >= 4 && Object.values(got).every(Boolean), 'heard while still hidden: ' + JSON.stringify(got));
