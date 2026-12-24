@@ -7969,7 +7969,7 @@ function devRows() {
     case 'HALLS': return [ // round 210
       R('THE GAOL', B('+5 CAPTIVES', () => { const T = ELITE_POOL; for (let i = 0; i < 5; i++) { const t = T[Math.floor(Math.random() * T.length)]; gaolAdd({ name: `${MON[t].name} ${ROMAN[i]}`, type: t, affixes: AFFIX_POOL.slice().map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((q) => q[1]) }); } persist(); toast('FIVE MORE CAPTIVES', 1.2); }), B('OPEN THE GAOL', () => { closeDev(); openGaol(); }), B('FREE THEM ALL', () => { SAVE.gaol = { l: [], n: 0 }; persist(); toast('THE GAOL IS EMPTY', 1.2); }, { danger: true })),
       R('BEFORE YOU', B('FIVE CANDLES', () => { pastS().c = PAST.candles; persist(); toast('FIVE CANDLES LIT', 1.2); }), B('OPEN THE HALL', () => { closeDev(); openPast(); }), B('FORGET THEM', () => { SAVE.past = null; persist(); toast('YOUR EARLIER BUILDS ARE CLEARED', 1.2); }, { danger: true })),
-      R('THE WINDOW', B(`< ${GEM_RAR[DEV.gr || 0].name} >`, (d) => { DEV.gr = cyc(DEV.gr || 0, 5, d); }), B('+8 PANES', () => { for (let i = 0; i < 8; i++) winPanes().push(paneMake(DEV.gr || 0, i % 4)); persist(); toast('EIGHT PANES', 1.2); }), B('CLEAR PANES', () => { SAVE.win = null; applyGear(); persist(); toast('THE WINDOW IS EMPTY', 1.2); }, { danger: true })),
+      R('THE WINDOW', B(`< ${RARITY[DEV.gr || 0].name} >`, (d) => { DEV.gr = cyc(DEV.gr || 0, 4, d); }), B('+8 PANES', () => { for (let i = 0; i < 8; i++) winPanes().push(paneMake(DEV.gr || 0, i % 4)); persist(); toast('EIGHT PANES', 1.2); }), B('CLEAR PANES', () => { SAVE.win = null; applyGear(); persist(); toast('THE WINDOW IS EMPTY', 1.2); }, { danger: true })),
       R('WOUND MARKS', B('CLEAR THEM', () => { SAVE.woundMark = null; persist(); toast('NO WOUND IS MARKED', 1.2); }, { danger: true })),
       { info: `CAPTIVES ${gaolNames().length}   CANDLES ${pastS().c}   PANES ${winPanes().length}   GEMS ${(SAVE.gems || []).length}   MARKS ${Object.keys(SAVE.woundMark || {}).length}` },
     ];
@@ -14304,7 +14304,7 @@ const PAST = { max: 14, candles: 5, hp: 0.3, hpUp: 1.15, dmg: 0.55, dmgUp: 1.1, 
 const FOREBEARS = [['PERPETUA', 'anchoress', 'relicjudge'], ['ANSGAR', 'saint', 'volley'], ['WILFRITH', 'mendicant', 'hundredblows'], ['LIOBA', 'saint', 'font'], ['CASIMIR', 'mendicant', 'pyre'], ['ODA', 'anchoress', 'reliquaryfont']];
 const ECHO_OF = { saint: 'echoSaint', mendicant: 'echoVesper', anchoress: 'echoAnch' }, ECHO_PEN = { rain: 0, volley: 1, greatpen: 2, font: 3, pilgrim: 4, pillars: 5 };
 const pastS = () => (SAVE.past ||= { log: [], c: 1, best: 0, n: 0 });
-function pastRecord(R) { if (!R || R.yard || R.cell || R.hall || R.region || tut.on || (R.story != null && !storyDone())) return; const S = pastS(), L = looks(), q = { h: heroId(), n: SAVE.name || HEROES[heroId()].name, lv: saintLv(), s: (R.diff || 0) + 1, b: saintBase(), w: wskin() || null, p: riteOf('penance') ? riteOf('penance').id : 'rain' }; if (!pskin()) { q.d = L.dye; q.o = L.halo; } const i = S.log.findIndex((o) => o.b === q.b && o.p === q.p); if (i >= 0) { q.s = Math.max(q.s, S.log[i].s); S.log.splice(i, 1); } S.log.unshift(q); S.log.length = Math.min(S.log.length, PAST.max); }
+function pastRecord(R) { if (!R || R.yard || R.cell || R.hall || R.region || tut.on || (R.story != null && !storyDone())) return; const S = pastS(), L = looks(), q = { h: heroId(), n: SAVE.name || HEROES[heroId()].name, lv: saintLv(), s: (R.diff || 0) + 1, b: saintBase(), w: wskin() || null, p: riteOf('pen').id }; if (!pskin()) { q.d = L.dye; q.o = L.halo; } const i = S.log.findIndex((o) => o.b === q.b && o.p === q.p); if (i >= 0) { q.s = Math.max(q.s, S.log[i].s); S.log.splice(i, 1); } S.log.unshift(q); S.log.length = Math.min(S.log.length, PAST.max); }
 function pastAll() { const own = pastS().log.slice(), oth = []; try { const R0 = roster(); for (const c of R0.list) { if (!c.id || c.id === R0.active) continue; const o = lsGet(charKey(c.id)); if (o && o.past && o.past.log) for (const q of o.past.log.slice(0, 4)) oth.push({ ...q, oth: true }); } } catch { /* another character's save could not be read */ } const all = [...own, ...oth]; for (const [n, h, p] of FOREBEARS) if (all.length < 6 || all.filter((q) => q.old).length < 2) all.push({ h, n, lv: 0, s: 0, b: HEROES[h].sheet, p, old: true }); return all; }
 function pastSheet(q) { const b = SPR[q.b] ? q.b : HEROES[q.h] ? HEROES[q.h].sheet : 'saint'; return q.d ? lookSheet(b, q.d, q.o || 'gold') : b; }
 function pastCandle() { const S = pastS(); if (S.c >= PAST.candles) return; S.c++; persist(); }
@@ -18722,7 +18722,8 @@ function renderInventory() {
   headerBar(L.x0, L.y0, L.pw, 26);
   drawHub(L);
   const gold = tripPurse() ? game.run.gold : SAVE.gold || 0;
-  sprC('loot', 'coin', 0, L.close.x - 64, L.y0 + 13); text(String(gold), L.close.x - 57, L.y0 + 9, PAL.gold1);
+  // Round 210: with ten tabs a small phone has little room left for the gold: it moves to the arrow and shortens (9K, 1.2M).
+  { const T = hubTabs(L), e = T[T.length - 1], a = e.x + e.w + 6, r = L.close.x - 11, S = [String(gold), gold >= 1e6 ? `${(gold / 1e6).toFixed(1)}M` : `${Math.floor(gold / 1000)}K`], s = S.find((q) => a + 14 + textW(q, 1, false) <= r) || S[1], x = Math.max(a, Math.min(L.close.x - 57 - 13, r - textW(s, 1, false) - 14)); sprC('loot', 'coin', 0, x + 6, L.y0 + 13); text(s, x + 13, L.y0 + 9, PAL.gold1); }
   sprC('ui', 'close', 0, L.close.x, L.close.y);
   if (game.inv.tab === 1) return renderBagItems(L, gold);
   if (game.inv.tab === 2) return renderBagIngredients(L);

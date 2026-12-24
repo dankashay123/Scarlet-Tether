@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-24, after round 209 (build 209 on `master`). Read
+Last updated 2026-12-24, after round 210 (build 210 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -397,12 +397,17 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 209:** (1) ask the owner how gems feel: how often they find one, and whether 32 stats are too many to read; (2) ask how the rare
+- **After round 210:** (1) ask the owner how the Window, the Gaol and Those Before You feel, and how many waves they reach (the pilot with a full
+  set at Station XII got 5 to 14); (2) the ideas from the list below that are still open: the Offering Wall, Seams, Grafts, companions, the omen deck,
+  the weekly trial, Vows; (3) captives could be seen from the street through the Gaol's grilles; (4) the waves of Those Before You could end in one great
+  Saint every fifth wave; (5) the regions still have no rare rooms or worn floors of their own.
+  `AUTO_CUT` is still off: remind the owner by round 213.
+- **After round 209 (gems, the level-up screen and ideas 1, 2, 4 below done in round 210):** (1) ask the owner how gems feel: how often they find one, and whether 32 stats are too many to read; (2) ask how the rare
   enchants feel now (`relics.cjs` holds the measured numbers; the damage ones were raised about 2.4 times, a chosen one takes about 18 Wardens at XIV
   and 12 at XX with trading); (3) the ideas from Diablo 3 and Torchlight Infinite given to the owner at the end of the round (in our own terms);
   (4) the regions have no rare rooms or worn floors of their own; (5) the errands' finds could show in the lodgers' rooms.
   `AUTO_CUT` is still off: remind the owner by round 211.
-- **Ideas from Diablo 3 and Torchlight Infinite (round 209, given to the owner; none started, all in our own terms, no borrowed names):**
+- **Ideas from Diablo 3 and Torchlight Infinite (round 209, given to the owner; 1, 2 and 4 built in round 210, all in our own terms, no borrowed names):**
   what we have already: burning a Hallowed piece for its power (the altar), gems, bounties, an endless trial, map curses (omens), rare rooms.
   (1) The Window: a stained window by the altar with a grid of leads; panes in different shapes drop from deep Wardens, are laid like a puzzle,
   and strengthen or copy the panes beside them (their divinity slates). (2) Those Before You: a sealed hall where Saints who fell come back with
@@ -949,6 +954,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 210:** the owner's "All" to five suggestions. (1) The Window: panes of stained glass from Wardens, laid like a puzzle on a page of the bag
+  (24 stats, 15 shapes, 13 rules, four lights). (2) The Gaol: elites killed below are locked up in Vael with what they guard; up to five are fought at
+  once. (3) Those Before You: a hall under the Quiet Acre where fallen Saints, some with the player's earlier builds, come in waves until the player
+  falls. (4) Gems measured again: a plain rare set gives about 12% more kills, the best possible one about 50%, about one gem a descent, so no number
+  changed; four set gems now circle the Saint. (5) The level-up screen marks the card Auto Wounds would take and why; a Wound can be marked ALWAYS or
+  NEVER there, on the Wounds page and in the Codex.
 - **Round 209:** the owner's "All. Also can we add a gem system? 4 total gems, different colors, with rarities, and highest rarity has 5 stats.
   Unique stats that aren't in the game yet", then on the way a "where to find" button on every page of things to collect, names on the
   Enchanter's ingredients, a live bug (208.1: the Fallen Chapel's bell paid out every frame) and a check of all other rare events.

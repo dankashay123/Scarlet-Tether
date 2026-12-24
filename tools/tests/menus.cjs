@@ -18,6 +18,9 @@ const S = process.argv[2], [w, h] = (process.argv[3] || '844x390').split('x').ma
   shots.push(['forgevalues', () => { HS.openForge(); HS.game.forge.tab = 2; }], ['forgeaffix', () => { HS.openForge(); HS.game.forge.tab = 1; }], ['enchant', () => HS.openEnchant()], ['enchantpick', () => { HS.openEnchant(); HS.game.ench.pick = true; }], ['pause', () => { HS.game.state = 'pause'; }]);
   // Round 183: the story page (nine chapters), the Codex lore rows and the travel map.
   shots.push(['story', () => { HS.SAVE.story = 8; HS.SAVE.ending = 1; HS.openStory(8, 'play'); }], ['codexlore', () => HS.openCodex(6, 'play')], ['travel', () => HS.openTravel('moor')]);
+  // Round 210: the Window, the Gaol and Those Before You.
+  await p.evaluate(() => { for (let k = 0; k < 14; k++) { HS.winPanes().push(HS.paneMake(k % 4, k % 4)); HS.gaolAdd({ name: `OTTILIE OF THE LAST PEW ${k}`, type: ['seraph', 'golem', 'abbess'][k % 3], affixes: ['swift', 'warded'] }); } HS.pastS().c = 5; HS.SAVE.cleared = Math.max(HS.SAVE.cleared ?? -1, 19); });
+  shots.push(['window', () => HS.openWindow()], ['gaol', () => HS.openGaol()], ['past', () => HS.openPast()]);
   const problems = [];
   const only = process.env.ONLY ? process.env.ONLY.split(',') : null; // ONLY=inv,rites photographs some
   for (const [n, f] of shots) { if (only && !only.includes(n)) continue;
