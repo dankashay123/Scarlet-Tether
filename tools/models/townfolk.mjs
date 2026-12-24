@@ -64,12 +64,14 @@ const HAT = {
 };
 // ------------------------------------------------- what they hold, where ---
 const HOLD = {
-  hammer: ({ cx, hip, swing }) => [cx - 7.6 + swing, hip + 1.4], bell: ({ tx, sh }) => [tx + 11, sh - 1], spear: ({ tx, sh }) => [tx + 9.4, sh + 7], whip: ({ tx, hip, swing }) => [tx + 7.4 + swing * 2, hip - 1], mug: ({ tx, sh }) => [tx + 8.6, sh + 7.4],
+  hammer: ({ cx, hip, swing }) => [cx - 7.6 + swing, hip + 1.4], bell: ({ tx, sh }) => [tx + 11, sh - 1], spear: ({ tx, sh }) => [tx + 9.4, sh + 7], wick: ({ tx, sh }) => [tx + 9.4, sh + 7], whip: ({ tx, hip, swing }) => [tx + 7.4 + swing * 2, hip - 1], mug: ({ tx, sh }) => [tx + 8.6, sh + 7.4],
   rosary: ({ tx, sh }) => [tx + 5.4, sh + 7.4], plush: ({ tx, sh }) => [tx + 7.4, sh + 9], bowl: ({ tx, sh }) => [tx + 8.6, sh + 10.4], book: ({ tx, sh }) => [tx + 6.4, sh + 9],
 };
 const PROP = {
   hammer: ({ F }, h) => { F.piece(chain([[h[0] + 0.4, h[1] - 3, 1.1], [h[0] - 1.6, h[1] + 9, 1.1]]), C.wood); F.piece(poly([[h[0] - 6, h[1] + 7.4], [h[0] + 2.6, h[1] + 8.8], [h[0] + 1.8, h[1] + 13], [h[0] - 6.8, h[1] + 11.6]]), C.iron); },
   bell: ({ F, t }, h) => { const a = t % 2 ? 0.3 : -0.2, u = (x, y) => [h[0] + x * cos(a) - y * sin(a), h[1] + x * sin(a) + y * cos(a)]; F.piece(chain([[...u(0, 1), 1.1], [...u(0, -4), 1.1]]), C.wood); F.piece(ell(u(0, -14.6), 1.4), C.ironD); F.piece(poly([u(-1.8, -4), u(1.8, -4), u(3, -9), u(4.8, -13), u(-4.8, -13), u(-3, -9)]), C.gold, { bev: 2.4 }); },
+  // the lamplighter's pole: a hooked wick at the end of it, always burning
+  wick: ({ F, G }, h) => { F.piece(chain([[h[0], G - 1, 1.05], [h[0], G - 56, 0.9]]), C.woodD || C.wood, { tex: bands(9, 0.9) }); F.piece(chain([[h[0], G - 55, 1.1], [h[0] + 2, G - 59, 1], [h[0] + 5, G - 59, 0.9]]), C.goldD); F.piece(poly([[h[0] + 3, G - 60], [h[0] + 4, G - 64], [h[0] + 5.4, G - 68], [h[0] + 7, G - 63], [h[0] + 7, G - 60]]), C.gold); },
   spear: ({ F, G }, h) => { F.piece(chain([[h[0], G - 1, 1.05], [h[0], G - 54, 1]]), C.wood, { tex: bands(9, 0.9) }); F.piece(poly([[h[0] - 2.4, G - 54], [h[0] - 2.8, G - 58], [h[0], G - 66], [h[0] + 2.8, G - 58], [h[0] + 2.4, G - 54]]), C.steel); F.line([[h[0], G - 63], [h[0], G - 55]], 'iron4'); F.piece(poly([[h[0] + 0.6, G - 53], [h[0] + 9, G - 51], [h[0] + 6.4, G - 48], [h[0] + 9, G - 45], [h[0] + 0.6, G - 44]]), C.crimson); },
   whip: ({ F, t }, h) => { for (const d of [-2, 0, 2]) { F.line([[h[0] + 1, h[1] + 3], [h[0] + 2 + d, h[1] + 7], [h[0] + 2.4 + d * 1.6 + t, h[1] + 12]], 'wood2'); F.dot(h[0] + 2.4 + d * 1.6 + t, h[1] + 13, 'blood1'); } F.piece(chain([[h[0], h[1] - 2, 1], [h[0] + 1, h[1] + 3, 1]]), C.leatherD); },
   mug: ({ F }, h) => { F.piece(ring([h[0] + 6.6, h[1] - 1], 2.4, 2.6, 1.2), C.ironD); F.piece(rect(h[0] - 0.4, h[1] - 4.6, 6.2, 7.6, 0.6), C.wood, { tex: (x) => (Math.floor(x) % 3 === 0 ? 1 : 0) }); F.line([[h[0], h[1] - 2], [h[0] + 5, h[1] - 2]], 'iron2'); F.piece(join(ell([h[0] + 1, h[1] - 5], 2), ell([h[0] + 3.6, h[1] - 5.6], 2.2)), C.white); },
@@ -96,6 +98,8 @@ const CAST = {
   peasant: { glow: ['gold1', 'ember3'], eyes: 'far', robe: C.sack, legs: C.brownD, head: 'man', cut: 'shaggy', hair: 'brown', belt: C.leather, hunch: 0.7, rag: 1.6, body: ({ F, tx, sh }) => F.stamp(tx - 4, sh + 8, ['.b.b', 'pppp', 'pppp', '.b.b'], { b: 'sand1', p: 'brick3' }), collar: C.linenD },
   peasant2: { glow: ['rose1', 'rose3'], eyes: 'far', robe: C.violet, len: 'long', head: 'woman', hat: 'scarf', veil: C.brick, apron: C.white, cut: null, hair: 'brown', noEar: true, body: ({ F, tx, sh, T }) => { for (let i = 0; i < 3; i++) F.line([[tx - 0.4, sh + 3 + i * 3], [tx + 3, sh + 5 + i * 3]], 'cloth1', T); } },
   guard: { glow: ['ember0', 'ember2'], eyes: 'bar', robe: C.iron, sleeve: C.iron, legs: C.ironD, boot: C.leatherD, tabard: C.crimson, head: 'man', hat: 'kettle', beard: 'short', hair: 'brown', prop: 'spear', belt: C.leather, wide: 1.12, cuff: C.leather, noEar: true, body: ({ F, tx, sh, cx, hip, T, R }) => { for (let y = 0; y < 7; y++) for (let x = -3; x < 4; x++) F.dot(tx + x * 2 + (y % 2), sh + 2 + y * 2, 'iron5', T); }, front: ({ F, tx, sh }) => { F.piece(ell([tx - 6, sh + 1.6], 4, 3.2), C.steel); F.dot(tx - 7, sh + 1, 'white'); } },
+  // Round 204: the lamplighter: a long coat gone stiff with tallow, a tall hat, candle stubs on his belt.
+  lamplighter: { glow: ['gold0', 'ember2'], eyes: 'halves', robe: C.slate, len: 'coat', legs: C.inkD, head: 'old', cut: 'short', hair: 'grey', hat: 'tall', prop: 'wick', belt: C.leatherD, hem: 'slate3', cuff: C.leather, collar: C.linenD, hunch: 1.4, front: ({ F, tx, sh }) => { for (const [a, b] of [[-4, 14], [-1, 15], [2, 15]]) { F.dot(tx + a, sh + b, 'bone0'); F.dot(tx + a, sh + b + 1, 'bone1'); F.dot(tx + a, sh + b + 2, 'bone2'); } } },
   penitent: { glow: ['blood0', 'blood2'], eyes: 'weep', robe: C.skin, sleeve: C.skin, skirt: C.brown, rag: 3, bare: true, legs: C.skin, head: 'old', skin: 'pale', hat: 'hood', veil: C.brown, noEar: true, prop: 'whip', hunch: 1.2, belt: C.rope, body: ({ F, tx, sh, T }) => { for (const [a, b] of [[-5, 4], [-4, 8], [-5, 11], [2, 6]]) { F.line([[tx + a, sh + b], [tx + a + 3, sh + b + 1.4]], 'blood2', T); F.dot(tx + a + 1, sh + b + 2, 'blood3', T); } for (const y of [5, 8, 11]) F.fold([[tx + 0, sh + y], [tx + 4, sh + y + 0.6]], 1, T); } },
   priest: { hat: 'hood', veil: C.violetD, glow: ['violet0', 'violet2'], eyes: 'cross', robe: C.violet, len: 'long', head: 'heavy', hair: 'dark', stole: C.gold, prop: 'rosary', both: true, front: beads, belly: 1.6, collar: C.white, hem: 'gold2' },
   // The Enchanter: deep teal, a hood, a gold stole, a book of recipes.
@@ -145,7 +149,7 @@ const own = (h) => Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].h
 export default {
   town: { odile: () => idle('odile'), hollis: () => idle('hollis'), pell: () => idle('pell'), barkeep: () => idle('barkeep'), crier: () => idle('crier') },
   town2: {
-    peasant_walk: () => walk('peasant'), peasant2_walk: () => walk('peasant2'), guard_walk: () => walk('guard'), penitent_walk: () => walk('penitent'), priest_walk: () => walk('priest'),
+    peasant_walk: () => walk('peasant'), peasant2_walk: () => walk('peasant2'), guard_walk: () => walk('guard'), penitent_walk: () => walk('penitent'), lamplighter_walk: () => walk('lamplighter'), priest_walk: () => walk('priest'),
     plushseller: () => idle('plushseller'), enchanter: () => idle('enchanter'), vane: () => idle('vane'), beggar: () => idle('beggar'),
     kid: () => [0, 1, 2, 3].map((t) => child(t, 0)), kid2: () => [0, 1, 2, 3].map((t) => child(t, 1)),
     crow: () => [0, 1, 2, 3].map(crow),

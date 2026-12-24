@@ -39,7 +39,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   await p.screenshot({ path: `${S}/shots/d2-layout.png` });
   console.log('probs layout', JSON.stringify(await p.evaluate(() => HS.textProblems ? HS.textProblems() : [])));
   // Every palette tab.
-  for (let c = 0; c < 6; c++) { await p.evaluate((c) => { HS.DES.cat = c; HS.DES.scroll = 0; }, c); await p.waitForTimeout(80); await p.screenshot({ path: `${S}/shots/d3-tab${c}.png` }); }
+  for (let c = 0; c < 7; c++) { await p.evaluate((c) => { HS.DES.cat = c; HS.DES.scroll = 0; }, c); await p.waitForTimeout(80); await p.screenshot({ path: `${S}/shots/d3-tab${c}.png` }); }
   // The menu.
   await p.evaluate(() => { HS.DES.menu = true; }); await p.waitForTimeout(80); await p.screenshot({ path: `${S}/shots/d4-menu.png` }); await p.evaluate(() => { HS.DES.menu = false; });
   // Export, clear, import: the layout comes back the same.

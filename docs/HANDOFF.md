@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-24, after round 203 (build 203, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-24, after round 204 (build 204, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -397,7 +397,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 203:** (1) ask the owner how the shadows and the new floors look on the phone, and whether shadows should be
+- **After round 204:** (1) ask the owner whether Vael feels like the city they meant (few people, many empty houses), and
+  whether the walk between vendors is still short enough. (2) Rare rooms come in 14% of descents (`RARE_SHARE`): ask whether that is right; the
+  regions have none yet. (3) Some of Vael's empty houses could be entered. (4) The Codex does not list the
+  Leechwife, the prisoners or the rare rooms. (5) The bag, the forge and the Descent panel still have their older layout.
+  The auto play pay cut is still OFF: remind the owner.
+- **After round 203 (2, 3, 4 done in round 204):** (1) ask the owner how the shadows and the new floors look on the phone, and whether shadows should be
   lighter or darker (`CAST.a`). (2) Shadows that turn away from torches and rites near them. (3) Walls: more relief on
   back walls (niches, buttresses) in the same 3/4 view. (4) The insides of Vael's houses lit at night with people passing the
   windows. (5) Rebalance the two weakest regions' side quests. The auto play pay cut is still OFF: remind the owner.
@@ -910,6 +915,17 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
    elites, no dashing) with their own leaderboard.
 
 ## History by round
+
+- **Round 204:** the owner: "All including the undefined folder" (round 203's five) and "totally redesign Vael. Its looks super
+  sparse and bare. I want it to be a lively city, not with tons of people, but a city that you can tell used to be populated
+  but no longer. Less barren space". (A) Vael rebuilt from new pieces (`city.mjs`): terraced streets, a canal with three
+  bridges, a market of stalls whose keepers left, a burnt and a fallen quarter, a church, a clock house, a granary; 21
+  people, about 390 things. (B) Its nights (`townNight`): rooms light up and go dark, people pass the windows, a
+  lamplighter goes round 34 lamps. (C) Shadows turn away from fires, candles and rites (`castLights`, `castDir`). (D) Back
+  walls of big dressed stones with niches, wall graves, buttresses, a ledge (`wallwork.mjs`). (E) Prisoners cut from about 30%
+  of the damage to 10 to 25%, each with one job. (F) A rare room a stratum (`RARE`, `rareroom.mjs`): the fallen chapel's bell, the
+  flooded library's four pages, the bone furnace and the kneeling robes. (G) The stray `undefined/` folder (old test
+  photos) deleted with the owner's yes. Test: `round204.cjs`.
 
 - **Round 203:** the owner, with a screenshot of a pillar: "make everything look human placed ... improve shadows on everything
   ... Pillars are placed ontop of the ground, instead of being built into it ... Not stickered ontop of the environment. Not

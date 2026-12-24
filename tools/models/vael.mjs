@@ -5,13 +5,19 @@ import { Art, rect, pg, oval, arch, but, and, noise as nz, hash as hh, sin, cos,
 
 // ---------------------------------------------------------------- shared
 // Lime plaster: a quiet tone, damp at the foot, a few fallen patches that show the laths.
-function plaster(A, f, { ramp = 'sand', base = 5, seed = 0, bare = 2 } = {}) {
+// Round 204: buildings come in pairs of frames, dark and lit, and note where their windows are (`A.wins`, kept in
+// sprites.json as `win`), so the game can light and darken each window by itself. `LIT.on` picks the frame being drawn.
+export const LIT = { on: null };
+export const twin = (fn, n) => Array.from({ length: n * 2 }, (_, i) => { LIT.on = i & 1; try { return fn(i >> 1); } finally { LIT.on = null; } });
+const done = (A) => { const f = A.frame(); if (A.wins && LIT.on !== null) f.win = A.wins; return f; };
+export function plaster(A, f, { ramp = 'sand', base = 5, seed = 0, bare = 2 } = {}) {
   const [x0, y0, x1, y1] = f.bb; A.each(f, (x, y) => { const n = nz(x * 0.05, y * 0.06, seed); A.set(x, y, ramp, base + (n > 0.66 ? 0.9 : 0) + (y < y0 + 5 ? 1.8 : 0) + max(0, (y - y1 + 8) * 0.12) + (hh(x, y, seed) > 0.985 ? 1.4 : 0)); });
   for (let k = 0; k < bare; k++) { const cx = x0 + 10 + hh(k, seed, 1) * (x1 - x0 - 20), cy = y0 + 12 + hh(k, seed, 2) * (y1 - y0 - 20), r = 5 + hh(k, seed, 3) * 6, q = (x, y) => f(x, y) && hypot(x - cx, (y - cy) * 1.3) < r * (0.7 + nz(x * 0.3, y * 0.3, seed + k) * 0.6); q.bb = [floor(cx - r * 1.4), floor(cy - r * 1.2), Math.ceil(cx + r * 1.4), Math.ceil(cy + r * 1.2)]; A.each(q, (x, y) => A.set(x, y, 'wood', y % 4 === 0 ? 8 : 6 + (hh(x >> 3, y >> 2) > 0.6 ? 0.8 : 0))); A.each(q, (x, y) => { if (!q(x, y - 1)) A.set(x, y, 'ink', 2); else if (!q(x, y + 1) && f(x, y + 1)) A.set(x, y + 1, ramp, base - 1.6); }); }
   for (let k = 0; k < 3; k++) { let x = x0 + hh(k, seed, 6) * (x1 - x0), y = y0 + 4 + hh(k, seed, 7) * 20; for (let i = 0; i < 12 + hh(k, seed, 8) * 10; i++) { if (f(round(x), round(y))) A.set(x, y, ramp, base + 2.4); y++; x += (hh(i, k, seed) - 0.5) * 2; } }
 }
 // A casement: frame, sill, crossed bars; fire lights it, eyes look out of a dark one.
-function win(A, x, y, w, h, { fire = 0, eyes = null, shut = 0, seed = 0 } = {}) {
+export function win(A, x, y, w, h, { fire = 0, eyes = null, shut = 0, seed = 0 } = {}) {
+  if (LIT.on !== null) { (A.wins ||= []).push([x, y, w, h]); fire = LIT.on ? 0.95 : 0; eyes = null; }
   const f = rect(x, y, x + w - 1, y + h - 1); A.rim(rect(x - 2, y - 3, x + w + 1, y + h + 2)); A.fill(rect(x - 2, y - 3, x + w + 1, y + h), 'wood', 5, (X, Y) => (Y === y - 3 || X === x - 2 ? -1.2 : X === x + w + 1 ? 1.4 : 0)); A.fill(rect(x - 4, y + h + 1, x + w + 3, y + h + 3), 'wood', 4, (X, Y) => (Y - y - h - 1) * 1.6); A.rim(rect(x - 4, y + h + 1, x + w + 3, y + h + 3));
   // candlelight: a low flame on the sill, its light dying up the glass, a rag of curtain
   A.hole(f, { eyes, depth: 0 }); if (fire) { const cw = seed % 2 ? x + 5 : x + w - 6, sd = seed % 3; A.each(f, (X, Y) => { const d = hypot((X - cw) * 0.9, Y - y - h + 7), cur = sd < 2 && (sd ? x + w - 1 - X : X - x) < w * 0.24 + (Y - y) * 0.12 + sin(Y * 0.5) * 0.7; A.set(X, Y, 'ember', min(8, 3.6 + d * 0.17 + (Y - y < 3 ? 1 : 0) + (cur ? 1.8 : 0))); }); A.each(oval(cw, y + h - 6, 2.6, 3.4), (X, Y) => { if (f(X, Y)) A.set(X, Y, 'gold', 2.6); }); A.fill(rect(cw, y + h - 4, cw, y + h - 1), 'bone', 3); A.set(cw, y + h - 6, 'gold', 0); A.set(cw, y + h - 5, 'gold', 0.6); }
@@ -41,11 +47,11 @@ export function hood(A, cx, cy, r) {
   const top = round(cy - r * 0.5), tip = round(cy + r * 1.45), w = r > 9 ? 1 : 0, hw = r > 9 ? 4 : r > 7 ? 3 : 2;
   A.rim(rect(cx - w, top, cx + w, tip)); A.fill(rect(cx - hw, top - w - 1, cx + hw, top), 'iron', 2, (x, y) => (y === top ? 2 : 0) + (x > cx ? 1 : 0)); for (let y = top + 1; y <= tip; y++) for (let x = -w; x <= w; x++) if (!(w && y > tip - 4 && x)) A.set(cx + x, y, 'iron', 2 + (x > 0 ? 2 : 0) + (y > tip - 3 ? 1.6 : 0) + (x === 0 ? 0 : 1));
 }
-const niche = (A, cx, base, hw, h, seed) => { const f = arch(cx, base, hw, h); A.surround(f, { w: 5, base: 3.2, seed, seg: 7 }); A.fill(f, 'ink', 2, (x, y) => (x > cx + hw * 0.4 ? 1.4 : 0)); };
-const band = (A, x0, x1, y, h, seed = 0) => { const f = rect(x0, y, x1, y + h); A.stones(f, { base: 2.8, bw: 16, bh: h + 2, seed, vary: 1 }); A.each(f, (x, Y) => { if (Y >= y + h - 1) A.set(x, Y, 'stone', 6.6); else if (Y === y) A.set(x, Y, 'stone', 1.6); }); A.rim(f); };
-const quoins = (A, x0, x1, y0, y1, w = 11, seed = 0) => { for (let y = y0, j = 0; y < y1; y += 10, j++) for (const sd of [0, 1]) { const l = j % 2 ? w : w - 4, q = sd ? rect(x1 - l, y, x1, min(y1, y + 8)) : rect(x0, y, x0 + l, min(y1, y + 8)); A.each(q, (X, Y) => A.set(X, Y, 'stone', (sd ? 4.6 : 2.6) + (hh(j, sd, seed) - 0.5) + (Y === y ? -0.8 : Y === y + 8 ? 2.6 : 0) + (X === (sd ? x1 - l : x0 + l) ? 2.2 : 0))); } };
-const stoneRamp = (A, f, seed, base = 4, o = {}) => A.stones(f, { base, seed, bw: 15, bh: 9, worn: 0.1, gone: 0.012, vary: 1.5, ...o });
-const awning = (A, x0, x1, y, h, ramp, seed) => { const f = (x, Y) => Y >= y && Y <= y + h + (floor((x - x0) / 6) % 2 ? 2 : 0) - (hh(x, seed) > 0.9 ? 2 : 0) && x >= x0 - (Y - y) * 0.3 && x <= x1 + (Y - y) * 0.3; f.bb = [x0 - 6, y, x1 + 6, y + h + 2]; A.rim(f); A.each(f, (x, Y) => { const st = floor((x - x0) / 9) & 1, t = (Y - y) / h; A.set(x, Y, st ? ramp : 'shroud', (st ? 6 : 3.6) - (t < 0.2 ? 0.8 : 0) + (t > 0.78 ? 1.4 : 0) + sin((x - x0) * 0.7) * 0.5 + (nz(x * 0.2, Y * 0.3, seed) > 0.7 ? 1.2 : 0)); }); };
+export const niche = (A, cx, base, hw, h, seed) => { const f = arch(cx, base, hw, h); A.surround(f, { w: 5, base: 3.2, seed, seg: 7 }); A.fill(f, 'ink', 2, (x, y) => (x > cx + hw * 0.4 ? 1.4 : 0)); };
+export const band = (A, x0, x1, y, h, seed = 0) => { const f = rect(x0, y, x1, y + h); A.stones(f, { base: 2.8, bw: 16, bh: h + 2, seed, vary: 1 }); A.each(f, (x, Y) => { if (Y >= y + h - 1) A.set(x, Y, 'stone', 6.6); else if (Y === y) A.set(x, Y, 'stone', 1.6); }); A.rim(f); };
+export const quoins = (A, x0, x1, y0, y1, w = 11, seed = 0) => { for (let y = y0, j = 0; y < y1; y += 10, j++) for (const sd of [0, 1]) { const l = j % 2 ? w : w - 4, q = sd ? rect(x1 - l, y, x1, min(y1, y + 8)) : rect(x0, y, x0 + l, min(y1, y + 8)); A.each(q, (X, Y) => A.set(X, Y, 'stone', (sd ? 4.6 : 2.6) + (hh(j, sd, seed) - 0.5) + (Y === y ? -0.8 : Y === y + 8 ? 2.6 : 0) + (X === (sd ? x1 - l : x0 + l) ? 2.2 : 0))); } };
+export const stoneRamp = (A, f, seed, base = 4, o = {}) => A.stones(f, { base, seed, bw: 15, bh: 9, worn: 0.1, gone: 0.012, vary: 1.5, ...o });
+export const awning = (A, x0, x1, y, h, ramp, seed) => { const f = (x, Y) => Y >= y && Y <= y + h + (floor((x - x0) / 6) % 2 ? 2 : 0) - (hh(x, seed) > 0.9 ? 2 : 0) && x >= x0 - (Y - y) * 0.3 && x <= x1 + (Y - y) * 0.3; f.bb = [x0 - 6, y, x1 + 6, y + h + 2]; A.rim(f); A.each(f, (x, Y) => { const st = floor((x - x0) / 9) & 1, t = (Y - y) / h; A.set(x, Y, st ? ramp : 'shroud', (st ? 6 : 3.6) - (t < 0.2 ? 0.8 : 0) + (t > 0.78 ? 1.4 : 0) + sin((x - x0) * 0.7) * 0.5 + (nz(x * 0.2, Y * 0.3, seed) > 0.7 ? 1.2 : 0)); }); };
 
 // ============================================================ the cathedral ===
 function cathedral() {
@@ -104,10 +110,10 @@ function gate() {
 }
 
 // ============================================================ houses ===
-const ROOFS = [['brick', 6], ['slate', 5.4], ['wood', 6.4], ['slate', 6], ['brick', 6.6], ['shroud', 6]];
-const chim = (A, x0, y0, x1, y1, s) => { const c = rect(x0, y0, x1, y1); A.stones(c, { ramp: 'brick', base: 6, bw: 9, bh: 6, seed: s, k: (x) => (x - x0) * 0.09 }); A.rim(c); const t = rect(x0 - 3, y0 - 2, x1 + 3, y0 + 4); A.stones(t, { base: 3.6, bw: 10, bh: 7, seed: s }); A.rim(t); A.fill(rect(x0 + 3, y0 - 5, x1 - 3, y0 - 2), 'pot', 5, (x) => (x - x0) * 0.1); A.rim(rect(x0 + 3, y0 - 5, x1 - 3, y0 - 2)); };
-const post = (A, x, y0, y1, s = 0) => A.beam([x, y0], [x, y1], 7, { base: 5.4, seed: x + s }), rail = (A, x0, x1, y, s = 0) => A.beam([x0, y], [x1, y], 7, { base: 5.2, seed: y + s });
-function tall(v) {
+export const ROOFS = [['brick', 6], ['slate', 5.4], ['wood', 6.4], ['slate', 6], ['brick', 6.6], ['shroud', 6]];
+export const chim = (A, x0, y0, x1, y1, s) => { const c = rect(x0, y0, x1, y1); A.stones(c, { ramp: 'brick', base: 6, bw: 9, bh: 6, seed: s, k: (x) => (x - x0) * 0.09 }); A.rim(c); const t = rect(x0 - 3, y0 - 2, x1 + 3, y0 + 4); A.stones(t, { base: 3.6, bw: 10, bh: 7, seed: s }); A.rim(t); A.fill(rect(x0 + 3, y0 - 5, x1 - 3, y0 - 2), 'pot', 5, (x) => (x - x0) * 0.1); A.rim(rect(x0 + 3, y0 - 5, x1 - 3, y0 - 2)); };
+export const post = (A, x, y0, y1, s = 0) => A.beam([x, y0], [x, y1], 7, { base: 5.4, seed: x + s }), rail = (A, x0, x1, y, s = 0) => A.beam([x0, y], [x1, y], 7, { base: 5.2, seed: y + s });
+export function tall(v) {
   const W = 176, H = 344, A = new Art(W, H), g = 341, gable = v % 2 === 1, [rr, rb] = ROOFS[v], pl = ['sand', 'stone', 'bone', 'shroud', 'stone', 'sand'][v], pb = { sand: 5.2, stone: 4, bone: 6.2, shroud: 4 }[pl], lit = (k) => hh(v, k, 5) > 0.45;
   chim(A, 126, 16, 148, 110, v);
   // the top floor leans a little further out than the one below it
@@ -123,19 +129,19 @@ function tall(v) {
   // roofs: rows of tile that sag between the rafters
   if (gable) for (const s of [-1, 1]) { const q = pg([[88, 22], [88 + s * 88, 142], [88 + s * 76, 148], [88, 42]]); A.shingles(q, { ramp: rr, base: rb + (s > 0 ? 1.2 : 0), row: 7, w: 8, seed: v + s, gone: 0.02 }); A.rim(q); A.beam([88 + s * 2, 40], [88 + s * 76, 147], 5, { base: s < 0 ? 5 : 6.4 }); }
   else { const q = pg([[0, 140], [22, 54], [34, 38], [142, 40], [154, 56], [176, 140]]); A.shingles(q, { ramp: rr, base: rb, row: 8, w: 9, seed: v, gone: 0.035, sag: (x) => sin(x / 176 * PI) * 3 + nz(x * 0.05, 1, v) * 2, slant: (x, y) => (x - 88) * (y - 40) * 0.0022, k: (x, y) => (x > 140 ? 1 : 0) - (y < 50 ? 0.8 : 0) + (nz(x * 0.05, y * 0.06, v + 3) - 0.5) * 1.6 }); A.rim(q); const d = pg([[62, 104], [62, 84], [74, 70], [100, 70], [112, 84], [112, 104]]); A.shingles(d, { ramp: rr, base: rb - 0.6, row: 6, w: 7, seed: v + 4 }); A.rim(d); const o = rect(78, 88, 95, 104); A.rim(rect(75, 85, 98, 104)); A.fill(rect(75, 85, 98, 104), 'wood', 5.4); win(A, 79, 89, 15, 14, { fire: lit(8) ? 1 : 0, eyes: lit(8) ? null : [83, 98, 'ember1', 5], seed: v }); A.beam([1, 141], [175, 141], 4, { base: 6 }); }
-  A.moss(rect(0, 20, W, 146), { h: 60, seed: v + 5, amt: 0.4 }); A.moss(st, { h: 26, seed: v + 6, amt: 0.46 }); A.grass(12, dx - 18, g + 2, { seed: v, h: 7, n: 0.5 }); A.grass(dx + 18, 164, g + 2, { seed: v + 1, h: 7, n: 0.5 }); return A.frame();
+  A.moss(rect(0, 20, W, 146), { h: 60, seed: v + 5, amt: 0.4 }); A.moss(st, { h: 26, seed: v + 6, amt: 0.46 }); A.grass(12, dx - 18, g + 2, { seed: v, h: 7, n: 0.5 }); A.grass(dx + 18, 164, g + 2, { seed: v + 1, h: 7, n: 0.5 }); return done(A);
 }
-function house(v) {
+export function house(v) {
   const W = 124, H = 188, A = new Art(W, H), g = 185, pl = v ? 'stone' : 'sand', pb = v ? 4 : 5.2, [rr, rb] = v ? ['slate', 5.6] : ['brick', 6.4]; chim(A, 84, 8, 102, 60, v + 7);
   const up = rect(8, 66, 116, 118); plaster(A, up, { ramp: pl, base: pb, seed: v + 8, bare: 3 }); A.rim(up); for (const x of [11, 62, 113]) post(A, x, 66, 118, v); A.beam([18, 116], [30, 72], 5, { base: 5.8 }); A.beam([106, 116], [94, 72], 5, { base: 6.2 }); win(A, 30, 78, 18, 25, { fire: v ? 0 : 0.95, eyes: v ? [34, 90, 'ember1', 4] : null, seed: v }); win(A, 76, 78, 18, 25, { fire: 0.95, seed: v + 1, shut: v ? 0 : 0 }); A.beam([4, 119], [120, 119], 9, { base: 4.8, seed: v });
   const st = rect(13, 128, 111, g + 1); A.stones(st, { base: 4.4, seed: v + 2, bw: 13, bh: 8, worn: 0.12, gone: 0.03, vary: 1.8, k: (x, y) => (y < 136 ? 1.8 : 0) + (x > 100 ? 0.9 : 0) }); A.rim(st); for (let x = 12; x < 112; x += 17) { A.fill(rect(x, 124, x + 6, 129), 'wood', 5.6); A.rim(rect(x, 124, x + 6, 129)); }
   const dx = v ? 84 : 78, wx = 32, D = arch(dx, g, 13, 46, true); A.surround(D, { w: 5, base: 3.2, seed: v + 3, seg: 8 }); A.door(D, { seed: v + 5, base: 5.6 }); A.fill(rect(dx - 17, g, dx + 17, g + 1), 'stone', 2.8); win(A, wx - 9, 144, 20, 21, { fire: v ? 0.5 : 0.95, seed: v + 4 });
   const q = v ? pg([[0, 70], [6, 16], [118, 16], [124, 70]]) : pg([[0, 70], [22, 24], [34, 10], [90, 12], [102, 26], [124, 70]]); A.shingles(q, { ramp: rr, base: rb, row: 7, w: 8, seed: v + 3, gone: 0.04, sag: (x) => sin(x / 124 * PI) * 3 + nz(x * 0.06, 1, v) * 2, slant: (x, y) => (x - 62) * (y - 12) * (v ? 0.0006 : 0.003), k: (x, y) => (x > 98 ? 1 : 0) - (y < 22 ? 0.8 : 0) + (nz(x * 0.05, y * 0.06, v + 3) - 0.5) * 1.6 }); A.rim(q); A.beam([0, 71], [124, 71], 4, { base: 6 }); if (v) { const p = rect(36, 34, 56, 50); A.planks(p, { level: true, w: 5, base: 5.4, seed: 3 }); A.rim(p); }
-  A.moss(rect(0, 8, W, 72), { h: 40, seed: v + 5, amt: 0.44 }); A.moss(st, { h: 26, seed: v + 6, amt: 0.48 }); A.grass(10, dx - 18, g + 2, { seed: v, h: 7, n: 0.5 }); A.grass(dx + 18, 114, g + 2, { seed: v + 1, h: 7, n: 0.5 }); return A.frame();
+  A.moss(rect(0, 8, W, 72), { h: 40, seed: v + 5, amt: 0.44 }); A.moss(st, { h: 26, seed: v + 6, amt: 0.48 }); A.grass(10, dx - 18, g + 2, { seed: v, h: 7, n: 0.5 }); A.grass(dx + 18, 114, g + 2, { seed: v + 1, h: 7, n: 0.5 }); return done(A);
 }
 
 // ============================================================ the Gilded Lamb ===
-function tavern() {
+export function tavern() {
   const W = 270, H = 218, A = new Art(W, H), g = 215; chim(A, 214, 8, 238, 60, 3);
   const up = rect(8, 70, 262, 130); plaster(A, up, { ramp: 'sand', base: 5.6, seed: 4, bare: 4 }); A.rim(up); for (const x of [11, 72, 135, 198, 259]) post(A, x, 70, 130); for (const [a, b] of [[16, 68], [202, 254]]) { A.beam([a, 128], [b, 74], 5, { base: 5.8 }); A.beam([a, 74], [b, 128], 5, { base: 6 }); } win(A, 90, 82, 28, 32, { fire: 0.95, seed: 2 }); win(A, 152, 82, 28, 32, { fire: 0.95, seed: 5 });
   A.beam([3, 132], [267, 132], 10, { base: 4.8, seed: 8 }); const st = rect(13, 142, 257, g + 1); A.stones(st, { base: 4.4, seed: 5, bw: 15, bh: 9, worn: 0.12, gone: 0.02, vary: 1.7, k: (x, y) => (y < 152 ? 1.8 : 0) + (x > 240 ? 0.9 : 0) }); A.rim(st); for (let x = 10; x < 260; x += 21) { A.fill(rect(x, 138, x + 7, 144), 'wood', 5.6); A.rim(rect(x, 138, x + 7, 144)); }
