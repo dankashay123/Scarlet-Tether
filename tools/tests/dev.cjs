@@ -23,7 +23,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   const log = [];
   const shotTab = async (i, n) => { await tab(i); await p.waitForTimeout(120); await p.screenshot({ path: `${S}/shots/d${i + 1}-${n}.png` }); };
   // Every tab renders, with no label run past its cell.
-  for (const [i, n] of ['hero', 'gear', 'forge', 'world', 'regions', 'town', 'pets', 'debug'].entries()) await shotTab(i, n);
+  for (const [i, n] of ['hero', 'gear', 'forge', 'world', 'regions', 'town', 'halls', 'pets', 'debug'].entries()) await shotTab(i, n);
   // GEAR: a whole set worn with its arms, items at a rarity, the bag.
   await tab(1);
   await press('< ', 1); await press('WEAR SET + ARMS'); log.push('worn skin ' + await p.evaluate(() => `${HS.G.skin} arms ${HS.SAVE.equip.bow && HS.SAVE.equip.bow.wset}`));
@@ -54,7 +54,8 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   await tab(2); await press('WARDEN DROPS'); log.push('drops ' + await p.evaluate(() => HS.drops.filter((d) => d.kind === 'ember').length));
   // TOWN and DEBUG
   await tab(5); await press('ALL STATIONS'); await press('+3 BLOODROSE KEYS'); log.push('keys ' + await p.evaluate(() => HS.SAVE.vkeys));
-  await tab(7); await press('FPS'); await press('PROFILE'); await press('HITBOXES'); await press('< SPEED', 1);
+  await tab(6); await press('+5 CAPTIVES'); await press('FIVE CANDLES'); await press('+8 PANES'); log.push('halls ' + await p.evaluate(() => `${HS.gaolNames().length} captives ${HS.pastS().c} candles ${HS.winPanes().length} panes`));
+  await tab(8); await press('FPS'); await press('PROFILE'); await press('HITBOXES'); await press('< SPEED', 1);
   await p.waitForTimeout(400); await p.screenshot({ path: `${S}/shots/d6b-debug-on.png` });
   log.push('debug ' + await p.evaluate(() => JSON.stringify({ fps: HS.DEV.fps, boxes: HS.DEV.boxes, speed: HS.DEV.speed })));
   // Every button label fits its button.

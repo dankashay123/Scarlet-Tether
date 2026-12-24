@@ -61,4 +61,4 @@ export function gem(size, stone, rar) {
   return f;
 }
 const all = (size) => () => STONES.flatMap((s) => [0, 1, 2, 3, 4].map((r) => gem(size, s, r)));
-export default { gems: { gem: all(22), gem_big: all(46) } };
+export default { gems: { gem: all(22), gem_big: all(46), gem_mote: all(12) } }; // gem_mote: the four set gems circling the Saint (round 210)
