@@ -113,7 +113,7 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 const BUILD = '207';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
-  '207': ['FIVE EMPTY HOUSES IN VAEL CAN BE ENTERED. TALK TO THE LAMPLIGHTER FOR THE QUEST.', 'THE BAG, THE FORGE AND THE DESCENT PANEL ARE REDRAWN.', 'NEW MUSIC FOR VAEL, THE MOOR, THE ASHFIELDS, THE SALTREACH, THE UNDERCROFT, THE NAVE, THE HOLLOW BELOW AND THEIR WARDENS. EACH PREMIUM SKIN HAS ITS OWN WEAPON SOUNDS.', 'FIRES, CANDLES, TREES, CLOTH, CHAINS, SIGNS AND WATER MOVE. THE PEOPLE BEHIND VAEL\'S WINDOWS ARE REDRAWN.', 'BODIES ARE REDRAWN SO SHOULDERS, ARMS AND LEGS SIT WHERE THEY SHOULD.', 'THE TOWN CRIER SPEAKS FROM ONE FIXED PLACE UNDER THE MAP.', 'GOLD FROM FOES IS ABOUT HALF OF WHAT IT WAS AT DEEP STATIONS.', 'FIXED: CHAPTERS 9 AND 10 COULD NOT BE STARTED AT THE CATHEDRAL. CHAPTERS AFTER THE ENDING NOW MATCH YOUR STRENGTH AND PAY GEAR OF YOUR STATION.', 'FIXED: QUEST REWARDS WERE LOST WHEN YOUR BAG WAS FULL. GOLD WAS LOST AT A STATION\'S DOOR IN A REGION, IN THE TRAINING YARD AND WHEN THE GAME CLOSED DURING A TRIP.', 'FIXED: THE TRACKER AND THE MAP NOW SHOW WHICH GATE A CHAPTER STARTS AT.'],
+  '207': ['FIVE EMPTY HOUSES IN VAEL CAN BE ENTERED. TALK TO THE LAMPLIGHTER FOR THE QUEST.', 'THE BAG, THE FORGE AND THE DESCENT PANEL ARE REDRAWN.', 'NEW MUSIC FOR VAEL, THE REGIONS, THE STRATA AND THE WARDENS. EACH PREMIUM SKIN HAS ITS OWN WEAPON SOUNDS.', 'FIRES, CANDLES, TREES, CLOTH, CHAINS, SIGNS AND WATER MOVE. THE PEOPLE BEHIND VAEL\'S WINDOWS ARE REDRAWN.', 'BODIES ARE REDRAWN SO SHOULDERS, ARMS AND LEGS SIT WHERE THEY SHOULD.', 'THE TOWN CRIER SPEAKS FROM ONE FIXED PLACE UNDER THE MAP.', 'GOLD FROM FOES IS ABOUT HALF OF WHAT IT WAS AT DEEP STATIONS.', 'FIXED: CHAPTERS 9 AND 10 COULD NOT BE STARTED AT THE CATHEDRAL. CHAPTERS AFTER THE ENDING NOW MATCH YOUR STRENGTH AND PAY GEAR OF YOUR STATION.', 'FIXED: QUEST REWARDS WERE LOST WHEN YOUR BAG WAS FULL. GOLD COULD BE LOST ON REGION TRIPS AND IN THE TRAINING YARD.', 'FIXED: THE TRACKER AND THE MAP NOW SHOW WHICH GATE A CHAPTER STARTS AT.'],
   '206': ['WALLS AND ROCKS NO LONGER CLOSE OFF PARTS OF THE HOLLOW MOOR AND THE ASHFIELDS.', 'THE QUEST LOG SHOWS THE OBJECTIVES OF EVERY QUEST AGAIN, AND SAYS WHERE TO GO.', 'QUESTS GIVEN OUT IN A REGION NOW SHOW ON THE LEFT OF THE SCREEN AND ON THE MINIMAP WHILE YOU ARE THERE.', 'A NEW QUEST SHOWS AT ONCE AT THE TOP OF THE LIST ON THE LEFT, WHEREVER YOU ARE.', 'WENNA\'S SHEEP CAN BE GATHERED BEFORE YOU MEET HER. THAT STARTS HER QUEST. THE SAME GOES FOR THE SCARECROWS, THE BELL AND THE TITHE PURSE.', 'EVERY LANDMARK CAN BE REACHED NOW. ONCE ONLY THREE ARE LEFT TO FIND, THE MAP AND THE MINIMAP SHOW WHERE THEY ARE. THE WAY DOWN COUNTS AS ONE OF THEM.'],
   '205': ['EVERY SOUND IS NEW: 180 SOUNDS IN OVER 700 RECORDINGS, SO REPEATED HITS NO LONGER SOUND THE SAME.', 'HITS SOUND LIKE WHAT YOU HIT: FLESH, BONE, IRON OR SPIRIT.', 'SOUNDS COME FROM WHERE THEY HAPPEN, WITH A DIFFERENT ECHO IN EACH PLACE.', 'MONSTERS CRY OUT WHEN THEY NOTICE YOU AND BEFORE THEY STRIKE. ALL TWELVE WARDENS HAVE NEW ROARS.', 'NEW MUSIC FOR THE SALLOW FEN, THE OSSUARY SPIRE AND ITS WARDENS.', 'YOU CAN HEAR YOUR FOOTSTEPS, YOUR HEARTBEAT AT LOW HEALTH AND FAR-OFF SOUNDS IN EVERY PLACE.'],
   '204': ['VAEL IS A WHOLE CITY NOW: STREETS, TERRACES, A CANAL, SHUT SHOPS AND EMPTY HOUSES.', 'VAEL AT NIGHT: ROOMS LIGHT UP, PEOPLE PASS THE WINDOWS, AND A LAMPLIGHTER LIGHTS THE LAMPS.', 'EACH STRATUM HAS A RARE ROOM WITH ITS OWN TASK AND REWARD.', 'EACH PRISONER HAS ONE JOB: ODO GUARDS YOU, MERRIN LIGHTS YOUR FOES, TAMSIN DIGS UP HEALTH AND GOLD.', 'SHADOWS TURN AWAY FROM TORCHES, CANDLES AND YOUR RITES.', 'DUNGEON WALLS HAVE NICHES, BUTTRESSES AND LEDGES.'],
@@ -7138,11 +7138,13 @@ function renderAltarFx(L, Gm) {
 // ------------------------------------------------------------ new build ---
 function newsLayout() {
   // Round 136: from the pause screen, tabs for the last three builds (the panel is sized for the longest, so it does not jump).
-  const lines = CHANGES[game.newsFor] || [], w = Math.min(420, W - 40), wrapOf = (b) => (CHANGES[b] || []).map((l) => wrapW(l, w - 46, true));
-  const builds = game.newsBack ? newsBuilds() : [game.newsFor], hOf = (ws) => 74 + ws.reduce((a, l) => a + l.length * 10 + 6, 0);
+  // Round 207: a long list takes a wider page, then closer lines, before it could reach the button.
+  let w = Math.min(420, W - 40), gap = 6; const wrapOf = (b) => (CHANGES[b] || []).map((l) => wrapW(l, w - 46, true));
+  const builds = game.newsBack ? newsBuilds() : [game.newsFor], hOf = (ws) => 74 + ws.reduce((a, l) => a + l.length * 10 + gap, 0), most = () => Math.max(...builds.map((b) => hOf(wrapOf(b))));
+  if (most() > H - 20) w = W - 20; while (gap > 2 && most() > H - 20) gap--;
   const wrapped = wrapOf(game.newsFor), h = Math.min(H - 20, Math.max(...builds.map((b) => hOf(wrapOf(b))))), x = Math.round(W / 2 - w / 2), y = Math.round(H / 2 - h / 2);
   const tw = 40, tabs = builds.length > 1 ? builds.map((b, i) => ({ b, t: b, x: x + w - 12 - (builds.length - i) * (tw + 2), y: y + 5, w: tw, h: 16 })) : [];
-  return { x, y, w, h, wrapped, tabs, ok: { x: Math.round(W / 2 - 50), y: y + h - 32, w: 100, h: 20 } };
+  return { x, y, w, h, gap, wrapped, tabs, ok: { x: Math.round(W / 2 - 50), y: y + h - 32, w: 100, h: 20 } };
 }
 // The newest builds that have notes, newest first.
 const newsBuilds = (n = 3) => Object.keys(CHANGES).filter((b) => /^\d+$/.test(b) && +b <= +BUILD).sort((a, b) => b - a).slice(0, n);
@@ -7156,7 +7158,7 @@ function renderNews() {
   let y = L.y + 36;
   for (const ws of L.wrapped) {
     ctx.fillStyle = PAL.gold1; ctx.fillRect(L.x + 18, y + 2, 2, 2); ctx.fillRect(L.x + 17, y + 3, 4, 1); ctx.fillRect(L.x + 19, y + 1, 1, 4);
-    ws.forEach((l, j) => text(l, L.x + 28, y + j * 10, PAL.cloth0, small)); y += ws.length * 10 + 6;
+    ws.forEach((l, j) => text(l, L.x + 28, y + j * 10, PAL.cloth0, small)); y += ws.length * 10 + L.gap;
   }
   invButton(L.ok, 'ONWARD', PAL.gold3);
 }
