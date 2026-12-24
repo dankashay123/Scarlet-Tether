@@ -31,7 +31,7 @@ const SOFT_SHEETS = new Set(['ui']);
 setRes(1);
 // v5: sculpted models (tools/sdf.mjs) replace hand-drawn animations by name.
 const OVR = {};
-for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'street', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive']) {
+for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'street', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive', 'masonry']) {
   let set;
   try { set = (await import(`./models/${m}.mjs`)).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') console.warn(`models/${m}.mjs failed to load: ${e.message}`); continue; }
   for (const [sh, anims] of Object.entries(set)) OVR[sh] = { ...OVR[sh], ...anims };
@@ -199,10 +199,21 @@ function sheet(name, anims, extra = {}) {
   if (CLAIM) parentPort.postMessage({ name, w: s.frame.w, h: s.frame.h, px: s.frame.px, json: s.json });
   return s;
 }
+// Round 203: things that stand on the ground end where the ground begins: the dark line under the foot is taken off (the
+// game lays a shadow there, on whatever ground it is), so nothing looks cut out and stuck on.
+const SEATED = new Set(['hall', 'props', 'loot', 'town', 'town2', 'street', 'moor', 'fen', 'ash', 'salt', 'arrive', 'hunt', 'arena', 'trade', 'wild', 'night', 'grave', 'captive']);
+const UNSEATED = /^(icon|gear|slot|legend|setitem|mythic|ingr|marms|aarms|coin|orb|key|vial|gem|rub|test|indul|tear|ember|wall|decor|pilaster|web|hangchain|quill|bait|sign)/;
+function seat(f) {
+  const px = f.px || (f.frame && f.frame.px); if (!px || !f.w) return f; const ink = IDX.outline, w = f.w, h = f.h; let foot = -1;
+  for (let y = h - 1; y >= 0 && foot < 0; y--) for (let x = 0; x < w; x++) if (px[y * w + x] >= 0) { foot = y; break; }
+  for (let x = 0; x < w; x++) { let y = foot; while (y >= 0 && px[y * w + x] < 0) y--; if (y < 0 || y < foot - 12) continue; if (px[y * w + x] === ink && y && px[(y - 1) * w + x] >= 0 && px[(y - 1) * w + x] !== ink) px[y * w + x] = -1; }
+  return f;
+}
 function drawSheet(name, anims, extra = {}) {
   if (process.argv.includes('--audit')) { const old = Object.keys(anims).filter((k) => !(OVR[name] && OVR[name][k])); if (old.length) console.log(`old art in ${name}: ${old.join(' ')}`); }
   setInk(!SOFT_SHEETS.has(name)); setForm(name.startsWith('mon_') || name === 'hunt'); // round 198: monsters are shaded as one rounded body
   if (OVR[name]) { anims = { ...anims }; for (const [a, fn] of Object.entries(OVR[name])) { const k = PROP_K[`${name}/${a}`] || MODEL_K[name.startsWith('mon_') ? a.split('_')[0] : name] || 1; setModelK(k); try { anims[a] = fn().map(upFrame); } finally { setModelK(1); } } }
+  if (SEATED.has(name)) for (const [a, fs] of Object.entries(anims)) if (!UNSEATED.test(a)) fs.forEach((f, i) => { fs[i] = seat(f); }); // round 203
   for (const a of Object.keys(anims)) if (DROP.has(`${name}/${a}`)) { anims = { ...anims }; delete anims[a]; }
   // Monster frames are cropped to their pixels (on the 2x2 grid), keeping the feet anchor.
   if (name.startsWith('mon_')) for (const fs of Object.values(anims)) fs.forEach((f, i) => { if (f.ax !== undefined) fs[i] = trim(f); });

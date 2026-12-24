@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-24, after round 202 (build 202, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-24, after round 203 (build 203, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -347,7 +347,7 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 - **No more Sanctity or chest work for now (round 143):** the owner asked for different ideas.
 - **Maps should look decorated by a person (round 144):** the owner found statues, pews and torches placed at random
   ("looks very AI generated") and windows overlapping pilasters. Keep dressing planned and mirrored (`planRun`), not
-  scattered tile by tile.
+  scattered tile by tile. Round 203, the same wish again, for every map: built with purpose, never "stickered on".
 - **Set balance is done (round 141, the owner's word: within 20% is fine).** "15% is fine. They don't
   need to be 100% equal. It's fine if one set is better than the other." Then:
   "As long as they are within 20% of each other, it's fine." Do not
@@ -397,6 +397,10 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 203:** (1) ask the owner how the shadows and the new floors look on the phone, and whether shadows should be
+  lighter or darker (`CAST.a`). (2) Shadows that turn away from torches and rites near them. (3) Walls: more relief on
+  back walls (niches, buttresses) in the same 3/4 view. (4) The insides of Vael's houses lit at night with people passing the
+  windows. (5) Rebalance the two weakest regions' side quests. The auto play pay cut is still OFF: remind the owner.
 - **After round 202 (1, 2, 3, 4 below done or asked):** (1) ask the owner how deep Stations feel now: from XII on fewer commons, more
   rare and elite packs (`DEEP_MAP`), and foes come round walls after them. (2) A prisoner is met in 15% of descents
   (`CAPTIVE_SHARE`): ask whether that is right and whether they do enough damage late in the game. (3) The Codex does not
@@ -907,6 +911,16 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 203:** the owner, with a screenshot of a pillar: "make everything look human placed ... improve shadows on everything
+  ... Pillars are placed ontop of the ground, instead of being built into it ... Not stickered ontop of the environment. Not
+  just pillars, everything". (A) A real cast shadow for everything that stands or walks, in one layer (`drawCasts`), cached a
+  sprite; same speed as build 201 in `ab.cjs`. (B) Pillars, statues, altars, cairns and coffins redrawn with their tops
+  showing (`masonry.mjs`), the outline under every prop taken off, stone settings and bands laid into the floor, kerbs round
+  pools and round Vael's paving, worn earth and grass at the foot of things outdoors. (C) A placement pass over dungeons, the
+  five regions, the Quiet Acre and Vael (paths from every door, graves in rows, planters out of the wall, the altar, the well
+  and the Vigil Roll on paving). (D) Found: the same seed could build different maps (random sort comparators), so a resumed
+  descent could change; fixed. `storyplay.cjs` had been broken at the region gates since round 175; fixed. Rounds 202 and 203
+  shipped together.
 - **Round 202:** the owner: "All" (round 201's five). (A) The minimap, the full map, Vael's map and the travel map are ink on
   parchment with mirrored pictures and a legend (`parchment`, `mapMarks`, `MAP_ICON`, `landInk`). (B) The dialogue box (iron
   frame, portrait niche, notes on paper), the Bounty Board (papers nailed to planks, wax seals) and the travel map (tap a
