@@ -1797,11 +1797,13 @@ function regionTick() {
   for (const m of room.marks) if (!m.found && (Math.hypot(m.x - player.x, m.y - player.y) < 120 || (Math.hypot(m.x - player.x, m.y - player.y) < 210 && room.zone[Math.floor(player.y / TILE) * room.w + Math.floor(player.x / TILE)] === m.r.id))) { // round 206: or in its clearing, close by
     ((SAVE.marksSeen = SAVE.marksSeen || {})[room.region] = SAVE.marksSeen[room.region] || {})[m.kind] = 1; persist(); // round 176: landmarks found, kept for the travel map
     if (m.kind === 'wagons') questBump('wagons'); questBump(`rmark_${room.region}`); // round 177: a region daily
-    for (const [mk, rg, id] of WORLD_BOSSES) if (m.kind === mk && room.region === rg && !game.warden && !(game.run && game.run.story != null) && (id !== 'doorkeeper' || doorShut())) { const left = worldBossWait(id); if (left > 0) later(1.2, () => toast(named(`XNAMEAX IS GONE FOR NOW. IT RISES AGAIN IN ${Math.ceil(left / 60)} MIN.`, MON[id].name), 3)); else later(1.6, () => { if (regionRun() && !game.warden) spawnWarden(id, { world: true }); }); } // round 172-173: world bosses, back 20 minutes after a kill
+    for (const [mk, rg, id] of WORLD_BOSSES) if (m.kind === mk && room.region === rg && !(game.run && game.run.story != null) && (id !== 'doorkeeper' || doorShut())) { const left = worldBossWait(id); if (left > 0) later(1.2, () => toast(named(`XNAMEAX IS GONE FOR NOW. IT RISES AGAIN IN ${Math.ceil(left / 60)} MIN.`, MON[id].name), 3)); else later(1.6, () => worldRise(id, m)); } // round 172-173: world bosses, back 20 minutes after a kill
     if (m.kind === 'dam') questBump('dam');
     m.found = true; game.banner = { text: m.name, sub: m.kind === 'door' ? 'THE WAY DOWN' : m.kind === cacheKind(room.region) && !cacheDone(room.region) ? 'LANDMARK FOUND. TODAY\'S CACHE IS HERE' : room.marks.filter((q) => !q.found).length === MARKS_LEFT ? 'THE LAST THREE ARE MARKED ON THE MAP' : room.marks.every((q) => q.found) ? 'ALL LANDMARKS FOUND' : 'LANDMARK FOUND', t: 0, color: PAL.gold0 }; sfx('chime', { vol: 0.45, rate: 0.9, gap: 0.5 });
   }
 }
+// Round 209: with another boss alive, or the Saint gone from its landmark by then, it waits.
+function worldRise(id, m) { if (!regionRun() || worldBossWait(id) > 0) return; if (game.warden || Math.hypot(m.x - player.x, m.y - player.y) > 420) return later(2, () => worldRise(id, m)); spawnWarden(id, { world: true }); }
 const WORLD_BOSSES = [['barrows', 'moor', 'charnelKing'], ['chapel', 'fen', 'organist'], ['field', 'ash', 'ashWidow'], ['wreck', 'salt', 'tideBishop'], ['abbey', 'isle', 'ossuarch'], ['door', 'isle', 'doorkeeper']]; // round 178: the Ossuarch on the Abbey Isle; round 184: the Doorkeeper at its flooded door, once the door below is shut
 // Round 178: the day's cache in each region, at one landmark the day picks; it opens once a day.
 const cacheKind = (rg) => { const ks = Object.keys((REGIONS[rg] || {}).marks || {}).filter((k) => k !== 'door'); return ks.length ? ks[(Math.imul(dayKey() + rg.length * 7919, 2654435761) >>> 0) % ks.length] : null; };
@@ -2752,7 +2754,7 @@ function nightTick(dt) {
     if (N.hold <= 0) { N.s += NIGHT.speed * dt; const q = nightAt(N, N.s - 78); if (Math.abs(q[2]) > 0.35) N.face = q[2] < 0 ? -1 : 1; } if (N.s >= N.L - 30) { N.st = 'gather'; N.t = 0; }
   }
   if (N.st === 'gather') { const dx = N.g.x - N.x, dy = N.g.y - 6 - N.y, l = Math.hypot(dx, dy); if (l > 1) { N.x += dx / l * Math.min(l, 30 * dt); N.y += dy / l * Math.min(l, 30 * dt); } else if (N.who.every((m) => Math.hypot(m.x - m.tx, m.y - m.ty) < 3) || N.t > 14) { N.st = 'lower'; N.t = 0; sfx('scrape', { vol: 0.5, rate: 0.8, gap: 0 }); } }
-  if (N.st === 'fight') { if (N.foes.every((e) => e.dead)) { N.st = 'done'; for (const m of N.who) if (m.light) room.lights = room.lights.filter((l) => l !== m.light); dropLoot(N.x, N.y + 10, { gold: 16, item: autoSkip() ? 0 : 2, itemBoost: 2, globe: 2 }); nightSeen(N, 'broke'); game.banner = { text: 'THE BEARERS ARE DEAD', sub: 'THEY CARRIED GRAVE GOODS', t: 0, color: PAL.gold0, foe: N, low: true }; } return; }
+  if (N.st === 'fight') { if (allDown(N.foes)) { N.st = 'done'; for (const m of N.who) if (m.light) room.lights = room.lights.filter((l) => l !== m.light); dropLoot(N.x, N.y + 10, { gold: 16, item: autoSkip() ? 0 : 2, itemBoost: 2, globe: 2 }); nightSeen(N, 'broke'); game.banner = { text: 'THE BEARERS ARE DEAD', sub: 'THEY CARRIED GRAVE GOODS', t: 0, color: PAL.gold0, foe: N, low: true }; } return; }
   if (N.st === 'done') return; if (N.st === 'wake') wakeTick(N, dt); else if (N.st === 'lower' && N.wake && !N.woke && N.t > 1.05) { nightWakes(N); }
   nightPlace(N);
   for (const m of N.who) { const wait = N.st === 'gather' && m.bear && Math.hypot(N.g.x - N.x, N.g.y - 6 - N.y) > 1; const tx = wait ? N.x + m.ox : m.tx, ty = wait ? N.y + m.oy : m.ty, dx = tx - m.x, dy = ty - m.y, l = Math.hypot(dx, dy), v = Math.min(l, (l > 14 ? 60 : 38) * dt); m.go = l > 0.4; if (l > 0.01) { m.x += dx / l * v; m.y += dy / l * v; }
@@ -3309,7 +3311,7 @@ function updateFloor(dt) {
   if (room.arena && !room.arena.seen && cur && cur === room.arena.room) { room.arena.seen = true; lairNote(room.arena.id); const n = lairPay(); if (!game.waystone) { toast(`KILL ${MON[room.arena.id].name} IN THIS ROOM FOR ${n} MORE EMBERSTONE${n > 1 ? 'S' : ''}.`, 5); if (game.toast) game.toast.low = true; game.toastColor = PAL.gold1; } } // round 194; round 195: marked on the map, and worth fighting in
   if (cur && cur.state === 'idle') {
     cur.state = 'seen';
-    if (cur.type === 'treasury' && rng() < 0.75) { const [x, y] = spawnPoint(cur, 60); const m = spawnMonster('imp', x, y, { room: cur.id }); m.state = 'move'; toast('A COLLECTION IMP! CATCH IT!', 2.2); }
+    if (cur.type === 'treasury' && !game.run.impMet && rng() < 0.75) { game.run.impMet = 1; const [x, y] = spawnPoint(cur, 60); const m = spawnMonster('imp', x, y, { room: cur.id }); m.state = 'move'; toast('A COLLECTION IMP! CATCH IT!', 2.2); }
   }
   revealAround(player.x, player.y);
   if (game.warden && !game.warden.dead) { const wd = game.warden; wardenPhase(wd); seamErupt(wd, dt); if (wd.actQ && game.time > wd.actQ && !game.enter && wd.state !== 'spawn' && !(wd.spawnDelay > 0)) { wd.actQ = 0; actStart(wd); } } // round 196: its room acts at each phase
@@ -3337,7 +3339,7 @@ function placeReliquary(r) {
   const p = { kind: 'reliquary', sheet: 'loot', anim: 'chest', frame: 0, x, y, reliquary: true };
   room.props.push(p);
   room.lights.push({ x, y: y - 10, r: 60, c: 'blood', a: 0.8 });
-  room.interact.push({ x, y: y + 4, r: 26, label: 'WAKE THE RELIQUARY', icon: 'talk', use() { this.done = true; startReliquary(p); } });
+  room.interact.push({ x, y: y + 4, r: 26, label: 'WAKE THE RELIQUARY', icon: 'talk', get done() { return !!game.event || (game.run && game.run.relicDone); }, use() { if (!this.done) startReliquary(p); } });
 }
 function startReliquary(p) {
   game.event = { p, t: RELIC.time, kills: 0, need: RELIC.need, spawnT: 0 };
@@ -3362,11 +3364,11 @@ function updateReliquary(dt) {
     rings.push({ x: E.p.x, y: E.p.y, t: 0, max: 0.6, r: 150, color: '224,32,46', flat: true }); sfx('elite', { rate: 1.2, vol: 0.5, gap: 0.5 });
   }
   if (E.kills >= E.need) {
-    E.done = true; E.p.frame = 1;
+    E.done = true; E.p.frame = 1; game.run.relicDone = 2; // round 209: kept in the suspended run, so a resumed descent does not pay twice
     game.banner = { text: 'THE RELIQUARY OPENS', sub: 'REWARDS DROPPED', t: 0, color: PAL.gold0 }; bumpBounty('reliquary');
     dropLoot(E.p.x, E.p.y + 6, { gold: 30, item: 3, itemBoost: 2, globe: 2 }); maybeChrism(E.p.x, E.p.y + 6, 0.4); if (!game.yard) maybeTear(E.p.x, E.p.y, TEAR.relic); sfx('chest');
     rings.push({ x: E.p.x, y: E.p.y - 8, t: 0, max: 0.7, r: 60, color: '255,209,85' });
-  } else if (E.t <= 0) { E.done = true; game.banner = { text: 'THE RELIQUARY FALLS SILENT', sub: 'NOT ENOUGH KILLS', t: 0, color: PAL.stone1 }; dropLoot(E.p.x, E.p.y + 6, { gold: 4 }); }
+  } else if (E.t <= 0) { E.done = true; game.run.relicDone = 1; game.banner = { text: 'THE RELIQUARY FALLS SILENT', sub: 'NOT ENOUGH KILLS', t: 0, color: PAL.stone1 }; dropLoot(E.p.x, E.p.y + 6, { gold: 4 }); }
 }
 // ---------------------------------------------------------- fog of war ---
 // The map fills in as the Saint explores: every tile within REVEAL tiles is
@@ -7354,7 +7356,7 @@ function snapRun() {
   if (game.scene === 'wound' && R && (R.region || R.vigil) && !R.yard && player && player.hp > 0 && !['dead', 'tally'].includes(game.state)) { if (SAVE.tripGold !== R.gold) { SAVE.tripGold = R.gold; persist(); } return; } // round 207: a trip or a Vigil cannot be taken up again, but its gold is not lost with it
   if (game.scene !== 'wound' || !R || R.vigil || R.cell || R.yard || R.region || tut.on || game.state === 'dead' || game.state === 'tally' || !player || player.hp <= 0) return;
   SAVE.suspend = { seed: R.seed, map: room.open ? 'open' : 'rooms', diff: R.diff, stratum: R.stratum, omens: R.omens, gold: R.gold, level: R.level, xp: R.xp, pending: R.pending, wounds: R.wounds, kills: game.kills,
-    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, rare: R.rare || null, fed: R.fed || 0, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
+    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, rare: R.rare || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
     px: Math.round(player.x), py: Math.round(player.y), hpK: player.hp / player.maxHp, dead: R.dead, seen: room.seen ? rle(room.seen) : '', used: room.rooms.flatMap((q, i) => [q.chest && q.chest.open ? `c${i}` : 0, q.shrine && q.shrine.used ? `s${i}` : 0]).filter(Boolean), items: SAVE.bag.filter((it) => it.run).map((it) => it.id), at: Date.now() };
   persist();
 }
@@ -7362,7 +7364,8 @@ function resumeRun(S) {
   const R = game.run, dead = new Set(S.dead || []);
   enemies = enemies.filter((e) => !dead.has(e.sid)); R.dead = [...dead];
   for (const p of room.props) if (p.kind === 'packcoffin' && p.of && dead.has(p.of.sid)) p.frame = 4; // round 196: already broken open
-  Object.assign(R, { gold: S.gold, level: S.level, xp: S.xp, pending: S.pending || 0, wounds: S.wounds || {}, autoGold: S.autoGold || 0, autoGear: S.autoGear || 0, troph: S.troph || 0, clock: S.clock || 0 });
+  Object.assign(R, { gold: S.gold, level: S.level, xp: S.xp, pending: S.pending || 0, wounds: S.wounds || {}, autoGold: S.autoGold || 0, autoGear: S.autoGear || 0, troph: S.troph || 0, clock: S.clock || 0, relicDone: S.relicDone || 0, impMet: S.impMet || 0 });
+  if (S.relicDone > 1) for (const p of room.props) if (p.reliquary) p.frame = 1;
   game.kills = S.kills || 0; applyGear(true);
   player.x = S.px; player.y = S.py; player.hp = Math.max(1, Math.round(player.maxHp * (S.hpK || 1)));
   if (boxSolid(player.x, player.y, player.r) && !unstick(player, player.r)) { player.x = (room.start.cx + 0.5) * TILE; player.y = (room.start.cy + 2) * TILE; } // an older save on a changed map
@@ -8286,6 +8289,7 @@ function rareSay(text, t = 4) { toast(text, t); game.toast.low = true; game.toas
 function rareFoes(M, n, d0, d1, ids) {
   const pool = ids || poolC().filter(([, m]) => m <= 1).map(([id]) => id).filter((id) => !MON[id].fly && !MON[id].group); for (let k = 0; k < n; k++) for (let q = 0; q < 14; q++) { const a = rng() * 6.283, d = rand(d0, d1), x = M.x + Math.cos(a) * d, y = M.y + Math.sin(a) * d * 0.7; if (room.isSolid(Math.floor(x / TILE), Math.floor(y / TILE)) || roomOf(x, y) !== M.room || Math.hypot(x - player.x, y - player.y) < 36) continue; M.foes.push(digUp(pool[Math.floor(rng() * pool.length)], x, y, 0.5 + k * 0.16, { room: M.room.id })); break; }
 }
+const allDown = (L) => L.every((e) => e.dead || !enemies.includes(e)); // round 209: dead, or gone from the map
 function rarePay(M, x, y, extra) {
   if (M.st === 'done') return; // once a descent, whatever calls it
   relicIngr(x, y, 0.15);
@@ -8300,10 +8304,10 @@ const RARE = {
         for (const y of [-2, 1, 4]) for (const x of [6, 9]) if (x < hw && (y > -2 || x > 6)) place(r, 'pew', s < 0 ? X - x - 1 : X + x, Y + y, 2, 1, { sheet: 'loot', anim: 'pew', flip: s > 0 }); }
       lights.push({ x: (X + 0.5) * TILE, y: (Y + 0.5) * TILE, r: 150, c: 'holy', a: 0.75 }); for (const s of [-1, 1]) decals.push({ kind: 'bonestrew', x: (X + 0.5 + s * 5) * TILE, y: (Y + 2.6) * TILE, f: s < 0 ? 0 : 1 });
     },
-    start(M) { const p = rareProp('bell')[0]; if (!p) return false; M.p = p; M.x = p.x; M.y = p.y; M.n = 0; room.interact.push({ x: p.x, y: p.y + 12, r: 40, lift: 70, label: 'RING', icon: 'use', hunt: true, get done() { return M.st === 'done' || M.wait > 0 || M.foes.some((e) => !e.dead); }, use() { RARE.chapel.ring(M); } }); },
+    start(M) { const p = rareProp('bell')[0]; if (!p) return false; M.p = p; M.x = p.x; M.y = p.y; M.n = 0; room.interact.push({ x: p.x, y: p.y + 12, r: 40, lift: 70, label: 'RING', icon: 'use', hunt: true, get done() { return M.st === 'done' || M.n >= 3 || M.wait > 0 || !allDown(M.foes); }, use() { RARE.chapel.ring(M); } }); },
     ring(M) { const p = M.p; M.n++; M.swing = game.time; M.wait = 1.6; sfxAt('bell_great', p.x, p.y, { rate: 1.06 - M.n * 0.06, gap: 0 }); game.shake = Math.max(game.shake, 6); for (let k = 0; k < 3; k++) rings.push({ x: p.x, y: p.y - 26, t: -k * 0.16, max: 0.9, r: 150 + k * 40, color: '255,209,85' }); vemit(p.x, p.y - 80, { n: LOWFX ? 8 : 26, ramp: 'dust', sp: 60, up: 0, life: 1.1, grav: 130, spread: 60, size: 2, glow: 0 });
       for (const e of enemies) if (!e.dead && !e.boss && !(e.spawnDelay > 0) && Math.hypot(e.x - p.x, e.y - p.y) < 260) { wake(e); e.bound = Math.max(e.bound || 0, 2.5); } rareFoes(M, 3 + M.n + Math.ceil(curDiff().n / 8), 70, 150); if (M.n === 1) rareSay('THE BURIED CONGREGATION RISES. KILL THEM, THEN RING AGAIN.'); },
-    tick(M, dt) { M.wait = Math.max(0, (M.wait || 0) - dt); const t = game.time - (M.swing ?? -99); M.p.frame = t < 2.4 ? [0, 1, 0, 2][Math.floor(t * 5) % 4] : 0; if (M.st !== 'done' && M.n >= 3 && M.wait <= 0 && M.foes.every((e) => e.dead)) { sfx('break', { vol: 1.2, rate: 0.6, gap: 0 }); pfxCrack(M.x, M.y, 9, 'dust'); rarePay(M, M.x, M.y + 20, () => maybeTear(M.x, M.y + 18, 0.12)); rareSay('THE CONGREGATION LIES STILL. THE BELL HAS CRACKED.'); } } },
+    tick(M, dt) { M.wait = Math.max(0, (M.wait || 0) - dt); const t = game.time - (M.swing ?? -99); M.p.frame = t < 2.4 ? [0, 1, 0, 2][Math.floor(t * 5) % 4] : 0; if (M.st !== 'done' && M.n >= 3 && M.wait <= 0 && allDown(M.foes)) { sfx('break', { vol: 1.2, rate: 0.6, gap: 0 }); pfxCrack(M.x, M.y, 9, 'dust'); rarePay(M, M.x, M.y + 20, () => maybeTear(M.x, M.y + 18, 0.12)); rareSay('THE CONGREGATION LIES STILL. THE BELL HAS CRACKED.'); } } },
   // II: shelves standing in the flood. Four pages float loose; back in their book, it can be read.
   library: { name: 'THE FLOODED LIBRARY', sub: 'FIND THE FOUR LOOSE PAGES',
     lay({ r, X, Y, hw, P, lights, water, isSolid }) {
@@ -8334,7 +8338,7 @@ const RARE = {
     },
     start(M) { const L = rareProp('kneel'); if (L.length < 5) return false; M.x = (room.rareAt.x + 0.5) * TILE; M.y = (room.rareAt.y + 0.5) * TILE; M.L = L; M.n = 0; M.one = L[Math.floor(whash(game.run.seed, 304, 7) * L.length)]; M.one.kind = 'noshade'; for (const p of L) room.interact.push({ x: p.x, y: p.y + 8, r: 26, lift: 50, label: 'TOUCH', icon: 'use', hunt: true, get done() { return M.st === 'done' || p.gone; }, use() { RARE.robes.touch(M, p); } }); },
     fall(p) { p.gone = true; for (const [i, j] of p.tiles) room.solid[j][i] = false; FOE.key = ''; vemit(p.x, p.y - 18, { n: LOWFX ? 8 : 24, ramp: 'dust', sp: 50, up: 20, life: 0.9, grav: 90, size: 2, glow: 0, spread: 12 }); room.props.splice(room.props.indexOf(p), 1); },
-    touch(M, p) { sfx('breath', { vol: 1.4, rate: 0.7, gap: 0 }); RARE.robes.fall(p); if (p !== M.one) { M.n++; M.glow = 1; const n = 1 + (M.n > 2 ? 1 : 0); for (let k = 0; k < n; k++) M.foes.push(digUp('husk', p.x + k * 18 - 6, p.y - 2, 0.35 + k * 0.2, { room: M.room.id })); if (M.n === 1) rareSay('SOMETHING WAS KNEELING THERE. LOOK AT THEIR SHADOWS.'); return; }
+    touch(M, p) { sfx('breath', { vol: 1.4, rate: 0.7, gap: 0 }); RARE.robes.fall(p); if (p !== M.one) { M.n++; game.run.rare.n = M.n; M.glow = 1; const n = 1 + (M.n > 2 ? 1 : 0); for (let k = 0; k < n; k++) M.foes.push(digUp('husk', p.x + k * 18 - 6, p.y - 2, 0.35 + k * 0.2, { room: M.room.id })); if (M.n === 1) rareSay('SOMETHING WAS KNEELING THERE. LOOK AT THEIR SHADOWS.'); return; }
       const lost = M.n; M.glow = 2.4; sfx('knell', { vol: 1, rate: 0.5, gap: 0 }); game.shake = Math.max(game.shake, 5); for (const q of M.L) if (!q.gone) RARE.robes.fall(q); rings.push({ x: M.x, y: M.y, t: 0, max: 1, r: 170, color: '154,106,230' }); rarePay(M, p.x, p.y + 10, () => { maybeTear(p.x, p.y + 10, lost ? 0.15 : 0.4); if (!lost) dropLoot(p.x, p.y + 10, { item: 1, itemBoost: 4 }); }); rareSay(lost ? 'THE EMPTY ROBE GIVES UP WHAT IT KEPT.' : 'YOU CHOSE RIGHT THE FIRST TIME. IT GIVES YOU MORE.'); },
     tick(M, dt) { M.glow = Math.max(M.st === 'done' ? 0 : 0.25, (M.glow || 0) - dt * 0.6); if (!LOWFX && rng() < dt * 5) vemit(M.x + rand(-34, 34), M.y + rand(-8, 8), { n: 1, ramp: 'violet', sp: 4, up: 24, life: 1.2, size: 1, glow: 3 }); } },
 };
@@ -8345,6 +8349,7 @@ function furnaceFeed(e) { const M = room.rare, p = M.p; if (M.st !== 'burn' || e
 function rareBuild(S) {
   room.rare = null; const R0 = game.run, at = room.rareAt; if (!at) { R0.rare = null; return; } const id = at.r.rare, st = S && S.rare ? S.rare.st : 'wait'; R0.rare = { id, st };
   const M = { id, D: RARE[id], room: at.r, x: 0, y: 0, st, met: st === 'done', foes: [], n: 0 }; if (M.D.start(M) === false) return; room.rare = M;
+  if (id === 'robes' && st !== 'done') R0.rare.n = M.n = (S && S.rare && S.rare.n) || 0; // round 209: a wrong robe is not forgotten by a resumed descent
   if (st === 'done') { if (id === 'robes') for (const p of [...M.L]) RARE.robes.fall(p); if (id === 'library') { for (const q of M.pages) room.props.splice(room.props.indexOf(q), 1); M.pages = []; } }
 }
 function rareTick(dt) {
