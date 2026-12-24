@@ -172,3 +172,23 @@ def _(t, r):
 def _(t, r):
     n = int((0.7 + 0.2 * t) * SR); tt = np.arange(n) / SR; f = 26 + 20 * np.sin(tt * (4 + t)) + 12 * np.sin(tt * 9.7); ph = np.cumsum(f) / SR; tick = np.zeros(n); k = np.flatnonzero(np.diff(np.floor(ph))); tick[k] = r.uniform(0.5, 1, len(k))
     y = sum(a * bp(tick, q * 0.93, q * 1.07) for q, a in ((420 + 40 * t, 1), (980, 0.8), (1700, 0.4), (2900, 0.2))); return y * np.sin(np.pi * np.linspace(0, 1, n)) ** 0.7
+
+# --- round 210: the Window's panes, the Gaol, the candles of Those Before You ---
+@snd('pane_find', 3, -20, send=0.35, pr=3, vary=0.02)
+def _(t, r): f = [880, 988, 784][t]; return at((0, struck('glass', f * 2, 0.35, r), -5), (0.03, grains(r, [struck('glass', f * 3.1, 0.1, r)], 7, 0.35, level=(-22, -9)), -5), (0.1, struck('glass', f, 1.2, r, det=0.003), -2), (0.24, struck('glass', f * 1.5, 1.4, r, det=0.003), -4), (0.1, struck('bell', f / 2, 1.0, r, det=0.002), -10))
+@snd('pane_lay', 4, -21, send=0.2, pr=2, vary=0.03)
+def _(t, r): f = 620 + 45 * t; return at((0, struck('stone', 380, 0.05, r), -5), (0, struck('glass', f * 2, 0.25, r), -4), (0.015, thump(170, 85, 0.015, 0.1), -6), (0.07, S(f'rpg/lock_0{1 + t % 3}', rate=1.1, dur=0.2), -9), (0.1, struck('glass', f, 0.5, r, det=0.002), -7))
+@snd('win_beam', 2, -18, send=0.5, pr=3, vary=0.005, bal=0.3)
+def _(t, r):
+    f = [294, 330][t]; c = choir(r, [f, f * 1.25, f * 1.5], 1.7, 'u', 'a', voices=2, breath=0.2).mean(1)
+    return at((0, whoosh(r, 0.7, (500, 3200, 2000), 0.8, 0.8, 1.6), -9), *[(0.1 * k, struck('glass', f * m, 0.7, r, det=0.002), -5 - k) for k, m in enumerate([2, 2.5, 3, 4])], (0.1, c * curve(len(c), (0, 0), (0.25, 1), (1, 0)), -7), (0, struck('bell', f, 1.6, r, det=0.002), -7))
+@snd('win_gold', 1, -16, send=0.6, pr=3, vary=0, bal=0.2)
+def _(t, r):
+    c = choir(r, [220, 277.2, 329.6, 440], 3.0, 'o', 'a', voices=3, breath=0.2).mean(1)
+    return at((0, thump(120, 45, 0.05, 0.5), -5), (0, struck('bell', 220, 3.0, r, det=0.002), -3), (0.05, struck('bell', 440, 2.4, r, det=0.002), -7), *[(0.14 * k, struck('glass', 440 * m, 1.1, r, det=0.002), -7) for k, m in enumerate([1, 1.25, 1.5, 2, 2.5, 3])], (0.1, c * curve(len(c), (0, 0), (0.2, 1), (0.7, 0.8), (1, 0)), -4))
+@snd('winch', 2, -20, send=0.4, pr=2, vary=0.03, bal=0.2)
+def _(t, r): return at((0, S('vsco/chain_grind', rate=0.62 + 0.05 * t, dur=1.5, fade=0.4), -5), (0, S(f'kr/creak{2 + t}', rate=0.45, fade=0.4), -4), *[(0.19 * i, at((0, struck('iron', 210 + 14 * (i % 3), 0.12, r)), (0, struck('wood', 130, 0.1, r), -2), (0, thump(130, 60, 0.015, 0.1), -4)), -3) for i in range(8)])
+@snd('gate_up', 3, -20, send=0.45, pr=2, vary=0.03, bal=0.2)
+def _(t, r): return at((0, S('rpg/lock_03', rate=0.75), -5), (0.06, S('vsco/chain_grind', rate=0.85 + 0.06 * t, dur=0.8, fade=0.3), -4), (0.08, S('vsco/brick_scrape', rate=0.7, dur=0.7, fade=0.2), -9), (0.78, S(f'm1/slam_0{5 + t % 2}', rate=0.7), -4), (0.78, struck('iron', 120 + 9 * t, 0.9, r), -5), (0.78, thump(105, 42, 0.04, 0.35), -3))
+@snd('chain_drag', 3, -23, send=0.35, pr=1, vary=0.04)
+def _(t, r): return at((0, S('rpg/chain_02', rate=0.72 + 0.05 * t, dur=0.6, fade=0.2)), (0.16, S('vsco/chain_grind', rate=0.95, skip=0.1 * t, dur=0.6, fade=0.3), -5), (0.4, S('rpg/chain_02', rate=0.62, dur=0.5, fade=0.3), -7))
