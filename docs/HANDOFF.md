@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-24, after build 206 (a fix build on `master`; round 207, the owner's "2-5", is under way on the branch). Read
+Last updated 2026-12-24, after round 207 (build 207 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -397,6 +397,10 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 207:** (1) ask the owner whether gold feels right now, and let the price of Emberstones grow with depth so gold keeps a use;
+  (2) more houses: one that changes between visits, a second quest from what stayed in them; (3) a second look at the five regions' ground and
+  camps at the level of Vael; (4) the remaining menus in the new iron, leather and parchment (talents, Rites, Codex); (5) a rest scene at the
+  camps' fires. `AUTO_CUT` is still off: remind the owner.
 - **After round 205:** (1) ask the owner what they hear: levels (footsteps, monster cries, far-off sounds above all) and any
   sound that does not fit; name it and change `mix` or the recipe. (2) The other music (Vael, the Undercroft, the Nave, the
   moor, the Ashfields, the Saltreach, the first Warden loop) is still the older CC0 tracks: `music.py` could replace them one
@@ -472,7 +476,7 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   glow textures 159 to 62 in 20 s (power-of-two sizes), no colour strings built per particle or per pixel (`glowRGB`,
   `rgbFill`), shadows in two batched fills, off-screen shots, pools, sparks and particles skipped. Next places to look
   on a real phone: the full-screen light and glow composites, and `drawGoreGround` (counted inside r:shadows).
-- **After round 190:** the Hollow Below plays `music_hollow` (`tools/build-hollowmusic.sh`, from the Undercroft's loop
+- **After round 190:** the Hollow Below plays `music_hollow` (since round 207 from `tools/sound/pieces.py`; then from the Undercroft's loop
   and the choir backwards; a Warden there still plays `music_warden_ossuary`). `seamErupt` (called from `updateFloor`):
   in the Hollow Saint's last phase, every 3.2 s the seam nearest the Saint (within 200 px) bursts point by point
   (hazard circles, style `seam`, violet). Candlemass re-run (6 fights,
@@ -923,6 +927,16 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 207:** the owner's "2-5" plus what they sent on the way. (1) All older music replaced by eleven pieces written for the game
+  (`tools/sound/pieces.py`); each premium skin has its own weapon voice (`skins.py`, `skin.pack`). (2) Five of Vael's empty houses can be entered,
+  with the lamplighter's quest NOBODY LIVES THERE. (3) The bag, forge and Descent panel redrawn. (4) Everything that burns, hangs or grows moves
+  (`fire.mjs`, `SWAY`, one wind). (5) The people behind the windows are the town's own, doing things. (6) An anatomy pass on every figure.
+  (7) The Crier has a fixed plate. (8) Gold about halved from Station VI on. (9) A deep bug pass, with two new audits that play every quest
+  (`quests.cjs`) and press every button (`uses.cjs`). Found and fixed: chapters 9 and 10 could not be started; the Pilgrim Road quest could not be
+  finished; rewards lost with a full bag; the Penitent Cells shut again; PLAY AGAIN on a region chapter ended at an empty door; gold lost at a
+  region's station door, in the yard and when the phone closed the game; Wounds still to choose lost on resuming; chests refilled on resuming;
+  the tracker sent region chapters to the cathedral; quests did not count during chapters; the cards after chapters 6 and 10.
+  Speed against build 201 is even (`ab.cjs`, 27.5 ms both).
 - **Round 205:** the owner: "find some free sound packs to add or replace what we have. I want the sound to be super quality. If
   nothing exists for certain things, please create them yourself as if you were a god like sound engineer". (A) A sound
   workshop (`tools/sound/`): six CC0 libraries from GitHub, instruments by note, synthesis, 180 recipes, about 700 takes;

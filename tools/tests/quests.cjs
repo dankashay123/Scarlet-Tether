@@ -24,7 +24,7 @@ const fs = require('fs'), out = process.argv[2] || '/tmp/quests', [VW, VH] = (pr
     const tr = await p.evaluate((id) => HS.trackList().some((t) => (t.id || t) === id || (t.id && t.id === id)), `side_${k}`);
     await p.evaluate((g) => { for (const [key, m] of g) for (let i = 0; i < m; i++) HS.questBump(key); }, D.goals); const q2 = await quest(`side_${k}`);
     await p.waitForTimeout(200); const c = await p.evaluate((who) => walkTo((q) => q.who && (q.who.talk || q.who.npc) === who), D.turn), g0 = (await st()).gold; await use(); const n2 = await read(), q3 = await quest(`side_${k}`), e = await st(), look = await p.evaluate((t) => !t || HS.SAVE.looks.own.includes(t), D.look);
-    say(a === 'ok' && c === 'ok' && n1 && n2 && q1 && q1.st === 'active' && tr && q2.step === 1 && q3.st === 'done' && e.gold - g0 >= D.gold && look && (D.ri == null || e.bag === 31), `side ${k}: ${JSON.stringify({ a, n1, q1, tr, q2, c, n2, q3: q3 && q3.st, paid: e.gold - g0, look, bag: e.bag, probs: e.probs })}`);
+    say(a === 'ok' && c === 'ok' && n1 && n2 && q1 && q1.st === 'active' && tr && q2.step === 1 && q3.st === 'done' && e.gold - g0 >= D.gold && look && (D.ri == null || e.bag >= 31), `side ${k}: ${JSON.stringify({ a, n1, q1, tr, q2, c, n2, q3: q3 && q3.st, paid: e.gold - g0, look, bag: e.bag, probs: e.probs })}`);
   }
   if (parts.includes('site')) for (const id of await p.evaluate(() => Object.keys(HS.QSITE))) {
     await p.evaluate((id) => { const S = HS.SAVE; S.q = { [`site_${id}`]: { st: 'offer', step: 0, c: {} } }; S.bag.length = Math.min(S.bag.length, 12); HS.enterTown(false); HS.game.state = 'play'; }, id); await p.waitForTimeout(350);
