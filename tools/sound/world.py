@@ -58,6 +58,18 @@ def _(t, r): return at((0, S(f'ken/metal_medium_00{t}', dur=0.2), -4), (0, S('kr
 def _(t, r): f = 330 * semi([0, 3, -2][t]); c = choir(r, [f, f * 1.5], 1.3, 'u', 'a', voices=2, breath=0.3).mean(1); return at((0, S(f'ken/metal_heavy_00{t}', dur=0.3), -4), (0, thump(120, 50, 0.04, 0.3), -2), (0.02, struck('bell', f, 1.6, r, det=0.002), -1), (0.03, c * curve(len(c), (0, 0), (0.15, 1), (1, 0)), -6))
 @snd('chest', 4, -18, send=0.3, pr=2, vary=0.03)
 def _(t, r): return at((0, S('kr/metallatch', rate=0.8, dur=0.25), -3), (0.12, S(f'kr/creak{1 + t % 3}', rate=0.75, dur=0.7, fade=0.2), -2), (0.55, S(f'wm/wood_slam_0{1 + t}', rate=0.7, dur=0.5, fade=0.2), -2), (0.55, thump(110, 50, 0.03, 0.25), -3), (0.62, S('kr/handlecoins2', dur=0.5, fade=0.2), -9))
+# Gems (round 209): glass on glass, set in metal, cut on a wheel, melted into one.
+@snd('gem_find', 4, -21, send=0.25, pr=2, vary=0.01)
+def _(t, r): f = 880 * semi([0, 2, 5, 7][t]); return at((0, S(f'ken/glass_light_00{t}', dur=0.2), -4), (0, struck('glass', f, 0.9, r, det=0.002), -2), (0.06, struck('glass', f * 1.5, 0.8, r, det=0.002), -5), (0.13, struck('bell', f * 2, 0.9, r, det=0.002), -12))
+@snd('gem_set', 4, -21, send=0.15, pr=2, vary=0.02)
+def _(t, r): return at((0, S(f'ken/metal_light_00{t}', dur=0.15), -5), (0, S('kr/metallatch', dur=0.3), -4), (0.09, struck('stone', 520 + 50 * t, 0.08, r)), (0.1, struck('glass', 990 + 60 * t, 0.7, r), -7), (0.09, thump(170, 80, 0.02, 0.1), -6))
+@snd('gem_cut', 4, -23, send=0.1, pr=2, vary=0.03)
+def _(t, r): g = grains(r, [struck('stone', 2100 + 150 * t, 0.03, r)], 26, 0.5, level=(-14, -3)); return at((0, g), (0.02, whoosh(r, 0.5, (2600, 4200, 3000), 0.5, 0.5, 1.4), -13), (0.5, struck('glass', 1250 + 90 * t, 0.6, r), -4))
+@snd('gem_break', 4, -21, send=0.15, pr=2, vary=0.04)
+def _(t, r): return at((0, S(f'ken/glass_heavy_00{t}', dur=0.45, fade=0.2)), (0, struck('stone', 420, 0.08, r), -3), (0.05, grains(r, [struck('glass', 1900, 0.12, r)], 9, 0.5, level=(-20, -7)), -4))
+@snd('gem_fuse', 2, -17, send=0.35, pr=3, vary=0.005, bal=0.3)
+def _(t, r):
+    f = 294 * semi([0, 2][t]); c = choir(r, [f, f * 1.5, f * 2], 1.8, 'u', 'a', voices=2, breath=0.3).mean(1); return at((0, whoosh(r, 0.6, (400, 3000, 1600), 0.8, 0.8, 1.6), -7), (0, crackle(r, 0.6, 130), -12), *[(0.12 * k, struck('glass', f * [2, 2.5, 3][k], 0.4, r), -7) for k in range(3)], (0.55, struck('bell', f * 2, 1.8, r, det=0.002), -3), (0.55, struck('glass', f * 4, 1.2, r, det=0.002), -8), (0.55, thump(130, 50, 0.04, 0.3), -3), (0.45, c * curve(len(c), (0, 0), (0.15, 1), (1, 0)), -8))
 @snd('forge', 4, -19, send=0.25, pr=2, vary=0.02)
 def _(t, r): return at((0, S(f'vcsl/{like("vcsl", "anvil_hit")[t % max(1, len(like("vcsl", "anvil_hit")))]}', dur=1.0, fade=0.5)), (0, S(f'wm/hammer_0{1 + t}', dur=0.2), -4), (0, thump(180, 80, 0.015, 0.12), -4), (0.02, crackle(r, 0.4, 120), -14))
 @snd('grind', 2, -18, send=0.2, pr=2, vary=0.02)

@@ -2922,7 +2922,7 @@ function wake(e) {
 }
 function addToll(e) {
   const T0 = game.toll; if (!T0 || T0.done) return;
-  T0.v = Math.min(T0.max, T0.v + tollValue(e));
+  T0.v = Math.min(T0.max, T0.v + tollValue(e) * (1 + gm('tolls') / 100));
   if (T0.v >= T0.max) { T0.done = true; spawnWarden(); }
 }
 
@@ -3282,7 +3282,7 @@ function wardenSlain(e) {
     else if (first && df.n <= TAL_STATIONS) { toast('STATION CLEARED: +1 TALENT POINT', 3); game.toastColor = PAL.holy0; }
     persist();
     game.banner = { text: 'THE WARDEN FALLS', sub: first && df.n < MAX_STATION ? `STATION ${ROMAN[df.n]} UNLOCKED` : 'USE THE WAYSTONE TO RETURN', t: 0, color: PAL.gold0 };
-    dropLoot(e.x, e.y, { gold: 25, item: WARDEN.items, itemBoost: 2, globe: 2, warden: true }); maybeChrism(e.x, e.y, 0.4); maybeRubric(e.x, e.y, RUB_DROP.warden); maybeIndul(e, INDUL_DROP.warden); if (df.n >= TEST_DROP.from) maybeTestament(e.x, e.y, TEST_DROP.warden); dropVkey(e); wardenMats(e, df); deepPayout(e, df);
+    dropLoot(e.x, e.y, { gold: 25, item: WARDEN.items, itemBoost: 2, globe: 2, warden: true }); maybeChrism(e.x, e.y, 0.4); maybeRubric(e.x, e.y, RUB_DROP.warden); maybeGem(e.x, e.y, e.world || e.type === 'tallyman' ? 1 : GEM_DROP.warden, { warden: true, lift: e.world || e.type === 'tallyman' ? 3 : 2, least: e.world || e.type === 'tallyman' ? 1 : 0 }); maybeIndul(e, INDUL_DROP.warden); if (df.n >= TEST_DROP.from) maybeTestament(e.x, e.y, TEST_DROP.warden); dropVkey(e); wardenMats(e, df); deepPayout(e, df);
   }
   for (const d of drops) if (d.kind !== 'globe') d.vac = true;
   addFervor(25);
@@ -3873,7 +3873,7 @@ function newRun() {
 
 function toast(msg, t = 2) { game.toast = { msg, t }; game.toastColor = null; if (/^(NOT ENOUGH|NO FOE|YOUR BAG IS FULL|THE BAG IS FULL)|NOT CHARGED/.test(msg)) sfx('deny', { gap: 0.4 }); }
 const fervorTier = () => Math.min(3, Math.floor(game.fervor / 25));
-function addFervor(n) { if (player.inPool) n *= 2; if (player.rainT <= 0) player.penance = Math.min(T.penance.charge, player.penance + n * (G.powers.has('penance') ? 1.4 : 1) * (1 + (G.reck || 0) / 100) * (1 + ts('reckon') / 100) * (1 + rubV(riteOf('pen').id, 'swift') / 100)); game.fervor = Math.min(100, game.fervor + n * (1 + G.fervor / 100)); game.fervorT = 0; game.best = Math.max(game.best, game.fervor); }
+function addFervor(n) { if (player.inPool) n *= 2; if (player.rainT <= 0) player.penance = Math.min(T.penance.charge, player.penance + n * (G.powers.has('penance') ? 1.4 : 1) * (1 + (G.reck || 0) / 100) * (1 + ts('reckon') / 100) * (1 + rubV(riteOf('pen').id, 'swift') / 100) * (gm('overflow') && game.fervor >= 99.5 ? 1 + gm('overflow') / 100 : 1)); game.fervor = Math.min(100, game.fervor + n * (1 + G.fervor / 100)); game.fervorT = 0; game.best = Math.max(game.best, game.fervor); }
 // One-shot sprite effects.
 // One-shot sprite effects; `ground` ones (a Reckoning's sigil) draw under the actors, `anchor` ones at their frame's foot.
 function drawFxs(ground) {
@@ -5697,7 +5697,7 @@ const riteOpen = (id) => saintLv() >= (RITE_LV[id] || 1);
 // The next rite the Saint's level will open (null once every rite is open).
 const nextRite = () => { const id = Object.keys(RITE_LV).filter((k) => !riteOpen(k) && RITE_SLOTS.some(([sl]) => riteList(sl).some((r) => r.id === k))).sort((a, b) => RITE_LV[a] - RITE_LV[b])[0]; return id ? { id, lv: RITE_LV[id] } : null; };
 function gainSaintXp(n) {
-  if (autoRun()) n *= AUTO_PAY.xp; // round 108: an auto play run gives half the Saint XP
+  n *= 1 + gm('wisdom') / 100; if (autoRun()) n *= AUTO_PAY.xp; // round 108: an auto play run gives half the Saint XP
   SAVE.lvl = SAVE.lvl || 1; SAVE.lxp = (SAVE.lxp || 0) + n;
   while (SAVE.lvl < MAX_SAINT && SAVE.lxp >= lvNeed(SAVE.lvl)) {
     SAVE.lxp -= lvNeed(SAVE.lvl); SAVE.lvl++; game.saintUp = { t: game.real, lv: SAVE.lvl }; // round 168: the Saint bar flashes
@@ -6413,7 +6413,7 @@ function riteSocket(x, y, r, icon, scale, ring, alpha = 1) {
 // Round 67: the character hub. The bag's three tabs, the rites, the talents
 // and the Censer share one row of tabs in the title bar; each is its own state
 // (inv, rites, canonry, censer). game.hubBack is where the back arrow goes.
-const HUB = [['gear', 'GEAR'], ['items', 'ITEMS'], ['ingr', 'INGREDIENTS'], ['rubrics', 'RUBRICS'], ['pets', 'PETS'], ['rites', 'RITES'], ['talents', 'TALENTS'], ['censer', 'CENSER']];
+const HUB = [['gear', 'GEAR'], ['items', 'ITEMS'], ['ingr', 'INGREDIENTS'], ['rubrics', 'RUBRICS'], ['pets', 'PETS'], ['gems', 'GEMS'], ['rites', 'RITES'], ['talents', 'TALENTS'], ['censer', 'CENSER']];
 const HUB_STATES = ['inv', 'rites', 'canonry', 'censer'];
 const hubOn = () => game.state === 'inv' ? HUB[(game.inv && game.inv.tab) || 0][0] : { rites: 'rites', canonry: 'talents', censer: 'censer' }[game.state];
 // Round 125: on a narrow phone the tabs close up (less padding) so the last one stays clear of the gold count.
@@ -6427,7 +6427,7 @@ function drawHub(L) {
   for (const b of hubTabs(L)) {
     tabPlate(b, b.id === on);
     text(b.t, b.x + b.w / 2, b.y + 4, b.id === on ? TAB_INK : PAL.stone1, { small: true, outline: null, align: 'center', bold: b.id === on });
-    const dot = (b.id === 'talents' && talPts() > 0) || (b.id === 'censer' && SAVE.censerNew) || (b.id === 'gear' && on !== 'gear' && SAVE.bag.some((q) => q.isNew));
+    const dot = (b.id === 'talents' && talPts() > 0) || (b.id === 'censer' && SAVE.censerNew) || (b.id === 'gems' && SAVE.gemNew && on !== 'gems') || (b.id === 'gear' && on !== 'gear' && SAVE.bag.some((q) => q.isNew));
     if (dot) { ctx.fillStyle = PAL.outline; ctx.fillRect(b.x + b.w - 5, b.y - 1, 6, 6); ctx.fillStyle = PAL.blood0; ctx.fillRect(b.x + b.w - 4, b.y, 4, 4); }
   }
 }
@@ -6437,7 +6437,7 @@ function hubClose() {
   persist(); game.state = game.hubBack && !HUB_STATES.includes(game.hubBack) ? game.hubBack : 'play'; game.hubBack = null; game.inv = null; sfx('tap');
 }
 function hubGo(id) {
-  const i = ['gear', 'items', 'ingr', 'rubrics', 'pets'].indexOf(id), from = HUB.findIndex((h) => h[0] === hubOn());
+  const i = ['gear', 'items', 'ingr', 'rubrics', 'pets', 'gems'].indexOf(id), from = HUB.findIndex((h) => h[0] === hubOn());
   if (i >= 0) { if (game.state !== 'inv' || !game.inv) { game.state = 'inv'; game.inv = { sel: null, tab: i }; } else { game.inv.tab = i; game.inv.sel = null; game.inv.selling = false; } }
   else if (id === 'rites') { game.state = 'rites'; game.riteFocus = game.riteFocus || 'm1'; }
   else if (id === 'talents') { game.talUndo = []; game.talTot = false; game.state = 'canonry'; game.talTab = game.talTab || 0; }
@@ -7165,7 +7165,7 @@ function snapRun() {
   if (game.scene === 'wound' && R && (R.region || R.vigil) && !R.yard && player && player.hp > 0 && !['dead', 'tally'].includes(game.state)) { if (SAVE.tripGold !== R.gold) { SAVE.tripGold = R.gold; persist(); } return; } // round 207: a trip or a Vigil cannot be taken up again, but its gold is not lost with it
   if (game.scene !== 'wound' || !R || R.vigil || R.cell || R.yard || R.region || tut.on || game.state === 'dead' || game.state === 'tally' || !player || player.hp <= 0) return;
   SAVE.suspend = { seed: R.seed, map: room.open ? 'open' : 'rooms', diff: R.diff, stratum: R.stratum, omens: R.omens, gold: R.gold, level: R.level, xp: R.xp, pending: R.pending, wounds: R.wounds, kills: game.kills,
-    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, captive: R.captive || null, rare: R.rare || null, fed: R.fed || 0, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
+    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, rare: R.rare || null, fed: R.fed || 0, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
     px: Math.round(player.x), py: Math.round(player.y), hpK: player.hp / player.maxHp, dead: R.dead, seen: room.seen ? rle(room.seen) : '', used: room.rooms.flatMap((q, i) => [q.chest && q.chest.open ? `c${i}` : 0, q.shrine && q.shrine.used ? `s${i}` : 0]).filter(Boolean), items: SAVE.bag.filter((it) => it.run).map((it) => it.id), at: Date.now() };
   persist();
 }
@@ -7173,7 +7173,7 @@ function resumeRun(S) {
   const R = game.run, dead = new Set(S.dead || []);
   enemies = enemies.filter((e) => !dead.has(e.sid)); R.dead = [...dead];
   for (const p of room.props) if (p.kind === 'packcoffin' && p.of && dead.has(p.of.sid)) p.frame = 4; // round 196: already broken open
-  Object.assign(R, { gold: S.gold, level: S.level, xp: S.xp, pending: S.pending || 0, wounds: S.wounds || {}, autoGold: S.autoGold || 0, autoGear: S.autoGear || 0 });
+  Object.assign(R, { gold: S.gold, level: S.level, xp: S.xp, pending: S.pending || 0, wounds: S.wounds || {}, autoGold: S.autoGold || 0, autoGear: S.autoGear || 0, troph: S.troph || 0, clock: S.clock || 0 });
   game.kills = S.kills || 0; applyGear(true);
   player.x = S.px; player.y = S.py; player.hp = Math.max(1, Math.round(player.maxHp * (S.hpK || 1)));
   if (boxSolid(player.x, player.y, player.r) && !unstick(player, player.r)) { player.x = (room.start.cx + 0.5) * TILE; player.y = (room.start.cy + 2) * TILE; } // an older save on a changed map
@@ -7638,8 +7638,9 @@ function devRows() {
       R('ADD ITEMS', B('ADD 1', () => devItem(1)), B('ADD 5', () => devItem(5)), B('FILL BAG', () => devItem(BAG_SIZE))),
       R('SET', B(`< ${VSETS[mySets()[DEV.set % 5]].name} >`, (d) => { DEV.set = cyc(DEV.set, mySets().length, d); }), B('WEAR SET + ARMS', () => { devSet(mySets()[DEV.set % 5], true); devArms(mySets()[DEV.set % 5]); for (const sl of ['bow', 'quiver']) { const it = SAVE.bag.find((q) => q.wset === mySets()[DEV.set % 5] && q.slot === sl); if (it) equip(it); } }), B('SET TO BAG', () => devSet(mySets()[DEV.set % 5], false))),
       R('SPECIAL', B('STARTER TO BAG', () => devSet(starterSet(), false)), B('LESSER VOW', () => { const it = makeItem('seal', 3, 'THE LESSER VOW', undefined, devIl()); it.power = 'vow'; if (SAVE.bag.length < BAG_SIZE) SAVE.bag.push(it); persist(); toast('THE LESSER VOW IN YOUR BAG', 1.5); }), B('+3 HALLOWED', () => { for (let k = 0; k < 3; k++) { const it = makeItem(pick(Object.keys(SLOTS).filter((q) => LEGENDS.some((L0) => L0.slot === q))), 3, 'X', undefined, devIl()); const lg = pick(LEGENDS.filter((L0) => L0.slot === it.slot)); it.name = lg.name; it.power = lg.id; bagAdd(it); } persist(); toast('THREE HALLOWED PIECES', 1.2); })),
-      R('BAG', B('OPEN BAG', () => openInventory()), B('CLEAR BAG', () => { SAVE.bag = []; persist(); toast('BAG EMPTIED', 1); }, { danger: true }), B('SELL BAG', () => { let g = 0; for (const it of SAVE.bag) g += SALVAGE[it.ri]; SAVE.bag = []; SAVE.gold = (SAVE.gold || 0) + g; persist(); toast(`SOLD FOR ${g}`, 1.2); })),
+      R('BAG', B('OPEN BAG', () => openInventory()), B('CLEAR BAG', () => { SAVE.bag = []; persist(); toast('BAG EMPTIED', 1); }, { danger: true }), B('SELL BAG', () => { let g = 0; for (const it of SAVE.bag) g += sellFor(it.ri); SAVE.bag = []; SAVE.gold = (SAVE.gold || 0) + g; persist(); toast(`SOLD FOR ${g}`, 1.2); })),
       R('WORN', B('TAKE ALL OFF', () => { for (const sl of Object.keys(SAVE.equip)) { if (SAVE.equip[sl] && SAVE.bag.length < BAG_SIZE) SAVE.bag.push(SAVE.equip[sl]); delete SAVE.equip[sl]; } applyGear(); persist(); toast('ALL GEAR IN THE BAG', 1.2); }), B('TEMPER WORN', () => { for (const it of worn()) it.il = devIl(); applyGear(); persist(); toast(`WORN GEAR AT STATION ${ROMAN[DEV.il - 1]}`, 1.5); }), B('DROP LOOT HERE', run(() => dropLoot(player.x + 20, player.y, { item: 3, itemBoost: 3 })))),
+      R('GEMS', B('+4 OF THIS RARITY', () => { for (let c = 0; c < 4; c++) gems().push(gemMake(DEV.ri, c)); persist(); toast('ONE OF EACH STONE', 1.2); }), B('+4 BEATIFIED', () => { for (let c = 0; c < 4; c++) gems().push(gemMake(4, c)); persist(); toast('ONE OF EACH STONE', 1.2); }), B('CLEAR GEMS', () => { SAVE.gems = []; SAVE.gsock = null; SAVE.gemsSeen = 0; applyGear(); persist(); toast('GEMS CLEARED', 1); }, { danger: true })),
       { info: `BAG ${SAVE.bag.length}/${BAG_SIZE}   SANCTITY ${playerSanctity()}   GOLD ${SAVE.gold || 0}   SKIN ${G && G.skin ? G.skin.toUpperCase() : 'NONE'}` },
     ];
     case 'FORGE': return [
@@ -8035,6 +8036,7 @@ const TRADE = {
   mend: { pay: 'embers', cost: 5, make: () => ({}), name: () => 'FULL HEALTH', text: () => 'YOU ARE HEALED FULLY AND YOUR DASHES ARE REFILLED.', give: () => { player.hp = player.maxHp; player.charges = G.charges; sfx('heal'); }, pic: (o, x, y) => sprC('loot', 'globe', 0, x, y), col: () => PAL.flame1 },
   one: { pay: 'embers', cost: 10, make: () => ({}), name: () => 'ONE MORE WOUND', text: () => 'YOU CHOOSE ONE MORE WOUND, AS IF YOU HAD GAINED A LEVEL.', give: () => { game.run.pending += 1; }, pic: (o, x, y) => sprC('ui', 'tile_wounds', 0, x, y), col: () => PAL.rose1 },
   ingr: { pay: 'embers', cost: 12, make: () => { const E = pick(myEnch().filter((i) => !ENCHANTS[i].rare)); return { i: E * 3 + Math.floor(rng() * 3) }; }, name: (o) => ingName(o.i), text: (o) => `THE ENCHANTER USES IT FOR ${ENCHANTS[Math.floor(o.i / 3)].name}.`, give: (o) => { ingrs()[o.i]++; }, pic: (o, x, y) => sprC('loot', 'ingr', o.i, x, y), col: (o) => ENCHANTS[Math.floor(o.i / 3)].col },
+  gem: { pay: 'embers', cost: 16, make: () => (curDiff().n < GEM_DROP.from ? null : { gem: gemMake(curDiff().n >= 14 && rng() < 0.25 ? 3 : 2) }), name: (o) => gemName(o.gem), text: (o) => `A GEM WITH ${o.gem.s.length} STATS. ${gemLine(o.gem.s[0])}`, give: (o) => pickGem(o.gem), pic: (o, x, y) => gemPic(o.gem, x, y), col: (o) => GEM_RAR[o.gem.r].col },
   tear: { pay: 'embers', cost: 30, make: () => (curDiff().n >= 10 ? {} : null), name: () => 'RELIQUARY TEAR', text: () => 'THE FORGE NEEDS ONE TO CUT A BEATIFIED LINE.', give: () => { SAVE.tears = tears() + 1; }, pic: (o, x, y) => sprC('loot', 'rtear', 0, x, y), col: () => AFF_TIER.ult.col },
 };
 const TRADE_SAY = ['COME CLOSER. THEY ARE HUNGRY, AND SO AM I.', 'GOLD IS COLD. I ONLY TAKE WHAT IS WARM.', 'YOU ARE FULL OF HOLES. I CAN USE THOSE.', 'I SAT HERE THE LAST TIME YOU DIED. YOU DID NOT SEE ME.', 'HOLD STILL. IT ONLY HURTS THE FIRST TIME, AND YOU HAVE FORGOTTEN THAT ONE.'], TRADE_THANKS = { blood: 'THANK YOU. THAT WILL LAST THEM A MONTH.', wounds: 'THEY CLOSE SO NEATLY WHEN I TAKE THEM.', embers: 'STILL WARM. GOOD.' };
@@ -10460,7 +10462,7 @@ function hurtPlayerRaw(dmg, color, how, src, fixed = false) {
   if (lotOn('bone')) dmg *= 0.5;
   dmg *= setGuard();
   if (game.scene === 'wound' && !fixed) dmg *= curDiff().dmg;
-  dmg = Math.max(1, Math.round(dmg * G.armorK)); noteHurt(src, how, dmg);
+  dmg = Math.max(1, Math.round(dmg * G.armorK)); if ((dmg = Math.round(gemVeil(dmg))) <= 0) return; noteHurt(src, how, dmg);
   player.hp -= dmg; player.hurt = Math.max(player.hurt, 0.15); sfx('hurt', { vol: 0.5, gap: 0.3 });
   nums.push({ x: player.x + rand(-4, 4), y: player.y - 52, v: dmg, t: 0, color, small: true });
   if (player.hp <= 0 && !secondBreath()) { player.hp = 0; die(); }
@@ -10747,10 +10749,13 @@ function damagePlayer(src, dmg, contacts, how) {
   if (game.scene === 'wound') dmg *= curDiff().dmg;
   // Penitent's Vow: half damage, and the foe that struck is struck back.
   if ((player.vowT || 0) > game.time) { dmg *= 0.5; if (src && src.maxHp && !src.dead && enemies.includes(src)) { const d = Math.hypot(src.x - player.x, src.y - player.y) || 1; boltStrike({ x: src.x, y: src.y - (src.hy || 10), vx: (src.x - player.x) / d, vy: (src.y - player.y) / d, dmgK: G.powers.has('longVow') ? 6 : 3, melee: true, hit: new Set() }, src); sparks(src.x, src.y - 12, PAL.ember0, 6); } }
+  dmg = gemGuard(src, dmg, how);
+  if (!dmg) { player.iframes = T.hurtIframes * 0.6; nums.push({ x: player.x, y: player.y - 56, v: 'MISSED', t: 0, color: PAL.flame1, small: true }); sfx('swing', { vol: 0.4, rate: 1.5 }); return; } // round 209, a graveglass
   dmg = Math.max(1, Math.round(dmg * G.armorK * setGuard()));
   if (isWardenSrc(src)) dmg = Math.min(dmg, Math.ceil(player.maxHp * WARDEN_BLOW));
   if (tal('unbroken')) dmg = Math.min(dmg, Math.ceil(player.maxHp * 0.3));
-  noteHurt(src, how, dmg);
+  if ((dmg = gemVeil(dmg)) <= 0) { player.iframes = T.hurtIframes; return; }
+  dmg = Math.round(dmg); noteHurt(src, how, dmg); { const all = dmg; dmg = gemHurt(dmg); if (dmg < all) nums.push({ x: player.x + 12, y: player.y - 44, v: `${all - dmg} OVER 4 S`, t: 0, color: PAL.blood1, small: true }); }
   if (pet('cherub') && game.time - (player.cherubT ?? -9) > 1.5) { player.cherubT = game.time; sfx('block', { vol: 0.25, rate: 1.35, gap: 1 }); rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.3, r: 22, color: '178,184,196' }); } // round 137: the Stone Cherub takes the edge off a hit
   player.hp -= dmg; player.iframes = T.hurtIframes; player.hurt = 0.3; if (pas('ironvigil')) player.ivT = game.time + 2; game.lastHit = src.type; sfx('hurt'); buzz(35);
   if (G.powers.has('ashRing') && (player.ashT || 0) < game.time) { player.ashT = game.time + 2; fireRing(14); }
@@ -10774,7 +10779,7 @@ function perfectDodge() {
   if (ts('poise')) player.hp = Math.min(player.maxHp, player.hp + player.maxHp * ts('poise') / 100);
   if (tal('aegis')) { player.aegisT = game.time + 2; rings.push({ x: player.x, y: player.y - 18, t: 0, max: 0.4, r: 34, color: '63,164,240' }); }
   if (ench('ghoststep')) vemit(player.x, player.y - 16, { n: 14, ramp: 'violet', sp: 70, up: 20, life: 0.45, glow: 6 });
-  relicClock();
+  relicClock(); if (gm('dodgepen') && player.rainT <= 0) gemCharge(gm('dodgepen'));
   if (ench('ghoststep')) player.charges = E2('ghoststep', Math.min(G.charges, player.charges + 1), G.charges);
   if (censerUp('still')) fireRing(24);
   if (sb('stride', 4)) { player.charges = G.charges; player.guardT = game.time + 2; nums.push({ x: player.x, y: player.y - 66, v: 'PENANCE', t: 0, color: PAL.ember1, small: true }); }
@@ -10790,7 +10795,7 @@ function perfectDodge() {
 
 // Damage passives against one foe.
 function passK(e, crit) {
-  let k = 1; if (game.run && game.run.wake) k *= NIGHT.dmg; // round 198
+  let k = gemFoeK(e); if (game.run && game.run.wake) k *= NIGHT.dmg; // round 198
   if (pas('firstblood') && e.hp > e.maxHp * 0.9) k *= 1.4;
   if (pas('close') && player && Math.hypot(e.x - player.x, e.y - player.y) < 70) k *= 1.25;
   if (pas('zealfury')) k *= 1 + 0.15 * Math.min(1, (game.fervor || 0) / 100);
@@ -10815,7 +10820,7 @@ function hurtEnemy(e, dmg, crit, dirx, diry, kb = 60, opts = {}) {
   if (e.dead || e.state === 'spawn' || e.spawnDelay > 0 || e.under) return;
   // A share of health (opts.share) is already sized to the foe: no multipliers.
   const rr = riteNow(); // round 94: Rubrics of Might
-  dmg = opts.share ? Math.max(1, Math.round(dmg)) : Math.max(1, Math.round(dmg * (rr ? rubK(rr) * (1 + CALL_DMG / 100 * tal(`c_${rr}`)) : 1) * G.dmgMul * setFoeK(e, opts.kind) * (e.burn > 0 && censerUp('vigil') ? 1.15 : 1) * passK(e, crit) * ((e.litT || 0) > game.time && opts.kind !== 'ally' ? 1 + MERRIN_LIT / 100 : 1) * (e.elite || e.boss ? 1 + (G.eliteD || 0) / 100 : 1)));
+  dmg = opts.share ? Math.max(1, Math.round(dmg)) : Math.max(1, Math.round(dmg * (rr ? rubK(rr) * (1 + CALL_DMG / 100 * tal(`c_${rr}`)) : 1) * G.dmgMul * setFoeK(e, opts.kind) * (e.burn > 0 && censerUp('vigil') ? 1.15 : 1) * passK(e, crit) * gemSrcK(e, rr, opts.kind) * ((e.litT || 0) > game.time && opts.kind !== 'ally' ? 1 + MERRIN_LIT / 100 : 1) * (e.elite || e.boss ? 1 + (G.eliteD || 0) / 100 : 1)));
   if (e.room !== undefined && room.rooms && room.rooms[e.room]) room.rooms[e.room].lastHurt = game.time;
   if (opts.kind === 'bolt' && !e.stoned && e.type !== 'dummy' && ench('firststone')) { e.stoned = true; dmg *= E2('firststone', 2.2, 3.2); vemit(e.x, e.y - (e.hy || 10), { n: LOWFX ? 3 : 9, ramp: 'dust', sp: 100, up: 50, life: 0.4, grav: 260, size: 2, glow: 0 }); sfxAt('land_stone', e.x, e.y, { vol: 0.45, rate: 1.3, gap: 0.12 }); } // round 208
   if (e.ward > 0) { nums.push({ x: e.x, y: e.y - e.hy * 2 - 4, v: 'WARDED', t: 0, color: PAL.holy1, small: true }); return; }
@@ -10860,7 +10865,7 @@ function hurtEnemy(e, dmg, crit, dirx, diry, kb = 60, opts = {}) {
   if (e.type === 'imp' && !e.alarmed) { e.alarmed = true; toast('KILL IT BEFORE IT ESCAPES!', 1.6); }
   // Round 138: damage and kills by source for the balance tools (autobench prints them): the rite, else the hit's kind.
   if (game.run) { const R = game.run, src = rr || opts.kind || (HIT_BOLT ? (HIT_BOLT.melee ? 'blade' : HIT_BOLT.shard ? 'shard' : 'bolt') : opts.status ? 'status' : 'other'); (R.dmgBy ||= {})[src] = (R.dmgBy[src] || 0) + dmg; if (e.hp <= 0) (R.killBy ||= {})[src] = (R.killBy[src] || 0) + 1; }
-  if (e.hp <= 0) { GORE_HIT = { crit, over: -e.hp / e.maxHp, blade: opts.kind === 'bolt' && HIT_BOLT && (HIT_BOLT.cut || HIT_BOLT.melee), burn: !!(opts.status && (opts.color === PAL.ember1 || e.burn > 0)) || (e.burn > 0 && rng() < 0.5), blow: !opts.status && opts.kind !== 'bolt' && dmg > e.maxHp * 0.6 }; killEnemy(e, dirx, diry); GORE_HIT = null; } // round 180: the blow picks the death
+  if (e.hp <= 0) { gemKill(e, -e.hp, rr); GORE_HIT = { crit, over: -e.hp / e.maxHp, blade: opts.kind === 'bolt' && HIT_BOLT && (HIT_BOLT.cut || HIT_BOLT.melee), burn: !!(opts.status && (opts.color === PAL.ember1 || e.burn > 0)) || (e.burn > 0 && rng() < 0.5), blow: !opts.status && opts.kind !== 'bolt' && dmg > e.maxHp * 0.6 }; killEnemy(e, dirx, diry); GORE_HIT = null; } // round 180: the blow picks the death
 }
 
 // The set arms' effects when a bolt strikes.
@@ -10972,7 +10977,7 @@ function killEnemy(e, dirx, diry, executed = false) {
   maybeChrism(e.x, e.y, (e.type === 'imp' ? 0.15 : e.tier === 'elite' ? (e.minion ? 0.002 : 0.05) : e.tier === 'rare' ? 0.01 : 0.0004) * (curDiff().vigil ? VIGIL_PAY.chrismK : 1));
   if (e.type === 'imp') { dropLoot(e.x, e.y, { gold: 22, item: 3, itemBoost: 2, globe: 1 }); game.banner = { text: 'THE IMP IS KILLED', sub: 'GOLD DROPPED', t: 0, color: PAL.gold0 }; }
   else if (e.boss) { /* wardenSlain drops the loot */ }
-  if (!e.minion && (e.tier === 'elite' || e.tier === 'rare')) maybeRubric(e.x, e.y, e.tier === 'elite' ? RUB_DROP.elite : RUB_DROP.rare);
+  if (!e.minion && (e.tier === 'elite' || e.tier === 'rare')) { maybeRubric(e.x, e.y, e.tier === 'elite' ? RUB_DROP.elite : RUB_DROP.rare); maybeGem(e.x, e.y, e.tier === 'elite' ? GEM_DROP.elite : GEM_DROP.rare); }
   if (e.def.region && !e.minion && !e.illusion && !game.yard && !autoSkip()) for (let k = 0; k < 2; k++) drops.push({ kind: 'ember', x: e.x + rand(-20, 20), y: e.y + rand(4, 16), z: 10, vx: rand(-60, 60), vy: rand(-30, 40), vz: rand(110, 160), t: 0 }); // round 198: a region's own elite pays in Emberstones
   if (e.type === 'imp') {} else if (e.tier === 'elite') { if (!e.minion) SAVE.eliteKills = (SAVE.eliteKills || 0) + 1; dropLoot(e.x, e.y, { gold: 10, item: DROP.elite, itemBoost: 1.5, globe: 2 }); game.banner = { text: `${titleWords(String(e.name).toUpperCase(), true)} Falls`, sub: '', t: 0, color: PAL.gold0, foe: e }; }
   else if (e.tier === 'rare') dropLoot(e.x, e.y, { gold: 3, item: DROP.rare, itemBoost: 1, globe: rng() < 0.4 ? 1 : 0 });
@@ -11840,7 +11845,7 @@ const LEGENDS = [
 ];
 const legDrops = (slot) => LEGENDS.filter((L) => L.slot === slot && !L.from && (!L.hero || L.hero === heroId()));
 for (const L of LEGENDS) if (!POWERS[L.id]) POWERS[L.id] = { key: L.key, text: L.text };
-const SALVAGE = [5, 15, 40, 120, 200];
+const SALVAGE = [5, 15, 40, 120, 200], sellFor = (ri) => Math.round(SALVAGE[ri] * (1 + gm('haggle') / 100)); // round 209: an amber may raise it
 let itemSeq = 0;
 // il: item level, the Station (1-15) the piece dropped on.
 function rollItem(boost = 0, il = curDiff().n) {
@@ -11906,6 +11911,7 @@ function mightParts(g = G) {
     const P = PASSIVES.filter((q) => pas(q.id)); add(o, 'PASSIVES', Math.pow(MIGHT.passive, P.filter((q) => q.cat === 0).length));
     let rt = 0; for (const [sl] of RITE_SLOTS) for (const q of rubSocketsOf(riteOf(sl).id)) if (q) rt += q.t; add(o, 'RUBRICS', 1 + MIGHT.rubric * rt);
     add(o, 'THE CALLING', 1 + MIGHT.calling * treeSpent(3));
+    add(o, 'GEMS', gemMight([0, 1]));
     add(o, 'LEGENDARY TALENTS', Math.pow(MIGHT.legend, TAL_LEGENDS.filter((id) => tal(id)).length));
     add(d, 'HEALTH', (100 + (g.hp || 0)) / 100 * (1 + (g.hpPct || 0) / 100));
     add(d, 'ARMOUR', 1 / (g.armorK || 1));
@@ -11913,6 +11919,7 @@ function mightParts(g = G) {
     for (const id of ALL_SETS) { const g6 = SETK.guard6[id], g4 = SETK.guard4[id]; if (nSet(id) >= 6) k *= g6 ?? g4 ?? 1; else if (nSet(id) >= 4) k *= g4 ?? 1; }
     add(d, 'LESS DAMAGE TAKEN', 1 / k);
     add(d, 'PASSIVES', Math.pow(MIGHT.passive, P.filter((q) => q.cat === 1).length));
+    add(d, 'GEMS', gemMight([2]));
   } catch (err) { /* tables not ready at load */ }
   const off = o.reduce((a, [, v]) => a * v, 1), def = d.reduce((a, [, v]) => a * v, 1);
   return { o, d, off, def, k: Math.sqrt(off * def) };
@@ -11993,7 +12000,8 @@ function gearStats() {
   g.power = gearSanctity() / 10; // round 140: gear only (your Sanctity also counts this power and the rest)
   // Talents (the Saint's level).
   TS.t = -1; g.dmg += ts('dmg'); g.crit += ts('crit'); g.speed += ts('feet'); g.fervor += ts('piety'); g.gold += ts('fortune'); g.cdr += ts('devout'); g.dash += ts('quickdash'); g.xcharges += tal('fleet');
-  g.hpPct = ts('vigour') + wound('vigil') * 10 + g.vital;
+  gemBuild(); // round 209
+  g.hpPct = ts('vigour') + wound('vigil') * 10 + g.vital + gm('trophy') * ((game.scene === 'wound' && game.run && game.run.troph) || 0);
   // Four pieces of any vestment set also add damage, so 4+2 mixes stay worth wearing.
   // Counted once, for the best set: two sets at 4 pieces do not stack it.
   g.dmg += Math.max(0, ...ALL_SETS.filter((id) => !VSETS[id].noFour).map((id) => (g.sets[id] || 0) >= 6 ? SETK.four6 : (g.sets[id] || 0) >= 4 ? fourOf(id) : 0));
@@ -12047,13 +12055,13 @@ function unequip(slot) {
 const tripPurse = () => game.scene === 'wound' && !game.yard; // round 207: gold goes to the descent's purse, but never the yard's, which is thrown away
 function salvage(it) {
   const i = SAVE.bag.indexOf(it); if (i < 0) return;
-  SAVE.bag.splice(i, 1); const g = SALVAGE[it.ri];
+  SAVE.bag.splice(i, 1); const g = sellFor(it.ri);
   if (tripPurse()) game.run.gold += g; else SAVE.gold = (SAVE.gold || 0) + g;
   persist(); sfx('gold');
 }
 
 let drops = [];
-const TAKE_OF = { gold: 'gold', globe: 'heal', knell: 'knell', ember: 'ember_pick', vkey: 'key', chrism: 'dose' }; // round 205: the sound of picking a thing up
+const TAKE_OF = { gold: 'gold', globe: 'heal', knell: 'knell', gem: 'gem_find', ember: 'ember_pick', vkey: 'key', chrism: 'dose' }; // round 205: the sound of picking a thing up
 // Round 207: coins were worth 3 to 9 and Stations paid 35% more each: from Station VI on a descent bought ten times the
 // Emberstones its Warden dropped. Now 2 to 5, 25% more a Station, and 2 gold a kill for a Carnage streak: about half as much.
 const COIN = [2, 5];
@@ -12073,7 +12081,7 @@ function updateDrops(dt) {
     if (d.z > 0 || d.vz > 0) { d.vz -= 300 * dt; d.z += d.vz * dt; moveCircle(d, d.vx * dt, d.vy * dt, 2); if (d.z <= 0) { d.z = 0; if (!d.fell) { d.fell = true; if (d.kind === 'item') sfxAt('drop', d.x, d.y, { gap: 0.07 }); } if (Math.abs(d.vz) > 40) { d.vz = -d.vz * 0.35; d.vx *= 0.5; d.vy *= 0.5; } else { d.vz = 0; d.vx = d.vy = 0; } } }
     const dist = Math.hypot(d.x - player.x, d.y - player.y);
     if (!d.vac && d.kind !== 'globe' && autoRun()) d.vac = true; // round 112: an auto run draws in gold and every other drop as it falls (health orbs stay)
-    const magnet = d.kind === 'gold' ? 60 : d.kind === 'knell' ? 80 : d.kind === 'globe' || d.kind === 'chrism' || d.kind === 'vkey' || d.kind === 'ember' || d.kind === 'ingr' || d.kind === 'rtear' || d.kind === 'rubric' || d.kind === 'testament' || d.kind === 'indul' ? 40 : 0;
+    const magnet = (1 + gm('reach') / 100) * (d.kind === 'gold' ? 60 : d.kind === 'knell' ? 80 : d.kind === 'globe' || d.kind === 'chrism' || d.kind === 'vkey' || d.kind === 'ember' || d.kind === 'ingr' || d.kind === 'rtear' || d.kind === 'rubric' || d.kind === 'testament' || d.kind === 'indul' || d.kind === 'gem' ? 40 : 0);
     let full = d.kind === 'item' && SAVE.bag.length >= BAG_SIZE && SAVE.equip[d.item.slot];
     if (full && autoSellMax() >= 0 && autoSellFor(d.item)) full = false; // round 113: an auto run may sell a weak piece to make room
     if (d.t > 0.4 && dist > 0.5 && (dist < magnet || (d.vac && !full))) { const s = (d.vac ? (autoRun() ? Math.max(330, dist * 2) : 330) : 210) * dt; /* an auto run draws them in within a second or two */ d.x += (player.x - d.x) / dist * Math.min(dist, s); d.y += (player.y - d.y) / dist * Math.min(dist, s); }
@@ -12083,11 +12091,12 @@ function updateDrops(dt) {
       if (d.kind === 'knell') { const T0 = game.toll; if (T0 && !T0.done) { T0.v = Math.min(T0.max, T0.v + 3); nums.push({ x: player.x, y: player.y - 46, v: 'TOLL', t: 0, color: PAL.gold1, small: true }); if (T0.v >= T0.max) { T0.done = true; spawnWarden(); } } }
       if (d.kind === 'vkey') { SAVE.vkeys = (SAVE.vkeys || 0) + 1; persist(); toast('BLOODROSE KEY FOUND', 3); game.toastColor = `rgb(${VKEY_RGB})`; game.flash = 0.12; rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.6, r: 50, color: VKEY_RGB }); }
       if (d.kind === 'rtear') { SAVE.tears = tears() + 1; persist(); toast('RELIQUARY TEAR FOUND', 3); game.toastColor = AFF_TIER.ult.col; game.flash = 0.14; sfx('legend', { gap: 0.2 }); rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.7, r: 60, color: AFF_TIER.ult.rgb }); }
-      if (d.kind === 'ember') { SAVE.embers = embers() + 1; persist();
+      if (d.kind === 'ember') { const n2 = Math.random() < gm('twice') / 100 ? 2 : 1; SAVE.embers = embers() + n2; persist();
         const L = game.emberNum, on = L && nums.includes(L) && L.t < 0.5; // round 200: stones picked up together count up in one line
-        if (on) { L.n++; L.v = `+${L.n} EMBERSTONES`; L.t = Math.min(L.t, 0.1); } else nums.push(game.emberNum = { x: player.x + rand(-6, 6), y: player.y - 46, v: '+1 EMBERSTONE', n: 1, t: 0, color: PAL.ember1, small: true }); }
+        if (on) { L.n += n2; L.v = `+${L.n} EMBERSTONES`; L.t = Math.min(L.t, 0.1); } else nums.push(game.emberNum = { x: player.x + rand(-6, 6), y: player.y - 46, v: n2 > 1 ? '+2 EMBERSTONES' : '+1 EMBERSTONE', n: n2, t: 0, color: PAL.ember1, small: true }); }
       if (d.kind === 'ingr') { ingrs()[d.i]++; persist(); const E = ENCHANTS[Math.floor(d.i / 3)]; toast(`${ingName(d.i)} FOUND`, 3); game.toastColor = E.col; game.flash = 0.1; sfx('legend', { gap: 0.2 }); rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.6, r: 50, color: E.rgb }); }
       if (d.kind === 'rubric') pickRubric(d.rub);
+      if (d.kind === 'gem') pickGem(d.gem);
       if (d.kind === 'testament') pickTestament();
       if (d.kind === 'indul') pickIndul();
       if (d.kind === 'chrism') { chrisms()[d.tier]++; persist(); toast(`${CHRISM[d.tier].name} FOUND`, 2.6); game.toastColor = RARITY[d.tier].color; game.flash = 0.08; rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.5, r: 40, color: RARITY[d.tier].rgb }); }
@@ -12108,6 +12117,7 @@ function drawDrops() {
     if (d.kind === 'chrism') sprC('loot', 'chrism', d.tier, d.x, y - 5);
     if (d.kind === 'indul') { sprC('pets', 'indul', 0, d.x, y - 7); if (!LOWFX) twinkles(d.x, y - 7, 10, d.x * 0.23, 3); }
     if (d.kind === 'testament') { testIcon(d.x, y - 7); if (!LOWFX) twinkles(d.x, y - 7, 10, d.x * 0.27, 3); }
+    if (d.kind === 'gem') { gemPic(d.gem, d.x, y - 10); if (!LOWFX && d.gem.r) twinkles(d.x, y - 10, 11, d.x * 0.29, 3, 1 + d.gem.r); }
     if (d.kind === 'rubric') { rubIcon(d.rub.k, d.rub.t, d.x, y - 6); if (!LOWFX) twinkles(d.x, y - 6, 10, d.x * 0.31, 3); }
     if (d.kind === 'vkey') sprC('loot', 'vkey', 0, d.x, y - 9);
     if (d.kind === 'rtear') { sprC('loot', 'rtear', 0, d.x, y - 7); if (!LOWFX) twinkles(d.x, y - 7, 11, d.x * 0.37, 4); }
@@ -12195,8 +12205,8 @@ function beamPic(kind, rgb, f) {
 }
 function drawLootBeams(cx, cy) {
   for (const d of drops) {
-    if (d.z > 0 || (d.kind !== 'item' && d.kind !== 'vkey' && d.kind !== 'ingr') || (d.kind === 'item' && !d.item.ri) || !onScreen(d.x, d.y, cx, cy, 170)) continue;
-    const kind = d.kind === 'vkey' ? 'key' : d.kind === 'ingr' ? 'ingr' : [0, 'blessed', 'consecrated', 'hallowed', 'set'][d.item.ri], rgb = d.kind === 'vkey' ? VKEY_RGB : d.kind === 'ingr' ? ENCHANTS[Math.floor(d.i / 3)].rgb : RARITY[d.item.ri].rgb;
+    if (d.z > 0 || (d.kind !== 'item' && d.kind !== 'vkey' && d.kind !== 'ingr' && d.kind !== 'gem') || (d.kind === 'item' && !d.item.ri) || !onScreen(d.x, d.y, cx, cy, 170)) continue;
+    const kind = d.kind === 'gem' ? ['blessed', 'blessed', 'consecrated', 'hallowed', 'hallowed'][d.gem.r] : d.kind === 'vkey' ? 'key' : d.kind === 'ingr' ? 'ingr' : [0, 'blessed', 'consecrated', 'hallowed', 'set'][d.item.ri], rgb = d.kind === 'gem' ? GEM_STONES[d.gem.c].rgb : d.kind === 'vkey' ? VKEY_RGB : d.kind === 'ingr' ? ENCHANTS[Math.floor(d.i / 3)].rgb : RARITY[d.item.ri].rgb;
     const P = beamPic(kind, rgb, LOWFX ? 0 : Math.floor(game.real * BEAM_FPS + d.x) % BEAM_N), x = Math.round(d.x) - BEAM_W / 2, y = Math.round(d.y), rise = Math.min(1, d.t * 3.2), h = Math.max(12, Math.round(P.height * rise));
     ctx.globalAlpha = 0.86; ctx.drawImage(P, 0, P.height - h, BEAM_W, h, x, y + 10 - h, BEAM_W, h); ctx.globalAlpha = 1;
     // As it lands the light strikes: a bright bar across the floor that closes in.
@@ -12211,6 +12221,7 @@ function drawDropGlow() {
     if (d.kind === 'ingr') glowRGB(d.x, d.y - d.z - 7, 18 + Math.sin(game.real * 5) * 3, ENCHANTS[Math.floor(d.i / 3)].rgb, 0.7);
     if (d.kind === 'indul') glow(d.x, d.y - d.z - 7, 16 + Math.sin(game.real * 5) * 2, 'rgba(212,176,255,0.6)');
     if (d.kind === 'testament') glow(d.x, d.y - d.z - 7, 16 + Math.sin(game.real * 5) * 2, 'rgba(212,176,255,0.6)');
+    if (d.kind === 'gem') glowRGB(d.x, d.y - d.z - 10, 16 + d.gem.r * 3 + Math.sin(game.real * 5) * 2, GEM_STONES[d.gem.c].rgb, 0.45 + d.gem.r * 0.08);
     if (d.kind === 'rubric') glowRGB(d.x, d.y - d.z - 6, 16 + Math.sin(game.real * 5) * 2, hexRgb(RUB_KINDS[d.rub.k].col), 0.6);
     if (d.kind === 'chrism') glowRGB(d.x, d.y - d.z - 5, 16 + Math.sin(game.real * 5) * 2, RARITY[d.tier].rgb, 0.6);
     if (d.kind === 'gold') glow(d.x, d.y - d.z, 7, 'rgba(255,209,85,0.25)');
@@ -12267,7 +12278,7 @@ function useShrine(p) {
 function openChest(p) {
   if (p.open) return; bumpBounty('chests'); questBump('chest'); sfxAt('chest', p.x, p.y);
   p.open = true; p.frame = 1;
-  dropLoot(p.x, p.y + 6, { gold: 10, item: 2, itemBoost: 1, globe: 1 });
+  dropLoot(p.x, p.y + 6, { gold: 10, item: 2 + (Math.random() < gm('chest') / 100 ? 1 : 0), itemBoost: 1, globe: 1 }); maybeGem(p.x, p.y + 8, GEM_DROP.chest);
   rings.push({ x: p.x, y: p.y - 8, t: 0, max: 0.5, r: 40, color: '255,209,85' });
 }
 
@@ -13250,6 +13261,8 @@ function riteCast(id, fn) {
 // After a rite is cast: Zeal, Mercy, Ward and Echo.
 function rubricCast(id, slot) {
   const p = player; if (!p || !id) return;
+  if (p.castR && p.castR !== id && game.time - (p.castRT ?? -9) < 3) { p.pairR = id; p.pairT = game.time + 8; } p.castR = id; p.castRT = game.time; // round 209, a tearstone
+  if (slot !== 'pen' && gm('fourth')) { p.riteN = (p.riteN || 0) + 1; if (p.riteN % 4 === 0) { p[slot === 'm1' ? 'm1cd' : 'm2cd'] *= 1 - gm('fourth') / 100; nums.push({ x: p.x, y: p.y - 60, v: 'FOURTH', t: 0, color: GEM_STONES[1].col, small: true }); } }
   const z = rubV(id, 'zeal'), h = rubV(id, 'mercy'), w = rubV(id, 'ward'), e = rubV(id, 'echo');
   if (z) addFervor(z);
   if (h) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * h / 100);
@@ -13320,6 +13333,236 @@ function rubPickTap(x, y) {
   if (inRect(G0.close, x, y) || !inRect({ x: G0.x0, y: G0.y0, w: G0.pw, h: G0.ph }, x, y)) { game.rubPick = null; sfx('tap', { vol: 0.5 }); return; }
   if (inRect(G0.remove, x, y)) { rubSocket(P.rite, P.j, null); game.rubPick = null; sfx('tap', { vol: 0.5 }); return; }
   for (let i = 0; i < Math.min(G0.n, G0.list.length); i++) if (inRect(G0.row(i), x, y)) { if (rubSocket(P.rite, P.j, G0.list[i].u)) { game.rubPick = null; sfx('learn', { gap: 0.15, vol: 0.5, rate: 1.2 }); applyGear(); } return; }
+}
+// ----------------------------------------------------- gems (round 209) ---
+// Four stones, one socket each: the bloodstone (damage), the tearstone (rites, Zeal, the Reckoning), the graveglass
+// (staying alive) and the amber (walking and finding). A gem has as many stats as its rarity's place in the list, 1 to
+// 5, each drawn from the eight of its stone; none of the 32 is found anywhere else in the game. A gem is
+// { u, c: stone, r: rarity, s: [[stat, quality 0 to 100]] } in SAVE.gems; SAVE.gsock holds the four set ones by `u`.
+// Read a stat with gm(id): its value while a gem with it is set, else 0. A new stat needs a line in GEM_STATS (with `m`,
+// the share of it that counts as Might) and its hook.
+const GEM_STONES = [
+  { id: 'blood', name: 'BLOODSTONE', col: '#ff5a4a', rgb: '232,56,63', does: 'DAMAGE' },
+  { id: 'tear', name: 'TEARSTONE', col: '#8ae0ff', rgb: '63,164,240', does: 'RITES AND ZEAL' },
+  { id: 'grave', name: 'GRAVEGLASS', col: '#7fdc6c', rgb: '95,220,108', does: 'STAYING ALIVE' },
+  { id: 'amber', name: 'AMBER', col: '#ffb04a', rgb: '255,150,50', does: 'WALKING AND FINDING' },
+];
+const GEM_RAR = [0, 1, 2, 3].map((i) => ({ name: RARITY[i].name, col: RARITY[i].color, rgb: RARITY[i].rgb })).concat([{ name: 'BEATIFIED', col: AFF_TIER.ult.col, rgb: AFF_TIER.ult.rgb }]);
+const GEM_STATS = {
+  lone: { c: 0, v: [14, 28], m: 0.35, text: (v) => `+${v}% DAMAGE TO A FOE WITH NO OTHER FOE NEAR IT.` },
+  press: { c: 0, v: [1.5, 3], m: 4, text: (v) => `+${v}% DAMAGE FOR EACH FOE NEAR YOU, UP TO 8 FOES.` },
+  grudge: { c: 0, v: [20, 40], m: 0.15, text: (v) => `+${v}% DAMAGE TO THE LAST FOE THAT HIT YOU.` },
+  opening: { c: 0, v: [15, 30], m: 0.2, text: (v) => `+${v}% DAMAGE TO FOES THAT ARE ABOUT TO ATTACK.` },
+  spill: { c: 0, v: [30, 60], m: 0.1, text: (v) => `${v}% OF A KILL\'S SPARE DAMAGE HITS THE NEAREST FOE.` },
+  spent: { c: 0, v: [15, 30], m: 0.25, text: (v) => `+${v}% DAMAGE WHILE YOU HAVE NO DASHES LEFT.` },
+  toil: { c: 0, v: [1, 2], m: 4, text: (v) => `+${v}% DAMAGE FOR EACH MINUTE OF A DESCENT, UP TO 10 MINUTES.` },
+  onrun: { c: 0, v: [8, 16], m: 0.6, text: (v) => `+${v}% DAMAGE WHILE YOU ARE MOVING.` },
+  soaked: { c: 1, v: [12, 24], m: 0.5, text: (v) => `A FOE HIT BY A RITE TAKES +${v}% DAMAGE FROM YOUR WEAPON FOR 4 S.` },
+  firsthit: { c: 1, v: [50, 100], m: 0.05, text: (v) => `THE FIRST HIT A FOE TAKES FROM A RITE DEALS +${v}% DAMAGE.` },
+  pair: { c: 1, v: [20, 40], m: 0.2, text: (v) => `A RITE CAST WITHIN 3 S OF ANOTHER DEALS +${v}% DAMAGE.` },
+  overflow: { c: 1, v: [15, 30], m: 0.1, text: (v) => `AT FULL ZEAL, ${v}% OF THE ZEAL YOU GAIN CHARGES YOUR RECKONING AGAIN.` },
+  harvest: { c: 1, v: [0.3, 0.6], m: 8, text: (v) => `EACH KILL BY A RITE CHARGES YOUR RECKONING BY ${v}%.` },
+  hizeal: { c: 1, v: [8, 16], m: 0.25, text: (v) => `ABOVE HALF ZEAL, RITES RECHARGE ${v}% FASTER.` },
+  dodgepen: { c: 1, v: [4, 8], m: 0.4, text: (v) => `A PERFECT DODGE CHARGES YOUR RECKONING BY ${v}%.` },
+  fourth: { c: 1, v: [30, 60], m: 0.07, text: (v) => `EVERY 4TH RITE RECHARGES ${v}% FASTER.` },
+  owed: { c: 2, v: [15, 30], m: 0.35, text: (v) => `${v}% OF THE DAMAGE OF A HIT IS TAKEN OVER 4 S INSTEAD OF AT ONCE.` },
+  veil: { c: 2, v: [8, 16], m: 0.6, text: (v) => `AT FULL HEALTH A SHIELD GROWS, UP TO ${v}% OF YOUR HEALTH.` },
+  rally: { c: 2, v: [6, 12], m: 0.6, text: (v) => `KILLS WITHIN 3 S OF A HIT EACH GIVE BACK ${v}% OF WHAT IT TOOK.` },
+  shots: { c: 2, v: [10, 20], m: 0.35, text: (v) => `SHOTS DEAL ${v}% LESS DAMAGE TO YOU.` },
+  rested: { c: 2, v: [25, 50], m: 0.15, text: (v) => `AFTER 8 S WITHOUT A HIT, THE NEXT HIT DEALS ${v}% LESS DAMAGE.` },
+  miss: { c: 2, v: [4, 8], m: 1, text: (v) => `ATTACKS HAVE A ${v}% CHANCE TO MISS YOU.` },
+  trophy: { c: 2, v: [1, 2], m: 5, text: (v) => `EACH RARE OR ELITE YOU KILL GIVES +${v}% MAX HEALTH FOR THE DESCENT, UP TO 10 TIMES.` },
+  through: { c: 2, v: [15, 30], m: 0.3, text: (v) => `FOES YOU DASH THROUGH DEAL ${v}% LESS DAMAGE FOR 5 S.` },
+  reach: { c: 3, v: [60, 120], m: 0, text: (v) => `GOLD, ORBS AND STONES ARE DRAWN TO YOU FROM ${v}% FARTHER.` },
+  chest: { c: 3, v: [20, 40], m: 0, text: (v) => `CHESTS HAVE A ${v}% CHANCE TO HOLD ONE MORE PIECE OF GEAR.` },
+  wisdom: { c: 3, v: [6, 12], m: 0, text: (v) => `+${v}% SAINT EXPERIENCE.` },
+  twice: { c: 3, v: [10, 20], m: 0, text: (v) => `AN EMBERSTONE YOU PICK UP HAS A ${v}% CHANCE TO COUNT TWICE.` },
+  tolls: { c: 3, v: [8, 16], m: 0, text: (v) => `THE TOLL FILLS ${v}% FASTER.` },
+  calm: { c: 3, v: [12, 24], m: 0, text: (v) => `+${v}% MOVE SPEED WHILE NO FOE IS NEAR.` },
+  haggle: { c: 3, v: [25, 50], m: 0, text: (v) => `GEAR SELLS FOR ${v}% MORE GOLD.` },
+  vein: { c: 3, v: [15, 30], m: 0, text: (v) => `GEMS DROP ${v}% MORE OFTEN.` },
+};
+const GEM_IDS = Object.keys(GEM_STATS), gemPool = (c) => GEM_IDS.filter((k) => GEM_STATS[k].c === c);
+const GEM_MAX = 60, GEM_BREAK = [1, 2, 5, 14, 40], GEM_CUT = [1, 2, 4, 8, 14]; // Emberstones for breaking a gem; Emberstones a recut costs
+const GEM_LOW = [0, 10, 20, 30, 40], GEM_HIGH = [70, 80, 90, 100, 100]; // how well a stat can roll, by the gem's rarity
+const GEM_DROP = { from: 2, warden: 0.45, dry: 0.15, elite: 0.035, rare: 0.006, chest: 0.05 };
+const gems = () => (SAVE.gems ||= []), gsock = () => (SAVE.gsock ||= [null, null, null, null]);
+const gemById = (u) => gems().find((q) => q.u === u) || null, gemSet = (c) => gemById(gsock()[c]), gemUsed = (q) => gsock()[q.c] === q.u;
+const gemName = (q) => `${GEM_RAR[q.r].name} ${GEM_STONES[q.c].name}`;
+const gemVal = ([id, q]) => { const [a, b] = GEM_STATS[id].v, x = a + (b - a) * q / 100; return b >= 10 ? Math.round(x) : b >= 2 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100; };
+const gemLine = (s) => heroText(GEM_STATS[s[0]].text(gemVal(s)));
+const gemWorth = (q) => q.r * 1000 + q.s.reduce((a, s) => a + s[1], 0) / q.s.length;
+const gemPic = (q, x, y, big = false, o = {}) => sprC('gems', big ? 'gem_big' : 'gem', q.c * 5 + q.r, x, y, o);
+const gemRoll = (r) => Math.round(GEM_LOW[r] + Math.random() * (GEM_HIGH[r] - GEM_LOW[r]));
+function gemMake(r, c = Math.floor(Math.random() * 4)) {
+  const P = gemPool(c).map((k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).slice(0, r + 1).map((q) => q[1]);
+  return { u: `g${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`, c, r, s: P.map((k) => [k, gemRoll(r)]) };
+}
+let GEM_ON = {}; // what the four set gems give, rebuilt by gearStats
+function gemBuild() { GEM_ON = {}; for (let c = 0; c < 4; c++) { const q = gemSet(c); if (q) for (const s of q.s) if (GEM_STATS[s[0]]) GEM_ON[s[0]] = gemVal(s); } }
+const gm = (id) => GEM_ON[id] || 0;
+const gemMight = (cs) => { let k = 1; for (const id in GEM_ON) if (cs.includes(GEM_STATS[id].c)) k += GEM_ON[id] / 100 * GEM_STATS[id].m; return k; };
+// How rare a gem is, by Station; `lift` (Wardens, world bosses) raises the better ones.
+function gemRarity(n, lift = 1) {
+  const w = [0, 0.3, 0.08 + 0.006 * n, n >= 8 ? 0.012 + 0.0014 * (n - 8) : 0, n >= 18 ? 0.0015 + 0.0003 * (n - 18) : 0]; let x = Math.random();
+  for (let r = 4; r > 0; r--) { const p = w[r] * (r > 1 ? lift : 1); if (x < p) return r; x -= p; } return 0;
+}
+function gemDrop(x, y, r, c) { drops.push({ kind: 'gem', gem: gemMake(r, c), x, y, z: 10, vx: rand(-40, 40), vy: rand(-10, 40), vz: rand(120, 160), t: 0 }); if (r >= 2) sfxAt('drop_rare', x, y, { gap: 0.3 }); }
+function maybeGem(x, y, ch, { warden = false, lift = 1, least = 0 } = {}) {
+  if (autoSkip() || game.yard || !game.run) return; const df = curDiff(), n = df.vigil ? Math.min(30, Math.ceil(df.vigil / 2)) : df.n; if (n < GEM_DROP.from) return;
+  if (warden) ch = SAVE.gemsSeen ? ch + GEM_DROP.dry * (SAVE.gemDry || 0) : 1; // the first Warden from Station II on always brings one; each that brings none raises the next one's chance
+  const hit = Math.random() < ch * (1 + gm('vein') / 100); if (warden) { SAVE.gemDry = hit ? 0 : (SAVE.gemDry || 0) + 1; persist(); }
+  if (hit) gemDrop(x, y, Math.max(least, gemRarity(n, lift)));
+}
+function pickGem(q) {
+  const G1 = !SAVE.gemsSeen; SAVE.gemsSeen = (SAVE.gemsSeen || 0) + 1; SAVE.gemNew = true;
+  if (gems().length >= GEM_MAX) { // a full pouch: the plainest loose gem goes, the new one if it is that
+    const low = [...gems().filter((o) => !gemUsed(o)), q].sort((a, b) => gemWorth(a) - gemWorth(b))[0]; SAVE.gems = gems().filter((o) => o !== low); SAVE.embers = embers() + GEM_BREAK[low.r];
+    if (low === q) { persist(); toast(`YOU CARRY ${GEM_MAX} GEMS. THIS ONE WAS BROKEN INTO ${GEM_BREAK[q.r]} EMBERSTONE${GEM_BREAK[q.r] > 1 ? 'S' : ''}.`, 3); return; }
+  }
+  gems().push(q); let set = false; if (!gsock()[q.c]) { gsock()[q.c] = q.u; set = true; applyGear(); } persist();
+  toast(G1 ? `${gemName(q)} FOUND AND SET. YOUR GEMS ARE IN THE BAG, IN THE GEMS TAB.` : `${gemName(q)} FOUND${set ? ' AND SET' : ''}`, G1 ? 5 : 3); game.toastColor = GEM_RAR[q.r].col; game.flash = q.r >= 3 ? 0.12 : 0.05; sfx('gem_find', { gap: 0.1, rate: 1 - q.r * 0.04 }); if (q.r >= 3) sfx('legend', { gap: 0.2 });
+  rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.6, r: 36 + q.r * 8, color: GEM_STONES[q.c].rgb });
+}
+function gemPut(q, on = true) { gsock()[q.c] = on ? q.u : null; applyGear(); persist(); sfx(on ? 'gem_set' : 'equip', { gap: 0 }); }
+const gemKept = (q) => gemUsed(q) || q.lock;
+const gemFuel = (q) => gems().filter((o) => o.c === q.c && o.r === q.r && !gemKept(o)).sort((a, b) => gemWorth(a) - gemWorth(b)); // what a fusion may use, the weakest first
+function gemFuse(q) {
+  const F = gemFuel(q).slice(0, 3); if (F.length < 3 || q.r > 3) return null; const n = gemMake(q.r + 1, q.c), gone = new Set(F);
+  SAVE.gems = gems().filter((o) => !gone.has(o)); gems().push(n); persist(); sfx('gem_fuse', { gap: 0 }); return n;
+}
+function gemBreak(list) { const gone = new Set(list), n = list.reduce((a, q) => a + GEM_BREAK[q.r], 0); SAVE.gems = gems().filter((o) => !gone.has(o)); SAVE.embers = embers() + n; persist(); sfx('gem_break', { gap: 0 }); toast(`+${n} EMBERSTONE${n > 1 ? 'S' : ''}`, 1.8); game.toastColor = PAL.ember1; }
+// A recut turns one stat into another of the stone's eight that the gem does not have yet (or the same one, rolled again).
+function gemRecut(q, i) {
+  const cost = GEM_CUT[q.r]; if (!q.s[i] || embers() < cost) return false; const free = gemPool(q.c).filter((k) => k === q.s[i][0] || !q.s.some((s) => s[0] === k));
+  SAVE.embers = embers() - cost; q.s[i] = [free[Math.floor(Math.random() * free.length)], gemRoll(q.r)]; applyGear(); persist(); sfx('gem_cut', { gap: 0 }); return true;
+}
+// ---- the hooks -------------------------------------------------------------
+// Damage against one foe (passK). SPILLING marks damage a kill passed on, so it never passes on again.
+let SPILLING = false;
+function gemFoeK(e) {
+  let k = 1; const p = player, M = GEM_ON; if (!p) return 1;
+  if (M.press) k *= 1 + M.press / 100 * Math.min(8, p.gemNear || 0);
+  if (M.lone) { if ((e.loneT || 0) <= game.time) { e.loneT = game.time + 0.2; e.lone = !enemies.some((o) => o !== e && !o.dead && !(o.spawnDelay > 0) && Math.abs(o.x - e.x) < 70 && Math.hypot(o.x - e.x, o.y - e.y) < 70); } if (e.lone) k *= 1 + M.lone / 100; }
+  if (M.grudge && p.grudge === e) k *= 1 + M.grudge / 100;
+  if (M.opening && e.state === 'windup') k *= 1 + M.opening / 100;
+  if (M.spent && p.charges < 1) k *= 1 + M.spent / 100;
+  if (M.toil && game.run) k *= 1 + M.toil / 100 * Math.min(10, Math.floor((game.run.clock || 0) / 60));
+  if (M.onrun && (p.dashT > 0 || Math.hypot(input.mx, input.my) > 0.2)) k *= 1 + M.onrun / 100;
+  return k;
+}
+// Damage by where it comes from: a rite (rr) or the weapon.
+function gemSrcK(e, rr, kind) {
+  let k = 1; const M = GEM_ON;
+  if (rr) { if (M.firsthit && !e.ritten) k *= 1 + M.firsthit / 100; if (M.pair && player && player.pairR === rr && player.pairT > game.time) k *= 1 + M.pair / 100; e.ritten = true; if (M.soaked) e.soakT = game.time + 4; }
+  else if (M.soaked && (e.soakT || 0) > game.time && (HIT_BOLT || kind === 'bolt')) k *= 1 + M.soaked / 100;
+  return k;
+}
+function gemKill(e, over, rr) {
+  const p = player, M = GEM_ON; if (!p || p.hp <= 0) return;
+  if (M.spill && over > 0 && !SPILLING) { const o = nearestFoes(e.x, e.y, 2, 150).find((q) => q !== e); if (o) { const d = over * M.spill / 100, x = e.x, y = e.y - (e.hy || 10); later(0.06, () => { if (o.dead) return; SPILLING = true; try { hurtEnemy(o, d, false, 0, 0, 20, { share: true, status: true, kind: 'gem', color: PAL.blood0 }); } finally { SPILLING = false; } if (!LOWFX) for (let k = 1; k < 5; k++) vemit(x + (o.x - x) * k / 5, y + (o.y - (o.hy || 10) - y) * k / 5, { n: 2, ramp: 'blood', sp: 14, life: 0.3, glow: 4 }); }); } }
+  if (M.harvest && rr && p.rainT <= 0) gemCharge(M.harvest);
+  if (M.rally && (p.rallyT || 0) > game.time && p.rallyLeft > 0) { const h = Math.min(p.rallyLeft, p.rallyHit * M.rally / 100); p.rallyLeft -= h; p.hp = Math.min(p.maxHp, p.hp + h); vemit(p.x, p.y - 20, { n: LOWFX ? 1 : 3, ramp: 'life', sp: 30, up: 40, life: 0.4, glow: 4 }); }
+  if (M.trophy && !e.minion && !e.illusion && (e.tier === 'rare' || e.tier === 'elite') && game.run && !game.yard && (game.run.troph || 0) < 10) { game.run.troph = (game.run.troph || 0) + 1; applyGear(); }
+}
+const gemCharge = (pct) => { player.penance = Math.min(T.penance.charge, player.penance + T.penance.charge * pct / 100); };
+// A blow on its way to the Saint: answers what is left of it (0: it missed).
+function gemGuard(src, dmg, how) {
+  const p = player, M = GEM_ON;
+  if (src && src.maxHp) p.grudge = src;
+  if (M.miss && Math.random() < M.miss / 100) return 0;
+  if (M.shots && (how === 'shot' || how === 'homing' || how === 'line')) dmg *= 1 - M.shots / 100;
+  if (M.rested && game.time - (p.gemHitT ?? -99) > 8) dmg *= 1 - M.rested / 100;
+  if (M.through && src && (src.cutT || 0) > game.time) dmg *= 1 - M.through / 100;
+  p.gemHitT = game.time; return dmg;
+}
+// The shield takes its share first.
+function gemVeil(dmg) {
+  const p = player; if (!(p.veil > 0) || dmg <= 0) return dmg; const a = Math.min(p.veil, dmg); p.veil -= a;
+  rings.push({ x: p.x, y: p.y - 20, t: 0, max: 0.3, r: 26, color: '95,220,108' }); nums.push({ x: p.x + rand(-6, 6), y: p.y - 60, v: `SHIELD ${Math.round(a)}`, t: 0, color: PAL.flame1, small: true }); sfx(p.veil > 0 ? 'block' : 'shatter', { vol: 0.5, gap: 0.2, rate: 1.3 });
+  return dmg - a;
+}
+// What a hit that landed leaves behind: a part to be paid over time, and something to win back.
+function gemHurt(dmg) {
+  const p = player, M = GEM_ON; if (M.owed && dmg > 1) { const o = dmg * M.owed / 100; (p.owed ||= []).push({ d: o / 4, t: 4 }); dmg = Math.max(1, Math.round(dmg - o)); }
+  if (M.rally) { p.rallyT = game.time + 3; p.rallyHit = dmg; p.rallyLeft = dmg; } return dmg;
+}
+function gemTick(dt) {
+  const p = player, M = GEM_ON; if (!p || p.hp <= 0) return; if (game.run) game.run.clock = (game.run.clock || 0) + dt;
+  if ((p.gemT = (p.gemT || 0) - dt) <= 0) { p.gemT = 0.2; let near = 0, seen = 0; if (M.press || M.calm) for (const e of enemies) { if (e.dead || e.under || e.spawnDelay > 0 || e.state === 'spawn') continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < 100) near++; if (d < 260) { seen = 1; } } p.gemNear = near; p.gemCalm = !seen; }
+  if (M.veil) { const cap = p.maxHp * M.veil / 100; if (p.hp >= p.maxHp - 0.5 && (p.veil || 0) < cap) p.veil = Math.min(cap, (p.veil || 0) + cap * dt / 5); else if (p.veil > cap) p.veil = cap; } else p.veil = 0;
+  if (p.owed && p.owed.length) { let d = 0; for (const o of p.owed) { d += o.d * Math.min(dt, o.t); o.t -= dt; } p.owed = p.owed.filter((o) => o.t > 0); if (!DEV.god) p.hp -= d; if (!LOWFX && Math.random() < dt * 6) vemit(p.x + rand(-5, 5), p.y - rand(12, 30), { n: 1, ramp: 'blood', sp: 6, up: -10, life: 0.5, grav: 120, glow: 0 }); if (p.hp <= 0 && !secondBreath()) { p.hp = 0; p.owed = []; die(); } }
+}
+// ---- the GEMS page of the bag ----------------------------------------------
+// Left the setting with its four sockets, in the middle the pouch with the chosen stone's gems, right the chosen gem.
+function gemBagGeo(L) {
+  const I = game.inv, top = L.y0 + 33, h = L.ph - 40, sh = Math.floor((h - 10) / 4), S = { x: L.x0 + 9, y: top, w: 58, h }, sock = (c) => ({ x: S.x + 4, y: S.y + 5 + c * sh, w: S.w - 8, h: sh });
+  const roomy = L.pw > 540, cols = roomy ? 5 : 4, cell = 27, bx = S.x + S.w + 13, B = { x: bx, y: top + 24, w: cols * (cell + 3) - 3, cols, cell }, foot = top + h - 22, rows = Math.max(1, Math.floor((foot - B.y + 1) / (cell + 3)));
+  const c = I.gc || 0, list = gems().filter((q) => q.c === c && !gemUsed(q)).sort((a, b) => gemWorth(b) - gemWorth(a)), per = cols * rows, pages = Math.max(1, Math.ceil(list.length / per)); I.gp = Math.max(0, Math.min(pages - 1, I.gp || 0));
+  const cx = B.x + B.w + 13, C = { x: cx, y: top, w: L.x0 + L.pw - 10 - cx, h }, bw = Math.floor((C.w - 18) / 2), by = C.y + C.h - 24, row = (k) => by - k * 21, five = (gemSel() || {}).r === 4, tw = Math.floor((C.w - 18) / 3); // a Beatified gem has five stats and cannot be fused: one row of buttons
+  return { S, sock, B, c, list, per, pages, C, cell: (j) => ({ x: B.x + (j % cols) * (cell + 3), y: B.y + Math.floor(j / cols) * (cell + 3), w: cell, h: cell }), rows, foot,
+    prev: { x: B.x, y: foot + 2, w: 22, h: 17 }, next: { x: B.x + B.w - 22, y: foot + 2, w: 22, h: 17 }, a: five ? { x: C.x + 6, y: row(0), w: tw, h: 18 } : { x: C.x + 6, y: row(1), w: bw, h: 18 }, b: five ? { x: C.x + 9 + tw, y: row(0), w: tw, h: 18 } : { x: C.x + 12 + bw, y: row(1), w: bw, h: 18 }, c1: { x: C.x + 6, y: row(0), w: bw, h: 18 }, d: five ? { x: C.x + 12 + tw * 2, y: row(0), w: tw, h: 18 } : { x: C.x + 12 + bw, y: row(0), w: bw, h: 18 }, all: { x: C.x + C.w - 52, y: C.y + 6, w: 46, h: 14 }, lock: { x: C.x + C.w - 52, y: C.y + 24, w: 46, h: 14 } };
+}
+const gemSel = () => { const I = game.inv; return (I.gu && gemById(I.gu)) || gemSet(I.gc || 0); };
+// The setting: a strip of dark leather in an iron frame, a niche for each stone with the metal shaped round it.
+const gemRack = (w, h, sh) => hudPic(`rack|${w}|${h}`, w, h, (R) => {
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const e = Math.min(X, Y, w - 1 - X, h - 1 - Y), n = qnoise(X, Y, 8, 21); R(X, Y, 1, 1, e < 1 ? PAL.outline : e < 2 ? IRON[1] : e < 3 ? IRON[3] : e < 4 ? PAL.outline : n > 0.62 ? HIDE_C[3] : n > 0.3 ? HIDE_C[4] : HIDE_C[5]); }
+  for (const X of [2, w - 5]) for (const Y of [2, h - 5]) { R(X - 1, Y - 1, 5, 5, PAL.outline); R(X, Y, 3, 3, PAL.gold2); R(X, Y, 3, 1, PAL.gold0); }
+  for (let c = 0; c < 4; c++) { const cy = 5 + c * sh + sh / 2, m = (w - 1) / 2, r = Math.min(sh / 2 - 1, w / 2 - 5); if (c) { R(6, Math.round(5 + c * sh) - 1, w - 12, 1, PAL.outline); R(6, Math.round(5 + c * sh), w - 12, 1, HIDE_C[2]); for (let X = 8; X < w - 8; X += 5) R(X, Math.round(5 + c * sh) + 2, 3, 1, '#7d5a34'); }
+    for (let Y = Math.floor(cy - r); Y <= cy + r; Y++) for (let X = Math.floor(m - r); X <= m + r; X++) { const d = Math.hypot(X - m, Y - cy), up = (Y - cy) / r; if (d > r) continue; R(X, Y, 1, 1, d > r - 1 ? PAL.outline : d > r - 2 ? up < -0.4 ? IRON[3] : up < 0.4 ? IRON[2] : IRON[1] : d > r - 3 ? PAL.outline : up < -0.3 ? '#080609' : d < r * 0.6 ? '#1b1420' : '#120d16'); } }
+});
+function renderBagGems(L) {
+  const small = { small: true, outline: null }, G0 = gemBagGeo(L), I = game.inv, S = G0.S, sh = G0.sock(0).h, q = gemSel(), C = G0.C, blink = Math.floor(game.real * 4) % 2; SAVE.gemNew = false;
+  ctx.drawImage(gemRack(S.w, S.h, sh), S.x, S.y);
+  for (let c = 0; c < 4; c++) { const b = G0.sock(c), on = c === G0.c, w = gemSet(c), x = b.x + b.w / 2, y = b.y + b.h / 2;
+    if (w) { if (w.r >= 2 || on) glowRGB(x, y, 20 + w.r * 3, GEM_STONES[c].rgb, 0.24 + 0.08 * w.r); gemPic(w, x, y, true); if (w.r >= 3 && !LOWFX) twinkles(x, y, 17, c * 0.31); }
+    else sprC('gems', 'gem_big', c * 5 + 1, x, y, { alpha: 0.16 });
+    if (on) { ctx.fillStyle = blink ? PAL.gold0 : PAL.gold1; for (const [X, s] of [[b.x - 1, 1], [b.x + b.w, -1]]) for (let k = 0; k < 4; k++) ctx.fillRect(X + (s > 0 ? k : -k), Math.round(y) - 3 + k, 1, 7 - k * 2); }
+    if (!w && gems().some((o) => o.c === c)) { ctx.fillStyle = PAL.outline; ctx.fillRect(b.x + b.w - 9, b.y + 3, 6, 6); ctx.fillStyle = PAL.blood0; ctx.fillRect(b.x + b.w - 8, b.y + 4, 4, 4); } }
+  // The pouch.
+  const B = G0.B, st = GEM_STONES[G0.c]; satchel(B.x - 7, S.y, B.w + 14, S.h, 21);
+  text(fitText(`${st.name}: ${G0.list.length}`, B.w - 40), B.x + 3, S.y + 7, st.col, { ...small, bold: true }); sprC('loot', 'emberstone', 0, B.x + B.w - 8, S.y + 11, { scale: 0.75 }); text(`${embers()}`, B.x + B.w - 17, S.y + 7, PAL.ember1, { ...small, align: 'right' });
+  for (let j = 0; j < G0.per; j++) { const r = G0.cell(j), o = G0.list[I.gp * G0.per + j]; if (!o) { ctx.drawImage(pocket(r.w, r.h), r.x, r.y); continue; }
+    const g = GEM_RAR[o.r].rgb, K = [0.2, 0.3, 0.44].map((k) => `rgb(${shade(o.r ? g : '92,104,124', k)})`); ctx.fillStyle = PAL.outline; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.fillStyle = `rgb(${o.r ? g : '122,130,146'})`; ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2); ctx.fillStyle = PAL.outline; ctx.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+    K.forEach((k, i) => { ctx.fillStyle = k; ctx.fillRect(r.x + 2, r.y + 2 + i * 8, r.w - 4, i === 2 ? r.h - 20 : 8); }); gemPic(o, r.x + r.w / 2, r.y + r.h / 2);
+    if (o.lock) { ctx.fillStyle = PAL.outline; ctx.fillRect(r.x + r.w - 9, r.y + r.h - 10, 8, 9); ctx.fillStyle = PAL.gold1; ctx.fillRect(r.x + r.w - 8, r.y + r.h - 6, 6, 4); ctx.fillRect(r.x + r.w - 7, r.y + r.h - 9, 1, 3); ctx.fillRect(r.x + r.w - 4, r.y + r.h - 9, 1, 3); ctx.fillRect(r.x + r.w - 7, r.y + r.h - 9, 4, 1); }
+    if (q === o) { ctx.strokeStyle = blink ? PAL.white : PAL.gold0; ctx.lineWidth = 1; ctx.strokeRect(r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3); } }
+  if (G0.pages > 1) { invButton(G0.prev, '<', PAL.stone4, I.gp > 0); invButton(G0.next, '>', PAL.stone4, I.gp < G0.pages - 1); text(`${I.gp + 1}/${G0.pages}`, B.x + B.w / 2, G0.foot + 7, PAL.bone1, { ...small, align: 'center' }); }
+  else text(`${gems().length}/${GEM_MAX}`, B.x + B.w, G0.foot + 7, PAL.sand1, { ...small, align: 'right' });
+  if (!G0.list.length) { const ls = wrapW(gems().length ? `NO LOOSE ${st.name === 'AMBER' ? 'AMBER' : st.name + (st.name === 'GRAVEGLASS' ? '' : 'S')}.` : `WARDENS, ELITES, RARES AND CHESTS DROP GEMS FROM STATION ${ROMAN[GEM_DROP.from - 1]} ON.`, B.w - 8, true); ctx.fillStyle = 'rgba(16,9,7,0.92)'; ctx.fillRect(B.x, B.y, B.w, ls.length * 10 + 8); ls.forEach((l, i) => text(l, B.x + 4, B.y + 4 + i * 10, PAL.bone1, small)); }
+  // The chosen gem, written on parchment; or all eight stats of the stone.
+  parchment(C.x, C.y, C.w, C.h, { torn: 3, seed: 31 + G0.c, folds: false });
+  const stats = I.gAll || !q; invButton(G0.all, stats ? 'GEM' : 'STATS', PAL.stone4, !!q);
+  if (stats) {
+    text(`${st.name}: ${st.does}`, C.x + 8, C.y + 7, INK.red, { ...small, bold: true }); inkRule(C.x + 6, C.y + 21, C.w - 12); let y = C.y + 25; const P = gemPool(G0.c), bot = C.y + C.h - 8, W0 = C.w - 16, rows = P.map((k) => { const [a, b] = GEM_STATS[k].v; return wrapW(heroText(GEM_STATS[k].text(`${a} TO ${b}`)), W0, true); }), n = rows.reduce((a, r) => a + r.length, 0), lh = Math.max(8, Math.min(10, Math.floor((bot - y) / (n + 0.01)))), gap = Math.max(0, Math.min(4, Math.floor((bot - y - n * lh) / 7)));
+    rows.forEach((ls, i) => { ls.forEach((l) => { if (y <= bot - 6) text(l, C.x + 8, y, i % 2 ? INK.soft : INK.line, small); y += lh; }); y += gap; }); return;
+  }
+  glowRGB(C.x + 30, C.y + 30, 26, GEM_STONES[q.c].rgb, 0.18); ctx.drawImage(woundNiche(46, 46, GEM_STONES[q.c].rgb, Math.min(3, q.r)), C.x + 7, C.y + 7); ctx.save(); gemPic(q, C.x + 30, C.y + 31, true); ctx.restore();
+  const RI = [INK.soft, INK.blue, INK.gold, '#a3400c', INK.red][q.r], tx = C.x + 58; text(GEM_RAR[q.r].name, tx, C.y + 20, RI, { ...small, bold: true }); text(GEM_STONES[q.c].name, tx, C.y + 31, INK.line, { ...small, bold: true }); text(gemUsed(q) ? 'SET' : q.lock ? 'LOCKED' : '', tx, C.y + 42, INK.green, small);
+  I.gRows = []; const lineTop = C.y + 58, bot = G0.a.y - 4, W1 = C.w - 26, ls = q.s.map((s) => wrapW(gemLine(s), W1, true)), n = ls.reduce((a, l) => a + l.length, 0), lh = Math.min(10, Math.floor((bot - lineTop - ls.length * 2) / n)), gap = Math.max(2, Math.min(7, Math.floor((bot - lineTop - n * lh) / ls.length))); let y = lineTop; inkRule(C.x + 6, y - 5, C.w - 12);
+  ls.forEach((l, i) => { const h = l.length * lh, r = { x: C.x + 5, y: y - 1, w: C.w - 10, h: h + 1 }; I.gRows.push({ x: r.x, y: r.y - 1, w: r.w, h: r.h + gap }); if (I.gi === i) { ctx.fillStyle = 'rgba(142,27,38,0.16)'; ctx.fillRect(r.x, r.y, r.w, r.h); }
+    const k = q.s[i][1], pip = k >= 85 ? '#c0390f' : k >= 60 ? '#b0750f' : k >= 30 ? '#2f6f9c' : INK.faint; ctx.fillStyle = INK.line; ctx.fillRect(C.x + 8, y + 1, 6, 6); ctx.fillStyle = pip; ctx.fillRect(C.x + 9, y + 2, 4, 4); // how well it rolled
+    l.forEach((t, j) => text(t, C.x + 18, y + j * lh, I.gi === i ? INK.red : INK.line, small)); y += h + gap; });
+  const used = gemUsed(q), fuel = gemFuel(q).length;
+  if (!used) invButton(G0.lock, q.lock ? 'UNLOCK' : 'LOCK', PAL.stone4);
+  invButton(G0.a, used ? 'TAKE OUT' : 'SET', used ? PAL.stone4 : PAL.gold3); invButton(G0.b, I.gi == null ? (q.r === 4 ? 'RECUT' : 'RECUT A STAT') : `${q.r === 4 ? 'CUT' : 'RECUT'}: ${GEM_CUT[q.r]}`, PAL.ember3, I.gi != null && embers() >= GEM_CUT[q.r]);
+  if (q.r < 4) invButton(G0.c1, `FUSE ${Math.min(fuel, 99)}/3`, PAL.stone4, fuel >= 3);
+  if (!used) invButton(G0.d, `BREAK: +${GEM_BREAK[q.r]}`, PAL.crimson3, !q.lock);
+  HOLD_TIPS.push({ ...G0.c1, title: 'FUSE', text: `THREE LOOSE GEMS OF ONE STONE AND RARITY BECOME ONE OF THE NEXT RARITY, WITH NEW STATS. THE WEAKEST THREE ARE USED. SET AND LOCKED GEMS ARE KEPT.` }, { ...G0.b, title: 'RECUT', text: 'TAP A STAT, THEN RECUT IT: IT BECOMES ANOTHER STAT OF THIS STONE, CHOSEN AT RANDOM. IT COSTS EMBERSTONES.' });
+}
+function bagGemsTap(L, x, y) {
+  const G0 = gemBagGeo(L), I = game.inv, q = gemSel();
+  for (let c = 0; c < 4; c++) if (inRect(G0.sock(c), x, y)) { I.gc = c; I.gu = null; I.gi = null; I.gp = 0; I.gAll = false; sfx('tap', { vol: 0.5 }); return; }
+  if (G0.pages > 1) { if (inRect(G0.prev, x, y)) { I.gp--; sfx('tap', { vol: 0.4 }); return; } if (inRect(G0.next, x, y)) { I.gp++; sfx('tap', { vol: 0.4 }); return; } }
+  for (let j = 0; j < G0.per; j++) { const o = G0.list[I.gp * G0.per + j]; if (o && inRect(G0.cell(j), x, y)) { I.gu = o.u; I.gi = null; I.gAll = false; sfx('tap', { vol: 0.5 }); return; } }
+  if (q && inRect(G0.all, x, y)) { I.gAll = !I.gAll; sfx('tap', { vol: 0.5 }); return; } if (!q || I.gAll) return;
+  const hit = (I.gRows || []).findIndex((r) => inRect(r, x, y)); if (hit >= 0 && q.s[hit]) { I.gi = I.gi === hit ? null : hit; sfx('tap', { vol: 0.4 }); return; }
+  if (inRect(G0.a, x, y)) { gemPut(q, !gemUsed(q)); I.gu = q.u; return; }
+  if (inRect(G0.b, x, y)) { if (I.gi == null) { toast('TAP A STAT ON THE PAGE FIRST.', 1.6); return; } if (embers() < GEM_CUT[q.r]) { toast(`YOU NEED ${GEM_CUT[q.r]} EMBERSTONES.`, 1.8); return; } const go = () => { gemRecut(q, I.gi); }; if (q.s[I.gi][1] >= 80) ask('THIS STAT ROLLED WELL. RECUT IT ANYWAY?', go, 'RECUT'); else go(); return; }
+  if (inRect(G0.c1, x, y)) { if (q.r > 3) return; const F = gemFuel(q); if (F.length < 3) { toast(`YOU NEED 3 LOOSE GEMS LIKE THIS ONE. YOU HAVE ${F.length}.`, 2); return; }
+    ask(`FUSE THREE ${gemName(q)}${/S$|R$/.test(gemName(q)) ? '' : 'S'} INTO ONE ${GEM_RAR[q.r + 1].name} GEM? THE WEAKEST THREE ARE USED.`, () => { const n = gemFuse(q); if (n) { I.gu = n.u; I.gi = null; toast(`${gemName(n)} MADE`, 2.4); game.toastColor = GEM_RAR[n.r].col; } }, 'FUSE'); return; }
+  if (!gemUsed(q) && inRect(G0.lock, x, y)) { q.lock = q.lock ? undefined : true; persist(); toast(q.lock ? 'LOCKED. IT IS NEVER FUSED OR BROKEN.' : 'UNLOCKED', 1.6); sfx('toggle'); return; }
+  if (!gemUsed(q) && inRect(G0.d, x, y)) { if (q.lock) return; const go = () => { gemBreak([q]); I.gu = null; I.gi = null; }; if (q.r >= 2) ask(`BREAK THIS ${gemName(q)} INTO ${GEM_BREAK[q.r]} EMBERSTONES?`, go, 'BREAK'); else go(); }
 }
 // A rite not yet opened by the Saint's level falls back to the slot's first rite.
 const riteOf = (slot) => riteList(slot).find((r) => r.id === riteSave()[slot] && riteOpen(r.id)) || riteList(slot)[0];
@@ -13783,7 +14026,7 @@ function castPenance(aim) {
 function noFoe(msg = 'NO FOE IN REACH.') { if ((game.noFoeT || 0) > game.real) return; game.noFoeT = game.real + 1.5; toast(msg, 1.4); game.toastColor = PAL.stone1; sfx('tap', { vol: 0.4, rate: 0.7 }); }
 function updateAbilities(dt) {
   const p = player;
-  const hk = game.buff && game.buff.kind === 'haste' ? 1.5 : 1;
+  const hk = (game.buff && game.buff.kind === 'haste' ? 1.5 : 1) * (gm('hizeal') && game.fervor > 50 ? 1 + gm('hizeal') / 100 : 1);
   p.m1cd = Math.max(0, p.m1cd - dt * hk); p.m2cd = Math.max(0, p.m2cd - dt * hk);
   if (ench('phantom') && game.scene === 'wound') { p.phT = (p.phT ?? 4) - dt; if (p.phT <= 0) { p.phT = E2('phantom', 4, 3); rings.push({ x: p.x, y: p.y - 24, t: 0, max: 0.3, r: 30, color: '142,174,171' }); vemit(p.x, p.y - 24, { n: 12, ramp: 'iron', sp: 80, life: 0.3, glow: 5 }); const nb = E2('phantom', 8, 12); for (let k = 0; k < nb; k++) spawnBolt(p.x, p.y - 24, k / nb * Math.PI * 2, rng() < T.crossbow.crit + G.crit / 100, { dmgK: 0.8 }); wpn('shoot', { rate: 1.3, vol: 0.6 }); } }
   if (DEV.nocd) { p.m1cd = 0; p.m2cd = 0; }
@@ -13799,7 +14042,7 @@ function updateAbilities(dt) {
   if (input.m1) { input.m1 = false; if (p.m1cd <= 0) { riteCast(riteOf('m1').id, () => castM1(aim && aim.k === 'm1' ? aim : null)); if (p.m1cd > 0) { bumpRite(riteOf('m1').id); riteFlare(riteOf('m1').id); votive6(); rubricCast(riteOf('m1').id, 'm1'); } else noFoe(); tut.flags.m1 = true; lucky('m1cd'); } }
   if (input.m2) { input.m2 = false; if (p.m2cd <= 0) { riteCast(riteOf('m2').id, () => castM2(aim && aim.k === 'm2' ? aim : null)); if (p.m2cd > 0) { bumpRite(riteOf('m2').id); riteFlare(riteOf('m2').id); votive6(); rubricCast(riteOf('m2').id, 'm2'); } else noFoe(); if (p.m2cd > 0) tut.flags.m2 = true; lucky('m2cd'); } }
   if (input.pen) { input.pen = false; if (p.penance >= T.penance.charge && p.rainT <= 0) { riteCast(riteOf('pen').id, () => castPenance(aim && aim.k === 'pen' ? aim : null)); rubricCast(riteOf('pen').id, 'pen'); tut.flags.pen = true; questBump('pen'); if (tal('choir')) { p.m1cd = 0; p.m2cd = 0; } } else if (p.rainT <= 0) noFoe(`${titleWords(riteOf('pen').name, true)} is not charged yet. Kills charge it.`); } // round 100
-  enchAuras(dt); updateRelics(dt);
+  enchAuras(dt); updateRelics(dt); if (game.scene === 'wound') gemTick(dt);
   updateThurible(dt);
 
   for (const f of flasks) {
@@ -14012,6 +14255,7 @@ function updatePlayer(dt) {
   if (p.dashT > 0) {
     p.dashT -= dt; vx = p.dashDx * T.dash.speed; vy = p.dashDy * T.dash.speed;
     if (sb('stride', 6)) for (const e of enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 16 + e.r) e.brandT = game.time + 6;
+    if (gm('through')) for (const e of enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 14 + e.r) { if (!((e.cutT || 0) > game.time)) vemit(e.x, e.y - (e.hy || 10), { n: 5, ramp: 'life', sp: 50, life: 0.35, glow: 4 }); e.cutT = game.time + 5; }
     // The Penitent's Stride: the dash leaves a line of holy fire.
     if (p.dashT <= 0 && (sb('stride', 2) || p.stepTrail)) skillFx.push({ kind: 'trail', rite: p.stepTrail ? p.trailRite || null : null, seed: rng() * 9, x0: p.dashX, y0: p.dashY, x1: p.x, y1: p.y, t: 0, max: p.stepTrail ? 3 + wound('riteStep') : 2, tick: 0, k: p.stepTrail ? 4 * (1 + wound('riteStep') * 0.5) : 1 });
     if (p.dashT <= 0 && p === player) { p.skidT = game.time + 0.09; sfx('land', { gap: 0.1 }); kickDust(p.x, p.y, p.dashDx, p.dashDy, 7); } // round 194: he plants a foot and skids
@@ -14020,7 +14264,7 @@ function updatePlayer(dt) {
     p.anim = 'dash';
   } else {
     const k = (p.slowT > 0 ? 0.55 : 1) * (game.buff && game.buff.kind === 'haste' ? 1.5 : 1) * (p.rootT > 0 ? 0 : 1);
-    const mk = (lotOn('swift') ? 1.3 : 1) * (isMelee() ? MELEE.move : 1) * (game.scene === 'town' ? TOWN_RUN : 1); // round 122: the Vesper runs faster than the ranged classes; round 172: everyone runs faster in Vael, now twice the size
+    const mk = (lotOn('swift') ? 1.3 : 1) * (gm('calm') && p.gemCalm ? 1 + gm('calm') / 100 : 1) * (isMelee() ? MELEE.move : 1) * (game.scene === 'town' ? TOWN_RUN : 1); // round 122: the Vesper runs faster than the ranged classes; round 172: everyone runs faster in Vael, now twice the size
     vx = input.mx * T.moveSpeed * (1 + G.speed / 100) * k * mk; vy = input.my * T.moveSpeed * (1 + G.speed / 100) * k * mk;
     p.anim = Math.hypot(vx, vy) > 5 ? 'run' : 'idle';
     // Round 122: his lunge carries him the last steps onto a foe just out of reach (a few frames, no damage taken off).
@@ -15866,6 +16110,7 @@ function renderHud() {
   // trough's rim red in time with a heartbeat and it starts to drip.
   const bx = X + 26, bw0 = hw - 31, wound0 = game.scene === 'wound', tier = wound0 ? fervorTier() : 1, low = p.hp > 0 && hk < 0.3, beat = low ? 0.35 + 0.65 * Math.max(0, Math.sin(game.real * 6)) ** 2 : 0;
   gauge(bx + sh, 7, bw0, 13, hk, 'blood', { ghost: p.hpGhost, hurt: Math.max(beat, p.hurt > 0 ? 1 : 0), marks: 'quarters' });
+  if (p.veil > 0.5) { const vw = Math.max(1, Math.round(bw0 * Math.min(1, p.veil / p.maxHp))), vx = bx + sh + bw0 - vw; ctx.fillStyle = PAL.flame3; ctx.fillRect(vx, 7, vw, 4); ctx.fillStyle = PAL.flame2; ctx.fillRect(vx, 7, vw, 3); ctx.fillStyle = PAL.flame1; ctx.fillRect(vx, 7, vw, 1); ctx.fillStyle = PAL.outline; ctx.fillRect(vx - 1, 7, 1, 4); ctx.fillRect(vx, 11, vw, 1); } // round 209: a graveglass's shield over the blood
   if (!LOWFX && (low || p.hpGhost > hk + 0.02)) { ctx.fillStyle = PAL.blood1; for (let i = 0; i < 3; i++) { const u = (game.real * 0.8 + i * 0.37) % 1, dx = bx + sh + 5 + Math.round(whash(i, Math.floor(game.real * 0.8 + i * 0.37), 5) * Math.max(4, bw0 * Math.max(hk, 0.1) - 10)); ctx.fillRect(dx, 23 + Math.round(u * u * 12), 1, u < 0.3 ? 1 : 3); } }
   hudCandle(X - 5, 1, tier, wound0 ? 0.22 + tier * 0.1 : 0.2);
   text(`${Math.ceil(p.hp)} / ${p.maxHp}`, bx + sh + bw0 / 2, 9.5, hs > 0.5 ? PAL.blood0 : PAL.white, { align: 'center', small: true });
@@ -16231,7 +16476,7 @@ function woundsTap(x, y) {
 // set pieces are never sold.
 const AUTO_SELL = ['OFF', 'COMMON', 'BLESSED AND BELOW', 'CONSECRATED AND BELOW'];
 const autoSellMax = () => autoRun() ? (autoW().sell | 0) - 1 : -1;
-function autoSold(it) { const R = game.run; R.gold += SALVAGE[it.ri]; R.autoSold = (R.autoSold || 0) + 1; R.autoSoldGold = (R.autoSoldGold || 0) + SALVAGE[it.ri]; nums.push({ x: player.x + rand(-8, 8), y: player.y - 52, v: `SOLD +${SALVAGE[it.ri]}`, t: 0, color: PAL.gold1, small: true }); }
+function autoSold(it) { const R = game.run; R.gold += sellFor(it.ri); R.autoSold = (R.autoSold || 0) + 1; R.autoSoldGold = (R.autoSoldGold || 0) + sellFor(it.ri); nums.push({ x: player.x + rand(-8, 8), y: player.y - 52, v: `SOLD +${sellFor(it.ri)}`, t: 0, color: PAL.gold1, small: true }); }
 function autoSellPick(it) {
   // Round 142: kept only if wearing it would raise your Sanctity (was a rough item score).
   if (it.ri > autoSellMax() || it.set || it.wset || !SAVE.equip[it.slot] || (sanctIfWorn(it) ?? 0) > playerSanctity() * 1.005) return false;
@@ -17366,9 +17611,9 @@ const SELL_RULES = [
   { label: 'ALL BUT HALLOWED AND SET', pick: (it) => it.ri <= 2 },
   { label: 'EVERYTHING IN THE BAG', pick: () => true },
 ];
-const sellPreview = (rule) => { const l = SAVE.bag.filter(rule.pick); return { n: l.length, gold: l.reduce((a, it) => a + SALVAGE[it.ri], 0) }; };
+const sellPreview = (rule) => { const l = SAVE.bag.filter(rule.pick); return { n: l.length, gold: l.reduce((a, it) => a + sellFor(it.ri), 0) }; };
 function bulkSell(rule) {
-  const l = SAVE.bag.filter(rule.pick), g = l.reduce((a, it) => a + SALVAGE[it.ri], 0);
+  const l = SAVE.bag.filter(rule.pick), g = l.reduce((a, it) => a + sellFor(it.ri), 0);
   if (!l.length) { toast('NOTHING TO SELL', 1.5); return; }
   SAVE.bag = SAVE.bag.filter((it) => !l.includes(it));
   if (tripPurse()) game.run.gold += g; else SAVE.gold = (SAVE.gold || 0) + g;
@@ -17378,7 +17623,7 @@ const inRect = (r, x, y) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r
 function selItem() { const s = game.inv && game.inv.sel; if (!s) return null; return s.from === 'bag' ? SAVE.bag[s.i] : SAVE.equip[s.slot]; }
 // The bag's tabs, in the title band left of the gold: gear, the things you
 // carry (keys, stones, Chrism), and enchant ingredients.
-const invTabs = (L) => hubTabs(L).slice(0, 5); // the bag's tabs are the first three of the hub's
+const invTabs = (L) => hubTabs(L).slice(0, 6); // the bag's tabs are the first six of the hub's
 // Round 96: what each stat in the bag's summary does, in one plain sentence.
 const STAT_TIP = {
   dmg: ['DAMAGE', 'MORE DAMAGE FROM EVERYTHING YOU DO.'], crit: ['CRIT CHANCE', 'THE CHANCE A HIT CRITS FOR DOUBLE DAMAGE. GEAR GIVES UP TO 50%.'],
@@ -17427,6 +17672,7 @@ function invTap(x, y) {
   if (hubTap(L, x, y)) return;
   if (game.inv.tab === 3) return bagRubricsTap(L, x, y);
   if (game.inv.tab === 4) return bagPetsTap(L, x, y);
+  if (game.inv.tab === 5) return bagGemsTap(L, x, y);
   if (game.inv.tab === 2) { // tap an enchant's box to read its ingredients' names
     for (const k of [0, 1]) if (inRect(ingrTab(L, k), x, y)) { game.inv.ingrRare = !!k; sfx('tap', { vol: 0.4 }); return; }
     const M = ingrPage(), cw = Math.floor((L.pw - 24 - 12) / 5), rh = Math.floor((L.ph - 58) / 4), c = Math.floor((x - L.x0 - 12) / (cw + 3)), r = Math.floor((y - L.y0 - 34) / rh), e = M[r * 5 + c];
@@ -17642,6 +17888,7 @@ function renderInventory() {
   if (game.inv.tab === 2) return renderBagIngredients(L);
   if (game.inv.tab === 3) return renderBagRubrics(L);
   if (game.inv.tab === 4) return renderBagPets(L);
+  if (game.inv.tab === 5) return renderBagGems(L);
   // Paper doll.
   const D = L.doll;
   dollAlcove(D.x - 4, D.y - 4, D.w + 8, 148);
@@ -17740,7 +17987,7 @@ function renderInventory() {
   }
   // Round 141: the verdict comes from your Sanctity with and without the piece (gear times Might), and says both.
   if (worn) sanctPill(it, worn, C.x + 6, C.y + C.h - 43, C.w - 12 - (L.narrow ? textW('TAP TO GO BACK', 1, true) + 10 : 0) - 16);
-  if (game.inv.sel.from === 'bag') { invButton(L.btnA, 'WEAR', PAL.gold3); invButton(L.btnB, `SELL ${SALVAGE[it.ri]}`, PAL.crimson3); }
+  if (game.inv.sel.from === 'bag') { invButton(L.btnA, 'WEAR', PAL.gold3); invButton(L.btnB, `SELL ${sellFor(it.ri)}`, PAL.crimson3); }
   else invButton(L.btnA, 'TAKE OFF', PAL.stone4, SAVE.bag.length < BAG_SIZE);
 }
 
@@ -18150,7 +18397,7 @@ function propClash() {
   for (const sp of room.interact.filter((q) => !q.who)) for (const n of room.npcs) { if (n.path || n.circle) continue; const d = Math.hypot(sp.x - n.x, sp.y - n.y); if (d < sp.r + 8) out.push(`${n.npc}@${Math.round(n.x)},${Math.round(n.y)} on the ${sp.site ? sp.site.id : sp.label} spot (${Math.round(d)} px)`); }
   return out;
 }
-window.HS = { homePainting, homeSt, homeFresh, perfectDodge, enchOrder, enchOn, relicIngr, updateRelics, get relics() { return relics; }, set relics(v) { relics = v; }, openDescent, pitStep, openInventory, HOMES, HOME_DOOR, enterHome, leaveHome, homesFound, trackList, questIds: () => ['walk_vael', ...Object.keys(RSIDE).map((k) => `rside_${k}`), ...Object.keys(SIDE).map((k) => `side_${k}`), ...Object.keys(QSITE).map((k) => `site_${k}`)], questInfo, sfx, soundTick, LAMP_ROUND, townNight, castPic, useStratum, captiveFree, captiveBuild, fedBuild, allyLeave, CAPTIVE, FREED_TOWN, leechCalls, revealAround, mapMarks, inkPaint, stampIcon, MAP_ICON, townInk, get fxs() { return fxs; }, TRADE, tradeBuild, tradeRoll, openTrade, closeTrade, tradeDo, tradeTap, tradeLayout, tradeStop, graveDrop, graveLegend, legDrops, tallyHit, tallyCut, deadHands, takeRanks, UNDER_MIX, graveKills, gravePay, underMix, huntState, huntsDone, sixthOpen, goUnder, GRAVES, UNDER, SIDE, crierEvents, openTravel, renderTravel, drawDropLabels, hudZones, HUNT_ATK, huntAttack, HUNT, huntShow, huntPart, rsideStart, rsideOffer, RSIDE, nightWakes, sutK, AFX, autoFx, GA, nightBuild, nightAttack, NIGHT, NIGHT_KIND, DEV, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, enchRow, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openMartyr, martyrTap, martyrGeo, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarRow, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, boardGeo, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
+window.HS = { gems, gsock, gemMake, gemSet, gemDrop, gemBuild, gemLine, gemFuse, gemRecut, gemRarity, maybeGem, pickGem, gemMight, GEM_STATS, GEM_STONES, GEM_RAR, GEM_DROP, GEM_MAX, get GEM_ON() { return GEM_ON; }, gemTick, gemFoeK, homePainting, homeSt, homeFresh, perfectDodge, enchOrder, enchOn, relicIngr, updateRelics, get relics() { return relics; }, set relics(v) { relics = v; }, openDescent, pitStep, openInventory, HOMES, HOME_DOOR, enterHome, leaveHome, homesFound, trackList, questIds: () => ['walk_vael', ...Object.keys(RSIDE).map((k) => `rside_${k}`), ...Object.keys(SIDE).map((k) => `side_${k}`), ...Object.keys(QSITE).map((k) => `site_${k}`)], questInfo, sfx, soundTick, LAMP_ROUND, townNight, castPic, useStratum, captiveFree, captiveBuild, fedBuild, allyLeave, CAPTIVE, FREED_TOWN, leechCalls, revealAround, mapMarks, inkPaint, stampIcon, MAP_ICON, townInk, get fxs() { return fxs; }, TRADE, tradeBuild, tradeRoll, openTrade, closeTrade, tradeDo, tradeTap, tradeLayout, tradeStop, graveDrop, graveLegend, legDrops, tallyHit, tallyCut, deadHands, takeRanks, UNDER_MIX, graveKills, gravePay, underMix, huntState, huntsDone, sixthOpen, goUnder, GRAVES, UNDER, SIDE, crierEvents, openTravel, renderTravel, drawDropLabels, hudZones, HUNT_ATK, huntAttack, HUNT, huntShow, huntPart, rsideStart, rsideOffer, RSIDE, nightWakes, sutK, AFX, autoFx, GA, nightBuild, nightAttack, NIGHT, NIGHT_KIND, DEV, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, enchRow, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openMartyr, martyrTap, martyrGeo, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarRow, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, boardGeo, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
 </script>
 </body>
 </html>

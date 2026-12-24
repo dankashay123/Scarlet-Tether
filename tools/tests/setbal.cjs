@@ -17,6 +17,8 @@ const WOUNDS = JSON.parse(process.env.WOUNDS || '{}'), HPK = +(process.env.HPK |
 // Round 106: WARDEN=bellwright fights that Warden alone instead of the crowd and reports ttk, the seconds to kill it
 // (null when it lives past the time given; the average then counts it at that time). Each try ends once the Warden falls.
 const WARDEN = process.env.WARDEN || '';
+// Round 209: GEMS=lone,press,... sets gems with those stats at GEMQ (100: the best roll) in every build.
+const GEMS = (process.env.GEMS || '').split(',').filter(Boolean), GEMQ = +(process.env.GEMQ || 100);
 // Each class's own sets (round 72) and the rites of each set.
 const RITES = HERO === 'anchoress'
   ? { none: ['svolley', 'sward', 'shattered'], reliquary: ['svolley', 'sward', 'shattered'], glass: ['shrapnel', 'splinter', 'hundredshards'], thorn: ['flight', 'shardchain', 'relicpyre'], psalter: ['consecrate', 'mending', 'reliquaryfont'], lantern: ['emberrelic', 'shardknell', 'relicjudge'] }
@@ -39,7 +41,7 @@ const BUILDS = [['none', null, null], ...SETS.map((k) => [k, k, null]), ...SETS.
   if (process.env.NOSUT) await p.evaluate(() => { HS.SUTURES.length = 0; }); // round 199: NOSUT=1 runs the same WOUNDS with no Sutures, to see what the Sutures add
   const rows = [];
   for (const [name, main, second] of BUILDS.filter(([n]) => !ONLY.length || ONLY.includes(n))) for (const seed of seeds) {
-    await p.evaluate(([st, main, second, R, seed, ENCH, ENCHT, HERO, WOUNDS, HPK, WARDEN]) => {
+    await p.evaluate(([st, main, second, R, seed, ENCH, ENCHT, HERO, WOUNDS, HPK, WARDEN, GEMS, GEMQ]) => {
       // The same dice for every build: items, map and crowd come from one seed.
       let x = seed * 2654435761 >>> 0; Math.random = () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; };
       window.HS_AUTOSTIG = true; HS.tut.on = false; HS.DEV.god = false; HS.SAVE.virtues = {}; HS.SAVE.altar = { known: window.__ALT || [], sockets: Object.fromEntries((window.__ALT || []).map((id, i) => [`s${i}`, id])) }; HS.SAVE.passives = window.__PAS || []; HS.SAVE.talents = window.__TAL || {}; HS.SAVE.riteXp = {};
@@ -55,7 +57,7 @@ const BUILDS = [['none', null, null], ...SETS.map((k) => [k, k, null]), ...SETS.
       const r = R[main || 'none']; HS.SAVE.lvl = window.__LVL || 60; HS.SAVE.hero = HERO; HS.SAVE[HERO === 'mendicant' ? 'mrites' : HERO === 'anchoress' ? 'arites' : 'rites'] = { m1: r[0], m2: r[1], pen: r[2] };
       slots.forEach((sl, i) => { if (ENCH[i]) { HS.SAVE.equip[sl].ench = ENCH[i]; HS.SAVE.equip[sl].enchT = ENCHT; } });
       HS.SAVE.rubrics = []; HS.SAVE.rsock = {}; for (const rid of r) { HS.SAVE.rsock[rid] = []; (window.__RUB || []).forEach((k, j) => { const u = `b${rid}${k}`; HS.SAVE.rubrics.push({ u, r: rid, k, t: 3 }); HS.SAVE.rsock[rid][j] = u; }); } HS.rubBuild();
-      HS.game.nextDiff = st - 1; HS.game.nextStratum = window.__STR || 1; HS.game.nextOmens = []; HS.newRun(); HS.tut.on = false; HS.game.stigAt = 1e9; HS.game.run.wounds = WOUNDS; HS.applyGear(true);
+      HS.SAVE.gems = [0, 1, 2, 3].map((c) => ({ u: `g${c}`, c, r: 4, s: GEMS.filter((k) => HS.GEM_STATS[k].c === c).map((k) => [k, GEMQ]) })); HS.SAVE.gsock = HS.SAVE.gems.map((q) => q.u); HS.game.nextDiff = st - 1; HS.game.nextStratum = window.__STR || 1; HS.game.nextOmens = []; HS.newRun(); HS.tut.on = false; HS.game.stigAt = 1e9; HS.game.run.wounds = WOUNDS; HS.applyGear(true);
       for (const e of HS.enemies) e.dead = true;
       // The crowd: kept at 30 around the Saint. Damage taken is counted and healed back.
       const P = HS.player, home = { x: P.x, y: P.y }, mix = ['risen', 'crawler', 'acolyte', 'flagellant', 'risen'];
@@ -71,7 +73,7 @@ const BUILDS = [['none', null, null], ...SETS.map((k) => [k, k, null]), ...SETS.
         HS.input.m1 = true; HS.input.m2 = true; HS.input.pen = true;
         if ((S.dashT -= 0.05) <= 0) { S.dashT = 1.4; const a = Math.random() * Math.PI * 2; HS.input.mx = Math.cos(a); HS.input.my = Math.sin(a); HS.input.dash = true; setTimeout(() => { HS.input.mx = (home.x - P.x) / 80; HS.input.my = (home.y - P.y) / 80; }, 150); setTimeout(() => { HS.input.mx = 0; HS.input.my = 0; }, 450); }
       }, 50);
-    }, [station, main, second, RITES, seed, ENCH, ENCHT, HERO, WOUNDS, HPK, WARDEN]);
+    }, [station, main, second, RITES, seed, ENCH, ENCHT, HERO, WOUNDS, HPK, WARDEN, GEMS, GEMQ]);
     if (WARDEN) { for (let t = 0; t < secs * 2; t++) { await p.waitForTimeout(500); if (await p.evaluate(() => window.__S.ttk !== null)) break; } } else await p.waitForTimeout(secs * 1000);
     const m = await p.evaluate(() => { clearInterval(window.__iv); const S = window.__S, dt = HS.game.time - S.t0; return { kps: +((HS.game.kills - S.kills0) / dt).toFixed(2), takenPerS: Math.round(S.taken / dt), maxHp: HS.player.maxHp, secs: Math.round(dt), reck: +(S.rk / Math.max(1, S.n)).toFixed(2), ttk: S.ttk === null ? null : +S.ttk.toFixed(1), wpart: window.__W ? +(1 - Math.max(0, window.__W.hp) / window.__W.maxHp).toFixed(3) : 0 }; });
     rows.push({ build: name, ...m });

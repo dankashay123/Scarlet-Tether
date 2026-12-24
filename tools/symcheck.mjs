@@ -12,7 +12,7 @@ function png(file) {
   return { w, h, at: (x, y) => { const i = (y * w + x) * bpp; if (bpp === 1) { const k = o[i], A = trns && k < trns.length ? trns[k] : 255; return A ? (pal[k * 3] << 16 | pal[k * 3 + 1] << 8 | pal[k * 3 + 2]) + 1 : 0; } return bpp === 4 && !o[i + 3] ? 0 : (o[i] << 16 | o[i + 1] << 8 | o[i + 2]) + 1; } };
 }
 let bad = 0, n = 0; const out = {};
-for (const s of ['ui', 'loot', 'wounds']) {
+for (const s of ['ui', 'loot', 'wounds', 'gems']) {
   const im = png(`assets/sprites/${s}.png`);
   for (const [k, fr] of Object.entries(J[s].anims)) {
     if (SKIP[s] && SKIP[s].test(k)) continue;
