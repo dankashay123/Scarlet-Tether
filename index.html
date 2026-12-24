@@ -1897,6 +1897,62 @@ function bakeSettings(rc, props, bands, can, wet) {
   for (const p of props) { const id = p.kind === 'gravestone' ? 'set_g' : SET_IN[p.kind]; if (!id) continue; const v = Math.floor(whash(Math.round(p.x), Math.round(p.y), 133) * 6), f = frameOf('floor', id, v), y = id === 'set_g' ? p.y - 6 : p.y + 6 - f.h, x = p.x - f.w / 2;
     if (![[x + 1, y + 6], [x + f.w - 2, y + 6], [x + 1, y + f.h - 2], [x + f.w - 2, y + f.h - 2]].every(([a, b]) => can(a, b))) { if (wet(p.x, p.y - 4)) { const q = frameOf(p.sheet || 'props', p.anim || p.kind, p.frame || 0).w / 2, s = PAL.sea0h, X = Math.round(p.x), Y = Math.round(p.y); rc.fillStyle = s; rc.fillRect(X - q - 3, Y - 3, 2, 3); rc.fillRect(X - q - 2, Y, 3, 1); rc.fillRect(X - q + 2, Y + 2, q * 1.1, 1); rc.fillRect(X + q * 0.4, Y + 2, q * 0.5, 1); rc.fillRect(X + q + 1, Y - 3, 2, 3); rc.fillRect(X - q * 0.4, Y + 5, q * 0.9, 1); } continue; } put(id, v, x, y); }
 }
+// Round 209: a floor that was walked on. In every room the ways from door to door, and to what people came for (`goal`),
+// are found over the tiles (round what stands there, joined where they meet) and give a field `T` in 2 px cells: 0 where
+// nobody went, 1 where everybody did. The wear pass polishes the stone there and leaves the dirt and the broken slabs
+// to the rest. Nothing here rolls from `rng`.
+function treadOf(rooms, idAt, w, h, isFloor, propTiles, waterSet, start) {
+  const N = w * h, dI = new Uint8Array(N).fill(255), q0 = [], cost = new Float32Array(N), prev = new Int32Array(N), onWay = new Uint8Array(N), ways = [], shut = new Uint8Array(N), by = new Uint8Array(N), wet = new Uint8Array(N);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x; if (!isFloor(x, y)) { dI[k] = 0; shut[k] = 1; q0.push(k); } }
+  for (let i = 0; i < q0.length; i++) { const t = q0[i], tx = t % w, ty = (t / w) | 0; if (dI[t] > 8) continue; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = tx + a, Y = ty + b; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = Y * w + X; if (dI[q] > dI[t] + 1) { dI[q] = dI[t] + 1; q0.push(q); } } }
+  for (const s of propTiles) { const [x, y] = s.split(',').map(Number); shut[y * w + x] = 1; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) by[(y + j) * w + x + i] = 1; }
+  for (const s of waterSet) { const [x, y] = s.split(',').map(Number); wet[y * w + x] = 1; }
+  const find = (from, isEnd, inside) => { cost.fill(1e9); const B = [[from]]; cost[from] = 0; prev[from] = -1;
+    for (let c = 0; c < B.length; c++) for (let q = 0; B[c] && q < B[c].length; q++) { const k = B[c][q], x = k % w, y = (k / w) | 0; if (Math.floor(cost[k] * 10) !== c) continue;
+      if (isEnd(k)) { const P = []; for (let e = k; e >= 0; e = prev[e]) P.push(e); return P.reverse(); }
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const X = x + dx, Y = y + dy, n = Y * w + X; if (X < 1 || Y < 1 || X >= w - 1 || Y >= h - 1 || shut[n] || (inside && !inside(n))) continue; const v = cost[k] + (dx && dy ? 1.41 : 1) * (dI[n] < 2 ? 3 : dI[n] < 3 ? 1.6 : 1) * (by[n] ? 2.2 : 1) * (wet[n] ? 4 : 1) * (onWay[n] ? 0.6 : 1); if (v < cost[n] - 1e-6) { cost[n] = v; prev[n] = k; (B[Math.floor(v * 10)] ||= []).push(n); } } }
+    return null; };
+  const round = (P) => { let L = P.filter((k, i) => i % 4 === 0 || i === P.length - 1).map((k) => [(k % w + 0.5) * TILE, (((k / w) | 0) + 0.5) * TILE]); for (let q = 0; q < 2; q++) { const o = [L[0]]; for (let i = 0; i + 1 < L.length; i++) { const [a, b] = [L[i], L[i + 1]]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(L[L.length - 1]); L = o; } return L; };
+  const lay = (P, hw) => { if (!P || P.length < 2) return; for (const k of P) onWay[k] = 1; ways.push({ L: round(P), hw }); };
+  const spot = (x, y) => { for (let q = 0; q < 9; q++) for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) { const X = x + i, Y = y + j; if (Math.max(Math.abs(i), Math.abs(j)) === q && X > 0 && Y > 0 && X < w && Y < h && !shut[Y * w + X]) return Y * w + X; } return -1; };
+  // The doors: the tile in the middle of each corridor, or of the line where two clearings meet.
+  const doors = rooms.map(() => []), mids = rooms.map((r) => spot(r.cx, r.cy)), dep = new Map([[start.id, 0]]), bq = [start]; let last = start; while (bq.length) { const r = bq.shift(); last = r; for (const j of r.links) if (!dep.has(j)) { dep.set(j, dep.get(r.id) + 1); bq.push(rooms[j]); } } // `last`: the room farthest in
+  for (const a of rooms) for (const id of a.links) { if (id < a.id) continue; const b = rooms[id], P = find(mids[a.id], (k) => k === mids[id] || (idAt(k % w, (k / w) | 0) === b.id && dI[k] > 2), null); if (!P) continue; const mid = P.filter((k) => { const q = idAt(k % w, (k / w) | 0); return q !== a.id && q !== b.id; }), d = mid.length ? mid[mid.length >> 1] : P.find((k) => idAt(k % w, (k / w) | 0) === b.id) ?? P[P.length - 1]; let e = d; for (let q = 0; q < 6; q++) for (const n of [e + 1, e - 1, e + w, e - w]) if (!shut[n] && dI[n] > dI[e] && Math.hypot(n % w - d % w, ((n / w) | 0) - ((d / w) | 0)) < 4) e = n; doors[a.id].push(e); doors[b.id].push(e); }
+  for (const r of rooms) { const D = doors[r.id]; for (let i = 0; i < D.length; i++) for (let j = i + 1; j < D.length; j++) lay(find(D[i], (k) => k === D[j], (n) => { const q = idAt(n % w, (n / w) | 0); return q === r.id || q < 0; }) || find(D[i], (k) => k === D[j], null), 25); }
+  for (const r of rooms) { const g = r === start || !r.goal ? spot(r.cx, r.cy + 1) : spot(Math.floor(r.goal.x / TILE), Math.floor(r.goal.y / TILE) + 1); if (g < 0) continue; const D = doors[r.id]; if (onWay[g]) continue; lay(find(g, (k) => (D.length > 1 ? !!onWay[k] : k === D[0]), null), r === start || D.length < 2 ? 20 : 12); }
+  const CW = w * 8, CH = h * 8, T = new Float32Array(CW * CH);
+  for (const { L, hw } of ways) for (let i = 1; i < L.length; i++) { const ax = L[i - 1][0] / 2, ay = L[i - 1][1] / 2, dx = L[i][0] / 2 - ax, dy = L[i][1] / 2 - ay, ln = dx * dx + dy * dy || 1, R0 = hw * 0.85; for (let y = Math.max(0, Math.floor(Math.min(ay, ay + dy) - R0)); y <= Math.min(CH - 1, Math.max(ay, ay + dy) + R0); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, ax + dx) - R0)); x <= Math.min(CW - 1, Math.max(ax, ax + dx) + R0); x++) { const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / ln)), d = Math.hypot(x - ax - dx * t, y - ay - dy * t) / R0; if (d < 1) { const v = 1 - d * d, q = y * CW + x; if (v > T[q]) T[q] = v; } } }
+  const far = start !== last ? find(mids[start.id], (k) => k === mids[last.id], null) : null;
+  return { T, dI, onWay, ways, trail: far ? round(far) : null };
+}
+// Round 209: what use leaves on a floor: sills worn hollow in the doorways, wax and soot under the lights, the scrape
+// of what was dragged in, two hollows where people knelt, clean shapes in the dirt where something stood, and one
+// line of footprints that goes down and does not come back.
+function bakeUse(rc, w, h, TR, slabs, rooms, props, st, can, isFloor) {
+  const px = (x, y, a, b, c) => { rc.fillStyle = c; rc.fillRect(Math.round(x), Math.round(y), a, b); }, dk = 'rgba(20,11,24,0.42)', dk2 = 'rgba(20,11,24,0.24)', lt = st === 1 ? 'rgba(236,214,186,0.34)' : 'rgba(196,204,226,0.28)', lt2 = st === 1 ? 'rgba(236,214,186,0.18)' : 'rgba(196,204,226,0.15)', wear = st === 1 ? ['rgba(240,214,180,0.10)', 'rgba(240,214,180,0.17)', 'rgba(240,214,180,0.24)'] : st === 4 ? ['rgba(168,170,210,0.05)', 'rgba(168,170,210,0.085)', 'rgba(168,170,210,0.12)'] : ['rgba(200,206,232,0.06)', 'rgba(200,206,232,0.10)', 'rgba(200,206,232,0.15)'], CW = w * 8, tread = (x, y) => TR.T[(y >> 1) * CW + (x >> 1)] || 0;
+  // The slabs people stepped on: each one worn as a whole, lighter the more feet it saw, dished in the middle of the way.
+  for (const [x, y, sw, sh] of slabs) { let t = 0; for (let j = 0; j < sh * 2; j++) for (let i = 0; i < sw * 2; i++) t += TR.T[(y * 8 + 2 + j * 4) * CW + x * 8 + 2 + i * 4]; t = t / (sw * sh * 4) + (whash(x, y, 135) - 0.5) * 0.44; if (t < 0.4) continue; const X = x * 16, Y = y * 16, W0 = sw * 16, H0 = sh * 16; px(X + 1, Y + 1, W0 - 2, H0 - 2, wear[t > 0.92 ? 2 : t > 0.66 ? 1 : 0]);
+    if (t > 0.6) for (let k = 0, n = sw * sh; k < n; k++) { const l = 3 + Math.floor(whash(x + k, y, 136) * 6), sx = X + 3 + whash(x, y + k, 137) * (W0 - l - 6), sy = Y + 3 + whash(x + k, y + k, 138) * (H0 - 7); px(sx, sy, l, 1, wear[2]); px(sx + 2, sy + 1, l, 1, wear[1]); if (whash(x + k, y, 139) > 0.5) px(sx + 1, sy - 1, l - 2, 1, dk2); } } // rubbed bright in strokes
+  // Sills: a band of cut stones across each end of a corridor, sunk in the middle where the feet go.
+  for (const r of rooms) for (const g of r.gates || []) { const [x0, y0] = g.tiles[0], n = g.tiles.length * 16, up = g.side === 'e' || g.side === 'w', X = x0 * 16 + (up ? 4 : 0), Y = y0 * 16 + (up ? 0 : 4);
+    for (let i = 0; i < n; i += 2) { const x = up ? X : X + i, y = up ? Y + i : Y, f = frameOf('floor', up ? 'band_v' : 'band_h', Math.floor(whash(up ? X : X + (i >> 4), up ? Y + (i >> 4) : Y, 134) * 4)); if (!can(x + (up ? 4 : 1), y + (up ? 1 : 4))) continue; const d = Math.abs(i + 1 - n / 2) / 30, s = d < 1 ? Math.round(2.4 * (1 - d * d)) : 0;
+      if (up) rc.drawImage(IMG.floor, f.x, f.y + i % 16, f.w, 2, x, y, f.w, 2); else rc.drawImage(IMG.floor, f.x + i % 16, f.y, 2, f.h, x, y, 2, f.h);
+      if (up) { px(x - 1, y, 1, 2, dk); px(x + f.w, y, 1, 2, dk); px(x + 1, y, f.w - 2, 2, lt2); } else { px(x, y - 1, 2, 1, dk); px(x, y + f.h, 2, 1, dk); px(x, y + 1, 2, f.h - 2, lt2); }
+      if (s) { if (up) { px(x, y, s, 2, dk); px(x + s, y, f.w - s, 2, lt2); px(x + f.w - 1, y, 1, 2, lt); } else { px(x, y, 2, s, dk); px(x, y + s, 2, f.h - s, lt2); px(x, y + f.h - 1, 2, 1, lt); } } } }
+  for (const p of props) { const H = (k) => whash(Math.round(p.x), Math.round(p.y), k);
+    // Wax under a candelabra, soot under a torch.
+    if (p.kind === 'candelabra' || p.kind === 'torch') { const wax = p.kind === 'candelabra', n = wax ? 9 : 12; for (let i = 0; i < n; i++) { const a = H(300 + i) * 6.28, d = 5 + H(320 + i) * 13, x = p.x + Math.cos(a) * d, y = p.y + 1 + Math.sin(a) * d * 0.55; if (!can(x, y)) continue; const big = H(340 + i) > 0.6; if (wax) { px(x, y, big ? 3 : 2, big ? 2 : 1, st === 2 ? PAL.stone1 : PAL.bone1); px(x, y + (big ? 2 : 1), big ? 3 : 2, 1, dk); } else px(x, y, big ? 3 : 1, big ? 2 : 1, i % 2 ? dk : dk2); } }
+    // Two hollows before a place of prayer.
+    if ((p.kind === 'altar' || p.kind === 'shrine' || p.kind === 'statue_saint') && can(p.x, p.y + 18)) for (const s of [-8, 3]) { const x = p.x + s, y = p.y + 14; px(x + 1, y, 5, 1, dk); px(x, y + 1, 7, 1, dk2); px(x, y + 2, 7, 1, lt2); px(x, y + 3, 7, 1, lt); px(x + 1, y + 4, 5, 1, lt); }
+    // Two scrapes from a coffin or a crate towards the nearest way.
+    if ((p.kind === 'coffin' || p.kind === 'crate' || p.kind === 'sarcophagus') && H(360) < 0.5) { let best = null, bd = 150; for (const { L } of TR.ways) for (const [x, y] of L) { const d = Math.hypot(x - p.x, (y - p.y) * 1.2); if (d < bd && d > 34 && y > p.y - 8) { bd = d; best = [x, y]; } } if (best) { const x0 = p.x, y0 = p.y + 5, dx = best[0] - x0, dy = best[1] - y0, ln = Math.hypot(dx, dy), nx = -dy / ln, ny = dx / ln, bow = (H(361) - 0.5) * 22; for (const s of [-5, 5]) for (let q = 8; q < ln; q++) { const t = q / ln, b = Math.sin(t * Math.PI) * bow, x = x0 + dx * t + nx * (s + b), y = y0 + dy * t + ny * (s * 0.8 + b); if (whash((q >> 3) + s, Math.round(p.x + p.y), 362) < 0.12 + t * 0.5 || !can(x, y)) continue; px(x, y, 1, 1, dk); px(x, y + 1, 1, 1, lt2); } } } }
+  // Where something stood for years the dirt has left its shape by the wall.
+  for (const r of rooms) { if (whash(r.cx, r.cy, 370) > 0.6) continue; let best = null, bv = 2; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { if (TR.dI[y * w + x] !== 2 || (isFloor(x - 2, y) && isFloor(x + 2, y))) continue; const X = (x + 0.5) * 16, Y = (y + 0.5) * 16, v = whash(x, y, 371); if (v < bv && [[-22, -12], [22, -12], [-22, 12], [22, 12], [0, 0]].every(([a, b]) => can(X + a, Y + b)) && tread(X, Y) < 0.1 && !props.some((p) => Math.abs(p.x - X) < 36 && p.y > Y - 16 && p.y < Y + 62)) { bv = v; best = [X, Y]; } }
+    if (!best) continue; const n = 1 + Math.floor(whash(r.cx, r.cy, 372) * 2), W0 = 17, H0 = 11; for (let k = 0; k < n; k++) { const x = best[0] - (n * (W0 + 3)) / 2 + k * (W0 + 3), y = best[1] - H0 / 2; px(x - 2, y - 2, W0 + 4, H0 + 4, dk2); px(x, y, W0, H0, lt2); px(x + 1, y + 1, W0 - 2, H0 - 2, lt2); for (let i = 0; i < W0; i++) { if (whash(Math.round(x + i), Math.round(y), 373) > 0.2) px(x + i, y - 1, 1, 1, dk); if (whash(Math.round(x + i), Math.round(y), 374) > 0.45) px(x + i, y + H0, 1, 1, dk2); } } }
+  // The footprints: soles above ground, bare feet in the Hollow Below. They come and go with the dust.
+  if (TR.trail) { let s = 0, side = 1, nxt = 40; const L = TR.trail, bare = st === 4; for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], [bx, by] = L[i], ln = Math.hypot(bx - ax, by - ay); if (!ln) continue; const ux = (bx - ax) / ln, uy = (by - ay) / ln; while (nxt < s + ln) { const t = nxt - s, x = ax + ux * t - uy * 4 * side, y = ay + uy * t + ux * 3 * side; side = -side; nxt += 12; if (whash(Math.floor(nxt / 150), i >> 6, 380) < 0.38 || !can(x, y) || !can(x + ux * 4, y + uy * 4)) continue;
+      const at = (f, a, b) => px(x + ux * f - a / 2, y + uy * f * 0.85 - b / 2, a, b, dk); if (Math.abs(ux) > Math.abs(uy)) { at(2, 4, 3); at(-2.5, 2, 2); if (bare) for (const q of [-1, 1]) px(x + ux * 5, y + q, 1, 1, dk); } else { at(2, 3, 4); at(-2.5, 2, 2); if (bare) for (const q of [-1, 1]) px(x + q, y + uy * 5, 1, 1, dk); } } s += ln; } }
+}
 function makeDungeon() {
   if (game.buildRegion) return makeRegion(game.buildRegion); // round 170: the open world
   const { cols, rows, cw, ch } = GRID;
@@ -2291,7 +2347,7 @@ function makeDungeon() {
   const isFloor = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (!solid[y][x] || propTiles.has(`${x},${y}`) || gateSet.has(`${x},${y}`));
   // Large flagstones in mixed sizes, packed per room (corridors get their own stone).
   const plain = (x, y) => { if (!isFloor(x, y) || waterSet.has(`${x},${y}`)) return false; const r = roomAt(x, y); return open || !(r && (r.type === 'start' || r.type === 'exit' || r.theme === 'chapel') && Math.abs(x - r.cx) <= 1); };
-  const taken = new Set(), FS = SPR.floor.anims, openTheme = open ? pick(STRATA[game.buildStratum || 1].themes || THEMES) : null; // open maps lay one stone throughout
+  const slabs = [], taken = new Set(), FS = SPR.floor.anims, openTheme = open ? pick(STRATA[game.buildStratum || 1].themes || THEMES) : null; // open maps lay one stone throughout
   const SIZES = [[3, 3, 2], [3, 2, 3], [2, 3, 3], [2, 2, 6], [2, 1, 4], [1, 2, 4], [1, 1, 2]];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (taken.has(`${x},${y}`) || !plain(x, y)) continue;
@@ -2304,7 +2360,7 @@ function makeDungeon() {
     const [sw, sh] = pickz;
     for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) taken.add(`${x + i},${y + j}`);
     const sf = FS[`${th}${sw}${sh}`][Math.floor(rng() * 3)];
-    rc.drawImage(IMG.floor, sf.x, sf.y, sf.w, sf.h, x * TILE, y * TILE, sf.w, sf.h);
+    rc.drawImage(IMG.floor, sf.x, sf.y, sf.w, sf.h, x * TILE, y * TILE, sf.w, sf.h); slabs.push([x, y, sw, sh]);
   }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (isFloor(x, y)) {
@@ -2320,6 +2376,10 @@ function makeDungeon() {
   if (UG) bakeGrave(rc, w, h, isFloor, (x, y) => taken.has(`${x},${y}`) || waterSet.has(`${x},${y}`)); // round 201
   // Round 203: no broken slabs where something heavy stands or a band runs.
   const firm = new Set(); if (!UG) { for (const p of props) if (SET_IN[p.kind] || p.kind === 'gravestone') { const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE), k = SET_IN[p.kind] === 'set_s' ? 1 : 2; for (let j = -2; j <= (p.kind === 'gravestone' ? 3 : 1); j++) for (let i = -k; i <= k; i++) firm.add(`${tx + i},${ty + j}`); } for (const [ax, ay, bx, by] of bands) for (let q = 0; q <= 1; q += 0.01) { const x = Math.floor((ax + (bx - ax) * q) / TILE), y = Math.floor((ay + (by - ay) * q) / TILE); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) firm.add(`${x + i},${y + j}`); } }
+  // Round 209: where people walked, and what for (nothing under the grave: earth keeps its own marks).
+  const idMap = new Int16Array(w * h).fill(-1); for (const r of rooms) for (let y = Math.max(0, r.y0); y <= Math.min(h - 1, r.y1); y++) for (let x = Math.max(0, r.x0); x <= Math.min(w - 1, r.x1); x++) if (!open || zone[y * w + x] === r.id) idMap[y * w + x] = r.id;
+  for (const r of rooms) r.goal = props.find((p) => /^(altar|shrine|chest|drywell|statue_saint)$/.test(p.kind) && idMap[Math.floor(p.y / TILE - 0.5) * w + Math.floor(p.x / TILE)] === r.id) || null;
+  const TR = UG ? null : treadOf(rooms, (x, y) => idMap[y * w + x], w, h, isFloor, propTiles, waterSet, start);
   // Round 192: the floor has lived: broad worn shades, and patches where the slabs are gone and the ground shows, with
   // chipped edges, pebbles and growth. Its own hash, so the map's rng stays as it was. Never under a carpet or in water.
   { const hh = (x, y, k = 0) => { let v = (x * 374761393 + y * 668265263 + (k + (game.buildStratum || 1) * 7 + w) * 1442695041) | 0; v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
@@ -2339,10 +2399,12 @@ function makeDungeon() {
     const hx = (n) => { const c = PAL[n]; return rgbCell([parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]); }, st = game.buildStratum || 1;
     const [e0, e1, e2, e3] = (st === 2 ? ['slate3', 'slate3h', 'slate4', 'ink2'] : st === 3 ? ['stone3', 'stone3h', 'stone4', 'ink2'] : st === 4 ? ['violet4', 'ink2', 'ink2', 'ink1'] : ['earth3', 'earth3h', 'earth4', 'ink2']).map(hx), W1 = 0x26180b14, W2 = 0x40180b14;
     const firmAt = (x, y) => { const gx = (x - 3.5) / 8, gy = (y - 3.5) / 8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, g = (i, j) => (firm.has(`${i},${j}`) ? 1 : 0); return Math.min(1, (g(ix, iy) * (1 - fx) * (1 - fy) + g(ix + 1, iy) * fx * (1 - fy) + g(ix, iy + 1) * (1 - fx) * fy + g(ix + 1, iy + 1) * fx * fy) * 1.6) * 0.4; };
+    const wallAt = (x, y) => { const gx = (x - 3.5) / 8, gy = (y - 3.5) / 8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, g = (i, j) => Math.min(5, TR.dI[Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))]); return g(ix, iy) * (1 - fx) * (1 - fy) + g(ix + 1, iy) * fx * (1 - fy) + g(ix, iy + 1) * (1 - fx) * fy + g(ix + 1, iy + 1) * fx * fy; };
     const CW = w * 8, CH = h * 8, cells = new Uint32Array(CW * CH), hole = new Uint8Array(CW * CH), wild = SPR.wild.anims;
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) { if (!isFloor(tx, ty)) continue; const k = `${tx},${ty}`, dry = taken.has(k) && !waterSet.has(k) && !UG;
       for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const x = tx * 8 + i, y = ty * 8 + j, q = y * CW + x, n = vn(x, y, 44, 201) * 0.8 + vn(x, y, 11, 202) * 0.15 + vn(x, y, 3, 204) * 0.05;
-        if (dry && n - (firm.size ? firmAt(x, y) : 0) > 0.8) hole[q] = 1; else if (n < 0.36) cells[q] = n < 0.27 ? W2 : W1; } }
+        if (!TR) { if (n < 0.36) cells[q] = n < 0.27 ? W2 : W1; continue; } const tr = TR.T[q], wl = 1 - wallAt(x, y) / 5, g = n - wl * 0.13 + Math.min(1, tr * 1.6) * 0.3;
+        if (dry && n - (firm.size ? firmAt(x, y) : 0) - tr * 0.6 + wl * 0.05 > 0.8) hole[q] = 1; else if (g < 0.36) cells[q] = g < 0.27 ? W2 : W1; else if (tr > 0.55 && !waterSet.has(k) && !taken.has(k) && vn(x, y * 3, 9, 206) > 0.62) cells[q] = W1; } } // a carpet goes dark and thin where it is crossed
     for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) { const q = y * CW + x; if (!hole[q]) continue; cells[q] = !hole[q - CW] || !hole[q - 1] ? e3 : y > 1 && (!hole[q - 2 * CW] || !hole[q - 2]) ? e2 : vn(x, y, 7, 203) > 0.6 ? e0 : e1; }
     // Round 193: the slab edge on the far side of a hole catches the light, chipped here and there.
     for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) { const q = y * CW + x; if (!hole[q] && isFloor(x >> 3, y >> 3) && (hole[q - CW] || hole[q - 1]) && hh(x >> 1, y >> 1, 205) > 0.25) cells[q] = 0x46d8e6f4; }
@@ -2353,6 +2415,7 @@ function makeDungeon() {
       if (hole[q]) { if (r < 0.3 && green) put(green, x, y, v); else if (r < 0.55) put('pebbles', x, y, v); }
       else if (byWall && r < 0.2) put(green && r < 0.12 ? green : 'pebbles', x, y, v); } }
   if (!UG) bakeSettings(rc, props, bands, (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), k = `${tx},${ty}`; return isFloor(tx, ty) && !waterSet.has(k) && taken.has(k); }, (x, y) => waterSet.has(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`));
+  if (TR) bakeUse(rc, w, h, TR, slabs, rooms, props, game.buildStratum || 1, (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), k = `${tx},${ty}`; return isFloor(tx, ty) && !waterSet.has(k) && taken.has(k); }, isFloor);
   const rockD = bakeRock(rc, w, h, isFloor);
   bakeWallEdges(rc, w, h, isFloor);
   // Back walls (round 144): pilasters and windows come from the same plan as the statues and torches in front of
