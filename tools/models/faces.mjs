@@ -32,7 +32,7 @@ export const EYES = {
   ash: ['...a...', '...a...', '..ab...', '...b..a', 'a..bba.', '.abb...', '...b...', '..c....', '...c...'], // the Ash Widow: a branching crack of fire
   broken: ['..aaa..', '.a...b.', 'a......', 'a......', 'b.....c', '.b...c.', '..bbc..'],
   far: ['a....a', 'b....b'],
-  curl: ['.baa....', 'b...a...', '...aa...', '..a.....', '..aaab..', '......a.', '....ac..'], // round 201, the Leechwife: a light that has turned round on itself
+  curl: ['b...b', 'a...a', '.a.a.', '..b..', '.a.a.', 'a...a', 'b...b', '.b.b.', '..c..'], // round 201, the Leechwife: two threads of light wound round each other
 };
 // Bigger by one and a half (Scale3x, then two rows of three), for a Warden's head: the edges stay clean.
 function grow(rows) {

@@ -63,9 +63,10 @@ Freesound and Sonniss were not used: Freesound downloads need an account and
 its pages refuse this build machine, and the Sonniss bundles are
 multi-gigabyte archives.
 
-## Font: Saira Semi Condensed, SIL Open Font License 1.1
+## Fonts: Grenze and Grenze Gotisch, SIL Open Font License 1.1
 
-- [Saira](https://github.com/Omnibus-Type/Saira) by The Saira Project Authors (Omnibus-Type), Semi Condensed SemiBold and Bold, latin subset, via the `@fontsource/saira-semi-condensed` package. Shipped as `assets/fonts/ui.woff2` and `assets/fonts/ui-bold.woff2`; the licence is in `assets/fonts/OFL-Saira.txt`. All UI text since round 66.
+- [Grenze](https://github.com/Omnibus-Type/Grenze) (SemiBold and Bold, all text) and [Grenze Gotisch](https://github.com/Omnibus-Type/Grenze-Gotisch) (SemiBold, titles) by Omnibus-Type, latin subset, via the `@fontsource/grenze` and `@fontsource/grenze-gotisch` packages. `tools/build-font.py` swaps in the fonts' own even digits. Shipped as `assets/fonts/grenze.woff2`, `grenze-bold.woff2` and `grenze-title.woff2`; the licence is in `assets/fonts/OFL-Grenze.txt`. All text since round 201.
+- Rounds 66 to 200: [Saira](https://github.com/Omnibus-Type/Saira) Semi Condensed by Omnibus-Type (SIL OFL 1.1).
 - Rounds 29 to 65: [Barlow](https://github.com/jpt/barlow) Semi Condensed SemiBold (SIL OFL 1.1) as `assets/fonts/ui.ttf`.
 - Before round 29: [Kenney Fonts](https://kenney.nl/assets/kenney-fonts) "Kenney High" (CC0 1.0) as a bitmap font. The glyph tables (`GLYPHS`, `FONT`) are still in `index.html` but unused.
 

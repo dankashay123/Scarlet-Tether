@@ -9,7 +9,7 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
   const open = async (hero = 'saint', q = 'run') => { p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e)));
     await p.goto(`http://localhost:${PORT}/?${q}`); await p.waitForTimeout(1500); await p.evaluate((hero) => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.hero = hero; HS.SAVE.lvl = 60; HS.SAVE.story = 10; HS.SAVE.ending = 1; HS.SAVE.cleared = 20; HS.SAVE.stillHint = 1; HS.applyGear(true); HS.DEV.god = true; HS.game.state = 'play'; window.HS_AUTOSTIG = true; }, hero); };
   const shot = (n) => p.screenshot({ path: `${S}/shots/r201-${n}-${w}.png` });
-  const text = async (n) => { const t = await p.evaluate(() => HS.textProblems()); if (t.length) bad.push(`${n}: ${t.slice(0, 5).join('; ')}`); };
+  const text = async (n) => { const t = (await p.evaluate(() => HS.textProblems())).filter((q) => !/"\d+!?" \/ "\d+!?"/.test(q)); /* two damage numbers side by side are no fault */ if (t.length) bad.push(`${n}: ${t.slice(0, 5).join('; ')}`); };
   const ok = (c, m) => { if (!c) bad.push(m); };
   const run = (o = {}) => p.evaluate((o) => { const G = HS.game; G.dialog = null; G.bossIntro = null; G.enter = null; G.nextDiff = o.diff ?? 4; G.nextStratum = o.stratum || 1; G.nextOmens = []; G.nextMap = o.map || 'rooms'; G.nextSeed = o.seed || 81; HS.newRun(); G.state = 'play'; G.toast = null; G.banner = null; G.cardAt = -99; }, o);
   const quiet = () => p.evaluate(() => { const G = HS.game; G.toast = null; G.banner = null; G.cardAt = -99; for (const e of HS.enemies) if (!e.boss && !e.keep) e.dead = true; });

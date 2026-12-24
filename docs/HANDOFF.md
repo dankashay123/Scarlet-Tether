@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-24, after round 200 (build 200, on `master`; the branch and `master` are level). Read
+Last updated 2026-12-24, after round 201 (build 201, on `master`; the branch and `master` are level). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -76,9 +76,8 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   the Drowned Organist). Every monster attack has three frames (wind-up,
   a second wind-up from `rear()`, strike; elites and Wardens each lean
   their own way, `WIND` in `elite.mjs`).
-- **Text and HUD (rounds 29-30, font and case from round 66):** all text is
-  Saira Semi Condensed (SemiBold, Bold for titles; `assets/fonts/ui.woff2`,
-  `ui-bold.woff2`) in mixed case (`caseOf`: short labels in Title Case,
+- **Text and HUD (rounds 29-30, case from round 66, font and bars from round 201):** all text is
+  Grenze, window titles Grenze Gotisch (`assets/fonts/grenze*.woff2`), in mixed case (`caseOf`: short labels in Title Case,
   longer ones as sentences, game names and Roman numerals kept), drawn at screen resolution over the
   pixel art (`text()` queues, `flushText()` draws, `layerBreak()` between
   windows). HP and Zeal bars sit top left with the damage bonus and Zeal
@@ -398,7 +397,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
-- **After round 200:** (1) the Tallyman comes only under the sixth grave (`goUnder`): the grave can be gone down again at your deepest
+- **After round 201 (last round's 1, 4 done):** (1) ask the owner how the new font reads on the phone, at the small text size above all. (2) Deep
+  Stations (about XIV and on) used to leave the later rooms empty; every room now has foes, but fewer each: ask whether the
+  first rooms feel thin. (3) The Leechwife comes in 16% of descents (`TRADE_SHARE`): ask whether that is right and whether
+  20% of maximum health is a fair price for a Hallowed piece. (4) The Bounty Board, the travel map
+  and the scenes' text box still have their round 66 layout. (5) `AUTO_CUT` is still off (reminded in round 201).
+- **After round 200 (1, 4 done in round 201):** (1) the Tallyman comes only under the sixth grave (`goUnder`): the grave can be gone down again at your deepest
   Station, but nothing there changes from visit to visit. (2) It takes the auto pilot about 50 to 60 s at XII in the Hundred Nails
   (the Ash Widow 47 s) and hurts about twice as much: ask the owner whether that is right for the last hunt. (3) Loot names
   show seven at most (`LABEL_MAX`); ask whether the hidden commons are missed. (4) The sixth descent uses the plain Undercroft's
@@ -898,6 +902,15 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 201:** the owner: "All" (round 200's five), and asked for a cooler font and an update of the play screen (health,
+  beams over loot). (A) The font: Grenze, with Grenze Gotisch for titles (`tools/build-font.py`), picked from candidates tried
+  in the game. (B) The play screen: iron gauges (`foeBar` over rares and elites) with liquid that drains after a hit, a candle for Zeal, a bell for the
+  Toll, hard-pixel clocks and plates, a new stick, and a beam of light per rarity, all drawn once and kept (`hudPic`,
+  `beamPic`). (C) Under the sixth grave: earth walls, coffin ends, shoring and soul lamps (`grave.mjs`, `buildUnder`);
+  another mix of the dead and a growing reward each visit (`UNDER_MIX`, `gravePay`). (D) Pews, chests, crates, urns, torch
+  stands, candelabra and the column redrawn (`furnish.mjs`). (E) A Hallowed piece per class only the Tallyman drops.
+  (F) The Leechwife (`trade.mjs`, `TRADE`): in some descents she trades for maximum health, Wound ranks or Emberstones. Bug: from about
+  Station XIV the later rooms of a descent stood empty, since the first ones used up `MAX_FOES`. Test: `round201.cjs`.
 - **Round 200:** the owner: "All" (round 199's five). (A) Each hunted elite learns one attack of its own at half health
   (`HUNT_ATK`, `huntAttack`): the Captain's dead rank fires chained shot, the Eel-Keeper's net closes in, Peder burns the
   field in rows, Lisbet's salt comes up as a wall and Amath's quill writes across the floor. (B) The Crier calls a finished

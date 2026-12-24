@@ -110,9 +110,10 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // BUILD names this version. Raise it whenever a round ships: assets load
 // with it in their URL (so phones never keep stale sheets), and a running
 // game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '200';
+const BUILD = '201';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '201': ['A NEW FONT, AND A NEW PLAY SCREEN: HEALTH, ZEAL, THE TOLL, WARDEN BARS, BUFF ICONS AND THE STICK HAVE ALL BEEN REDRAWN. EACH RARITY HAS ITS OWN BEAM OF LIGHT.', 'THE LEECHWIFE SITS IN SOME DESCENTS. SHE TRADES FOR YOUR MAXIMUM HEALTH, YOUR WOUND RANKS OR EMBERSTONES, NEVER FOR GOLD.', 'THE SIXTH GRAVE HAS ITS OWN LOOK. OTHER DEAD WAIT THERE EACH TIME YOU GO DOWN, AND THE REWARD GROWS.', 'THE TALLYMAN CARRIES A HALLOWED PIECE FOR EACH CLASS THAT NOBODY ELSE DROPS.', 'PEWS, CHESTS, CRATES, URNS AND TORCH STANDS HAVE BEEN REDRAWN.', 'FROM ABOUT STATION XIV THE LATER ROOMS OF A DESCENT STOOD EMPTY. EVERY ROOM HAS FOES NOW.'],
   '200': ['FIVE GRAVES STAND OPEN IN THE QUIET ACRE. EACH HUNT YOU FINISH FILLS ONE OF THEM.', 'A SIXTH HUNT OPENS ONCE ALL FIVE ARE DONE. IT LEADS DOWN UNDER VAEL TO A NEW WARDEN, THE TALLYMAN.', 'EACH HUNTED ELITE LEARNS A NEW ATTACK AT HALF HEALTH.', 'THE CRIER CALLS OUT YOUR HUNTS, AND THE TRAVEL MAP SHOWS WHERE EACH ONE STANDS.', 'LOOT NAMES NO LONGER PILE UP OR COVER THE MAP. THE BEST PIECES NEAR YOU ARE NAMED FIRST.'],
   '199': ['EACH REGION HAS A HUNT: THREE QUESTS THAT TRACK DOWN ITS OWN ELITE. THE FIRST IS OFFERED ONCE YOU HAVE HELPED SOMEONE THERE, AND THE LAST GIVES A NEW LOOK.', 'A PROCESSION YOU FOLLOW MAY NOT END QUIETLY. SOMETIMES THE DEAD WAKE AT THE GRAVESIDE.', 'SIX NEW SUTURES, TWO FOR EACH CLASS. THE STRONGEST OLD ONES GIVE A LITTLE LESS.', 'THE SAINTS, TOWNSFOLK, PETS AND THE HOLLOW SAINT HAVE DEEPER SHADING, LIKE THE MONSTERS.', 'THE STAINED GLASS WINDOWS HAVE BEEN REDRAWN.'],
   '198': ['EVERY WOUND HAS ITS OWN PICTURE. WOUNDS NOW COMBINE INTO SUTURES: HOLD THE RIGHT TWO AND YOU GAIN A NEW EFFECT.', 'THE LEVEL-UP SCREEN, THE WOUNDS PAGE AND THE TALENT TREES HAVE BEEN REDRAWN. YOU CAN TAKE A TALENT POINT BACK AS YOU SPEND, AND SEE THE TOTALS.', 'NIGHT EVENTS: ON SOME TRIPS OUT OF VAEL A PROCESSION CROSSES THE LAND WITH ITS DEAD. FOLLOW IT TO THE GRAVE, OR ATTACK IT.', 'EACH REGION HAS AN ELITE FOUND ONLY THERE.', 'MONSTERS HAVE DEEPER SHADING.', 'THE GAME RUNS SMOOTHER. EFFECTS CAN BE SET TO AUTO, WHICH MAKES THEM LIGHTER WHEN THE GAME SLOWS DOWN.'],
@@ -1524,7 +1525,8 @@ function drawRegionMarks(cx, cy) {
 // A landmark comes into view: its name as a banner, a chime, and a mark on the map.
 function regionTick() {
   if (!room.marks || !player) return;
-  if (game.nextHard != null && game.run) { game.run.hard = game.nextHard; game.nextHard = null; if (game.run.hard) { game.banner = { text: 'A HARD ROAD', sub: `STATION ${ROMAN[curDiff().n - 1]}. MORE GEAR, STRONGER FOES.`, t: 0, color: PAL.blood1 || PAL.gold0 }; } }
+  if (game.nextHard != null && game.run) { game.run.hard = game.nextHard; game.nextHard = null; if (game.run.hard) room.hardAt = (game.cardAt || game.real) + 3.7; }
+  if (room.hardAt && game.real > room.hardAt) { room.hardAt = 0; { /* round 201: once the place's name is gone */ game.banner = { text: 'A HARD ROAD', sub: `STATION ${ROMAN[curDiff().n - 1]}. MORE GEAR, STRONGER FOES.`, t: 0, color: PAL.blood1 || PAL.gold0 }; } }
   if (room.tides) for (const e of enemies) if (!e.dead && tideFull(e.x, e.y)) e.tideT = game.time + 0.25; // round 176: foes wade slowly in a full tide pool
   stormTick();
   const dt = Math.min(0.05, game.realDt || 0);
@@ -2971,7 +2973,7 @@ function updateFloor(dt) {
   game.curRoom = roomOf(player.x, player.y) || game.curRoom;
   const cur = roomOf(player.x, player.y, 1);
   if (game.curRoom && !game.curRoom.visited) { game.curRoom.visited = game.curRoom.known = true; for (const id of game.curRoom.links) room.rooms[id].known = true; }
-  if (room.arena && !room.arena.seen && cur && cur === room.arena.room) { room.arena.seen = true; lairNote(room.arena.id); const n = lairPay(); if (!game.waystone) { toast(`KILL ${MON[room.arena.id].name} IN THIS ROOM FOR ${n} MORE EMBERSTONE${n > 1 ? 'S' : ''}.`, 5); game.toastColor = PAL.gold1; } } // round 194; round 195: marked on the map, and worth fighting in
+  if (room.arena && !room.arena.seen && cur && cur === room.arena.room) { room.arena.seen = true; lairNote(room.arena.id); const n = lairPay(); if (!game.waystone) { toast(`KILL ${MON[room.arena.id].name} IN THIS ROOM FOR ${n} MORE EMBERSTONE${n > 1 ? 'S' : ''}.`, 5); if (game.toast) game.toast.low = true; game.toastColor = PAL.gold1; } } // round 194; round 195: marked on the map, and worth fighting in
   if (cur && cur.state === 'idle') {
     cur.state = 'seen';
     if (cur.type === 'treasury' && rng() < 0.75) { const [x, y] = spawnPoint(cur, 60); const m = spawnMonster('imp', x, y, { room: cur.id }); m.state = 'move'; toast('A COLLECTION IMP! CATCH IT!', 2.2); }
@@ -3529,7 +3531,7 @@ function newRun() {
   if (R0.story != null) { R0.auto = false; R0.martyr = false; }
   R0.region = game.buildRegion; game.buildRegion = null; if (R0.region) { R0.auto = false; R0.martyr = false; }
   populate(); if (R0.under) { room.name = 'THE SIXTH GRAVE'; if (!resume) setTimeout(() => { if (game.run === R0 && game.state === 'play') { toast(UNDER_MIX[R0.mix].say, 4); game.toastColor = PAL.gold1; } }, 3800); }
-  if (R0.region) { game.toll = null; setTimeout(() => { if (regionRun() && game.state === 'play') { toast('FIND THE LANDMARKS. THE WAYSTONE AT THE CAMP TAKES YOU HOME.', 4); game.toastColor = PAL.gold1; } }, 3800); }
+  if (R0.region) { game.toll = null; if (R0.region !== 'acre') setTimeout(() => { if (regionRun() && game.state === 'play') { toast('FIND THE LANDMARKS. THE WAYSTONE AT THE CAMP TAKES YOU HOME.', 4); game.toastColor = PAL.gold1; } }, 3800); }
   enemies.forEach((e, i) => { e.sid = i; });
   // Round 194: from Station II a few common foes are still ones (a hash of the seed, so a resumed run has the same).
   if (!tut.on && R0.story == null && !R0.region && curDiff().n >= 2) enemies.forEach((e, i) => { if (!e.elite && !e.pack && !e.boss && !e.def.attacks.some((a) => a.type === 'summon' || a.type === 'heal') && whash(seed, i, 5) < STILL_SHARE) e.still = true; });
@@ -8600,18 +8602,16 @@ function updateTutorial(dt) {
 }
 
 // Round 97: bottom centre, between the stick and the rite buttons and above the level bar, so it hides neither the HUD nor the Saint.
-function tutRect() { const w = Math.min(300, W - 240), lines = wrapW(tutText(tutStep()), w - 16), h = 18 + lines.length * 12 + 12; return { x: Math.round(W / 2 - w / 2) - 8, y: H - 40 - h, w, h, lines }; } // clear of the level bar and its LEVEL-UP pop
+function tutRect() { const w = Math.min(300, W - 240), lines = wrapW(tutText(tutStep()), w - 16), h = 18 + lines.length * 12 + 16; return { x: Math.round(W / 2 - w / 2) - 8, y: H - 40 - h, w, h, lines }; } // clear of the level bar and its LEVEL-UP pop
 function renderTutorial() {
   const s = tutStep();
   if (!s || s.scene !== game.scene || game.state !== 'play') return;
   const r = tutRect();
-  ctx.fillStyle = PAL.outline; ctx.fillRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
-  ctx.fillStyle = PAL.gold2; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2);
-  ctx.fillStyle = 'rgba(21,15,28,0.92)'; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = 'rgba(13,11,22,0.93)'; ctx.fillRect(r.x, r.y, r.w, r.h); gild(r.x, r.y, r.w, r.h);
   text(`${tut.step + 1}/${TUT.length}`, r.x + 6, r.y + 5, PAL.gold1, { outline: null });
   r.lines.forEach((l, i) => text(l, r.x + 8, r.y + 18 + i * 12, PAL.cloth0, { outline: null }));
-  text('SKIP TUTORIAL', r.x + r.w - 6, r.y + r.h - 9, PAL.blood0, { outline: null, align: 'right' });
-  ctx.fillStyle = PAL.blood0; ctx.fillRect(r.x + r.w - 6 - textW('SKIP TUTORIAL'), r.y + r.h - 1, textW('SKIP TUTORIAL'), 1);
+  text('SKIP TUTORIAL', r.x + r.w - 7, r.y + r.h - 15, PAL.blood0, { outline: null, align: 'right' });
+  ctx.fillStyle = PAL.blood0; ctx.fillRect(r.x + r.w - 7 - textW('SKIP TUTORIAL'), r.y + r.h - 4, textW('SKIP TUTORIAL'), 1);
   // Bouncing pointer at the control being taught.
   const tgt = s.target === 'act' ? (game.interact ? HUD.act : null) : s.target === 'map' ? { x: HUD.pause.x - HUD.pause.r - 56, y: 40, r: 26 } : s.target === 'toll' ? { x: topBand().cx, y: 12, r: 24 } : HUD[s.target];
   if (tgt) {
@@ -13669,12 +13669,7 @@ function drawEnemy(e) {
   if (e.ward > 0) { ctx.strokeStyle = `rgba(216,247,255,${0.6 + 0.3 * Math.sin(game.real * 12)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y - e.hy, e.hr + 6, e.hy + 6, 0, 0, Math.PI * 2); ctx.stroke(); }
   if (d.orbit) for (let n = 0; n < d.orbit.n; n++) { const a = e.orbA + n * Math.PI * 2 / d.orbit.n; sprC('fx', 'thurible', Math.floor(game.real * 6), e.x + Math.cos(a) * d.orbit.r, e.y - 10 + Math.sin(a) * d.orbit.r * 0.6); }
   if (e.elite && !e.illusion) {
-    const w = e.tier === 'elite' ? 44 : 34, bx = Math.round(e.x - w / 2), by = Math.round(e.y + lift - spriteTop(e) - 5), fw = Math.max(0, Math.round(w * e.hp / e.maxHp));
-    const ramp = e.tier === 'elite' ? 'gold' : e.tier === 'rare' ? 'holy' : 'blood';
-    ctx.fillStyle = PAL.outline; ctx.fillRect(bx - 1, by - 1, w + 2, 5);
-    ctx.fillStyle = PAL.blood4; ctx.fillRect(bx, by, w, 3);
-    ctx.fillStyle = PAL[ramp + '2']; ctx.fillRect(bx, by, fw, 3);
-    ctx.fillStyle = PAL[ramp + '1']; ctx.fillRect(bx, by, fw, 1);
+    const w = e.tier === 'elite' ? 44 : 34; foeBar(e, Math.round(e.x - w / 2), Math.round(e.y + lift - spriteTop(e) - 6), w);
   }
 }
 
@@ -13685,7 +13680,7 @@ function renderNameplate(e, top) {
   const y = top + 13;
   gauge(x + 4, y, w - 8, 5, e.hp / e.maxHp, 'blood', { style: e.tier === 'elite' ? 'elite' : 'rare', ghost: foeGhost(e) });
   const mates = e.pack ? e.pack.members.filter((m) => !m.dead && !m.minion && m !== e).length : 0;
-  const line = [...e.affixes.map((a) => AFFIX[a].label), mates ? `+${mates}\u00a0MORE` : ''].filter(Boolean).join('  ');
+  const line = [...e.affixes.map((a) => AFFIX[a].label), mates ? `+${mates}\u00a0MORE` : ''].filter(Boolean).join(', ');
   wrapW(line, B.w, true).slice(0, 2).forEach((l, i) => text(l, B.cx, y + 9 + i * 9, PAL.cloth1, { align: 'center', small: true }));
 }
 
@@ -14016,7 +14011,17 @@ function gauge(x, y, w, h, k, ramp, { style = 'iron', ghost = 0, hurt = 0, marks
 }
 const GAUGE_MARKS = { '': [], quarters: [0.25, 0.5, 0.75], thirds: [1 / 3, 2 / 3] };
 // The part a foe lost a moment ago, draining like the Saint's.
-const foeGhost = (e) => { const k = Math.max(0, e.hp / e.maxHp); return (e.hpGhost = Math.max(k, Math.min(1, e.hpGhost ?? k) - 0.45 * (game.realDt || 0.016))); };
+const foeGhost = (e) => { if (e.ghT === game.real) return e.hpGhost; e.ghT = game.real; const k = Math.max(0, e.hp / e.maxHp); return (e.hpGhost = Math.max(k, Math.min(1, e.hpGhost ?? k) - 0.45 * (game.realDt || 0.016))); };
+// The small bar over a rare or elite: the same liquid in a thin iron frame, with a nail in its colour through each end.
+function foeBar(e, x, y, w) {
+  const [t0, t1] = GAUGE_TRIM[e.tier === 'elite' ? 'elite' : e.tier === 'rare' ? 'rare' : 'boss'].map((k) => PAL[k]), h = 3, fw = Math.round(w * Math.max(0, Math.min(1, e.hp / e.maxHp))), gw = Math.round(w * foeGhost(e));
+  ctx.drawImage(hudPic(`fb|${w}|${t0}`, w + 10, h + 6, (R) => {
+    R(3, 1, w + 4, h + 4, PAL.outline); R(4, 2, w + 2, 1, IRON[1]); R(4, h + 3, w + 2, 1, IRON[3]); R(5, 3, w, h, '#0a0810');
+    for (const s of [-1, 1]) { const q = (a, b, ww, hh, c) => R(s < 0 ? a : w + 10 - a - ww, b, ww, hh, c); q(1, 2, 4, 5, PAL.outline); q(3, 0, 3, h + 6, PAL.outline); q(4, 1, 1, h + 4, t1); q(4, 1, 1, 3, t0); q(2, 4, 2, 1, t0); }
+  }), x - 5, y - 3);
+  if (gw > fw) { ctx.fillStyle = PAL.sand2; ctx.fillRect(x + fw, y, gw - fw, h); }
+  if (fw > 0) ctx.drawImage(gaugeFill(w, h, 'blood'), 0, 0, fw, h, x, y, fw, h);
+}
 // The candle beside the Saint's bars: it burns by the step Zeal is on (an ember, a small flame, a red one, a tall gold one).
 const CANDLE = [['ember', 3], ['ember', 7], ['crimson', 9], ['gold', 11]];
 function hudCandle(x, y, tier, lit) {
@@ -14532,7 +14537,7 @@ function renderHud() {
   // Banners, messages and tutorial hints wait while the game is paused.
   if (game.state !== 'pause') {
     renderBanner();
-    if (game.toast) { const T0 = game.toast; if (T0.w !== W) { T0.w = W; T0.lines = wrapW(String(T0.msg), W - 48).slice(0, 3); } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) : Math.round(H * 0.3) + (game.banner && !game.banner.foe ? 40 : 0); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && W / 2 - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); } /* round 177: below the quest tracker, not over it */ T0.lines.forEach((l, i) => text(l, W / 2, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
+    if (game.toast) { const T0 = game.toast; { /* round 201: narrow enough to miss the minimap, or the buttons when it sits low */ const side = T0.low ? Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => HUD[k] ? HUD[k].x - HUD[k].r : W), W - 24) : HUD.minimap && game.state === 'play' ? HUD.minimap.x - 6 : W - 24, tw0 = Math.max(200, Math.min(W - 48, 2 * Math.abs(side - W / 2))); if (T0.w !== tw0) { T0.w = tw0; T0.lines = wrapW(String(T0.msg), tw0).slice(0, 3); } } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) - (game.interact ? 13 * T0.lines.length + 8 : 0) : Math.round(H * 0.3) + (game.banner && !game.banner.foe ? 40 : 0); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && W / 2 - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); } /* round 177: below the quest tracker, not over it */ T0.lines.forEach((l, i) => text(l, W / 2, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
     if (game.toast && game.toast.t < 0.05) game.toastColor = null;
     renderTutorial();
   }
@@ -15137,11 +15142,11 @@ function renderReceipt(survived = false) {
   // Round 67: a navy card, lit crimson after a death and gold after a full descent.
   const acc = survived ? '255,209,85' : '232,64,80';
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + 2, y + 3, w, h);
-  { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, `rgb(${shade(acc, 0.28)})`); g.addColorStop(0.3, '#121a2c'); g.addColorStop(1, '#0a0f1b'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); }
-  ctx.fillStyle = `rgb(${acc})`; ctx.fillRect(x, y, w, 2); ctx.fillStyle = 'rgba(170,190,225,0.22)'; ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
+  // Round 201: hard bands behind the title, and the play screen's iron frame.
+  gild(x, y, w, h); [0.34, 0.26, 0.19, 0.13].forEach((q, i) => { ctx.fillStyle = `rgb(${shade(acc, q)})`; ctx.fillRect(x, y + i * 9, w, 9); });
   const line = (s, yy, c = PAL.cloth0, al = 'center', o = {}) => text(s, al === 'center' ? mid : x + 10, y + yy, c, { align: al, ...o });
-  line(r.auto ? 'AUTO PLAY RUN' : 'HOLLOW SAINT', 8, r.auto ? PAL.gold1 : PAL.stone1, 'center', { small: true });
-  line(survived ? (r.region ? `BACK FROM ${r.region.name}` : 'DESCENT COMPLETE') : 'YOU DIED', 18, survived ? PAL.gold1 : PAL.blood0, 'center', { bold: true, glow: true }); // round 171: a region's own end card
+  line(r.auto ? 'AUTO PLAY RUN' : 'HOLLOW SAINT', 5, r.auto ? PAL.gold1 : PAL.stone1, 'center', { small: true });
+  line(survived ? (r.region ? `BACK FROM ${r.region.name}` : 'DESCENT COMPLETE') : 'YOU DIED', 17, survived ? PAL.gold1 : PAL.blood0, 'center', { title: true, sc: 1.25 }); // round 171: a region's own end card
   goldRule(x + 10, y + 36, w - 20, acc, false);
   const m = Math.floor(r.time / 60), s = String(Math.floor(r.time % 60)).padStart(2, '0');
   const row = (a, b, yy) => { line(a, yy, PAL.stone1, 'left'); text(b, x + w - 10, y + yy, PAL.white, { align: 'right' }); };
@@ -15163,7 +15168,7 @@ function renderReceipt(survived = false) {
 function renderRecap(R, x, y, w, h) {
   const small = { small: true, outline: null };
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + 2, y + 3, w, h); ctx.fillStyle = '#0d1424'; ctx.fillRect(x, y, w, h);
-  inset(x, y, w, h, '232,64,80'); text('WHAT KILLED YOU', x + 8, y + 3, PAL.gold1, small);
+  gild(x, y, w, h); inset(x, y, w, h, '232,64,80'); text('WHAT KILLED YOU', x + 8, y + 3, PAL.gold1, small);
   R.top.forEach((q, i) => {
     const yy = y + 24 + i * 28;
     text(fitText(q.who, w - 44), x + 8, yy, PAL.cloth0, small); text(`${q.pct}%`, x + w - 8, yy, i ? PAL.stone1 : PAL.blood0, { ...small, align: 'right' });

@@ -35,7 +35,7 @@ function wife(t) {
   // the veil: tall, falling past the shoulders, dark inside
   const V = F.piece(poly([[hx - 9, hy + 13], [hx - 11, hy - 2], [hx - 7, hy - 13], [hx + 1, hy - 17], [hx + 9, hy - 12], [hx + 11.6, hy - 1], [hx + 10, hy + 12], [hx + 5, hy + 15], [hx + 1, hy + 12], [hx - 4, hy + 16]], { smooth: true }), mat('stone', 4, 5, 7, 8), { bev: 5 });
   F.piece(poly([[hx - 5, hy + 7], [hx - 5.6, hy - 3], [hx - 1, hy - 9.4], [hx + 5, hy - 8.6], [hx + 8.6, hy - 1], [hx + 7.4, hy + 7], [hx + 2, hy + 10]], { smooth: true }), dark, { bev: 3 });
-  eyes(F, hx + 1.6, hy + 1, { eye: 'rose1', glow: 'rose3', shape: 'curl' });
+  eyes(F, hx + 1.6, hy + 0.5, { eye: 'rose1', glow: 'rose3', shape: 'curl' });
   F.fold([[hx - 7.6, hy - 6], [hx - 8.4, hy + 3], [hx - 6.6, hy + 11]], 1, V); F.fold([[hx + 9.4, hy - 2], [hx + 9, hy + 8]], 1, V); F.piece(chain([[hx - 8, hy - 9, 1.1], [hx + 1, hy - 12, 1.2], [hx + 9.4, hy - 8, 1.1]]), C.iron, { cast: 0 }); for (const [x, y] of [[-5, -10.6], [1, -12], [7, -9.6]]) F.dot(hx + x, hy + y, 'blood1');
   // the near hand holds up a jar with a light in it
   const jx = cx + 28, jy = G - 24 + b; jar(F, jx, jy, 4.6, 12, t, 1, true);
