@@ -113,7 +113,7 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 const BUILD = '209';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
-  '209': ['GEMS: FOUR STONES IN FIVE RARITIES, WITH ONE TO FIVE STATS THAT NOTHING ELSE GIVES. SET ONE OF EACH ON THE BAG\'S GEMS PAGE. WARDENS DROP THEM FROM STATION II.', 'EVERY PAGE OF THINGS YOU COLLECT HAS A WHERE TO FIND BUTTON.', 'THE ENCHANTER TRADES SPARE INGREDIENTS FOR THE ONE YOU PICK, AND HER CARDS NAME EACH INGREDIENT.', 'RARE INGREDIENTS DROP MORE OFTEN, AND THE RARE ENCHANTS THAT DEAL DAMAGE HIT MORE THAN TWICE AS HARD.', 'THE LODGING HOUSE KEEPS FILLING. ITS LODGERS HAVE EIGHT ERRANDS, AND A SMALL ONE EACH DAY AFTER THAT.', 'DUNGEON FLOORS ARE WORN FROM DOOR TO DOOR, WITH FOOTPRINTS, SOOT, WAX AND DRAG MARKS.', 'PELL\'S STALL, THE ASHEN ALTAR AND THE TRAINING YARD ARE REDRAWN.', 'FIXED: OTHER RARE EVENTS COULD PAY TWICE OR LOSE THEIR REWARD WHEN A DESCENT WAS RESUMED.'],
+  '209': ['GEMS: FOUR STONES IN FIVE RARITIES, WITH ONE TO FIVE STATS THAT NOTHING ELSE GIVES. SET ONE OF EACH ON THE BAG\'S GEMS PAGE. WARDENS DROP THEM FROM STATION II.', 'EVERY PAGE OF THINGS YOU COLLECT HAS A WHERE TO FIND BUTTON.', 'THE ENCHANTER TRADES SPARE INGREDIENTS FOR THE ONE YOU PICK, AND HER CARDS NAME EACH INGREDIENT.', 'RARE INGREDIENTS DROP MORE OFTEN, AND THE RARE ENCHANTS THAT DEAL DAMAGE HIT MORE THAN TWICE AS HARD.', 'THE LODGING HOUSE KEEPS FILLING. ITS LODGERS HAVE EIGHT ERRANDS, AND A SMALL ONE EACH DAY AFTER THAT.', 'DUNGEON FLOORS ARE WORN FROM DOOR TO DOOR, WITH FOOTPRINTS, SOOT, WAX AND DRAG MARKS.', 'PELL\'S STALL, THE ASHEN ALTAR AND THE TRAINING YARD ARE REDRAWN.', 'FIXED: RARE EVENTS COULD PAY TWICE OR LOSE THEIR REWARD AFTER A RESUME.', 'FIXED: AUTO WOUNDS WERE IGNORED IN THE TUTORIAL. A STOP FOR A STIGMA NOW SAYS SO.'],
   '208.1': ['FIXED: THE BELL IN THE FALLEN CHAPEL KEPT PAYING OUT LOOT WITHOUT END AND SLOWED THE GAME DOWN. IT NOW PAYS ONCE.'],
   '208': ['TEN RARE ENCHANTS WITH THEIR OWN INGREDIENTS. WARDENS OF STATION XIV AND DEEPER, WORLD BOSSES, RARE ROOMS AND REGION ELITES DROP THEM.', 'AN ENCHANTED PIECE GLOWS IN ITS ENCHANT\'S COLOUR AND CARRIES A GEM. THE ENCHANTER LISTS THE ENCHANTS YOU OWN FIRST AND SHOWS THE PIECE EACH ONE IS ON.', 'THE REGIONS HAVE NEW GROUND, ROADS THAT LEAD SOMEWHERE, WAY MARKS, AND CAMPS WHERE SOMEBODY LIVES.', 'FOUR MORE HOUSES IN VAEL CAN BE ENTERED. WHAT IS IN THEM CHANGES AS THE STORY GOES ON.', 'THE RITES, TALENTS, CENSER, CODEX AND QUEST PAGES ARE REDRAWN.', 'EMBERSTONES COST MORE THE DEEPER YOU HAVE BEEN.'],
   '207': ['FIVE EMPTY HOUSES IN VAEL CAN BE ENTERED. TALK TO THE LAMPLIGHTER FOR THE QUEST.', 'THE BAG, THE FORGE AND THE DESCENT PANEL ARE REDRAWN.', 'NEW MUSIC FOR VAEL, THE REGIONS, THE STRATA AND THE WARDENS. EACH PREMIUM SKIN HAS ITS OWN WEAPON SOUNDS.', 'FIRES, CANDLES, TREES, CLOTH, CHAINS, SIGNS AND WATER MOVE. THE PEOPLE BEHIND VAEL\'S WINDOWS ARE REDRAWN.', 'BODIES ARE REDRAWN SO SHOULDERS, ARMS AND LEGS SIT WHERE THEY SHOULD.', 'THE TOWN CRIER SPEAKS FROM ONE FIXED PLACE UNDER THE MAP.', 'GOLD FROM FOES IS ABOUT HALF OF WHAT IT WAS AT DEEP STATIONS.', 'FIXED: CHAPTERS 9 AND 10 COULD NOT BE STARTED AT THE CATHEDRAL. CHAPTERS AFTER THE ENDING NOW MATCH YOUR STRENGTH AND PAY GEAR OF YOUR STATION.', 'FIXED: QUEST REWARDS WERE LOST WHEN YOUR BAG WAS FULL. GOLD COULD BE LOST ON REGION TRIPS AND IN THE TRAINING YARD.', 'FIXED: THE TRACKER AND THE MAP NOW SHOW WHICH GATE A CHAPTER STARTS AT.'],
@@ -16576,7 +16576,7 @@ const WOUND_KIND = { def: ['vigil', 'letting', 'riteWard', 'riteAsperse', 'riteV
 const woundKind = (w) => WOUND_KIND.def.includes(w.id) ? 'def' : WOUND_KIND.util.includes(w.id) ? 'util' : 'off';
 const AUTO_LV = ['LOW', 'MEDIUM', 'HIGH'], AUTO_KINDS = [['off', 'DAMAGE'], ['def', 'DEFENCE'], ['util', 'UTILITY']];
 const autoW = () => (SAVE.autoW ||= { on: false, off: 2, def: 1, util: 0 });
-const autoWoundsOn = () => !tut.on && (autoW().on || !!(game.run && game.run.auto));
+const autoWoundsOn = () => autoW().on || (!tut.on && !!(game.run && game.run.auto)); // round 209: the player's own switch counts in the tutorial too
 // The weight decides first; within a weight the rarer card wins, then the one already held (to finish its ranks).
 const autoWoundScore = (c) => (autoW()[woundKind(c)] + 1) * 10 + c.r * 4 + Math.min(2, wound(c.id)) + (sutMakes(c) ? 3 : 0);
 function autoWoundPick(cards) { let bi = 0; cards.forEach((c, i) => { if (autoWoundScore(c) > autoWoundScore(cards[bi])) bi = i; }); return bi; }
@@ -17410,7 +17410,7 @@ function openStigmata() {
       game.stig = { cards, t: 1 };
       if (A.reroll && !cards.some((c) => A[woundKind(c)] === top) && canReroll()) { rerollWounds(); game.stig.autoRolled = true; }
       autoWoundTake(); return; }
-    game.state = 'stig'; game.stig = { cards, t: 0 }; sfx('levelup'); return;
+    game.state = 'stig'; game.stig = { cards, t: 0, stopped: true }; sfx('levelup'); return; // round 209: the screen says why it opened
   }
   game.state = 'stig'; game.stig = { cards: rollStigmata(), t: 0 }; sfx('levelup'); }
 function pickStigma(i) {
@@ -17446,7 +17446,7 @@ function stigTap(x, y) {
   const B = stigButtons();
   if (inRect(B.reroll, x, y)) { if (canReroll()) rerollWounds(); else sfx('tap', { rate: 0.6 }); return; }
   if (inRect(B.sac, x, y)) { if (canSacrifice()) askSacrifice(); else sfx('tap', { rate: 0.6 }); return; }
-  if (inRect(B.auto, x, y)) { autoW().on = true; persist(); game.state = 'play'; autoWoundTake(); return; }
+  if (inRect(B.auto, x, y)) { if (S.stopped) autoW().stop = false; autoW().on = true; persist(); game.state = 'play'; autoWoundTake(); return; }
   stigLayout().forEach((r, i) => { if (inRect(r, x, y)) pickStigma(i); });
 }
 // Round 81: the Wounds held this run, as small tiles in the two top corners beside the title
@@ -17599,14 +17599,14 @@ function renderStigmata() {
   if (S.reveal) { text('MYTHIC WOUND', W / 2, 12, WOUND_RARITY[3].col, { align: 'center', sc: 1.8, glow: true }); text('TAP TO CONTINUE', W / 2, 32, PAL.cloth1, { align: 'center', small: true }); }
   else {
     text(`LEVEL ${game.run.level}`, W / 2, 10, PAL.gold0, { align: 'center', sc: 1.8, glow: true });
-    text('CHOOSE A WOUND', W / 2, 30, PAL.cloth1, { align: 'center', small: true });
+    text(S.stopped ? 'AUTO WOUNDS STOPPED: A STIGMA IS OFFERED' : 'CHOOSE A WOUND', W / 2, 30, S.stopped ? PAL.gold1 : PAL.cloth1, { align: 'center', small: true });
     heldStrip();
     // Round 80: reroll (paid from this run's gold), or sacrifice 7 ranks for a mythic Wound.
     const B = stigButtons(), held = woundRanks();
     const nr = (S.rolls || 0) + 1; // round 86: which reroll of this level the button buys
     invButton(B.reroll, `${nr > 1 ? `${nr}${['ST', 'ND', 'RD'][nr - 1] || 'TH'} ` : ''}REROLL: ${rerollCost().toLocaleString('en-US')} GOLD`, PAL.gold3, canReroll());
     invButton(B.sac, mythicPool().length ? `SACRIFICE ${SACRIFICE_N} RANKS (${Math.min(held, 99)})` : 'NO MYTHIC LEFT', PAL.crimson3, canSacrifice());
-    invButton(B.auto, 'AUTO PICK', PAL.stone4);
+    invButton(B.auto, S.stopped ? 'NEVER STOP' : 'AUTO PICK', PAL.stone4);
   }
   if (S.reveal && S.lost && S.lost.length) { const ls = wrapW(`GAVE UP: ${S.lost.join(', ')}`, W - 40, true); ls.forEach((l, i) => text(l, W / 2, H - 18 - (ls.length - 1 - i) * 10, PAL.stone1, { align: 'center', small: true })); }
   stigLayout().forEach((r, i) => {
