@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-25, after round 217 (build 217 on `master`). Read
+Last updated 2026-12-25, after round 218 (build 218 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -378,6 +378,8 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 218:** (1) ask the owner how a brand new character's first hour feels: it was timed with the pilot and read, not played by hand; (2) ask whether the second count is fair (`TWO`: 35% more health, 12% more damage) and whether its calls can be read on a phone; (3) Tarmouth has no story chapter of its own (only its side quests and Bera's tenth robe); (4) quarrels come up in 6% of descents from IX: ask if that is too rare;
+  (5) `AUTO_CUT` is still false at the owner's wish: reminded in round 217, remind again by round 220.
 - **After round 217:** (1) ask the owner how often another Saint turns up (17% of descents from Station IV, `RIVAL.share`) and whether the race is close: the pilot ends within a few percent of them, first about two times in three; (2) ask whether the last stands from Station XX are fair (14 to 32 s, `laststand.cjs`); (3) the three other Saints have no story of their own yet
   beyond a look at trust 3; two of them could meet, or one could be found in Vael; (4) the pilot never talks to them (auto play treats them as a race and nothing is stolen); (5) `AUTO_CUT` is still false at the owner's wish: reminded in round 217, remind again by round 220.
 - **After round 216:** (1) ask the owner how a seam feels by hand: the pilot reaches the workroom in 10 to 27 s with the needle at `SEAM.speed` 33 px a second, so a player who fights every pack has about 35; (2) ask whether the ten grafts' costs are felt
@@ -965,6 +967,8 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 218:** the owner: "All" (round 217's five ideas). (1) Last stands: weaker gear could be stuck in one for a minute; they are closer in length and a Warden tires after 22 s. (2) The first hour: tabs, buttons, quests, sites and slips open one after another instead of all at once. (3) Stories for Corvin (his own name on the torn register), Ilse (the last pane) and Bera (the tenth robe), and a descent where two of them quarrel over a body and the player chooses.
+  (4) Tarmouth, Bera's harbour: a sixth region with all that belongs to one. (5) The sixth grave: a writing room, a weighing room and a deep shaft, and the Tallyman counting twice, with five graves and called numbers as his last stand. New: `port.mjs`, `tarfolk.mjs`, `saga.mjs`, `count.mjs`, `round218.cjs`.
 - **Round 217:** the owner: "All" (round 216's five ideas). (1) Grafts: all ten show on the body, their costs are felt and seen. (2) The best builds wear their best three grafts (`best.cjs` stage `graft`: +36% for the Saint, +23% the Vesper, +17% the Anchoress), also in the dev BUILD tab. (3) The Seamstress's story: Tack, her apprentice, at the needle table, three quests, the red thread as a look.
   (4) Last stands: from Station XX each of the twelve Wardens gets up once more with an attack of its own. (5) Another Saint: Corvin the Unsent, Bera of the Harbour and Ilse who keeps the glass come down too, fill their own Toll, and can be joined, robbed, fought or beaten to the bell; they remember it. New: `rival.mjs`, `round217.cjs`, `race.cjs`, `laststand.cjs`.
 - **Round 216:** the owner: "All" (five suggestions). (1) Empty House: each candle's experience is paid over seconds (`runXp`), at most three levels a candle; the dust sheets change place while nobody looks, and what walks there gets up from under one. (2) Messages in menus find a free place (`noteSpot`).

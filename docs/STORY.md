@@ -286,6 +286,21 @@ Vael is not the only town with a Saint. Three of them come down the same stairs:
 
 They are neither good nor bad. They remember how the Saint treated them.
 
+What they find out (round 218):
+
+- **Corvin** asks to be written into the Choir's register, torn up and thrown down the stair. Three leaves: forty-four numbers with SENT
+  beside each, and a last line, Corvin, with SENT crossed out. They were made, looked at and not sent. They do not want it changed:
+  it is the only true line in the book.
+- **Ilse** needs three red pieces from dead Wardens for the window of her drowned church. Set in it, they are the Saint's robe: a red
+  figure rings a bell while people walk into the water in pairs. The church went under a hundred years before the first Saint was sent.
+- **Bera** handed in nine robes and pulled out ten. The tenth got up and walked off along the quay. It stands the way the Saint does.
+
+### Tarmouth, the harbour (round 218)
+
+Down the coast, through the West Gate; open once the story is done and Station VI is cleared. The harbour pays by the head for what the sea
+gives back, and Jorun keeps the book. Four lamps on the quays are dark, a dead house holds nine robes, the fleet lies sunk at its
+moorings, and Hobb the diver is still on his chain.
+
 ## Older characters
 
 Characters that finished today's story keep everything. The gate is open for them from the
