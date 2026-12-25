@@ -961,7 +961,7 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   Hundredfold did nine tenths of the best Saint's damage and ran 80 to 90% of the time: only its side bolts are the rite's now, it needs 6 s to charge, the other rites recharge twice as fast during it and the
   crossbow hits 25% harder; it does about half now. (3) Every rite in every set was measured (`matrix`): the ones that were last everywhere hit harder (`RITE_K`), more so with six pieces of their own set (`RITE_OWN`);
   rites can crit, and leave something behind (`RITE_MARK`: soaked, burning, linked). (4) The omen deck: cards from Wardens, three laid before a descent, readings for three of a kind. (5) The Offering Wall in the
-  court by the Pilgrims' Gate. Told wrong in round 213: the Saint was 2.2 times the Vesper at the top, not 1.4 (one measurement was read as the other); the gap now is in `docs/BUILDS.md`.
+  court by the Pilgrims' Gate. Told wrong in round 213: the Saint was 2.2 times the Vesper at the top, not 1.4 (one measurement was read as the other); now it is about 1.7 (`docs/BUILDS.md`).
 
 - **Round 213:** the owner: "All" (round 212's five ideas). (1) The Lesser Vow was in every best build: it now adds a piece to one set only, and other altar powers were raised (Hallowed cards say how much). (2) The three
   classes at the top: with two sets at four pieces the stronger bonus counts in full and the other half, only the better Warden bonus counts, crowded shards add less, and the Vesper's Calling was reworked (Hamstring, Ever Ready,

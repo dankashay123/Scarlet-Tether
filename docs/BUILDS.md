@@ -18,8 +18,10 @@ in the bag, or gives your own things back. The data is `BEST` in `index.html`.
 - **Two sets with four pieces or more, or a full set with a little of another.** Since round 213 the Lesser Vow adds a piece to one set only and the weaker of two bonuses counts half, so this is
   no longer three times as strong as a full set with Hallowed pieces, at most about a third stronger where both were measured. None of the three builds uses the Lesser Vow now.
 - **The three classes are close in a crowd, less so against one foe.** Round 214, three seeds each: in a crowd the Vesper and the Saint do about 80% of what the Anchoress does; against one Warden-like foe the
-  Saint does 2 to 3 times what the other two do. By the score, which weighs both and the health lost, the Saint is about 1.5 times the others. In round 213 it was 2.2 times the Vesper (this page said 1.4,
+  Saint does 2 to 3 times what the other two do. By the score, which weighs both and the health lost, the Saint is about 1.3 times the Anchoress and 1.7 times the Vesper. In round 213 it was 2.2 times the Vesper (this page said 1.4,
   which was wrong), in round 212 3.6 times.
+- **Which rite is best depends on the set.** Measured in each full set of the Saint and the Vesper, every rite but one has a set where it is first or within a quarter of the first. The Pilgrimage of Fire is the exception,
+  because the test stands still and that rite wants dashing.
 - **The Offering Wall is counted as full** (+11% damage, +8% health, and small gains elsewhere).
 - **Gear stats do not have to be chosen.** With ten mythic pieces nearly every stat reaches its cap. Take damage and health on every piece, then crit, armour, life on kill, Fervour, dash and speed
   until each is full. The Graven and Beatified lines reach their caps too.
@@ -29,7 +31,7 @@ in the bag, or gives your own things back. The data is `BEST` in `index.html`.
 
 ## The Saint
 
-The Hundredfold's side bolts do about half the damage in a crowd (nine tenths before round 214), the crossbow and Chain of Penance a sixth each. Ember Step is in the first slot because it recharges twice as fast during the Hundredfold; Nail Storm is about 15% behind it.
+The Hundredfold's side bolts do about half the damage in a crowd (nine tenths before round 214); Chain of Penance, the crossbow and Nail Storm do about a sixth each. Ember Step in place of Nail Storm is as strong within the error of the test.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
@@ -45,7 +47,7 @@ The Hundredfold's side bolts do about half the damage in a crowd (nine tenths be
 | Quiver | The Brazier Quiver | Reaper's Mark |
 
 - **Altar:** The Tallyman's Case, Seal of the First Tithe, The Quiver of No Mercy
-- **Rites and their Rubrics:** Ember Step: Zeal, Mercy, Echo; Chain of Penance: Swiftness, Zeal, Echo; The Hundredfold: Might, Swiftness, Echo
+- **Rites and their Rubrics:** Nail Storm: Zeal, Mercy, Echo; Chain of Penance: Swiftness, Zeal, Echo; The Hundredfold: Might, Swiftness, Echo
 - **Passives:** First Blood, Headsman's Eye, Elite Hunter, Zealous Fury
 - **Pets:** Nail Finch, Stone Cherub, and for finding Tithe Cat, Ember Fox
 - **Gems:**

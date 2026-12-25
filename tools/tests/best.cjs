@@ -6,6 +6,9 @@
 // health is put back to 70% each frame and what was lost is added up. The score is ln: half crowd damage, half damage to the one foe, less a
 // third of what is lost (see `score`). The stage `try` compares the build with the variants in TRY. Under 5% apart is noise. The state file keeps the build found so far; stages: show, sets (before round 213), mixes, rites, altar,
 // ench, gems, pas, pets, tal, call, rubs, worth (what each glass stat, light and picture gives), glass (needs worth), final (against the one in BEST).
+// Round 214: stage `matrix` ranks every rite of each slot, in the best build and in each full set (ONLY=best,nails picks builds, SLOTS=0,1,2 picks
+// slots; run three browsers at most). `up` is the share of the fight a Reckoning ran. RITEK='{"rain":4}' and RITEOWN='{"rain":2}' try other rite
+// strengths, JS='...' runs any code in the page first, so numbers can be tried without editing the game.
 const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })(); const fs = require('fs');
 const FILE = process.argv[2], STAGES = (process.argv[3] || 'show').split(','), SECS = +(process.argv[4] || 16), SEEDS = (process.argv[5] || '1,2').split(',').map(Number), HERO = process.env.HERO || 'saint', VIG = +(process.env.VIGIL || 200), HPK = +(process.env.HPK || 1);
 const SLOT_ORDER = ['hood', 'mantle', 'gloves', 'girdle', 'rosary', 'seal', 'relic', 'greaves', 'bow', 'quiver'];
