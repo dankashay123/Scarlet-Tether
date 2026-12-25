@@ -2,7 +2,7 @@
 // parts: shapes (every shape and way, the 54 parts, what each piece fits), moved (a save from build 210 keeps its glass), pics (each broken
 // picture laid, its page, its power in a fight; ids are pictures), guide
 // (every explanation: the slip of paper in play, the curses on a foe's name, the map's legend, the Codex; ids are lines of GUIDE),
-// seasons (each season of Vael played through: the city, five doors, three finds, the thing in the square, its elite, the look, the next season;
+// sets (what a set does for each Reckoning), seasons (each season of Vael played through: the city, five doors, three finds, the thing in the square, its elite, the look, the next season;
 // ids are snow, flood, candles, ash).
 const { chromium } = require('playwright'), fs = require('fs');
 const out = process.argv[2] || '.', [w, h] = (process.argv[3] || '844x390').split('x').map(Number), parts = (process.argv[4] || 'shapes,moved,pics,guide,seasons').split(','), ids = (process.argv[5] || '').split(',').filter(Boolean);
@@ -45,6 +45,18 @@ const out = process.argv[2] || '.', [w, h] = (process.argv[3] || '844x390').spli
     await p.evaluate(`(() => { game.statTip = null; const P = player, r = room.rooms.find((q) => q.shrine) || room.rooms[0]; room.seen.fill(1); room.inkV = (room.inkV || 0) + 1; game.state = 'map'; })()`); await p.waitForTimeout(200); await text('map'); await shot('map'); const rows = await p.evaluate('game.mapRows.map((r) => r.id)'); console.log('legend', rows.join(' ')); if (!rows.length) bad('empty legend');
     const at = await p.evaluate(`(() => { const r = game.mapRows[0]; onTap(r.x + 10, r.y + 6); return [game.state, game.statTip && game.statTip.title]; })()`); if (at[0] !== 'map' || !at[1]) bad('legend tap ' + at); await p.waitForTimeout(150); await shot('map-tip');
     await p.evaluate(`(() => { game.statTip = null; for (const id in GUIDE) SAVE.told[id] = 1; openCodex(8); game.codex.sel = 5; })()`); await p.waitForTimeout(200); await text('codex'); await shot('codex'); for (let k = 0; k < gids.length; k++) { await p.evaluate((q) => { HS.game.codex.sel = q; }, k); await p.waitForTimeout(30); await text(`codex ${gids[k]}`); }
+  }
+  if (parts.includes('sets')) { // each Reckoning's set line and its full-set line (RITE_MORE, TWIST), against the same cast without the set
+    for (const hero of ['saint', 'mendicant', 'anchoress']) {
+      await open('?run'); const r = await p.evaluate(`(() => { const out = {}, P = player; DEV.god = true; SAVE.hero = '${hero}'; SAVE.lvl = 100; applyGear();
+        const sb0 = G.sets, set = (id, n) => { G.sets = id ? { [id]: n } : {}; };
+        const cast = (id, set0, n) => { set(set0, n); riteSave().pen = id; P.rainT = 0; P.penRite = null; pools.length = 0; skillFx.length = 0; bolts.length = 0; game.fervor = 100; P.cool = {}; castPenance(); return P.rainT; };
+        for (const q of riteList('pen')) { const L = {}; for (const n of [0, 2, 6]) { const T0 = cast(q.id, n ? q.set : null, n); enemies.length = 0; const e = spawnMonster(Object.keys(MON)[0], P.x + 40, P.y, { room: 0 }); e.spawnDelay = 0; e.state = 'move'; e.maxHp = e.hp = 1e7; e.burn = 0; e.bound = 0;
+            const x0 = P.x; P.pilT = 0; P.gpT = 0; safe('t', () => updateAbilities(0.016)); const pl = pools.find((z) => z.follow); let g = 1; try { g = setGuard(); } catch {}
+            L[n] = { t: +T0.toFixed(1), pillars: skillFx.filter((f) => f.kind === 'pillar').length, r: pl ? Math.round(pl.r) : 0, burn: e.burn > 0 ? 1 : 0, bound: e.bound > 0 ? 1 : 0, guard: +g.toFixed(2), syn: penSyn() ? 1 : 0 }; }
+          out[q.id] = L; } G.sets = sb0; return JSON.stringify(out); })()`);
+      for (const [id, L] of Object.entries(JSON.parse(r))) { console.log(hero, id, JSON.stringify(L)); if (JSON.stringify(L[0]) === JSON.stringify(L[6]).replace('"syn":1', '"syn":0')) bad(`${id}: a full set changes nothing`); if (!L[2].syn) bad(`${id}: no set line`); }
+    }
   }
   if (parts.includes('seasons')) for (const id of ids.length ? ids : ['snow', 'flood', 'candles', 'ash']) {
     await open('?town'); const read = async () => { for (let n = 0; n < 40 && await p.evaluate(() => HS.game.state === 'dialog'); n++) { await p.mouse.click(w / 2, h / 2); await p.waitForTimeout(90); } }, wait = (ms) => p.waitForTimeout(ms), use = async () => { await p.keyboard.press('KeyE'); await wait(140); };

@@ -3557,12 +3557,12 @@ function renderBossBar(e) {
 }
 function renderBanner() {
   const b = game.banner; if (!b) return;
-  b.t += 1 / 60; if (b.t > 2.4) { game.banner = null; return; }
+  b.t += Math.min(0.05, game.real - (b.at ?? game.real)); b.at = game.real; if (b.t > 2.4) { game.banner = null; return; }
   const a = Math.min(1, b.t * 4, (2.4 - b.t) * 2);
   ctx.globalAlpha = a;
   // Round 196: a Warden's card is only as wide as its words and sits away from it: low, unless the Warden is below the Saint.
   if (b.foe && b.low == null) b.low = b.foe.y - 20 - (b.foe.def ? b.foe.def.hy || 0 : 0) - cam.y < H * 0.62;
-  const y = b.foe ? b.low ? H - 64 : Math.round(H * 0.24) : Math.round(H * 0.3), bw = b.foe ? Math.min(W, Math.max(textW(b.text, 2), b.sub ? textW(b.sub) : 0) + 44) : W, bx = Math.round(W / 2 - bw / 2);
+  const y = b.foe ? b.low ? H - 64 : Math.round(H * 0.24) : Math.max(Math.round(H * 0.3), HUD.minimap ? Math.round(HUD.minimap.y + HUD.minimap.h + 26) : 0), bw = b.foe ? Math.min(W, Math.max(textW(b.text, 2), b.sub ? textW(b.sub) : 0) + 44) : W, bx = Math.round(W / 2 - bw / 2);
   ctx.fillStyle = 'rgba(11,7,16,0.6)'; ctx.fillRect(bx, y - 8, bw, b.foe && !b.sub ? 30 : 38);
   ctx.fillStyle = PAL.gold2; ctx.fillRect(bx, y - 8, bw, 1); ctx.fillRect(bx, y + (b.foe && !b.sub ? 21 : 29), bw, 1);
   text(b.text, W / 2, y - 3, b.color || PAL.gold0, { align: 'center', sc: 2 });
@@ -3967,7 +3967,7 @@ function newRun() {
   if (tutStep() && tutStep().start && tutStep().scene === 'wound') tutStep().start();
 }
 
-function toast(msg, t = 2) { game.toast = { msg, t }; game.toastColor = null; if (/^(NOT ENOUGH|NO FOE|YOUR BAG IS FULL|THE BAG IS FULL)|NOT CHARGED/.test(msg)) sfx('deny', { gap: 0.4 }); }
+function toast(msg, t = 2) { game.toast = { msg, t, st: game.state, full: t }; game.toastColor = null; if (/^(NOT ENOUGH|NO FOE|YOUR BAG IS FULL|THE BAG IS FULL)|NOT CHARGED/.test(msg)) sfx('deny', { gap: 0.4 }); }
 const fervorTier = () => Math.min(3, Math.floor(game.fervor / 25));
 function addFervor(n) { if (player.inPool) n *= 2; if (player.rainT <= 0) player.penance = Math.min(T.penance.charge, player.penance + n * (G.powers.has('penance') ? 1.4 : 1) * (1 + (G.reck || 0) / 100) * (1 + ts('reckon') / 100) * (1 + rubV(riteOf('pen').id, 'swift') / 100) * (gm('overflow') && game.fervor >= 99.5 ? 1 + gm('overflow') / 100 : 1)); game.fervor = Math.min(100, game.fervor + n * (1 + G.fervor / 100)); game.fervorT = 0; game.best = Math.max(game.best, game.fervor); }
 // One-shot sprite effects.
@@ -6774,23 +6774,23 @@ const RITE_CLOTH = ['200,46,58', '64,112,196', '214,160,60', '92,150,92']; // th
 const RITE_SLOTS = [['m1', 'RITE I'], ['m2', 'RITE II'], ['pen', 'RECKONING']];
 // What each rite gains from its set, and the Hallowed power that bends it.
 const RITE_MORE = {
-  water: { syn: 'POOLS ARE 30% WIDER AND SLOW FOES 40%. STANDING IN ONE, YOU TAKE LESS DAMAGE AND GAIN DOUBLE ZEAL.', pow: 'bigPools' },
-  wave: { syn: 'ITS POOLS ARE WIDER, SLOW FOES AND PROTECT YOU.', pow: 'bigPools' },
-  storm: { syn: 'NAILS PIERCE, SPLIT AND ADD NAIL STACKS.', pow: 'bigStorm' },
+  water: { syn: 'POOLS ARE 30% WIDER AND SLOW FOES MORE.', pow: 'bigPools' },
+  wave: { syn: 'ITS POOLS ARE 30% WIDER AND SLOW FOES MORE.', pow: 'bigPools' },
+  storm: { syn: 'NAILS PIERCE ONE MORE FOE AND SPLIT AT THE LAST.', pow: 'bigStorm' },
   step: { syn: 'COUNTS AS A DASH, SO IT LEAVES HOLY FIRE AND CAN PERFECT DODGE.', pow: 'hotTrail' },
   chain: { syn: `BINDS 3 MORE. BOUND FOES TAKE ${Math.round((SETK.bound - 1) * 100)}% MORE.`, pow: 'longBind' },
-  shackle: { syn: `BOUND FOES TAKE ${Math.round((SETK.bound - 1) * 100)}% MORE. EACH ONE: 8% LESS DAMAGE TAKEN (40% MAX).`, pow: 'longBind' },
+  shackle: { syn: `BOUND FOES TAKE ${Math.round((SETK.bound - 1) * 100)}% MORE.`, pow: 'longBind' },
   censer: { syn: 'ZEAL FADES HALF AS FAST.', pow: 'censerPlus' },
-  ward: { syn: 'ITS PERFECT DODGE REFILLS DASHES AND HALVES DAMAGE FOR 2 S.', pow: 'wardLong' },
+  ward: { syn: 'WITH 4 PIECES ITS PERFECT DODGE REFILLS YOUR DASHES.', pow: 'wardLong' },
   rain: { syn: 'KILLS IN RECKONING HEAL YOU.', pow: 'longReck' },
   pillars: { syn: 'KILLS IN RECKONING HEAL YOU.', pow: 'fastPillars' },
-  font: { syn: 'IT IS WIDER, SLOWS FOES AND PROTECTS YOU.', pow: 'bigPools' },
-  volley: { syn: 'EVERY SHOT PIERCES, SPLITS AND ADDS NAIL STACKS.', pow: 'longReck' },
+  font: { syn: 'IT SLOWS FOES MORE. INSIDE IT YOU TAKE 25% LESS DAMAGE.', pow: 'bigPools' },
+  volley: { syn: 'BOLTS PIERCE ONE MORE FOE AND SPLIT AT THE LAST.', pow: 'longReck' },
   brand: { syn: `BOUND FOES TAKE ${Math.round((SETK.bound - 1) * 100)}% MORE.`, pow: 'longBind' },
   hymn: { syn: 'ZEAL FADES HALF AS FAST.', pow: 'burnVuln' },
-  nailring: { syn: 'NAILS PIERCE, SPLIT AND ADD NAIL STACKS.', pow: 'longShot' },
+  nailring: { syn: 'NAILS PIERCE ONE MORE FOE AND SPLIT AT THE LAST.', pow: 'longShot' },
   asperse: { syn: 'ITS POOL IS 30% WIDER AND SLOWS MORE.', pow: 'bigPools' },
-  pilgrim: { syn: 'DASHES LEAVE HOLY FIRE.', pow: 'hotTrail' },
+  pilgrim: { syn: 'YOU MOVE 15% FASTER WHILE IT LASTS.', pow: 'hotTrail' },
   greatpen: { syn: `BOUND FOES TAKE ${Math.round((SETK.bound - 1) * 100)}% MORE.`, pow: 'longBind' },
   // The Mendicant's (round 50).
   smite: { syn: 'THE POOL IS 30% WIDER.', pow: 'bigBlow' }, undertow: { syn: 'ITS POOLS ARE 30% WIDER.', pow: 'deepTide' }, nailburst: { syn: 'IT THROWS 4 MORE KNIVES.', pow: 'moreShards' },
@@ -6798,15 +6798,15 @@ const RITE_MORE = {
   hook: { syn: 'FOES IT CUTS ARE BOUND FOR 1 S.', pow: 'longCharge' }, chainsweep: { syn: 'IT BINDS 0.5 S LONGER.', pow: 'deepTide' }, toll: { syn: 'IT GIVES 6 MORE ZEAL.', pow: 'loudToll' },
   vow: { syn: 'IT LASTS 1 S LONGER.', pow: 'longVow' }, shards: { syn: 'IT LASTS 2 MORE BLOWS.', pow: 'moreShards' }, wellspring: { syn: 'THE POOL IS 30% WIDER.', pow: 'bigPools' },
   tolling: { syn: 'ITS SPINS REACH 30% FARTHER.', pow: 'loudToll' }, hammer: { syn: 'KILLS IN RECKONING HEAL YOU.', pow: 'bigHammer' },
-  deluge: { syn: 'IT IS WIDER, SLOWS FOES AND PROTECTS YOU.', pow: 'bigPools' }, hundredblows: { syn: 'EVERY KNIFE PIERCES AND SPLITS.', pow: 'moreShards' },
-  pyre: { syn: 'DASHES LEAVE HOLY FIRE.', pow: 'hotTrail' }, verdict: { syn: `BOUND FOES TAKE ${Math.round((SETK.bound - 1) * 100)}% MORE.`, pow: 'deepTide' },
+  deluge: { syn: 'IT SLOWS FOES MORE. INSIDE IT YOU TAKE 25% LESS DAMAGE.', pow: 'bigPools' }, hundredblows: { syn: 'EVERY KNIFE PIERCES ONE MORE FOE.', pow: 'moreShards' },
+  pyre: { syn: 'YOU MOVE 15% FASTER WHILE IT LASTS.', pow: 'hotTrail' }, verdict: { syn: 'FOES IT BINDS TAKE 25% MORE DAMAGE.', pow: 'deepTide' },
   // The Anchoress's (round 71).
   svolley: { syn: 'EVERY SHARD FIRES 1 MORE BOLT.', pow: 'greatShard' }, consecrate: { syn: 'THE POOL IS 30% WIDER.', pow: 'bigPools' }, shrapnel: { syn: 'IT THROWS 2 MORE NAILS PER SHARD.', pow: 'sealShard' },
   flight: { syn: 'THE LANDING SETS FOES ALIGHT.', pow: 'hotTrail' }, snova: { syn: 'THE SHARDS CUT 30% HARDER.', pow: 'wideOrbit' }, emberrelic: { syn: 'IT LASTS 2 S LONGER.', pow: 'burnVuln' },
   sward: { syn: 'YOU TAKE 50% LESS DAMAGE INSTEAD.', pow: 'wideOrbit' }, votive: { syn: 'THE SHARDS STAY 4 S LONGER.', pow: 'votiveVial' }, splinter: { syn: 'IT LASTS 2 S LONGER.', pow: 'greatShard' },
-  shardchain: { syn: `BOUND FOES TAKE ${Math.round((SETK.bound - 1) * 100)}% MORE.`, pow: 'longBind' }, shardknell: { syn: 'IT STUNS FOR 1.5 S.', pow: 'crownShards' }, mending: { syn: 'THE POOL IS 30% WIDER.', pow: 'bigPools' },
-  shattered: { syn: 'THE SHARDS FIRE 25% FASTER STILL.', pow: 'crownShards' }, cathedral: { syn: 'THE WHEEL IS 25% WIDER.', pow: 'wideOrbit' }, hundredshards: { syn: 'EVERY SHOT PIERCES, SPLITS AND ADDS NAIL STACKS.', pow: 'longReck' },
-  relicpyre: { syn: 'DASHES LEAVE HOLY FIRE.', pow: 'hotTrail' }, reliquaryfont: { syn: 'IT IS WIDER, SLOWS FOES AND PROTECTS YOU.', pow: 'bigPools' }, relicjudge: { syn: 'KILLS IN RECKONING HEAL YOU.', pow: 'longReck' },
+  shardchain: { syn: 'FOES IT BINDS TAKE 25% MORE DAMAGE.', pow: 'longBind' }, shardknell: { syn: 'IT STUNS FOR 1.5 S.', pow: 'crownShards' }, mending: { syn: 'THE POOL IS 30% WIDER.', pow: 'bigPools' },
+  shattered: { syn: 'THE SHARDS FIRE 25% FASTER STILL.', pow: 'crownShards' }, cathedral: { syn: 'THE WHEEL IS 25% WIDER.', pow: 'wideOrbit' }, hundredshards: { syn: 'EVERY BOLT PIERCES ONE MORE FOE.', pow: 'longReck' },
+  relicpyre: { syn: 'YOU MOVE 15% FASTER WHILE IT LASTS.', pow: 'hotTrail' }, reliquaryfont: { syn: 'IT SLOWS FOES MORE. INSIDE IT YOU TAKE 25% LESS DAMAGE.', pow: 'bigPools' }, relicjudge: { syn: 'KILLS IN RECKONING HEAL YOU.', pow: 'longReck' },
 };
 function openRites(back) { hubEnter(back); game.state = 'rites'; game.riteFocus = game.riteFocus || 'm1'; sfx('tap'); }
 // Small text that must fit a width: drop a leading THE, try a short form,
@@ -11028,7 +11028,7 @@ function setGuard() {
   if (isAnch() && G.powers.has('shardGuard')) k *= 1 - Math.min(0.2, shardCount() * 0.02); // round 124, the Reliquary Girdle
   if (sb('nails', 4)) k *= 1 - Math.min(50, player.nails || 0) / 100;
   if (sb('stride', 4) && (player.guardT || 0) > game.time) k *= 1 - SETK.strideGuard / 100; // round 106: 50% to 30%, the Stride was far the safest set
-  if (sb('font', 4) && player.inPool) k *= 0.6;
+  if (sb('font', 4) && player.inPool) k *= 0.6; else if (penSyn('font') && pools.some((q) => q.follow && Math.hypot((player.x - q.x) / q.r, (player.y - q.y) / (q.r * 0.6)) <= 1)) k *= 0.75; // round 211
   if (sb('confessor', 4)) k *= 1 - Math.min(40, (game.boundN || 0) * 8) / 100;
   if ((player.wardT || 0) > game.time) k *= 0.4;
   k *= 1 - ts('warding') / 100; if (ts('steadfast') && player.hp < player.maxHp * 0.35) k *= 1 - ts('steadfast') / 100; if ((player.aegisT || 0) > game.time) k *= 0.5;
@@ -11506,6 +11506,7 @@ function setFoeK(e, kind) {
   if (kind === 'bolt' && G.powers.has('cruel') && (e.bound > 0 || e.slowK < 1)) k *= 1.4;
   if (kind === 'bolt' && G.powers.has('heavyBolts')) k *= 2;
   if (e.bound > 0 && sb('confessor', 2)) k *= SETK.bound;
+  if (e.bound > 0 && ((e.chainSyn || 0) > game.time || (player.penRite === 'verdict' && penSyn('greatpen')))) k *= 1.25; // round 211
   if (e.bound > 0 && sb('confessor', 4)) k *= s6('confessor') ? SETK.bound6 : SETK.bound4;
   if (e.judgedT > game.time) k *= 1.5;
   // Round 72: the Mendicant's and the Anchoress's sets.
@@ -11559,7 +11560,7 @@ function killEnemy(e, dirx, diry, executed = false) {
     const h = Math.min(G.lok * Math.pow(G.power, 0.85), player.maxHp * 0.03 - (player.lokGot || 0));
     if (h > 0) { player.hp = Math.min(player.maxHp, player.hp + h); player.lokGot = (player.lokGot || 0) + h; }
   }
-  if (player.hp > 0 && player.rainT > 0 && sb('choir', 4)) player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.02);
+  if (player.hp > 0 && player.rainT > 0 && (sb('choir', 4) || penSyn('pillars') || penSyn('rain'))) player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.02);
   if (player.hp > 0 && G.powers.has('thornHeal')) player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.01);
   setsOnKill(e); if (isMelee() && G.powers.has('sixthCut')) tallyCut();
   if (isAnch() && G.powers.has('votiveVial') && rng() < 0.1) { const V = (player.votives = (player.votives || []).filter((t) => t > game.time)); if (V.filter((t) => t <= game.time + 6.01).length < 4) V.push(game.time + 6); } // the Votive Phylactery
@@ -13039,6 +13040,7 @@ function updateMelee(dt) {
   const nails = ((player.shardN > 0 ? (twist('shards') ? 5 : 3) : 0) + (player.rainT > 0 && player.penKind === 'volley' ? 2 : 0)) * (G.powers.has('moreShards') ? 2 : 1) + (sb('nails', 2) ? 1 : 0);
   if (player.shardN > 0) player.shardN--;
   for (let k = 0; k < nails; k++) spawnBolt(player.x + player.face * 10, player.y - 26, a + (k - (nails - 1) / 2) * 0.16, rng() < T.crossbow.crit + G.crit / 100);
+  if (nails && penSyn('volley')) for (let k = 1; k <= nails; k++) bolts[bolts.length - k].pierce++; // round 211
   player.swingT = MELEE.swing; player.swingA = a; player.swingArc = arc; player.swingCrit = false; player.cutAt = []; 
   // One cut: dir 1 is the front blade (sweeping down), -1 the back blade (sweeping up).
   const cut = (dir, first, extra) => {
@@ -13352,7 +13354,7 @@ function updateStatus(e, dt) {
   for (const p of pools) {
     const dx = (e.x - p.x) / p.r, dy = (e.y - p.y) / (p.r * 0.6);
     if (dx * dx + dy * dy <= 1) {
-      e.slowK = 1 - T.flask.slow - (sb('font', 2) ? 0.25 : 0);
+      e.slowK = 1 - T.flask.slow - (sb('font', 2) || (p.follow && penSyn('font')) ? 0.25 : 0);
       if (!e.dead) { HIT_RITE = p.rite || null; statusTick(e, 'poolAcc', T.flask.dps, dt, PAL.holy2, 'pool'); HIT_RITE = null; }
       fontShare(e, dt); inPool = true;
       if (sb('font', 4) && sb('confessor', 2) && !e.boss && (e.poolBindT || 0) <= game.time) { e.poolBindT = game.time + 3; e.bound = Math.max(e.bound || 0, 1); } // the Font and the Confessor: pools bind
@@ -13475,13 +13477,15 @@ const ARITES = {
   pen: [
     { id: 'shattered', name: 'THE SHATTERED HEAVEN', set: 'reliquary', icon: 'shattered', text: 'YOUR SHARDS DOUBLE AND FIRE TWICE AS FAST.' },
     { id: 'cathedral', name: 'CATHEDRAL OF SHARDS', set: 'reliquary', icon: 'cathedral', text: 'YOUR SHARDS WHEEL WIDE AROUND YOU, CUTTING EVERY FOE THEY PASS, AND FIRE AS THEY GO.' },
-    { id: 'hundredshards', name: 'THE HUNDRED SPLINTERS', set: 'glass', icon: 'hundredshards', text: 'SHARDS FIRE 3X AS FAST. EVERY BOLT PIERCES, SPLITS AND ADDS NAIL STACKS.' },
+    { id: 'hundredshards', name: 'THE HUNDRED SPLINTERS', set: 'glass', icon: 'hundredshards', text: 'YOUR SHARDS FIRE 3X AS FAST AND 2 MORE BOLTS EACH.' },
     { id: 'relicpyre', name: 'THE RELIC PYRE', set: 'thorn', icon: 'relicpyre', text: 'DASHES RECHARGE AT ONCE AND LEAVE FIRE. SHARD BOLTS SET FOES ALIGHT.' },
     { id: 'reliquaryfont', name: 'THE BRIMMING RELIQUARY', set: 'psalter', icon: 'reliquaryfont', text: 'A LARGE HOLY POOL FOLLOWS YOU. SHARDS FIRE 50% FASTER WHILE YOU STAND IN IT.' },
     { id: 'relicjudge', name: 'JUDGEMENT OF RELICS', set: 'lantern', icon: 'relicjudge', text: 'PILLARS OF LIGHT HIT THE STRONGEST FOES. EVERY SHARD FIRES AT THE STRUCK FOE.' },
   ],
 };
 // The Saint's Reckoning each Mendicant or Anchoress Reckoning runs on (its kind in updateAbilities).
+// Round 211: the set line of a Reckoning (RITE_MORE), for every class: two pieces of its set, or the set's arms.
+const penSyn = (kind) => { const p = player; if (!p || !(p.rainT > 0) || !p.penRite || (kind && p.penKind !== kind)) return false; const st = RITE_BY[p.penRite].set; return sb(st, 2) || sbw(st); };
 const PEN_BASE = { hammer: 'pillars', deluge: 'font', hundredblows: 'volley', pyre: 'pilgrim', verdict: 'greatpen', hundredshards: 'volley', relicpyre: 'pilgrim', reliquaryfont: 'font', relicjudge: 'pillars' };
 // Round 139: how to play the Reckonings that need it (by PEN_BASE kind or id), in the Rites panel and the Codex.
 const PLAY_TIP = { font: 'STAND IN THE POOL WITH THE FOES.', pilgrim: 'KEEP DASHING THROUGH PACKS.', cathedral: 'STAY CLOSE TO THE FOES.', tolling: 'SPIN IN THE MIDDLE OF A PACK.' }; // one line each in the Rites panel; the Codex adds HOW TO PLAY
@@ -15013,7 +15017,7 @@ function fireShard(s, t, n, o = {}) {
   const fire = (sbw('stride') && p.emberShots > 0) || (p.emberRelicT || 0) > game.time || (p.rainT > 0 && p.penRite === 'relicpyre');
   if (sbw('stride') && p.emberShots > 0) p.emberShots--;
   const m = (o.n || 1) + wound('split') + (G.powers.has('twin') ? 1 : 0) + (volley ? 2 : 0) + (ench('prism') && shot % E2('prism', 5, 3) === 0 ? 1 : 0), z0 = s.z, zv = ((t.hy || 10) - z0) / (d / T.crossbow.speed);
-  const pierce = T.crossbow.pierce + (G.powers.has('pierce') ? 1 : 0) + wound('pierce') + tal('pierce') + (sb('nails', 2) ? 1 : 0) + (sbw('reliquary') ? 1 : 0) + (G.powers.has('sealShard') ? 1 : 0) + tal('c_apierce') + (great ? 99 : 0);
+  const pierce = T.crossbow.pierce + (G.powers.has('pierce') ? 1 : 0) + wound('pierce') + tal('pierce') + (sb('nails', 2) ? 1 : 0) + (volley && penSyn('volley') ? 1 : 0) + (sbw('reliquary') ? 1 : 0) + (G.powers.has('sealShard') ? 1 : 0) + tal('c_apierce') + (great ? 99 : 0);
   for (let k = 0; k < m; k++) { const a = base + (k - (m - 1) / 2) * 0.16; bolts.push({ z: z0, zv, x: sx, y: sy, vx: Math.cos(a) * T.crossbow.speed, vy: Math.sin(a) * T.crossbow.speed, life: 0.8, pierce, hit: new Set(), crit, trail: [], great, bind, fire, shard: true, ember: (p.emberRelicT || 0) > game.time, split: (p.splinterT || 0) > game.time ? (twist('splinter') ? 3 : 2) : crit && (sb('glass', 4) || wound('xPrism')) ? 2 : 0, dmgK: shardDmgK(n) * (o.k || 1) }); }
   if (!o.quiet) wpn('chime', great ? { vol: 0.8, rate: 0.6 + rng() * 0.04, gap: 0.05 } : { vol: 0.5, rate: [0.84, 0.94, 1.06, 1.19][Math.floor(rng() * 4)], gap: 0.05 }); // four pitches; a low one for a great shard // round 76: a glass ping, not the crossbow's thud
   vemit(sx, sy, { n: 2, ramp: 'holy', sp: 30, life: 0.2, glow: 3, size: 1 });
@@ -15095,7 +15099,7 @@ function castAM2() {
     const used = new Set();
     for (const s of S) {
       const e = nearestFoes(s.x, s.y, 6, 150).find((q) => !used.has(q) && !q.boss); if (!e) continue; used.add(e);
-      e.bound = Math.max(e.bound || 0, 2 + wound('riteShardchain') * 0.5); if (tw) e.burn = T.thurible.burn.time * 1.5;
+      e.bound = Math.max(e.bound || 0, 2 + wound('riteShardchain') * 0.5); if (aSyn('shardchain')) e.chainSyn = game.time + e.bound; if (tw) e.burn = T.thurible.burn.time * 1.5;
       for (let k = 1; k < 8; k++) { const f = k / 8; parts.push({ kind: 'spark', x: s.x + (e.x - s.x) * f, y: s.y - s.z + (e.y - (e.hy || 10) - s.y + s.z) * f, z: 0, vx: 0, vy: -8, vz: 0, c: pick([PAL.iron0, PAL.violet0]), life: 0.35 }); }
       rings.push({ x: e.x, y: e.y, t: 0, max: 0.35, r: 18, color: riteFx().chain, flat: true }); hurtEnemy(e, 8, false, 0, 0, 0, { status: true, color: PAL.iron0 });
     }
@@ -15200,11 +15204,11 @@ function castAsperse() {
   skillFx.push({ kind: 'nova', ramp: 'holy', still: true, x: player.x, y: player.y, t: 0, max: 0.35, r: 80 * WS, dmg: 34 * (1 + w * 0.25), hits: new Set() });
   rings.push({ x: player.x, y: player.y, t: 0, max: 0.4, r: 50, color: riteFx().glow, flat: true }); sfx('flask'); sfx('heal', { vol: 0.8 });
 }
-const fontR = () => 58 * (G.powers.has('bigPools') ? 1.5 : 1) * (1 + (wound('riteFont') + wound('riteDeluge') + wound('riteReliquaryfont')) * 0.25) * (twist('font') || (player && player.penRite === 'reliquaryfont' && twist('reliquaryfont')) ? 2 : 1);
+const fontR = () => 58 * (G.powers.has('bigPools') ? 1.5 : 1) * (1 + (wound('riteFont') + wound('riteDeluge') + wound('riteReliquaryfont')) * 0.25) * (twist(PEN_BASE[riteOf('pen').id] === 'font' ? riteOf('pen').id : 'font') ? 2 : 1);
 function castPenance(aim) {
   const id = riteOf('pen').id;
   const bk = PEN_BASE[id] || id; // the Mendicant's Reckonings run on the Saint's kinds
-  player.penance = 0; player.rainT = T.penance.time + (G.powers.has('longReck') ? 2 : 0) + (riteRank(id) - 1) * 0.4 + (['volley', 'pilgrim'].includes(bk) && twist(id) ? 2 : 0) + (bk === 'pilgrim' ? wound('ritePilgrim') + wound('ritePyre') + wound('riteRelicpyre') : 0); if (tal('c_slong')) player.rainT *= 1.25;
+  player.penance = 0; player.rainT = T.penance.time + (G.powers.has('longReck') ? 2 : 0) + (riteRank(id) - 1) * 0.4 + (['volley', 'pilgrim', 'cathedral'].includes(bk) && twist(id) ? 2 : 0) + (id === 'shattered' ? wound('riteShattered') : 0) + (bk === 'pilgrim' ? wound('ritePilgrim') + wound('ritePyre') + wound('riteRelicpyre') : 0); if (tal('c_slong')) player.rainT *= 1.25;
   player.rainTick = 0; sfx('penance'); player.castT = 0.32;
   game.shake = Math.max(game.shake, 3); game.flash = 0.1;
   player.penKind = bk; player.penRite = id; player.pilT = 0; player.gpT = 0; player.tollT = 0; player.penAim = aim ? aimPoint(aim, 220) : null; bumpRite(id); riteFlare(id); skillFx.push({ kind: 'flare', x: player.x, y: player.y - 18, t: 0, max: 0.6, r: 120, rgb: SET_RGB[RITE_BY[id].set] });
@@ -15319,7 +15323,7 @@ function updateAbilities(dt) {
       let vis = enemies.filter((e) => !e.dead && e.state !== 'spawn' && e.x > cam.x && e.x < cam.x + W && e.y > cam.y && e.y < cam.y + H).sort((a, b) => b.hp - a.hp);
       // Aimed: the strongest foes near the chosen spot, if any are there.
       if (p.penAim) { const near = vis.filter((e) => Math.hypot(e.x - p.penAim.x, e.y - p.penAim.y) < AIM_ZONE); if (near.length) vis = near; }
-      for (let q = 0; q < (twist('pillars') || (p.penRite === 'relicjudge' && twist('relicjudge')) ? 2 : 1); q++) {
+      for (let q = 0; q < (twist(p.penRite || 'pillars') ? 2 : 1); q++) {
         const e = vis[Math.floor(rng() * Math.min(3, vis.length))];
         if (e) skillFx.push({ kind: 'pillar', rite: p.penRite, x: e.x, y: e.y, t: 0, max: 0.7, hit: false, dmg: T.penance.dmg * 3 * (1 + (wound('ritePillars') + wound('riteHammer')) * 0.3) * (p.penRite === 'hammer' && G.powers.has('bigHammer') ? 1.5 : 1), stun: p.penRite === 'hammer' ? (G.powers.has('bigHammer') ? 1.5 : 0.5) : 0 });
       }
@@ -15344,7 +15348,7 @@ function updateAbilities(dt) {
       p.gpT = 1.5;
       for (const e of enemies) if (!e.dead && e.state !== 'spawn' && e.x > cam.x && e.x < cam.x + W && e.y > cam.y && e.y < cam.y + H) {
         if (!e.boss) e.bound = Math.max(e.bound || 0, 1 + (wound('riteGreatpen') + wound('riteVerdict')) * 0.5 + (p.penRite === 'verdict' && G.powers.has('deepTide') ? 1 : 0));
-        e.judgedT = game.time + 1.5; if (twist('greatpen')) e.burn = T.thurible.burn.time * 1.5;
+        e.judgedT = game.time + 1.5; if (twist(p.penRite || 'greatpen')) e.burn = T.thurible.burn.time * 1.5;
         rings.push({ x: e.x, y: e.y, t: 0, max: 0.35, r: 18, color: riteFx().chain, flat: true });
       }
       sfx('chain', { rate: 0.8, gap: 0.2 }); game.shake = Math.max(game.shake, 2);
@@ -15453,7 +15457,7 @@ function updatePlayer(dt) {
     p.anim = 'dash';
   } else {
     const k = (p.slowT > 0 ? 0.55 : 1) * (game.buff && game.buff.kind === 'haste' ? 1.5 : 1) * (p.rootT > 0 ? 0 : 1);
-    const mk = (lotOn('swift') ? 1.3 : 1) * (gm('calm') && p.gemCalm ? 1 + gm('calm') / 100 : 1) * (isMelee() ? MELEE.move : 1) * (game.scene === 'town' ? TOWN_RUN : 1); // round 122: the Vesper runs faster than the ranged classes; round 172: everyone runs faster in Vael, now twice the size
+    const mk = (lotOn('swift') ? 1.3 : 1) * (penSyn('pilgrim') ? 1.15 : 1) * (gm('calm') && p.gemCalm ? 1 + gm('calm') / 100 : 1) * (isMelee() ? MELEE.move : 1) * (game.scene === 'town' ? TOWN_RUN : 1); // round 122: the Vesper runs faster than the ranged classes; round 172: everyone runs faster in Vael, now twice the size
     vx = input.mx * T.moveSpeed * (1 + G.speed / 100) * k * mk; vy = input.my * T.moveSpeed * (1 + G.speed / 100) * k * mk;
     p.anim = Math.hypot(vx, vy) > 5 ? 'run' : 'idle';
     // Round 122: his lunge carries him the last steps onto a foe just out of reach (a few frames, no damage taken off).
@@ -16007,6 +16011,7 @@ function render() {
   if (game.enchPop && game.state === 'inv') { layerBreak(); renderEnchPop(); if (FRAME) { frameOrnaments(FRAME.x, FRAME.y, FRAME.w, FRAME.h, FRAME.style); FRAME = null; } } else game.enchPop = null;
   if (game.where) { layerBreak(); TIPS.length = 0; HOLD_TIPS.length = 0; WHERE_BTNS.length = 0; renderWhere(); if (FRAME) { frameOrnaments(FRAME.x, FRAME.y, FRAME.w, FRAME.h, FRAME.style); FRAME = null; } }
   if (game.ask) { layerBreak(); renderAsk(); if (FRAME) { frameOrnaments(FRAME.x, FRAME.y, FRAME.w, FRAME.h, FRAME.style); FRAME = null; } }
+  renderMenuNote();
   blit(); flushText();
   // Round 65: a window fades in over 0.14 s when it opens.
   if (game.state !== UI_LAST) { UI_LAST = game.state; UI_OPEN = game.real; }
@@ -16015,6 +16020,16 @@ function render() {
   if (ua > 0) { sctx.save(); sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.fillStyle = `rgba(11,7,16,${0.55 * ua})`; sctx.fillRect(0, 0, sctx.canvas.width, sctx.canvas.height); sctx.restore(); }
 }
 let UI_LAST = '', UI_OPEN = 0, PAGE_AT = '';
+// Round 211: a message made in a menu (not enough gold, no room, why something is locked) shows on a plate under the title
+// bar. Before that the HUD drew it, behind the page, where nobody could see it.
+const HUD_NOTES = new Set(['play', 'dialog', 'saintlv', 'loading', 'title', 'chars', 'create', 'designer']);
+function renderMenuNote() {
+  const N = game.toast; if (!N || HUD_NOTES.has(game.state) || N.st !== game.state) return; layerBreak();
+  const L = wrapW(String(N.msg), Math.min(W - 90, 330)).slice(0, 3), w = Math.max(...L.map((l) => textW(l))) + 26, h = L.length * 13 + 11, x = Math.round(W / 2 - w / 2), a = Math.min(1, N.t * 5, (N.full - N.t) * 9 + 0.2), y = 33 - Math.round((1 - a) * 4), bad = /^(NOT ENOUGH|NO |YOUR BAG|THE BAG|YOU NEED)|NOT CHARGED/.test(N.msg);
+  ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x + 1, y + 3, w, h); ctx.fillStyle = PAL.outline; ctx.fillRect(x - 1, y, w + 2, h); ctx.fillRect(x, y - 1, w, h + 2); ctx.fillStyle = bad ? PAL.crimson3 : PAL.gold3; ctx.fillRect(x, y, w, h); ctx.fillStyle = PAL.ink2; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = PAL.ink3; ctx.fillRect(x + 1, y + h - 3, w - 2, 2);
+  for (const [cx, cy] of [[x, y], [x + w - 3, y], [x, y + h - 3], [x + w - 3, y + h - 3]]) { ctx.fillStyle = PAL.outline; ctx.fillRect(cx, cy, 3, 3); ctx.fillStyle = bad ? PAL.crimson1 : PAL.gold1; ctx.fillRect(cx + 1, cy + 1, 1, 1); }
+  L.forEach((l, i) => text(l, W / 2, y + 5 + i * 13, game.toastColor || (bad ? PAL.rose0 : PAL.cloth0), { align: 'center' })); ctx.globalAlpha = 1;
+}
 
 function bigFlame(x, y, ph = 0) { // round 206: a torch on the wall, its flame drawn frame by frame and bent by the draught
   const A = SPR.props.anims.sconce, f = A[Math.floor(game.real * 11 + ph * 3) % A.length], d = game.scene === 'wound' ? draftK() : 0, X = Math.round(x) - (f.w >> 1), Y = Math.round(y) - f.h + 1;
@@ -17503,7 +17518,7 @@ function renderHud() {
   // Banners, messages and tutorial hints wait while the game is paused.
   if (game.state !== 'pause') {
     renderBanner();
-    if (game.toast) { const T0 = game.toast; { /* round 201: narrow enough to miss the minimap, or the buttons when it sits low */ const side = T0.low ? Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => HUD[k] ? HUD[k].x - HUD[k].r : W), W - 24) : HUD.minimap && game.state === 'play' ? HUD.minimap.x - 6 : W - 24, tw0 = Math.max(200, Math.min(W - 48, 2 * Math.abs(side - W / 2))); if (T0.w !== tw0) { T0.w = tw0; T0.lines = wrapW(String(T0.msg), tw0).slice(0, 3); } T0.cx = Math.min(W / 2, side - Math.max(...T0.lines.map((l) => textW(l))) / 2 - 2); } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) - (game.interact ? 13 * T0.lines.length + 8 : 0) : Math.round(H * 0.3) + (game.banner && !game.banner.foe ? 40 : 0); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && T0.cx - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); const N0 = game.nameR; if (N0 && game.real - N0.t < 0.1 && !T0.low && T0.cx - tw / 2 < N0.x + N0.w && T0.cx + tw / 2 > N0.x && ty < N0.y + N0.h && ty + T0.lines.length * 13 > N0.y) ty = N0.y + N0.h + 2; } /* round 177: below the quest tracker, not over it */ { const tw = Math.max(...T0.lines.map((l) => textW(l))); HUD.note = { x: T0.cx - tw / 2 - 3, y: ty - 3, w: tw + 6, h: T0.lines.length * 13, t: game.real, note: true }; } T0.lines.forEach((l, i) => text(l, T0.cx, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
+    if (game.toast && HUD_NOTES.has(game.state)) { const T0 = game.toast; { /* round 201: narrow enough to miss the minimap, or the buttons when it sits low */ const side = T0.low ? Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => HUD[k] ? HUD[k].x - HUD[k].r : W), W - 24) : HUD.minimap && game.state === 'play' ? HUD.minimap.x - 6 : W - 24, tw0 = Math.max(200, Math.min(W - 48, 2 * Math.abs(side - W / 2))); if (T0.w !== tw0) { T0.w = tw0; T0.lines = wrapW(String(T0.msg), tw0).slice(0, 3); } T0.cx = Math.min(W / 2, side - Math.max(...T0.lines.map((l) => textW(l))) / 2 - 2); } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) - (game.interact ? 13 * T0.lines.length + 8 : 0) : Math.round(H * 0.3) + (game.banner && !game.banner.foe ? 40 : 0); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && T0.cx - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); const N0 = game.nameR; if (N0 && game.real - N0.t < 0.1 && !T0.low && T0.cx - tw / 2 < N0.x + N0.w && T0.cx + tw / 2 > N0.x && ty < N0.y + N0.h && ty + T0.lines.length * 13 > N0.y) ty = N0.y + N0.h + 2; } /* round 177: below the quest tracker, not over it */ { const tw = Math.max(...T0.lines.map((l) => textW(l))); HUD.note = { x: T0.cx - tw / 2 - 3, y: ty - 3, w: tw + 6, h: T0.lines.length * 13, t: game.real, note: true }; } T0.lines.forEach((l, i) => text(l, T0.cx, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
     if (game.toast && game.toast.t < 0.05) game.toastColor = null;
     renderTutorial(); renderTell();
   }
