@@ -31,6 +31,30 @@ function stand(i) {
   for (const [dx, l] of [[-4, 7], [2, 11], [4.4, 5]]) F.piece(chain([[x + dx, g - 34 - Math.min(h, 10), 1.3], [x + dx, g - 34 - Math.min(h, 10) + l, 1.6]]), wax, { cast: 0 }); F.line([[x, g - 38 - h], [x, g - 41 - h]], lit ? 'ember2' : 'ink2');
   return F.frame(x, g);
 }
+// Round 216: what else stands in the house under dust sheets: furniture (`cover`: a chair, a tall mirror, a cradle), and what is as
+// tall as a person (`stood`: standing, its head turned, its arms lifted under the cloth, drawn up to its full height, a heap).
+// A sheet hung over something: a smooth outline down to a ragged hem on the floor, creased by folds and hanging in pleats.
+function drape(F, L, R, g, m, o = {}) {
+  const n = o.n || 6, x0 = L[L.length - 1][0], x1 = R[R.length - 1][0], bot = [], cx = (x0 + x1) / 2; for (let i = 0; i <= n; i++) { const u = i / n, d = i % 2; bot.push([x1 + (x0 - x1) * u + (d ? 0 : u < 0.5 ? 1.5 : -1.5), g + (d ? -3.4 - (i % 4 === 1 ? 1.6 : 0) : i === 0 || i === n ? -1.5 : 0.8)]); }
+  const p = F.piece(poly([...L.slice().reverse(), ...R, ...bot], { smooth: 3 }), m, { bev: 3, tex: pleats(cx + (o.off || 0), o.y0 ?? g - 40, g, o.w0 || 12, (x1 - x0) / 2, o.pl || 6, o.ph ?? 0.1) }); for (const f of o.folds || []) F.fold(f, 1, p); return p;
+}
+function cover(i) {
+  const F = new Fig(72, 96), x = 36, g = 88;
+  if (i === 0) { drape(F, [[x - 8, g - 50], [x - 13, g - 44], [x - 14, g - 22], [x - 18, g - 1]], [[x, g - 50], [x + 3, g - 43], [x + 4, g - 27], [x + 13, g - 24], [x + 16, g - 18], [x + 19, g - 1]], g, SHEET, { y0: g - 24, w0: 13, ph: 0.3, folds: [[[x - 9, g - 46], [x - 10, g - 34], [x - 7, g - 24]], [[x + 2, g - 42], [x - 3, g - 33], [x + 1, g - 26]], [[x + 3, g - 26], [x + 9, g - 21], [x + 14, g - 20]]] }); }
+  if (i === 1) { drape(F, [[x - 2, g - 80], [x - 8, g - 76], [x - 12, g - 66], [x - 12, g - 40], [x - 16, g - 1]], [[x + 2, g - 80], [x + 8, g - 76], [x + 12, g - 66], [x + 12, g - 40], [x + 17, g - 1]], g, SHEET, { y0: g - 62, w0: 11, folds: [[[x - 9, g - 72], [x - 2, g - 64], [x + 7, g - 71]], [[x - 10, g - 62], [x - 1, g - 52], [x + 9, g - 60]], [[x - 11, g - 50], [x - 4, g - 44]]] }); F.line([[x - 5, g - 56], [x - 4, g - 48], [x - 5, g - 43]], 'ink5'); }
+  if (i === 2) { for (const q of [-1, 1]) F.piece(chain([[x + q * 17, g - 3, 1.7], [x + q * 9, g, 1.9], [x, g + 0.8, 1.9]]), C.woodD); drape(F, [[x - 12, g - 41], [x - 18, g - 34], [x - 18, g - 18], [x - 21, g - 5]], [[x - 7, g - 38], [x - 3, g - 26], [x + 12, g - 25], [x + 18, g - 20], [x + 21, g - 5]], g - 4, SHEET, { y0: g - 24, w0: 17, pl: 8, folds: [[[x - 14, g - 37], [x - 13, g - 27], [x - 5, g - 23]], [[x - 4, g - 25], [x + 5, g - 21], [x + 15, g - 21]]] }); }
+  return F.frame(x, g);
+}
+function stood(i) {
+  const F = new Fig(110, 150), x = 50, g = 140;
+  if (i === 4) { F.piece(poly([[x - 28, g], [x - 24, g - 5], [x - 17, g - 7], [x - 9, g - 5], [x + 2, g - 6], [x + 14, g - 4], [x + 22, g - 6], [x + 29, g - 1], [x + 20, g + 2], [x + 6, g], [x - 8, g + 3], [x - 20, g + 1]], { smooth: 4 }), SHEETD, { bev: 3 }); const p = F.piece(poly([[x - 20, g - 3], [x - 15, g - 10], [x - 6, g - 13], [x + 1, g - 9], [x + 8, g - 14], [x + 17, g - 8], [x + 20, g - 3], [x + 8, g - 1], [x - 6, g - 2]], { smooth: 4 }), SHEET, { bev: 3 }); for (const f of [[[x - 14, g - 8], [x - 5, g - 9], [x - 1, g - 3]], [[x + 1, g - 8], [x + 5, g - 5], [x + 13, g - 4]], [[x + 8, g - 12], [x + 10, g - 8], [x + 16, g - 6]], [[x - 9, g - 11], [x - 12, g - 5]]]) F.fold(f, 1, p); return F.frame(x, g); }
+  const up = i === 3 ? 34 : 0, h = 61 + up, top = g - h, turn = i === 0 ? -1 : i === 3 ? 7 : 4, hx = x + turn, w = i === 3 ? 13 : 11.5, sl = i === 3 ? 7 : 0;
+  const hand = (X, Y, m) => { const p = F.piece(poly([[x + 1, top + 16], [x + 14, top + 13], [X - 5, Y - 2], [X, Y - 2.5], [X + 2.5, Y + 1], [X + 1.5, Y + 9], [X - 1.5, Y + 13, 1], [X - 5, Y + 8], [X - 9, Y + 17, 1], [X - 13, Y + 10], [X - 18, Y + 24, 1], [x + 9, Y + 20], [x + 5, Y + 34, 1], [x, Y + 22]], { smooth: 3 }), m, { bev: 3, tex: pleats(x + 18, top + 16, top + 50, 18, 18, 7) }); F.fold([[X - 2, Y + 1], [x + 16, top + 19], [x + 4, top + 22]], 1, p); };
+  if (i === 2) hand(x + 31, top + 9, SHEETD);
+  drape(F, [[hx, top - 1], [hx - 5, top + 0.6], [hx - 7.6, top + 5], [hx - 8, top + 11], [x - w + 1, top + 18 + sl], [x - w - 1, top + 28 + sl], [x - w - 2, g - h * 0.4], [x - w - 6, g - 1]], [[hx + 5, top + 0.8], [hx + 7.6, top + 5], [hx + 7.5, top + 11], [x + w - 1, top + 17], [x + w + 1, top + 27], [x + w + 1, g - h * 0.4], [x + w + 6, g - 1]], g, SHEET, { y0: top + 24, w0: w - 1, pl: 7, ph: i * 0.2, off: turn * 0.4, folds: [[[hx - 6, top + 12], [x - w + 5, top + 21 + sl], [x - w + 3, top + 34]], [[hx, top + 14], [x - 1, top + 24], [x + 1, top + 38]], [[hx + 6, top + 12], [x + w - 4, top + 20], [x + w - 4, top + 32]], [[hx - 5, top + 5], [hx - 1, top + 10], [hx + 5, top + 7]]] });
+  if (i === 2) hand(x + 36, top + 17, SHEET);
+  return F.frame(x, g);
+}
 const r = reactions(() => tenant(0), 0.8);
-export default { mon_guest: { tenant_walk: () => HALF.map((t) => tenant(t)), tenant_attack: () => [tenant(0, 0), tenant(0, 1), tenant(0, 2)], tenant_hit: r.hit, tenant_die: r.die }, house: { stand: () => [0, 1, 2].map(stand) } };
+export default { mon_guest: { tenant_walk: () => HALF.map((t) => tenant(t)), tenant_attack: () => [tenant(0, 0), tenant(0, 1), tenant(0, 2)], tenant_hit: r.hit, tenant_die: r.die }, house: { stand: () => [0, 1, 2].map(stand), cover: () => [0, 1, 2].map(cover), stood: () => [0, 1, 2, 3, 4].map(stood) } };
 
