@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-25, after round 215 (build 215 on `master`). Read
+Last updated 2026-12-25, after round 216 (build 216 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -378,6 +378,9 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 216:** (1) ask the owner how a seam feels by hand: the pilot reaches the workroom in 10 to 27 s with the needle at `SEAM.speed` 33 px a second, so a player who fights every pack has about 35; (2) ask whether the ten grafts' costs are felt
+  (they are fixed, the powers grow by grade) and whether three at once is the right limit; (3) the Seamstress could have a quest or a word with the player: nobody in Vael speaks of her yet; (4) `BEST` builds do not wear grafts, and `mightParts` does not count them on purpose for the ones with a fight-only effect: check both;
+  (5) `AUTO_CUT` is still false at the owner's wish: remind the owner in round 217 or 218.
 - **After round 215:** (1) ask the owner whether the three hidden descents are worth the search, and whether the Empty House is frightening or only slow; (2) ask how often a hunting Warden turns up in real play (half of
   the later descents, `HUNTER.share`) and whether what it learned is felt; (3) the Empty House gives all its experience in five to seven steps, so the first candle opens several Wounds at once: look at it again;
   (4) the pilot does not play the Empty House (auto play is off there); (5) still open: Seams, Grafts. `AUTO_CUT` is still off: remind the owner by round 218.
@@ -960,6 +963,9 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 216:** the owner: "All" (five suggestions). (1) Empty House: each candle's experience is paid over seconds (`runXp`), at most three levels a candle; the dust sheets change place while nobody looks, and what walks there gets up from under one. (2) Messages in menus find a free place (`noteSpot`).
+  (3) Measured with `keeps.cjs`: the Offering Wall reaches its marks after about 17, 42, 75 and 116 descents, left as it was; omen cards ranked too slowly, so laid cards are favoured and ranks need 1, 3 and 5 copies (first rank II after 17 descents, first rank III after 49). (4) Grafts: ten pieces of elites, sewn on at the needle table in the north of Vael, each a power and a cost.
+  (5) Seams: a sewn cut in the floor that tears open with the Toll; behind it a passage 90 tiles long that is sewn shut behind the Saint, the Seamstress at its end, one of three things to take, sometimes a deeper one behind it. Also: the death screen no longer says FROM ITS THE TIDE. Four sounds (`seam_*`).
 - **Round 215:** the owner: "All. Also please fix stat numbers. Make it round to the nearest 10th please". (1) Every number in a text goes through `tidyNums` in `caseOf`: one decimal at most; set cards say what share more damage you deal.
   (2) The Veiled Lantern: `SETK.lampBurn` 150, its fire jumps (`lampHop`), six pieces 35% more: from half of the other sets' kills to level with them. (3) The Vesper: Crippling Cut opens a wound his own blades hit 1.8 times as hard
   (`RITE_MARK` `open`), Blood Hook and the Red Hour are stronger: the cut fell from 69 to 49% of the best build's crowd damage. (4) Wardens: the Bloodletter, the Confessor and the Glass Martyr's `boss` numbers moved; the Saint's lead
