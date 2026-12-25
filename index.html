@@ -4046,7 +4046,7 @@ function drawBossSay() {
   const bw = Math.round(Math.max(...lines.map((l) => textW(l, 1, true))) + 14), bh = lines.length * 10 + 7, vx = Math.round(cam.x), vy = Math.round(cam.y);
   let bx = Math.round(Math.max(vx + 6, Math.min(vx + W - bw - 6, B.e.x - bw / 2))); const want = head - 18 - bh, by0 = B.friend && want < vy + 74 ? Math.round(Math.min(vy + H - bh - 8, B.e.y + 12)) : Math.round(Math.max(vy + 74, Math.min(vy + H - bh - 60, want)));
   { const M = HUD.minimap; if (M && by0 - vy < M.y + M.h + 24 && bx - vx + bw > M.x - 6) bx = Math.max(vx + 6, Math.round(vx + M.x - 8 - bw)); } // round 203: beside the minimap, never under it
-  let by = by0; if (B.friend && game.toast && HUD.note && game.real - HUD.note.t < 0.2) { const q = HUD.note, sx = bx - vx, sy = by - vy; if (sx < q.x + q.w && sx + bw > q.x && sy < q.y + q.h + 2 && sy + bh > q.y - 2) by = vy + (q.y + q.h + 4 + bh < H - 8 ? q.y + q.h + 4 : q.y - bh - 4); } // round 217: nor on the message
+  let by = by0; if (B.friend) for (const q of [game.nameR, game.toast && HUD.note]) { if (!q || game.real - q.t > 0.2) continue; const sx = bx - vx, sy = by - vy; if (sx < q.x + q.w && sx + bw > q.x && sy < q.y + q.h + 5 && sy + bh > q.y - 2) by = vy + (q.y + q.h + 6 + bh < H - 8 ? q.y + q.h + 6 : q.y - bh - 4); } // round 217: nor on the place's name or the message
   HUD.say = { x: bx - vx, y: by - vy, w: bw, h: bh, t: game.real }; // round 200: damage numbers keep off it
   const up = by > head - 6, mx = Math.round(Math.max(bx + 8, Math.min(bx + bw - 8, B.e.x))), ty = up ? by : by + bh, d = up ? -1 : 1;
   ctx.globalAlpha = a;
@@ -12710,7 +12710,8 @@ function drawTelegraphs() {
     ctx.fillStyle = PAL.outline; ctx.beginPath(); ctx.moveTo(x, hy - 9); ctx.lineTo(x + 7, hy); ctx.lineTo(x, hy + 9); ctx.lineTo(x - 7, hy); ctx.closePath(); ctx.fill();
     ctx.fillStyle = fast && pulse > 0.5 ? PAL.gold0 : PAL.blood0; ctx.beginPath(); ctx.moveTo(x, hy - 7); ctx.lineTo(x + 5, hy); ctx.lineTo(x, hy + 7); ctx.lineTo(x - 5, hy); ctx.closePath(); ctx.fill();
     ctx.fillStyle = PAL.outline; ctx.fillRect(x - 1, hy - 4, 2, 5); ctx.fillRect(x - 1, hy + 2, 2, 2);
-    text('DASH', x, Math.round(clearOfHud(x - cam.x, hy - 20 - cam.y, 24) + cam.y), fast && pulse > 0.5 ? PAL.gold0 : PAL.blood0, { small: true, align: 'center' });
+    const dy = Math.round(clearOfHud(x - cam.x, hy - 20 - cam.y, 24)); NAMES_UP.push({ x: x - cam.x - 14, y: dy - 1, w: 28, h: 11 });
+    text('DASH', x, dy + Math.round(cam.y), fast && pulse > 0.5 ? PAL.gold0 : PAL.blood0, { small: true, align: 'center' });
   }
   for (const h of hazards) { // round 197: each mark is made of what the attack is made of (hzMat)
     if (h.kind === 'zone') { drawZone(h); continue; } if (h.kind === 'wave') continue; if (h.wait && h.kind === 'circle' && h.t < h.wait) continue;
@@ -14311,8 +14312,7 @@ const LABEL_MAX = 7, LABEL_TRY = [0, -12, -24, 32, 44, -36, 56, -48];
 const NAMES_UP = [];
 let LAB_BOX = []; // round 217: where the loot names stand this frame, so that numbers keep off them
 function drawDropLabels(cx, cy) {
-  LAB_BOX = [];
-  const said = NAMES_UP.splice(0);
+  const said = NAMES_UP.splice(0); LAB_BOX = said.slice();
   const L = []; for (const d of drops) { if (d.kind !== 'item' || d.z !== 0 || d.x < cx - 10 || d.x > cx + W + 10 || d.y < cy - 10 || d.y > cy + H + 30) continue; L.push({ d, dist: Math.hypot(d.x - player.x, d.y - player.y) }); }
   if (!L.length) return; const many = L.length > 5, near = many ? 26 : 60;
   const show = L.filter((q) => q.d.item.ri >= 1 || q.dist < near).sort((p, q) => (q.d.item.ri + (q.dist < 40 ? 9 : 0)) - (p.d.item.ri + (p.dist < 40 ? 9 : 0)) || q.d.y - p.d.y || q.d.x - p.d.x).slice(0, LABEL_MAX);
