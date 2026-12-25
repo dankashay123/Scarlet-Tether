@@ -8,7 +8,7 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
 (async () => {
   const b = await chromium.launch(), errs = [], bad = []; let p;
   const open = async (hero = 'saint', q = 'run') => { p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e)));
-    await p.goto(`http://localhost:8123/?${q}`); await p.waitForTimeout(1500); await p.evaluate((hero) => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.hero = hero; HS.SAVE.lvl = 60; HS.applyGear(true); HS.DEV.god = true; HS.game.state = 'play'; }, hero); };
+    await p.goto(`http://localhost:8123/?${q}`); await p.waitForFunction(() => window.HS && HS.player && HS.room && HS.game.state !== "load", null, { timeout: 30000 }); await p.waitForTimeout(700); await p.evaluate((hero) => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.hero = hero; HS.SAVE.lvl = 60; HS.applyGear(true); HS.DEV.god = true; HS.game.state = 'play'; }, hero); };
   const shot = (n) => p.screenshot({ path: `${S}/shots/r198-${n}-${w}.png` });
   const text = async (n) => { const t = await p.evaluate(() => HS.textProblems()); if (t.length) bad.push(`${n}: ${t.slice(0, 5).join('; ')}`); };
   const ok = (c, m) => { if (!c) bad.push(m); };
