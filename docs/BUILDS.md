@@ -15,6 +15,9 @@ in the bag, or gives your own things back. The data is `BEST` in `index.html`.
 
 ## What holds for all three
 
+- **Grafts (round 217): the Hanged Spine and the Thorn Crown for everyone**, with a third that differs: the Venom Gland for the Saint (+36% by the score against no grafts), the Cold Veil for the Vesper (+23%), the Second Heart for the
+  Anchoress (+17%). All ten were tried black, alone and in threes (`best.cjs` stage `graft`, then the nine best threes on eight sets of dice). The Crown gives its full bonus only to a hurt character, so it is worth less to one who is never hit.
+  The Moth Wings and the Lamp Gland come within 5% as the third. The test cannot judge Tithe Fingers (gold) and undersells Spare Ribs.
 - **Two sets with four pieces or more, or a full set with a little of another.** Since round 213 the Lesser Vow adds a piece to one set only and the weaker of two bonuses counts half, so this is
   no longer three times as strong as a full set with Hallowed pieces, at most about a third stronger where both were measured. None of the three builds uses the Lesser Vow now.
 - **The three classes are close.** Round 215: against one foe with a Warden's health the Saint and the Vesper deal the same and the Anchoress about a fifth less (before, the Saint dealt about twice what the other

@@ -16,12 +16,12 @@ export const HM = {
   brickRobe: C.brick, roofDark: mat('roof', 2, 4, 5, 7), tealRobe: C.teal, tealDark: C.tealD, bronze: C.bronze, blueRobe: mat('holy', 5, 6, 7, 8), blueDark: mat('holy', 7, 7, 8, 8), glassRobe: mat('holy', 0, 2, 4, 6), violetRobe: C.violet, violetDark: C.violetD, violet: mat('violet', 0, 1, 2, 4),
   rotRobe: C.rotD, smoulder: C.ember, vial: C.flame, shardGlow: C.spirit, rose: C.rose, roseGlow: glow('rose', 0, 2, 4), tealGlow: glow('teal', 0, 1, 3), white: mat('cloth', 0, 0, 1, 3), charred: C.char, molten: mat('ember', 1, 2, 4, 6), horn: C.boneD,
   psyRed: mat('crimson', 0, 1, 2, 4), psyOrange: mat('ember', 0, 2, 3, 5), psyGold: mat('gold', 0, 1, 2, 4), lime: mat('flame', 0, 2, 3, 5), psyBlue: mat('holy', 0, 2, 3, 5), psyViolet: mat('violet', 0, 1, 2, 4), psyRose: mat('rose', 0, 1, 2, 4),
-  skin: C.skin, duskRobe: mat('stone', 3, 5, 6, 8), duskScarf: mat('stone', 1, 3, 4, 6), duskFlap: mat('stone', 0, 2, 3, 5), husk: C.stone, huskDark: C.stoneD, huskTrim: C.creamD, lostRobe: C.brick, lostDark: mat('roof', 3, 5, 6, 8), lostTrim: C.goldD, halo: mat('gold', 0, 0, 1, 3), ember: C.ember,
+  skin: C.skin, duskRobe: mat('stone', 3, 5, 6, 8), duskScarf: mat('stone', 1, 3, 4, 6), duskFlap: mat('stone', 0, 2, 3, 5), husk: C.stone, huskDark: C.stoneD, huskTrim: C.creamD, lostRobe: C.brick, lostDark: mat('roof', 3, 5, 6, 8), lostTrim: C.goldD, sackRobe: C.creamD, sackDark: C.brownD, sackHood: C.sand, hoop: C.rust, oilskin: mat('sea', 4, 5, 6, 8), oilDark: mat('slate', 4, 5, 6, 8), oilCape: mat('sea', 5, 6, 7, 8), buoy: C.rust, netCord: C.rope, panes: mat('crimson', 3, 4, 6, 7), panesDark: mat('ink', 7, 6, 4, 2), lead: C.ironD, halo: mat('gold', 0, 0, 1, 3), ember: C.ember,
 };
 const VOID = mat('ink', 0, 0, 0, 0, 0);
 const M = (n) => { const m = HM[n]; if (!m) throw new Error(`hero: no material ${n}`); return m; };
 // A trim colour for a one-pixel line, from a material's name.
-const TRIM = { gold: ['gold1', 'gold3'], silver: ['iron0', 'iron2'], leather: ['wood1', 'wood3'], wood: ['wood1', 'wood3'], iron: ['iron1', 'iron3'], bronze: ['gold2', 'gold4'], smoulder: ['ember0', 'ember2'], shardGlow: ['violet0', 'violet2'], violet: ['violet0', 'violet2'], vial: ['flame0', 'flame2'], molten: ['ember1', 'ember3'], roseGlow: ['rose0', 'rose2'], psyGold: ['gold0', 'gold2'], duskScarf: ['stone1', 'stone3'], slateDark: ['slate1', 'slate3'], huskTrim: ['bone2', 'bone4'], lostTrim: ['gold2', 'gold4'], crimson: ['crimson1', 'crimson3'] };
+const TRIM = { gold: ['gold1', 'gold3'], silver: ['iron0', 'iron2'], leather: ['wood1', 'wood3'], wood: ['wood1', 'wood3'], iron: ['iron1', 'iron3'], bronze: ['gold2', 'gold4'], smoulder: ['ember0', 'ember2'], shardGlow: ['violet0', 'violet2'], violet: ['violet0', 'violet2'], vial: ['flame0', 'flame2'], molten: ['ember1', 'ember3'], roseGlow: ['rose0', 'rose2'], psyGold: ['gold0', 'gold2'], duskScarf: ['stone1', 'stone3'], slateDark: ['slate1', 'slate3'], huskTrim: ['bone2', 'bone4'], hoop: ['roof0', 'roof2'], netCord: ['sand1', 'sand3'], lead: ['iron2', 'iron4'], lostTrim: ['gold2', 'gold4'], crimson: ['crimson1', 'crimson3'] };
 const trimC = (n) => TRIM[n] || ['gold1', 'gold3'];
 
 // ------------------------------------------------------------------- eyes ---
@@ -31,6 +31,9 @@ const GLINT = {
   vesper: [['b...b', 'cb.bc'], ['ab.....ba', '.bb...bb.', '..c...c..']],
   anchoress: [['b..b', 'c..c'], ['.a...a.', '.b...b.', '.b...b.', '.c...c.']],
   husk: [['b...', 'c..c'], ['bb.....', 'cb...c.', '.c...c.']],
+  unsent: [['b.b.b', 'c.c.c'], ['a..a..a', 'b..b..b', 'b..b..b', 'c.....c']],
+  harbour: [['.bb..', 'c..bb'], ['.aab....', 'b...b...', '...b...b', '....baa.']],
+  glass: [['a..', '.b.', '.bc'], ['a....', 'ab...', '.a..b', '.bb..', '..b..', '...c.', 'c..c.']],
   lost: [['b...b', 'b...b', 'c....'], ['a.....a', 'b.....b', 'b.....b', 'c.....c', 'c......']],
 };
 const glint = (F, fc, kind, [a, b, c], blink) => { const big = F.k > 1.2, r = GLINT[kind][big ? 1 : 0], w = r[0].length; if (blink) return; F.raw(fc[0] - (w / 2 - 0.5) / F.k, fc[1] - (r.length / 2 + (big ? 0 : 0.6)) / F.k, r, { a, b, c }); };
@@ -138,6 +141,12 @@ function dagger(F, g, a, len, sf = 0, K) {
   const id = F.piece(poly([...up, P(len + 1, cu(1) - 0.8), ...dn]), C.steel, { shift: sf, bev: 1.6 }); F.line([P(3, 0), P(2 + (len - 2) * 0.45, cu(0.45)), P(2 + (len - 2) * 0.8, cu(0.8))], sf ? 'iron4' : 'iron3', id);
   F.piece(chain([[...P(1.4, -2.6), 0.95], [...P(1.4, 2.6), 0.95]]), C.gold, { shift: sf });
 }
+const PANE = { a: mat('crimson', 2, 4, 5, 7), b: mat('teal', 3, 5, 6, 8), c: mat('gold', 3, 5, 6, 8), d: mat('violet', 3, 5, 6, 8) }; // old glass, dirty
+// A gutting hook: a wooden grip, a shank and a barbed curl of iron.
+function hookP(F, g, a, len, sf = 0) {
+  const d = [cos(a), sin(a)], P = (l, n = 0) => [g[0] + d[0] * l - d[1] * n, g[1] + d[1] * l + d[0] * n];
+  F.piece(chain([[...P(-3.6), 1.3], [...P(1.4), 1.2]]), C.wood, { shift: sf }); F.piece(chain([[...P(1.4), 0.9], [...P(len * 0.62), 0.95], [...P(len * 0.95, -1.2), 1], [...P(len * 1.08, -4), 1], [...P(len * 0.86, -6.4), 0.9], [...P(len * 0.62, -5.6), 0.5]]), C.steel, { shift: sf }); F.line([P(len * 0.62, -5.6), P(len * 0.76, -4.2)], 'iron1');
+}
 export const HEROES = {
   // The Vesper: slim, night-dark cloth, a scarf over the face, a blade in each hand (swing, swing2: their angles).
   mendicant: {
@@ -169,6 +178,33 @@ export const HEROES = {
     mats: { robe: 'lostRobe', robeDark: 'lostDark', hood: 'lostRobe', cowl: 'lostRobe', cape: 'lostDark', capeHem: 'lostTrim', tabard: 'huskDark', trim: 'lostTrim', cross: 'lostTrim', hose: 'ink', boot: 'leather', hand: 'cream' },
     body: ({ F, cx, X, B }) => links(F, sag([cx - 6 + X, 33 + B], [cx + 6 + X, 38 + B], 3, 6), C.ironD, 1.5),
     hand: ({ F, hand }) => F.piece(poly([[hand[0] - 0.4, hand[1] - 2], [hand[0] + 1, hand[1] - 5], [hand[0] + 2.4, hand[1] - 9], [hand[0] + 4, hand[1] - 5], [hand[0] + 4, hand[1] - 2]]), C.ember, { cast: 0 }) },
+  // Round 217, the other Saints. Corvin, whom nobody sent: a robe sewn from flour sacks, a barrel hoop hammered into a halo, a hand crossbow
+  // made of a door hinge, forty-odd tally strings on the belt.
+  corvin: { noSkin: true, noStrap: true, point: true, halo: 'hoop', rag: 3, glint: 'unsent', eyes: ['sand0', 'gold1', 'gold4'],
+    mats: { robe: 'sackRobe', robeDark: 'sackDark', hood: 'sackHood', cowl: 'sackRobe', cape: 'sackDark', capeHem: 'hoop', tabard: 'sackDark', trim: 'hoop', cross: 'huskTrim', hose: 'ink', boot: 'leather', hand: 'leather' },
+    body: ({ F, cx, X, B, sway }) => { // patches with big stitches, the strings at the belt, a coil of rope on the far shoulder
+      const P1 = F.piece(poly([[cx - 6 + X, 33 + B], [cx - 1.4 + X, 32.4 + B], [cx - 1 + X, 37 + B], [cx - 5.4 + X, 37.6 + B]]), C.brown, { cast: 0 }); for (const [a, b] of [[-6, 34], [-3.4, 32.4], [-1.2, 35], [-3.4, 37.4]]) F.line([[cx + a - 1 + X, b + B], [cx + a + 1 + X, b + 1 + B]], 'bone1', P1);
+      F.piece(poly([[cx - 7.4 - sway, 48 + B], [cx - 3.6 - sway, 47.4 + B], [cx - 3.4 - sway, 51.4 + B], [cx - 7.6 - sway, 52 + B]]), C.brown, { cast: 0 }); for (const d of [-7, -4.6]) F.line([[cx + d - sway, 47.2 + B], [cx + d + 0.4 - sway, 49 + B]], 'bone1');
+      for (const [d, l] of [[4.6, 9], [6, 7], [7.2, 10]]) { F.line([[cx + d + X * 0.6, 42 + B], [cx + d - sway * 0.8, 42 + l + B]], 'sand1'); for (let k = 2; k < l; k += 2.4) F.dot(cx + d - sway * 0.8 * k / l + X * 0.6 * (1 - k / l), 42 + k + B, 'sand3'); } },
+    head: ({ F, hx, hy }) => { F.piece(chain([[hx - 7.6, hy - 1.6, 0.8], [hx - 1, hy - 7.4, 0.8], [hx + 6.6, hy - 4.6, 0.8]]), C.rope, { cast: 0 }); }, // a cord ties the hood down
+    hand: ({ F, hand }) => { const [x, y] = hand; F.piece(chain([[x - 5, y + 1.6, 1.5], [x + 8, y - 1.4, 1.1]]), C.wood, { cast: 0 }); F.piece(chain([[x + 5.4, y - 6, 0.9], [x + 8.6, y - 1.6, 1.2], [x + 7, y + 3.6, 0.9]]), C.ironD); F.line([[x + 5.4, y - 6], [x + 1.4, y + 0.4], [x + 7, y + 3.6]], 'bone1'); F.line([[x + 1, y - 0.4], [x + 11, y - 2.6]], 'iron0'); } },
+  // Bera, the harbour's Saint: oilskin, a net over the shoulder with cork floats, two gutting hooks.
+  bera: { noSkin: true, noStrap: true, slim: true, noHalo: true, over: true, glint: 'harbour', eyes: ['teal0', 'teal1', 'teal4'],
+    mats: { robe: 'oilskin', robeDark: 'oilDark', hood: 'oilskin', cowl: 'oilDark', cape: 'oilCape', capeHem: 'netCord', tabard: 'oilDark', trim: 'netCord', cross: 'netCord', hose: 'inkRobe', boot: 'leather', hand: 'leather' },
+    body: ({ F, cx, X, B, sway }) => { // the net: cords crossing from the shoulder to the hip, corks along its edge
+      const id = F.piece(poly([[cx + 6 + X, 28.6 + B], [cx + 2 + X, 27.6 + B], [cx - 6 + X, 38 + B], [cx - 8.4 - sway, 50 + B], [cx - 3 - sway, 49 + B], [cx + 1 + X, 40 + B]]), C.tealD, { cast: 1 });
+      for (let k = 0; k < 6; k++) { F.line([[cx + 4 - k * 2.4 + X, 27 + k * 3.6 + B], [cx + 7 - k * 2.4 + X, 33 + k * 3.8 + B]], 'sand1', id); F.line([[cx + 7 - k * 2.4 + X, 28 + k * 3.6 + B], [cx - k * 2.4 + X, 33 + k * 3.8 + B]], 'sand2', id); }
+      for (const [d, y] of [[-6.6, 38], [-8, 44], [-8.6, 50], [-3.4, 50]]) F.piece(ell([cx + d + (y > 40 ? -sway * 0.8 : X), y + B], 1.7), C.rust, { cast: 0 }); },
+    head: ({ F, hx, hy, fc }) => { F.piece(poly([[hx - 9.4, hy - 2], [hx - 6, hy - 6.4], [hx + 1, hy - 8.6], [hx + 8.4, hy - 5], [fc[0] + 7.4, fc[1] - 4.4], [fc[0] + 1, fc[1] - 6], [hx - 4, hy - 3.4]]), M('oilskin'), { bev: 1.6 }); F.piece(poly([[fc[0] - 4.8, fc[1] + 3], [fc[0] + 4.8, fc[1] + 3], [fc[0] + 3.4, fc[1] + 8], [fc[0] - 4, fc[1] + 8.4]], { r: 0.6 }), C.rust); }, // the brim of a sou'wester, a neckerchief
+    weapon2: ({ F, bh, swing2 }) => hookP(F, bh, swing2, 11, 1), weapon: ({ F, hand, swing }) => hookP(F, hand, swing, 12, 0) },
+  // Ilse, who keeps the glass: a dark gown under a mantle of leaded panes, a cracked ring of glass behind the hood, a shard in the palm.
+  ilse: { noSkin: true, gown: true, noHalo: true, glint: 'glass', eyes: ['rose0', 'rose1', 'rose3'],
+    mats: { robe: 'panesDark', robeDark: 'inkRobe', hood: 'panesDark', cowl: 'lead', cape: 'inkRobe', capeHem: 'lead', tabard: 'panes', trim: 'lead', cross: 'lead', hose: 'ink', boot: 'ink', hand: 'leather' },
+    back: ({ F, hx, hy }) => { const c = [hx - 0.6, hy - 1.4], N = 9; for (let k = 0; k < N; k++) { if (k === 6) continue; const a = k / N * PI * 2 - 1.8, b = a + PI * 2 / N - 0.1, p = (r, t) => [c[0] + cos(t) * r, c[1] + sin(t) * r]; F.piece(poly([p(9.4, a), p(13.6 + (k % 2), a + 0.04), p(13.2 + (k % 3) * 0.6, b), p(9.4, b)]), [PANE.a, PANE.b, PANE.c, PANE.d][k % 4], { bev: 1.2 }); } },
+    body: ({ F, cx, X, B, sway }) => { // panes let into the skirt, set in lead
+      for (const [d, y, m] of [[-6.4, 46, PANE.b], [-5.6, 52, PANE.a], [5.4, 47, PANE.d], [6, 53, PANE.c]]) { const x = cx + d - sway * (y - 40) * 0.1; F.piece(poly([[x - 1.8, y + B], [x, y - 2.6 + B], [x + 1.8, y + B], [x, y + 3.2 + B]]), m, { cast: 0, bev: 1 }); } },
+    head: ({ F, cx, X, B }) => { const L = [[-9, 32, PANE.a], [-6, 34.4, PANE.c], [-2.4, 33.4, PANE.b], [1.6, 35, PANE.d], [5.2, 33, PANE.a], [8.2, 31.6, PANE.b]]; for (const [d, y, m] of L) F.piece(poly([[cx + d - 2 + X, y - 5 + B], [cx + d + 1.8 + X, y - 5 + B], [cx + d + 1.4 + X, y + B], [cx + d - 0.2 + X, y + 2.6 + B], [cx + d - 1.6 + X, y + B]]), m, { bev: 1, cast: 0 }); },
+    hand: ({ F, hand }) => { const [x, y] = hand; F.piece(poly([[x + 1.6, y - 1], [x - 0.6, y - 6], [x + 2.6, y - 13], [x + 5, y - 6]]), PANE.a, { bev: 1.6 }); F.line([[x + 2.4, y - 12], [x + 1.4, y - 5], [x + 1.8, y - 2]], 'white'); } },
 };
 
 // ------------------------------------------------------------ set skins ---
