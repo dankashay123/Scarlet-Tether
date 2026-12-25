@@ -1,0 +1,23 @@
+// Playwright check. Serve the repo on :8123 first.
+// Usage: HERO=saint node tools/tests/bestplay.cjs [state.json] [vigil] [secs] [seeds]
+// Round 212: the auto pilot plays with a whole build (BEST, or the state file of best.cjs) on real maps, nothing drawn, against the same build with
+// other sets on (RIVAL='{"wear":{...},"rites":[...]}', or the runners-up below). Prints kills a second, health lost a second and deaths:
+// HPK (40) makes every foe that much tougher: at their own health a whole build clears Vigil 200 as fast as it can walk. It answers whether what best.cjs measured in its fixed loop holds when the Saint is played.
+const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })(), fs = require('fs');
+const HERO = process.env.HERO || 'saint', FILE = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : null, VIG = +(process.argv[3] || 200), SECS = +(process.argv[4] || 60), SEEDS = (process.argv[5] || '1,2,3').split(',').map(Number);
+const S8 = ['hood', 'mantle', 'gloves', 'girdle', 'rosary', 'seal', 'relic', 'greaves'], two = (a, b) => { const o = {}; S8.forEach((s) => (o[s] = null)); return { a, b, o }; };
+const RIVALS = { saint: [['nails', 'font', ['storm', 'nailring', 'volley']], ['stride', 'choir', ['step', 'ward', 'pilgrim']]], mendicant: [['road', 'gaol', ['charge', 'vow', 'pyre']], ['gaol', 'alms', ['shackleblow', 'chainsweep', 'verdict']]], anchoress: [['psalter', 'reliquary', ['consecrate', 'mending', 'reliquaryfont']], ['glass', 'psalter', null]] }[HERO]; void two;
+(async () => {
+  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room && HS.room.props, null, { timeout: 30000 }); await p.waitForTimeout(300);
+  await p.evaluate(`SAVE.hero = '${HERO}'; persist = () => {}; SAVE.opts = { ...(SAVE.opts || {}), gore: 'off' };`);
+  const B = FILE ? JSON.parse(fs.readFileSync(FILE)) : await p.evaluate(`BEST['${HERO}']`), slots = await p.evaluate('Object.fromEntries(mySets().map((id) => [id, VSETS[id].slots]))'), L = [['the build', B]];
+  for (const [a, c, r] of RIVALS) { const wear = {}; const only = S8.filter((s) => !slots[c].includes(s)), A = [...only, ...slots[a].filter((s) => !only.includes(s))].slice(0, 5); for (const s of S8) wear[s] = A.includes(s) ? a : c; wear.bow = B.wear.bow[0] === '#' ? B.wear.bow : a; wear.quiver = B.wear.quiver[0] === '#' ? B.wear.quiver : a; const rites = r || B.rites; L.push([`${a} 5 + ${c} 3`, { ...B, wear, rites, call: B.call.map((q) => { const i = B.rites.findIndex((w) => q === `c_${w}`), j = rites.findIndex((w) => q === `c_${w}`); return i >= 0 ? `c_${rites[i]}` : j >= 0 ? `c_${B.rites[j]}` : q; }) }]); }
+  for (const [n, C] of L) { const R = []; for (const s of SEEDS) R.push(await p.evaluate(`(${((B, seed, vig, secs, hpk) => {
+    let z = 991 * seed; Math.random = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 4294967296; }; tut.on = false; DEV.god = false; SAVE.bag = []; SAVE.win = { p: [], g: 2 }; SAVE.gems = []; SAVE.rubrics = []; SAVE.rsock = {}; SAVE.altar = { known: [], sockets: {} };
+    game.nextDiff = 0; game.nextVigil = vig; game.nextStratum = 1; game.nextOmens = []; game.nextSeed = 60 + seed; bestWear(B); newRun(); tut.on = false; SAVE.autoW = { on: true, off: 2, def: 2, util: 0 }; game.run.auto = true; game.state = 'play'; for (const e of enemies) { e.hp *= hpk; e.maxHp *= hpk; } const P = player; let lost = 0, dead = 0, was = P.hp, n = 0; const N = secs * 60;
+    for (let i = 0; i < N; i++) { if (game.state === 'dead' || P.dead) { dead++; break; } if (game.state !== 'play') { game.state = 'play'; game.stig = null; game.dialog = null; } update(1 / 60); lost += Math.max(0, was - P.hp); was = P.hp; if (P.hp < P.maxHp * 0.12) { dead++; P.hp = P.maxHp; was = P.hp; } n++; }
+    const t = Math.max(1, game.time); const out = { kps: game.kills / t, lost: lost / P.maxHp * 100 / t, dead, t: Math.round(t) }; game.state = 'pause'; return out; }).toString()})(${JSON.stringify(C)}, ${s}, ${VIG}, ${SECS}, ${+(process.env.HPK || 40)})`));
+    const av = (k) => R.reduce((a, r) => a + r[k], 0) / R.length; console.log(n.padEnd(26), `kills a second ${av('kps').toFixed(2)}  health lost a second ${av('lost').toFixed(1)}%  near death ${av('dead').toFixed(1)}  seconds ${R.map((r) => r.t).join(' ')}  each ${R.map((r) => r.kps.toFixed(1)).join(' ')}`); }
+  console.log('errors', errs.length, errs.slice(0, 2)); await b.close();
+})();
