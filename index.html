@@ -9420,7 +9420,6 @@ const RIVALS = {
     hi: ['DO NOT STAND THERE. YOU ARE IN THE LIGHT OF MY WINDOW.', 'YOU CAME BACK IN ONE PIECE. I ALWAYS CHECK FOR THE JOINS.'], good: 'I CUT THIS FOR YOU. MIND THE EDGE.', sore: 'YOU LEAVE FINGERPRINTS ON EVERYTHING.', hate: 'I KEPT EVERY SPLINTER. THEY ARE ALL FOR YOU.',
     ask: ['EACH WARDEN HAS A PIECE OF MY WINDOW IN IT. I ONLY WANT IT BACK.', 'THERE WAS SOMEBODY IN THE WINDOW. HOODED. YOU HOLD YOUR HEAD THE SAME WAY.', 'GLASS IS SLOW WATER. EVERYTHING DOWN HERE IS SLOW WATER.'], join: 'THEN WALK SOFTLY. I BREAK.', go: 'THE LIGHT IS MOVING. I MUST TOO.', rob: 'YOU WILL CUT YOURSELF ON IT. I HOPE.', fight: 'HOLD STILL. THIS IS THIN WORK.', beat: 'I AM CRACKED. LET ME GO BEFORE I SPREAD.', won: 'YOU WERE FIRST. TAKE THIS. IT DOES NOT FIT MY FRAME.', first: 'I HAVE RUNG IT. IT KNOWS MY VOICE.', grab: 'THIS PIECE IS MINE. IT WAS ALWAYS MINE.', caught: 'CAREFUL! NOW THERE ARE TWO OF IT.', bye: 'I WILL PUT YOU IN THE WINDOW. SOMEWHERE LOW.' },
 };
-const rivalOn = () => !!(game.run && game.run.rival && game.rival && !inSeam());
 function rivalBuild(seed, S) {
   const R0 = game.run, force = game.nextRival, was = S && S.rival; game.nextRival = null; game.rival = null; R0.rival = null; if (!SPR.rival || !hunterRun(R0) || omenOn('empty') || omenOn('mirror')) return;
   if (!was && !force && (R0.hunted || curDiff().n < RIVAL.from || whash(seed, 217, 61) >= RIVAL.share)) return; if (was && was.st === 'gone') { R0.rival = was; return; }
@@ -9484,7 +9483,7 @@ function rivalTick(dt) {
   if (near) { A.lookT = (A.lookT || 0) - dt; if (A.lookT <= 0 || (A.tg && A.tg.dead)) { A.lookT = 0.4; A.tg = nearestFoes(A.x, A.y, 8, by ? 200 : 170).find((e) => !e.def.rival && !(e.spawnDelay > 0) && (!e.asleep || (!by && e.tier === 'common' && !e.arr && !e.still)) && (!by || pd < 230) && autoSees(A.x, A.y - 4, e.x, e.y - 4)) || null; } } else A.tg = null;
   if (!by) { A.busy = A.tg ? (A.busy || 0) + dt : Math.max(0, (A.busy || 0) - dt * 2); if (A.busy > 14) { A.busy = 0; A.skip = 7; A.tg = null; } if ((A.skip = (A.skip || 0) - dt) > 0) A.tg = null; } // on their own they do not stay for a long fight
   const e = A.tg; if (e) { const d = Math.hypot(e.x - A.x, e.y - A.y), reach = K.near + (e.r || 8); A.stop = 0; if (e.asleep && d < reach + 40) wake(e); if (d < reach + 12 && A.cd <= 0) { A.face = e.x < A.x ? -1 : 1; A.atk = { t: 0, e, hit: false }; return; } if (K.shot && d < 52) { const ox = A.x, oy = A.y; moveCircle(A, (A.x - e.x) / d * RIVAL.run * 0.7 * dt, (A.y - e.y) / d * RIVAL.run * 0.7 * dt, 5, 10); A.moving = Math.hypot(A.x - ox, A.y - oy) > 0.2; A.face = e.x < A.x ? -1 : 1; return; } if (d > reach) rivalWalk(A, e.x, e.y, RIVAL.run * dt, reach); else { A.moving = false; A.face = e.x < A.x ? -1 : 1; } return; }
-  if (by) { rivalWalk(A, p.x - p.face * 30, p.y + 10, (pd > 90 ? 190 : RIVAL.run) * dt, 18); return; }
+  if (by) { rivalWalk(A, p.x - p.face * 40, p.y + 8, (pd > 90 ? 190 : RIVAL.run) * dt, 12); return; }
   // on their own way: a word with the Saint first, then room after room; twice in a descent the way leads past the Saint
   if (Q.met && !Q.talked && pd < 95 && A.wait > 0) { A.wait -= dt; A.moving = false; A.face = p.x < A.x ? -1 : 1; if (A.wait <= 0) { rivalSay(K.go); Q.talked = 1; } return; }
   if ((A.stop -= dt) > 0) { A.moving = false; return; }
@@ -9528,7 +9527,7 @@ function rivalLayout() {
 }
 function renderRival() {
   const A = game.rival, P = game.rivalP; if (!A || !P) { game.state = 'play'; return; }
-  const L = rivalLayout(), Q = A.Q, K = A.K, sm = { small: true, outline: null }, t = trustOf(A.id), S = rivalS(A.id); ctx.fillStyle = 'rgba(6,5,10,0.72)'; ctx.fillRect(0, 0, W, H);
+  const L = rivalLayout(), Q = A.Q, K = A.K, sm = { small: true, outline: null }, t = trustOf(A.id); ctx.fillStyle = 'rgba(6,5,10,0.72)'; ctx.fillRect(0, 0, W, H);
   panelFrame(L.x0, L.y0, L.pw, L.ph, '_iron'); headerBar(L.x0, L.y0, L.pw, 26); text(K.name, L.x0 + 12, L.y0 + 9, PAL.gold1); backArrow(L.close.x, L.close.y); text(trustWord(t), L.close.x - 16, L.y0 + 9, t < 0 ? PAL.blood0 : t > 0 ? PAL.gold1 : PAL.stone1, { ...sm, align: 'right' });
   { const c = L.who, mid = c.x + (c.w >> 1); inset(c.x, c.y, c.w, c.h, K.rgb); const nh = Math.min(116, c.h - 84); ctx.drawImage(woundNiche(c.w - 4, nh, K.rgb, 3), c.x + 2, c.y + 2); ctx.save(); ctx.beginPath(); ctx.rect(c.x + 3, c.y + 3, c.w - 6, nh - 2); ctx.clip(); const k = nh > 96 ? 2 : 1; ctx.translate(mid, c.y + nh + (k > 1 ? 12 : -3)); ctx.scale(k, k); spr('rival', `${A.id}_idle`, Math.floor(game.real * 5), 0, 0); ctx.restore();
     let y = c.y + nh + 8; for (const l of wrapW(P.say, c.w - 10, true)) { if (y > c.y + c.h - 22) break; text(l, mid, y, PAL.cloth1, { ...sm, align: 'center' }); y += 10; }
