@@ -3563,11 +3563,14 @@ function renderBanner() {
   ctx.globalAlpha = a;
   // Round 196: a Warden's card is only as wide as its words and sits away from it: low, unless the Warden is below the Saint.
   if (b.foe && b.low == null) b.low = b.foe.y - 20 - (b.foe.def ? b.foe.def.hy || 0 : 0) - cam.y < H * 0.62;
-  const y = b.foe ? b.low ? H - 64 : Math.round(H * 0.24) : Math.max(Math.round(H * 0.3), HUD.minimap ? Math.round(HUD.minimap.y + HUD.minimap.h + 26) : 0), bw = b.foe ? Math.min(W, Math.max(textW(b.text, 2), b.sub ? textW(b.sub) : 0) + 44) : W, bx = Math.round(W / 2 - bw / 2);
+  // Under the minimap where there is room for it, beside it on the widest phones, whose view is short.
+  const M = HUD.minimap, under = M ? Math.round(M.y + M.h + 26) : 0, beside = !b.foe && M && under > H * 0.45, tw = Math.max(textW(b.text, 2), b.sub ? textW(b.sub) : 0);
+  const y = b.foe ? b.low ? H - 64 : Math.round(H * 0.24) : beside ? Math.round(H * 0.3) : Math.max(Math.round(H * 0.3), under), cx = beside ? Math.round(Math.min(W / 2, M.x - 10 - tw / 2)) : W / 2;
+  const bw = b.foe ? Math.min(W, tw + 44) : beside ? M.x - 4 : W, bx = beside ? 0 : Math.round(W / 2 - bw / 2); b.y = y;
   ctx.fillStyle = 'rgba(11,7,16,0.6)'; ctx.fillRect(bx, y - 8, bw, b.foe && !b.sub ? 30 : 38);
   ctx.fillStyle = PAL.gold2; ctx.fillRect(bx, y - 8, bw, 1); ctx.fillRect(bx, y + (b.foe && !b.sub ? 21 : 29), bw, 1);
-  text(b.text, W / 2, y - 3, b.color || PAL.gold0, { align: 'center', sc: 2 });
-  if (b.sub) text(b.sub, W / 2, y + 17, PAL.cloth1, { align: 'center' }); // room under the title for a y or g tail
+  text(b.text, cx, y - 3, b.color || PAL.gold0, { align: 'center', sc: 2 });
+  if (b.sub) text(b.sub, cx, y + 17, PAL.cloth1, { align: 'center' }); // room under the title for a y or g tail
   ctx.globalAlpha = 1;
 }
 // Points to the Waystone when it is off screen.
@@ -17521,7 +17524,7 @@ function renderHud() {
   // Banners, messages and tutorial hints wait while the game is paused.
   if (game.state !== 'pause') {
     renderBanner();
-    if (game.toast && HUD_NOTES.has(game.state)) { const T0 = game.toast; { /* round 201: narrow enough to miss the minimap, or the buttons when it sits low */ const side = T0.low ? Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => HUD[k] ? HUD[k].x - HUD[k].r : W), W - 24) : HUD.minimap && game.state === 'play' ? HUD.minimap.x - 6 : W - 24, tw0 = Math.max(200, Math.min(W - 48, 2 * Math.abs(side - W / 2))); if (T0.w !== tw0) { T0.w = tw0; T0.lines = wrapW(String(T0.msg), tw0).slice(0, 3); } T0.cx = Math.min(W / 2, side - Math.max(...T0.lines.map((l) => textW(l))) / 2 - 2); } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) - (game.interact ? 13 * T0.lines.length + 8 : 0) : Math.round(H * 0.3) + (game.banner && !game.banner.foe ? 40 : 0); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && T0.cx - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); const N0 = game.nameR; if (N0 && game.real - N0.t < 0.1 && !T0.low && T0.cx - tw / 2 < N0.x + N0.w && T0.cx + tw / 2 > N0.x && ty < N0.y + N0.h && ty + T0.lines.length * 13 > N0.y) ty = N0.y + N0.h + 2; } /* round 177: below the quest tracker, not over it */ { const tw = Math.max(...T0.lines.map((l) => textW(l))); HUD.note = { x: T0.cx - tw / 2 - 3, y: ty - 3, w: tw + 6, h: T0.lines.length * 13, t: game.real, note: true }; } T0.lines.forEach((l, i) => text(l, T0.cx, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
+    if (game.toast && HUD_NOTES.has(game.state)) { const T0 = game.toast; { /* round 201: narrow enough to miss the minimap, or the buttons when it sits low */ const side = T0.low ? Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => HUD[k] ? HUD[k].x - HUD[k].r : W), W - 24) : HUD.minimap && game.state === 'play' ? HUD.minimap.x - 6 : W - 24, tw0 = Math.max(200, Math.min(W - 48, 2 * Math.abs(side - W / 2))); if (T0.w !== tw0) { T0.w = tw0; T0.lines = wrapW(String(T0.msg), tw0).slice(0, 3); } T0.cx = Math.min(W / 2, side - Math.max(...T0.lines.map((l) => textW(l))) / 2 - 2); } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) - (game.interact ? 13 * T0.lines.length + 8 : 0) : game.banner && !game.banner.foe ? (game.banner.y ?? Math.round(H * 0.3)) + 40 : Math.round(H * 0.3); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && T0.cx - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); const N0 = game.nameR; if (N0 && game.real - N0.t < 0.1 && !T0.low && T0.cx - tw / 2 < N0.x + N0.w && T0.cx + tw / 2 > N0.x && ty < N0.y + N0.h && ty + T0.lines.length * 13 > N0.y) ty = N0.y + N0.h + 2; } /* round 177: below the quest tracker, not over it */ { const tw = Math.max(...T0.lines.map((l) => textW(l))); HUD.note = { x: T0.cx - tw / 2 - 3, y: ty - 3, w: tw + 6, h: T0.lines.length * 13, t: game.real, note: true }; } T0.lines.forEach((l, i) => text(l, T0.cx, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
     if (game.toast && game.toast.t < 0.05) game.toastColor = null;
     renderTutorial(); renderTell();
   }
