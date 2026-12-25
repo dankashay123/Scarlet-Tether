@@ -587,3 +587,10 @@ ends in Martyrdom and a first Vigil. Progress is tracked in `docs/ROADMAP.md`.
 - Odile's set: 2 pieces +10% damage; 4 pieces +1 dash charge and +15% damage.
 - The bag holds 30. Selling pays 5 / 15 / 40 / 120 / 200 gold by rarity.
 - Death: the Choir takes every other item found that run; worn gear are safe.
+
+## The Window and the seasons (round 211)
+
+- The Window: a rose window in the bag, broken into 54 uneven parts in six petals that open with the Stations. Wardens drop shards of glass (two to five parts) in four colours and four rarities; each gives a stat, the better ones a rule about where they lie. A full petal, much of one colour and the rules add to it.
+- Broken pictures: six old pictures, four shards each, from Wardens at Station VIII and deeper. Laid whole, each wakes a power that changes how a fight goes, not only a number.
+- Seasons in Vael: the Long Snow, the Flood, the Candle Weeks and the Ashfall take turns by the calendar, four weeks each. A season changes the city's ground, light, weather and talk, brings three quests, one elite in the descents and one look.
+- Nothing on a map, on a foe's name or on the floor stays unexplained: the first meeting shows one line, and the Codex keeps it.

@@ -70,18 +70,10 @@ A playable action-RPG slice for iPhone, always landscape (held upright the
 canvas turns a quarter, `PORTRAIT` in `resize`, and `toLocal` maps taps).
 Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
-- **Look:** sculpted SDF pixel art on a chunky 2x2 grid (the Otherworld
-  Legends look), whole-number scaling, a 305 px tall view, torch light on
-  dark stone. Every pixel is on the palette (`tools/palette.mjs`, 26 ramps; `sea` was added in 32.2 for water).
-  `resize()` sizes from `visualViewport` and re-checks twice a second
-  (iPhone Safari's toolbars once left a black band). Since rounds 78-79
-  every monster, Warden and hero renders with `rich` shading (`sdf.mjs`:
-  parts melt together, cast soft shadows on each other, seams crease, cloth
-  folds and flesh lumps; `NORICH=1` previews the old look). Round 79
-  re-sculpted the three boxiest models (the Coffin Golem, the Bellwright,
-  the Drowned Organist). Every monster attack has three frames (wind-up,
-  a second wind-up from `rear()`, strike; elites and Wardens each lean
-  their own way, `WIND` in `elite.mjs`).
+- **Look:** fine pixel art (one art pixel is one world pixel) with a dark line round every figure and hard tones, whole-number scaling, a
+  305 px tall view, torch light on dark stone. Every pixel is on the palette (`tools/palette.mjs`). Figures come from `ink.mjs` (`Fig`), buildings
+  and furniture from `build.mjs` (`Art`). `resize()` sizes from `visualViewport` and re-checks twice a second (iPhone Safari's toolbars once left
+  a black band). Every monster attack has three frames.
 - **Text and HUD (rounds 29-30, case from round 66, font and bars from round 201):** all text is
   Grenze, window titles Grenze Gotisch (`assets/fonts/grenze*.woff2`), in mixed case (`caseOf`: short labels in Title Case,
   longer ones as sentences, game names and Roman numerals kept), drawn at screen resolution over the
@@ -91,21 +83,10 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   the bottom. Crits are gold, orange or crimson by size; the Zeal bar
   flashes at each step; big hits shake the HP bar; a red edge pulses below
   25% health. TEXT SIZE setting (small, normal, large).
-- **Vael, the town:** a walled hub town (`makeTown`, 90 x 68 tiles). The
-  cathedral (the descent) stands at the top above a paved close, with
-  Martyrdom's stake and the Canonry's lectern by its doors and the Ashen
-  Altar's yard to its left. Below it is the cobbled market square
-  (`TOWN_SQ`, a fountain, benches, flower beds). Pell's stall, the
-  Enchanter, the tavern, the Scrying Pool, the Plush stall and the Bounty
-  Board all face the square (`STALLS`, `STALL_Y`). Dirt lanes
-  (`TOWN_ROADS`) lead to the Pilgrims' Gate and the homes (west), the
-  Ember Forge's yard (east), the Quiet Acre with the Penitent Cells and the
-  Vigil Roll (north east), the Training Yard (south east) and the south
-  gate. Buildings below the north row are depth-sorted props with solid
-  bases, so people pass behind them (the Saint shows as a faint ghost
-  there). Walkers keep to `TOWN_WALKS`. `HS.townOverlaps()` must stay
-  empty. With `?dev`, the pause screen's LAYOUT button opens the town
-  designer (round 45).
+- **Vael, the town (round 204):** a dense walled city most people have left: terraced streets (`TERRACES`), a canal with three bridges, the
+  cathedral (the descent) at the top, the market square with the fountain, every vendor round it, gates to the regions, the Quiet Acre, the
+  Training Yard and the Gaol. Nine houses can be entered (`HOMES`). Four seasons take turns by the calendar (round 211, `SEASONS`), each with its own
+  ground, light, weather, quests and elite. `HS.townOverlaps()` must stay empty. With `?dev`, the pause screen's LAYOUT button opens the town designer.
 - **The descent:** the Descent panel at the cathedral doors picks a Station
   (I-XXX, `DIFF`), a stratum, omens, and holds the Bleeding Vigil. Three
   strata: the Undercroft, the Drowned Nave (opens after Station III), the
@@ -396,6 +377,13 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   outcome, attach screenshots.
 
 ## Next steps (ideas, building on what is there)
+
+- **After round 211:** (1) ask the owner how the broken window feels to lay on a phone, and whether they have met a broken picture yet (10% of
+  Wardens at VIII and deeper, more after dry spells); (2) ask whether the slips of paper that explain things come too often; (3) the Flood, the Candle Weeks
+  and the Ashfall have only been seen in tests: look again when each begins (28 days each from 21 December); (4) the ideas still open from round 209's
+  list: the Offering Wall, Seams, Grafts, companions, the omen deck, the weekly trial, Vows; (5) set balance was not measured again after the Reckonings'
+  set bonuses were mended (they are small beside a full set's own numbers); measure only if the owner finds one class too strong; (6) the regions still have no rare rooms or worn floors.
+  `AUTO_CUT` is still off: remind the owner by round 213.
 
 - **After round 210:** (1) ask the owner how the Window, the Gaol and Those Before You feel, and how many waves they reach (the pilot with a full
   set at Station XII got 5 to 14); (2) the ideas from the list below that are still open: the Offering Wall, Seams, Grafts, companions, the omen deck,
@@ -953,6 +941,16 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
    elites, no dashing) with their own leaderboard.
 
 ## History by round
+
+- **Round 211:** the owner: "Can you make The Window pieces not the same shapes as torchlight? Like ideally broken pieces of stained glass", three of
+  round 210's suggestions, "a pass on the whole game for bugs, code that's not used anymore, issues with anything gameplay related, polishing, etc.",
+  and no more text on why a Wound was picked. (1) The Window is a cracked rose window of 54 uneven parts; the glass is shards. (2) Six broken
+  pictures, four pieces each, that wake a power when whole. (3) Every mark, event, curse and pickup says once what it is (`GUIDE`). (4) Four seasons
+  in Vael. (5) The pass: about 5,100 lines of art code nobody drew any more are gone (every picture compared, none changed; a full build takes half as long);
+  messages made in a menu were never visible and have their own plate; the Wound Wider Heaven did nothing; the full-set bonus of four Reckonings and
+  the two-piece bonus of about ten did nothing or said something else, most of them for the Vesper and the Anchoress (`round211.cjs sets` checks them
+  all now); banners ran by the frame, not by the clock. Every Wound, Hallowed power, passive, Censer upgrade and legendary talent was read against
+  its code. Still true: a bonus that names one rite kind must ask for the rite that runs, not for the Saint's.
 
 - **Round 210:** the owner's "All" to five suggestions. (1) The Window: panes of stained glass from Wardens, laid like a puzzle on a page of the bag
   (24 stats, 15 shapes, 13 rules, four lights). (2) The Gaol: elites killed below are locked up in Vael with what they guard; up to five are fought at
@@ -3877,7 +3875,7 @@ These hosts are allowed now. Notes: Steam's `api/appdetails` and the App Store p
   - `www.taptap.io`, `www.taptap.cn`, `img.tapimg.com`
   - `otherworld-legends.fandom.com`, `static.wikia.nocookie.net`
   - `www.reddit.com`, `i.redd.it`, `preview.redd.it`, `i.ytimg.com`, `www.mobygames.com`
-- Sound:
+- Sound (reachable, but these sites keep automated tools out: do not fetch from them, see round 205 (E); use GitHub-hosted CC0 libraries):
   - `kenney.nl`, `opengameart.org`, `freesound.org`, `cdn.freesound.org`
   - `sonniss.com`, `pixabay.com`, `cdn.pixabay.com`, `mixkit.co`, `assets.mixkit.co`
   - `itch.io`, `img.itch.zone`, `soundbible.com`
@@ -3885,22 +3883,19 @@ These hosts are allowed now. Notes: Steam's `api/appdetails` and the App Store p
 ## Gotchas
 
 - `node tools/sprites.mjs` must be re-run after any model change. The sheets are committed, so commit them too.
-- A model set that throws on import only prints a warning; the old art stays in place. Read the build output.
+- A model set that throws on import only prints a warning, and its pictures are then missing from the sheet. Read the build output.
 - The test server is a plain `python3 -m http.server 8123`. Background servers in cloud sessions time out after about 2 h.
-- Town coordinates in `makeTown()` are plan coordinates (×1.3 scale, the old long street), squeezed by `townX()`/`townY()`; tests use `HS.townX(x)`. The player starts at `CATHEDRAL_X` (the descent doors). The street floor runs from `base` (272) to about 464 px.
 - Elite HP bars sit at `spriteTop(e)`, the height of the sprite's first walk frame, not `hy`. Monster frames are trimmed, so this is the real sprite height.
-- While `setPose()` is active, `render()` returns a bigger frame and `dot()`/`under()` remap their coordinates. Helpers that write `f.px` directly (`put()` in props/dungeon) do not follow it; use `dot()` in monster models.
 - `glow()` draws cached sprites; inside the glow pass it writes to a half-size layer (`GLOW_TO`). Pass rgba colours.
-- Art ships on a 2x2 grid: anything under 2 px vanishes. Check new models with `CHUNKY=1 node tools/preview.mjs …`. `dot()` fills a whole 2x2 block; local `put()` helpers write single pixels, which `chunkify` then votes on.
 - `resize()` picks the whole-number scale whose view height lands closest to `T.viewH` (305), so `H` varies a little per device (292 on an iPhone 13). Lay out UI from `W`/`H`, never fixed sizes.
 - Town `place()` never marks tiles solid (walk-through by request); dungeon `place()` does.
 - Keys: M opens the map (town or dungeon), N mutes, I opens the bag, E interacts, Esc closes panels.
-- Never bob or slide a whole body by 1 px or a fraction: on the 2x2 grid that re-cuts every block and reads as jitter. Move bodies in steps of 2 px (`bobAt()`); elites are scaled by `s` in `shoot()`, so use `2 / s` model units.
+- Never bob or slide a whole body by 1 px or a fraction: it reads as jitter. Move bodies in steps of 2 px (`bobAt()`).
 - To test the Vigil or high Stations quickly from the console: `HS.SAVE.cleared = 3` (opens Station V and the Vigil), `HS.SAVE.vigilOpen = 10`.
 - iPhone Safari has a total canvas memory limit; past it every draw throws "the object is in an invalid state". Empty big canvases you replace (`c.width = c.height = 0`, as `freeRoomCanvases` does) instead of waiting for garbage collection.
 - Errors never stop the loop; they are logged instead. If the owner reports a bug, ask what the pause screen says under BUG LOGGED, or read `localStorage['hollow-saint-errors']`.
 - `text()` measures (cached in `TEXT_W`, at scale 1) and queues; the real font is drawn after the pixel layer, so text always sits on top of its layer. A window over another window needs `layerBreak()` first, or the lower window's text shows through. `small: true` is the smaller size.
 - Audio starts on the first tap (iOS rule). Music streams through `<audio>` elements, effects are decoded buffers. `AUDIO.set([...])` picks the loops; `sfx(name)` plays an effect.
-- The sound packs are not committed and not in a fresh container: download them again into a scratch folder (layout in `build-sfx.py`'s header) before rebuilding any sound. Treat downloads as untrusted (own folder, `python3 -I`).
-- `node tools/sprites.mjs` takes about 16 s since round 31 (the two Ossuary Wardens are large).
-- Rebuild sound effects with `python3 tools/build-sfx.py <src> [names]` (needs numpy) and music loops with `tools/build-audio.sh <src>`, after downloading the packs in `docs/CREDITS.md`; the sources are not committed. Each recipe in `build-sfx.py` lists its layers; `lu=` is the loudness it is levelled to.
+- The sound packs are not committed and not in a fresh container; `tools/sound/README.md` says how to fetch the GitHub libraries before rebuilding any sound. Treat downloads as untrusted (own folder, `python3 -I`).
+- `node tools/sprites.mjs` takes about 28 s for everything (round 211), one worker a core.
+- Rebuild sound effects with `tools/sound/build.py` and music with `tools/build-loops.py` and `tools/build-audio.sh` (sources in `docs/CREDITS.md`).
