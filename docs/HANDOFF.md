@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-25, after round 213 (build 213 on `master`). Read
+Last updated 2026-12-25, after round 214 (build 214 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -377,6 +377,11 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   outcome, attach screenshots.
 
 ## Next steps (ideas, building on what is there)
+
+- **After round 214:** (1) ask the owner whether the omen cards change a descent enough, and whether they come fast enough; (2) ask whether the Offering Wall fills at the right pace (about 10 descents to the
+  first mark, 120 to fill it) and whether selling still feels worth it beside it; (3) the Vesper leans on one rite now the way the Saint did on the Hundredfold: Crippling Cut does about three quarters of the
+  best build's crowd damage; (4) the rites were measured with `best.cjs` `matrix` only, against dummies that cannot die: ask which ones the owner uses now; (5) still open from the old list: Seams, Grafts.
+  `AUTO_CUT` is still off: remind the owner by round 216.
 
 - **After round 213:** (1) ask the owner how companions feel: whether they grow fast enough (bond 10 takes 5,000 kills, about 20 descents) and whether they hit hard enough late (2 to 3% of a strong set's damage
   at Station XII); (2) ask whether vows pay enough to be worth it; (3) the strange places come up about one trip in four: ask if that is too rare; (4) balance of the classes at the top was measured with
@@ -951,6 +956,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
    elites, no dashing) with their own leaderboard.
 
 ## History by round
+
+- **Round 214:** the owner: "All" (round 213's five ideas). (1) Companions: their blows follow the Saint's own damage (`ALLY_SHARE`), so beside a strong set they do 10 to 14% at Station XII, not 2 to 3%. (2) The
+  Hundredfold did nine tenths of the best Saint's damage and ran 80 to 90% of the time: only its side bolts are the rite's now, it needs 6 s to charge, the other rites recharge twice as fast during it and the
+  crossbow hits 25% harder; it does about half now. (3) Every rite in every set was measured (`matrix`): the ones that were last everywhere hit harder (`RITE_K`), more so with six pieces of their own set (`RITE_OWN`);
+  rites can crit, and leave something behind (`RITE_MARK`: soaked, burning, linked). (4) The omen deck: cards from Wardens, three laid before a descent, readings for three of a kind. (5) The Offering Wall in the
+  court by the Pilgrims' Gate. Told wrong in round 213: the Saint was 2.2 times the Vesper at the top, not 1.4 (one measurement was read as the other); the gap now is in `docs/BUILDS.md`.
 
 - **Round 213:** the owner: "All" (round 212's five ideas). (1) The Lesser Vow was in every best build: it now adds a piece to one set only, and other altar powers were raised (Hallowed cards say how much). (2) The three
   classes at the top: with two sets at four pieces the stronger bonus counts in full and the other half, only the better Warden bonus counts, crowded shards add less, and the Vesper's Calling was reworked (Hamstring, Ever Ready,

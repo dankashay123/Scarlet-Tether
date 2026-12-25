@@ -32,7 +32,7 @@ const SOFT_SHEETS = new Set(['ui']);
 setRes(1);
 // v5: sculpted models (tools/sdf.mjs) replace hand-drawn animations by name.
 const OVR = {};
-for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'guests', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'kin', 'season', 'window', 'gaol', 'odd']) {
+for (const m of ['saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'guests', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'kin', 'season', 'window', 'gaol', 'odd', 'omens', 'offer']) {
   let set;
   try { set = (await import(`./models/${m}.mjs`)).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') console.warn(`models/${m}.mjs failed to load: ${e.message}`); continue; }
   for (const [sh, anims] of Object.entries(set)) OVR[sh] = { ...OVR[sh], ...anims };
@@ -132,7 +132,7 @@ function sheet(name, anims, extra = {}) {
 }
 // Round 203: things that stand on the ground end where the ground begins: the dark line under the foot is taken off (the
 // game lays a shadow there, on whatever ground it is), so nothing looks cut out and stuck on.
-const SEATED = new Set(['hall', 'props', 'loot', 'town', 'town2', 'street', 'moor', 'fen', 'ash', 'salt', 'arrive', 'hunt', 'arena', 'trade', 'wild', 'night', 'grave', 'captive', 'city', 'rare', 'home', 'camp', 'errand', 'kin', 'season']);
+const SEATED = new Set(['hall', 'props', 'loot', 'town', 'town2', 'street', 'moor', 'fen', 'ash', 'salt', 'arrive', 'hunt', 'arena', 'trade', 'wild', 'night', 'grave', 'captive', 'city', 'rare', 'home', 'camp', 'errand', 'kin', 'season', 'offer']);
 const UNSEATED = /^(beds|bed|boards|chalk|coats|pane|rug|icon|gear|slot|legend|setitem|mythic|ingr|marms|aarms|coin|orb|key|vial|gem|rub|test|indul|tear|ember|wall|decor|pilaster|web|hangchain|quill|bait|sign)/;
 function seat(f) {
   const px = f.px || (f.frame && f.frame.px); if (!px || !f.w) return f; const ink = IDX.outline, w = f.w, h = f.h; let foot = -1;

@@ -1,6 +1,6 @@
 # The strongest build of each class
 
-Round 212, searched again in round 213 after the changes to the Lesser Vow, to two sets worn at once and to the Vesper's Calling. The owner asked which combination of everything is best for each class, and for a way to put it on: the dev menu's BUILD tab wears it, puts it
+Round 212, searched again in round 213 (the Lesser Vow, two sets worn at once, the Vesper's Calling) and, for rites, altar and Rubrics, in round 214 (every rite changed, the Hundredfold cut down). The owner asked which combination of everything is best for each class, and for a way to put it on: the dev menu's BUILD tab wears it, puts it
 in the bag, or gives your own things back. The data is `BEST` in `index.html`.
 
 ## How it was found
@@ -17,16 +17,19 @@ in the bag, or gives your own things back. The data is `BEST` in `index.html`.
 
 - **Two sets with four pieces or more, or a full set with a little of another.** Since round 213 the Lesser Vow adds a piece to one set only and the weaker of two bonuses counts half, so this is
   no longer three times as strong as a full set with Hallowed pieces, at most about a third stronger where both were measured. None of the three builds uses the Lesser Vow now.
-- **The three classes are close.** Damage in the fixed test, with the Anchoress as 100%: the Saint about 125%, the Vesper about 90%. In round 212 the Saint did 3.6 times what the Vesper did.
+- **The three classes are close in a crowd, less so against one foe.** Round 214, three seeds each: in a crowd the Vesper and the Saint do about 80% of what the Anchoress does; against one Warden-like foe the
+  Saint does 2 to 3 times what the other two do. By the score, which weighs both and the health lost, the Saint is about 1.5 times the others. In round 213 it was 2.2 times the Vesper (this page said 1.4,
+  which was wrong), in round 212 3.6 times.
+- **The Offering Wall is counted as full** (+11% damage, +8% health, and small gains elsewhere).
 - **Gear stats do not have to be chosen.** With ten mythic pieces nearly every stat reaches its cap. Take damage and health on every piece, then crit, armour, life on kill, Fervour, dash and speed
   until each is full. The Graven and Beatified lines reach their caps too.
 - **Three of the ten enchants are the same for everyone:** Frostbite, the Hunger and Stormlink.
 - **Broken pictures matter less than stats** for a build like this: petals filled with good glass beat them, except the Candles.
-- These builds are far beyond what the game asks: the Saint's kills over 20 foes a second at Vigil 200 in the test and loses almost no health.
+- These builds are far beyond what the game asks: the Saint's kills about 20 foes a second at Vigil 200 in the test and loses almost no health.
 
 ## The Saint
 
-The Hundredfold does about nine tenths of the damage in a crowd, and most of it against a Warden.
+The Hundredfold's side bolts do about half the damage in a crowd (nine tenths before round 214), the crossbow and Chain of Penance a sixth each. Ember Step is in the first slot because it recharges twice as fast during the Hundredfold; Nail Storm is about 15% behind it.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
@@ -41,8 +44,8 @@ The Hundredfold does about nine tenths of the damage in a crowd, and most of it 
 | Crossbow | The Silent Arbalest | Last Light |
 | Quiver | The Brazier Quiver | Reaper's Mark |
 
-- **Altar:** Hands That Counted Coins, Seal of the First Tithe, The Quiver of No Mercy
-- **Rites and their Rubrics:** Nail Storm: Zeal, Mercy, Echo; Chain of Penance: Swiftness, Zeal, Echo; The Hundredfold: Might, Swiftness, Echo
+- **Altar:** The Tallyman's Case, Seal of the First Tithe, The Quiver of No Mercy
+- **Rites and their Rubrics:** Ember Step: Zeal, Mercy, Echo; Chain of Penance: Swiftness, Zeal, Echo; The Hundredfold: Might, Swiftness, Echo
 - **Passives:** First Blood, Headsman's Eye, Elite Hunter, Zealous Fury
 - **Pets:** Nail Finch, Stone Cherub, and for finding Tithe Cat, Ember Fox
 - **Gems:**
@@ -53,11 +56,11 @@ The Hundredfold does about nine tenths of the damage in a crowd, and most of it 
 - **Window:** no broken picture; 5 full petals; adds up to fortune 59.2, ritepower 35.1, quickdash 26, devout 15.4, crit 14.9, bane 12.1, warding 10, poise 5
 - **Talents:** Offence: Piercing, Great Bolt, The Mark, Blood Frenzy, The Cull. Rites: Cadence
 
-Played by the auto pilot on real maps this build kills about three times as fast as the Hundred Nails with the Drowned Font, and four times as fast as the Pilgrim's Stride with the Burning Choir.
+Before round 214 the auto pilot killed about three times as fast with this gear as with the Hundred Nails and the Drowned Font on real maps. That was not measured again.
 
 ## The Vesper
 
-Crippling Cut does half the damage, the blades and Blood Hook most of the rest. Hamstring in the Calling is what makes it work against a Warden.
+Crippling Cut does about seven tenths of the damage in a crowd. Against a Warden Blood Hook, Crippling Cut and the blades share it. Hamstring in the Calling is what makes it work there.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
@@ -72,7 +75,7 @@ Crippling Cut does half the damage, the blades and Blood Hook most of the rest. 
 | Blades | The Penitent's Prod | The Deep Well |
 | Satchel | The Bloodletter | Relentless |
 
-- **Altar:** Sabatons of the Ember Step, The Long Descent, The Satchel of No Mercy
+- **Altar:** The Venom-Stained Gloves, The Long Descent, The Satchel of No Mercy
 - **Rites and their Rubrics:** Crippling Cut: Might, Swiftness, Echo; Blood Hook: Might, Swiftness, Ward; The Red Hour: Swiftness, Zeal, Ward
 - **Passives:** Pilgrim's Pace, Headsman's Eye, Elite Hunter, Second Wind
 - **Pets:** White Lamb, Stone Cherub, and for finding Tithe Cat, Ember Fox
@@ -103,7 +106,7 @@ Judgement of Relics does half the damage in a crowd and her shards the other hal
 | Reliquary | The Glass Martyr | The Hunger |
 | Phylactery | The Glass Martyr | Splinter |
 
-- **Altar:** The Silent Reliquary, Mantle of the Walled Cell, The Penitent's Reliquary
+- **Altar:** The Silent Reliquary, Seal of the First Tithe, The Penitent's Reliquary
 - **Rites and their Rubrics:** Ember Relic: Swiftness, Zeal, Ward; Splinter Crown: Might, Zeal, Mercy; Judgement of Relics: Might, Swiftness, Echo
 - **Passives:** First Blood, Headsman's Eye, Elite Hunter, Warden-Breaker
 - **Pets:** Votive Wisp, White Lamb, and for finding Tithe Cat, Ember Fox

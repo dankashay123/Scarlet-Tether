@@ -22,6 +22,7 @@ const S = process.argv[2], [w, h] = (process.argv[3] || '844x390').split('x').ma
   await p.evaluate(() => { for (let k = 0; k < 14; k++) { HS.winPanes().push(HS.paneMake(k % 4, k % 4)); HS.gaolAdd({ name: `OTTILIE OF THE LAST PEW ${k}`, type: ['seraph', 'golem', 'abbess'][k % 3], affixes: ['swift', 'warded'] }); } HS.pastS().c = 5; HS.SAVE.cleared = Math.max(HS.SAVE.cleared ?? -1, 19); });
   shots.push(['window', () => HS.openWindow()], ['gaol', () => HS.openGaol()], ['past', () => HS.openPast()]);
   shots.push(['vows', '(() => { SAVE.cleared = 19; openDescent(); openVows(); })()'], ['kin', "(() => { SAVE.freed = { odo: 1, merrin: 1, tamsin: 1 }; SAVE.comp = { on: 'merrin', b: { merrin: { x: 1900, p: [1] } } }; openKin('merrin'); })()"]); // round 213
+  shots.push(['deck', "(() => { SAVE.deck = Object.fromEntries(CARDS.map((c, i) => [c.id, 1 + i % 6])); SAVE.omenSel = ['iron', 'swift', 'gems']; openDescent(); openDeck(); })()"], ['wall', "(() => { SAVE.omenSel = []; for (let k = 0; k < 5; k++) wallLeave(Array.from({ length: 16 }, (_, i) => rollItem(i % 4, 4 + k * 5))); game.toast = null; openWall(); game.slip = null; })()"], ['wherewall', "openWhere('wall')"], ['wherecards', "openWhere('cards')"]); // round 214
   const problems = [];
   const only = process.env.ONLY ? process.env.ONLY.split(',') : null; // ONLY=inv,rites photographs some
   for (const [n, f] of shots) { if (only && !only.includes(n)) continue;
