@@ -30,7 +30,8 @@ const BUILDS = [['none', null, null], ...SETS.map((k) => [k, k, null]), ...SETS.
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(1500); if (process.env.SETK) await p.evaluate((o) => Object.assign(HS.SETK, o), JSON.parse(process.env.SETK)); // SETK='{"choir":1.5}' tries other set numbers
+  await p.goto('http://localhost:' + (process.env.PORT || 8123) + '/?run'); await p.waitForTimeout(1500); if (process.env.SETK) await p.evaluate((o) => Object.assign(HS.SETK, o), JSON.parse(process.env.SETK)); // SETK='{"choir":1.5}' tries other set numbers
+  if (process.env.JS) await p.evaluate(process.env.JS); // round 214: JS='RITE_K.font = 2' tries other numbers; PORT= another build
   // PASSIVES=a,b,c,d wears passives, TALENTS='{"might":5}' learns talents, LVL sets the Saint level (round 89).
   // RUB=might (or might,swift) sockets a tier III Rubric of each kind on all three rites of every build (round 100).
   // Round 126: ALTAR=id,id sockets those Hallowed powers (LEGENDS ids) on every build, as if learned at the altar.

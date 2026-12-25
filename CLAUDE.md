@@ -316,7 +316,8 @@ Add `?prof` to the URL to fill `HS.PROF` with per-system ms per frame. Each test
 - **Round 200, the sixth grave:** `SIDE.tally` opens when `huntsDone()` is 5 (`need`), `goUnder()` starts the descent (`run.under`, `isUnder()`, kept in `SAVE.suspend`; a rooms map at the deepest Station, always the Tallyman, clears no Station). A Warden with `grave: true` is never in a Station's list. The dev REGIONS tab has a SIXTH GRAVE row.
 - **Round 200, loot names:** `drawDropLabels` places names in screen space, at most `LABEL_MAX`, clear of `hudZones()` (also used by damage numbers) and each other; `d.lab` keeps a name's spot. A new fixed HUD piece needs a line in `hudZones`.
 - **Round 214, what rites leave behind:** `RITE_MARK[id]`: `soak` (25% more damage taken), `kindle` (a burning foe bursts when it dies), `link` (a bound foe takes 10% of all the damage you deal to them), `ward`.
-  Rites crit (`riteCritK`). `RITE_K[id]` is a rite's strength, `RITE_OWN[id]` its extra with six pieces of its own set (written on the Rites panel by itself). A new rite needs a mark if it fits one and a run of
+  Rites crit (`riteCritK`). `RITE_K[id]` is a rite's strength, `RITE_OWN[id]` its extra with six pieces of its own set (written on the Rites panel by itself). After any change here run `setbal.cjs` too (ONLY=, JS=, PORT=): stronger rites had put the Font and the Choir at twice the other
+  sets, so `SETK.six` lost its lines for both. A new rite needs a mark if it fits one and a run of
   `best.cjs matrix`. A Warden is held for at most 1 s in 8 (`wardenLoose`).
 - **Round 214, the Hundredfold:** `HUNDRED` (`rate`, `cd` for the other two rites, `bow` the crossbow's own damage, `fill` the least seconds it needs to charge). Only the side bolts carry the rite; the middle one
   (`b.own`) is the crossbow's. The aim is about half of the best Saint's damage, not nine tenths.
