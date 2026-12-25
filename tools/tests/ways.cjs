@@ -1,18 +1,19 @@
 // Playwright check. Serve the repo on :8123 first (python3 -m http.server 8123).
+// SEASON=0..3 holds one season of the year (snow, flood, candles, ash).
 // Usage: node tools/tests/ways.cjs [maps] [kinds]   kinds: regions,rooms,open,story,under,town (default all); one region by its id: moor,fen,ash,salt,isle,acre
 // Round 206: nothing that stands on a map may close a way. Ground a Saint could walk over with two tiles of room before
 // anything was placed must still be reached that way from the start, however the map is dressed. Lists every pocket cut off
 // (12 places or more), what closes it, and the ways left narrower than two tiles. Keep it at 0.
 const { chromium, devices } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
-const N = +(process.argv[2] || 12), KINDS = (process.argv[3] || 'regions,rooms,open,story,under,town').split(',');
+const SEASON = process.env.SEASON ?? null, N = +(process.argv[2] || 12), KINDS = (process.argv[3] || 'regions,rooms,open,story,under,town').split(',');
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(800);
   let total = 0, maps = 0;
   for (const kind of KINDS) {
-    const res = await p.evaluate(({ N, kind }) => {
-      const out = []; let maps = 0; const S = HS.SAVE, g = HS.game; S.story = 10; S.ending = 1; S.cleared = 29;
+    const res = await p.evaluate(({ N, kind, SEASON }) => {
+      const out = []; let maps = 0; const S = HS.SAVE, g = HS.game; S.story = 10; S.ending = 1; S.cleared = 29; if (HS.setSeason) HS.setSeason(SEASON);
       const check = (tag) => { maps++; const R = HS.room, T = 16, w = R.w, h = R.h, base = R.baseSolid, sol = (x, y) => R.isSolid(x, y);
         const gates = new Set((R.rooms || []).flatMap((r) => (r.gates || []).flatMap((q) => q.tiles.map(([x, y]) => y * w + x))));
         const f0 = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (!(base ? base[y * w + x] : sol(x, y)) || gates.has(y * w + x)), f1 = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (!sol(x, y) || gates.has(y * w + x));
@@ -31,7 +32,7 @@ const N = +(process.argv[2] || 12), KINDS = (process.argv[3] || 'regions,rooms,o
       if (kind === 'under' && HS.goUnder) for (let i = 0; i < Math.min(N, 8); i++) { g.nextSeed = 900 + i * 37; HS.goUnder(); g.dialog = null; g.ask = null; HS.newRun(); g.state = "play"; if (HS.room.baseSolid) check(`under ${900 + i * 37}`); }
       if (kind === 'town') { HS.enterTown(false); check('town'); }
       return { out, maps };
-    }, { N, kind });
+    }, { N, kind, SEASON });
     total += res.out.length; maps += res.maps; console.log(kind, 'maps', res.maps, 'closed', res.out.length); for (const l of res.out.slice(0, 14)) console.log('  ', l);
   }
   console.log(`ways: ${maps} maps, closed ${total}`); console.log('errors', errs.length, errs.slice(0, 3)); await b.close();
