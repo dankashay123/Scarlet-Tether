@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-24, after round 210 (build 210 on `master`). Read
+Last updated 2026-12-25, after round 212 (build 212 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -377,6 +377,11 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   outcome, attach screenshots.
 
 ## Next steps (ideas, building on what is there)
+
+- **After round 212:** (1) ask the owner how the best builds play (dev menu, BUILD) and whether anything in them feels broken: they are far stronger than what the Stations ask for,
+  most of it from wearing five pieces of one set and three of another with the Lesser Vow at the altar; (2) ask whether the week's descent is the right length (marks at 6 and 4 minutes);
+  (3) look again at the Flood, the Candle Weeks and the Ashfall in the regions when each begins; (4) still open: the Offering Wall, Seams, Grafts, companions, the omen deck, Vows.
+  `AUTO_CUT` is still off: remind the owner by round 213.
 
 - **After round 211:** (1) ask the owner how the broken window feels to lay on a phone, and whether they have met a broken picture yet (10% of
   Wardens at VIII and deeper, more after dry spells); (2) ask whether the slips of paper that explain things come too often; (3) the Flood, the Candle Weeks
@@ -941,6 +946,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
    elites, no dashing) with their own leaderboard.
 
 ## History by round
+
+- **Round 212:** the owner: "All" (round 211's five ideas), "please let me be able to run behind this building" (the clock tower), and "test and see what combination of everything is the best for each
+  class ... and add an option for each saint to obtain/equip the entire set in the dev menu". (1) Vael's buildings are solid only at their foot; what hides the Saint turns to glass.
+  (2) The best build of each class, searched by measuring one system at a time at Vigil 200 (`best.cjs`, `docs/BUILDS.md`), and the dev BUILD tab. (3) The Window over a long stretch of play (`glass.cjs`):
+  the glass fills it after about 20 descents, the first whole picture came after 61 and now after 46; the Drowned Bell, the Black Sun and the Last Sheaf did almost nothing (4 to 8%) and now give 15 to 20%, or a sixth less
+  damage taken. (4) Season elites hide and die in their own way. (5) The seasons reach the five regions. (6) The week's descent. (7) Vael talks about the last run. Fixed: THE RESTLESS added no foes from about Station XII.
 
 - **Round 211:** the owner: "Can you make The Window pieces not the same shapes as torchlight? Like ideally broken pieces of stained glass", three of
   round 210's suggestions, "a pass on the whole game for bugs, code that's not used anymore, issues with anything gameplay related, polishing, etc.",
