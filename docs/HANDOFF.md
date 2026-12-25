@@ -3882,6 +3882,8 @@ These hosts are allowed now. Notes: Steam's `api/appdetails` and the App Store p
 
 ## Gotchas
 
+- A test must wait for the page (`waitForFunction` on `HS.room` and the scene), never a fixed time: on a busy machine the page starts its own run later and replaces the test's (round 211: `round198.cjs`, `ab.cjs`; others may still do it).
+- Run `node tools/swallow.mjs` as the very last thing before shipping. In round 211 it caught a comment that had cut off a check behind it.
 - `node tools/sprites.mjs` must be re-run after any model change. The sheets are committed, so commit them too.
 - A model set that throws on import only prints a warning, and its pictures are then missing from the sheet. Read the build output.
 - The test server is a plain `python3 -m http.server 8123`. Background servers in cloud sessions time out after about 2 h.
