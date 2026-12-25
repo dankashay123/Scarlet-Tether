@@ -4357,6 +4357,8 @@ const TOWN_THINGS = [
   // the barracks yard
   ['c', 'butts', 2286, 1846, 0], ['c', 'butts', 2352, 1846, 1], ['c', 'butts', 2624, 1846, 1], ['c', 'butts', 2690, 1846, 0], ['c', 'rack', 2216, 1880], ['c', 'rack', 2766, 1916], ['c', 'rack', 2216, 1956], ['s', 'hay', 2300, 1994], ['s', 'hay', 2318, 2010], ['s', 'hay', 2640, 2004], ['s', 'crate_stack', 2400, 1800], ['s', 'crate_stack', 2576, 1800], ['s', 'trough', 2200, 1810], ['c', 'wagon', 2740, 2010, 0, true], ['s', 'woodpile', 2780, 1830], ['s', 'woodpile', 2780, 1852], ['c', 'coffins', 2230, 2012],
 ];
+// Round 212: how far back from its foot a building of Vael is solid (64 px unless it stands here).
+const FOOT_BACK = { clock: 60, church: 96, granary: 88, barracks: 80, high: 72, tavern: 84, forge: 84, burnt: 60, fallen: 52 };
 const TOWN_SHEDS = [[140, 0], [274, 1], [470, 1], [604, 0], [790, 0], [980, 1], [1114, 0], [1660, 0], [1794, 1], [2000, 1], [2220, 0], [2354, 1], [2620, 1], [2752, 0]];
 const TOWN_BOATS = [[180, 1564, 0], [610, 1566, 1], [820, 1562, 2], [1150, 1565, 0], [1700, 1563, 1], [1900, 1566, 2], [2420, 1564, 0], [2660, 1566, 1]];
 
@@ -4603,7 +4605,7 @@ function makeTown() {
   { const y00 = base & ~1, CW = PW >> 1, CH = (PH - y00 + 1) >> 1, cells = new Uint32Array(CW * CH), u = (c) => (c.u ??= rgbCell(c));
     for (let y = y00; y < PH; y += 2) for (let x = 0; x < PW; x += 2) {
       let k = -1, kind = '';
-      if (x >= A.x0 - 30 && y < A.y1 + 30) { k = Math.min(x - A.x0, 40); k = Math.min(k, A.y1 + 6 - y + (vn(x, y, 30, 8) - 0.5) * 16); kind = 'acre'; const p0 = 26 - Math.abs(x - 2040 + (vn(x, y, 60, 4) - 0.5) * 24), p1 = 24 - Math.abs(y - 636 + (vn(x, y, 60, 14) - 0.5) * 20); if ((p0 > 0 && y > 620) || (p1 > 0 && x > 2016 && x < 2700)) kind = 'path'; }
+      if (x >= A.x0 - 30 && y < A.y1 + 30) { k = Math.min(x - A.x0 + (vn(x, y, 34, 9) - 0.5) * 30 + (vn(x, y, 9, 10) - 0.5) * 8, 40); k = Math.min(k, A.y1 + 6 - y + (vn(x, y, 30, 8) - 0.5) * 16); kind = 'acre'; const p0 = 26 - Math.abs(x - 2040 + (vn(x, y, 60, 4) - 0.5) * 24), p1 = 24 - Math.abs(y - 636 + (vn(x, y, 60, 14) - 0.5) * 20); if ((p0 > 0 && y > 620) || (p1 > 0 && x > 2016 && x < 2700)) kind = 'path'; }
       else if (x > 2540 && y > 1140 && y < 1400) { k = rag(x, y, 2590, 1186, 2806, 1346); kind = 'green'; }
       else if (x > 1950 && x < 2290 && y > 1250 && y < 1450) { k = rag(x, y, 1990, 1284, 2246, 1408); kind = 'yard'; }
       else if (x > 2120 && y > 1770) { k = rag(x, y, 2170, 1812, 2830, 2120, 34); kind = 'yard'; }
@@ -4668,10 +4670,12 @@ function makeTown() {
   for (const x of [SG.x0 - 80, SG.x1]) block(x, PH - 104, x + 80, PH);
   const ground = SN ? seasonGround(SN, rc, { PW, PH, w, h, base, vn, hsh, rows }) : {}; // round 211
   // --- Buildings. The north row is baked (nothing walks behind it); the rest are props drawn in depth order, solid from the
-  // foot up to 40 px under the ridge, so nobody gets lost behind a street.
+  // foot back over the ground they really cover (FOOT_BACK), so the Saint can go round behind them; while something hides the Saint
+  // it turns to glass (p.fd, round 212). `veiled` keeps walkers and the lamplighter from strolling where nobody sees them.
+  const veiled = new Set();
   const windows = (sheet, dark, lit, x, y, life) => (dark.win ? dark.win.map(([a, b, c, d, e]) => { const W0 = { sheet, x: x + a, y: y + b, w: c, h: d, cw: e, sx: lit.x + a, sy: lit.y + b, life, on: rng() < life, k: 0, t: 4 + rng() * 40, L: { x: x + a + c / 2, y: y + b + d / 2 + 10, r: 0, c: 'ember', a: 0.6, flick: rng() * 9 } }; W0.k = W0.on ? 1 : 0; wins.push(W0); lights.push(W0.L); return W0; }) : null);
   const bake = (sheetName, anim, cx, b, i = 0) => { const f = frameOf(sheetName, anim, i); { const c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const g = c.getContext('2d'); g.drawImage(IMG[sheetName], f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0b0710'; g.fillRect(0, 0, f.w, f.h); rc.save(); rc.beginPath(); rc.rect(0, b - 150, PW, 190); rc.clip(); rc.globalAlpha = 0.16; for (const [dx, dy] of anim === 'tree' ? [[10, 0], [14, 0]] : [[8, 4], [16, 8], [24, 12]]) rc.drawImage(c, Math.round(cx - f.w / 2) + dx, b - f.h + 2 + dy); rc.restore(); c.width = 1; } rc.drawImage(IMG[sheetName], f.x, f.y, f.w, f.h, Math.round(cx - f.w / 2), b - f.h + 2, f.w, f.h); liveAdd(sheetName, f, cx - f.w / 2, b - f.h + 2); return f; };
-  const front = (sheetName, anim, cx, b, i = 0, depth, inset = 6) => { const f = frameOf(sheetName, anim, i), p = { kind: anim, sheet: sheetName, anim, x: cx, y: b + 1, frame: i, big: f.h + 20, bldg: true }; props.push(p); block(cx - f.w / 2 + inset, b - (depth ?? f.h - 40), cx + f.w / 2 - inset, b); return p; };
+  const front = (sheetName, anim, cx, b, i = 0, depth, inset = 6) => { const f = frameOf(sheetName, anim, i), p = { kind: anim, sheet: sheetName, anim, x: cx, y: b + 1, frame: i, big: f.h + 20, bldg: true }; props.push(p); block(cx - f.w / 2 + inset, b - Math.min(depth ?? f.h - 40, FOOT_BACK[anim] || 64), cx + f.w / 2 - inset, b); for (let ty = Math.floor((b - f.h + 20) / TILE); ty * TILE < b; ty++) for (let tx = Math.floor((cx - f.w / 2) / TILE); tx * TILE < cx + f.w / 2; tx++) if (depth !== 0) veiled.add(ty * w + tx); return p; };
   const chimney = (x, y) => smoke.push({ x, y, t: rng() * 2 });
   const life = (x, y) => (y > 1600 ? (x < 900 ? 0.05 : 0.2) : x < 870 ? 0.34 : 0.42);
   bake('town2', 'gate', 224, base); lights.push({ x: 224, y: base - 260, r: 130, c: 'ember', a: 0.7, flick: 2 });
@@ -4682,7 +4686,6 @@ function makeTown() {
   bake('town2', 'mausoleum', TOWN_CELLS, base);
   for (const r of rows) for (const b of r.B) { const fr = FR(b.a, b.v), x = b.x + b.f.w / 2, ruin = !isC(b.a), p = front('city', b.a, x, r.foot, fr, ruin ? Math.min(84, b.f.h - 40) : undefined, 2);
     if (!ruin) { const hl = HOME_DOOR.lodge, lit = homeSt('lodge') && hl.y === r.foot && hl.x > b.x && hl.x < b.x + b.f.w ? 1 : life(x, r.foot), W0 = windows('city', b.f, CF[b.a][fr + 1], b.x, r.foot - b.f.h + 2, lit); if (W0) { p.wins = W0; if (W0.some((q) => q.on)) chimney(x + b.f.w * 0.28, r.foot - b.f.h + 6); } } }
-  block(1824, base, A.x0, 928); // behind the clock tower
   for (const [x, foot] of [[384, 1040], [1440, 1904]]) { front('city', 'streetarch', x, foot, 0, 0); for (const s of [-1, 1]) block(x + s * 66 - 18, foot - 26, x + s * 66 + 18, foot); }
   for (const [x, v] of TOWN_SHEDS) front('city', 'shed', x, PH - 66, v, 60);
   // The trades that are still open.
@@ -4738,10 +4741,10 @@ function makeTown() {
   { const G1 = TOWN_GAOL, p = place('gaolmouth', G1.x, G1.y, 1, { sheet: 'gaol', anim: 'mouth' }); p.big = 120; block(G1.x - 56, G1.y - 40, G1.x - 31, G1.y); block(G1.x + 31, G1.y - 40, G1.x + 56, G1.y); block(G1.x - 32, G1.y - 40, G1.x + 32, G1.y - 6); const P1 = TOWN_PAST; place('five', P1.x, P1.y, 1, { sheet: 'past', anim: 'five', frame: Math.min(5, (SAVE.past && SAVE.past.c) || 0) }); block(P1.x - 34, P1.y - 12, P1.x + 34, P1.y); lights.push({ x: P1.x, y: P1.y - 30, r: 60, c: 'flame', a: 0.7, flick: 3 }); } // round 210: the Gaol's stair and the slab before the vault of Those Before You
   brazier(Y.x - 88, Y.y - 50); brazier(Y.x + 88, Y.y - 50); brazier(Y.x - 130, Y.y + 80); brazier(Y.x + 130, Y.y + 80);
   // A walk's straight lines, bent round whatever stands in their way (once, here: the walkers then follow plain points).
-  const streets = (P) => { const free = (x, y) => !isSolid(Math.floor(x / TILE), Math.floor(y / TILE)), clear = ([ax, ay], [bx, by]) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 6); for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, y = ay + (by - ay) * k / n; if (!free(x - 7, y) || !free(x + 7, y) || !free(x, y - 6) || !free(x, y + 3)) return false; } return true; };
+  const shut = (x, y) => isSolid(x, y) || veiled.has(y * w + x), streets = (P) => { const free = (x, y) => !shut(Math.floor(x / TILE), Math.floor(y / TILE)), clear = ([ax, ay], [bx, by]) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 6); for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, y = ay + (by - ay) * k / n; if (!free(x - 7, y) || !free(x + 7, y) || !free(x, y - 6) || !free(x, y + 3)) return false; } return true; };
     const out = [P[0]]; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (!clear(a, b)) {
       const S = Math.floor(b[1] / TILE) * w + Math.floor(b[0] / TILE), G0 = Math.floor(a[1] / TILE) * w + Math.floor(a[0] / TILE), D = new Float32Array(w * h).fill(1e9), from = new Int32Array(w * h).fill(-1), B = [[S]]; D[S] = 0;
-      for (let c = 0; c < B.length && c < 4000; c++) for (const q of B[c] || []) { if (D[q] < c / 2 || q === G0) continue; const qx = q % w, qy = (q / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = qx + dx, Yy = qy + dy; if (isSolid(X, Yy)) continue; const t = Yy * w + X, tight = isSolid(X + 1, Yy) || isSolid(X - 1, Yy) || isSolid(X, Yy + 1) || isSolid(X, Yy - 1) || isSolid(X, Yy + 2), v = D[q] + (tight ? 4 : 1); if (v < D[t]) { D[t] = v; from[t] = q; (B[Math.round(v * 2)] ||= []).push(t); } } }
+      for (let c = 0; c < B.length && c < 4000; c++) for (const q of B[c] || []) { if (D[q] < c / 2 || q === G0) continue; const qx = q % w, qy = (q / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = qx + dx, Yy = qy + dy; if (shut(X, Yy)) continue; const t = Yy * w + X, tight = shut(X + 1, Yy) || shut(X - 1, Yy) || shut(X, Yy + 1) || shut(X, Yy - 1) || shut(X, Yy + 2), v = D[q] + (tight ? 4 : 1); if (v < D[t]) { D[t] = v; from[t] = q; (B[Math.round(v * 2)] ||= []).push(t); } } }
       const L = []; for (let q = G0, g = 0; q !== -1 && q !== S && g < 600; g++) { q = from[q]; if (q !== -1 && q !== S) L.push([(q % w) * TILE + 8, ((q / w) | 0) * TILE + 8]); }
       let at = a; for (let j = 0; j < L.length; j++) { const nx = L[j + 1] || b; if (!clear(at, nx)) { out.push(L[j]); at = L[j]; } } }
       out.push(b); } return out; };
@@ -4852,8 +4855,8 @@ function winLife(w, dt) {
   else if (s.st === 'stay') { if (s.act === 'stand' && s.t > s.d * 0.55 && !s.turned) { s.turned = true; if (rng() < 0.5) s.face = -s.face; } if (s.t > s.d) { s.st = 'out'; s.out = s.face > 0 ? w.w + 15 : -15; } }
   else if (go(s.out, WIN_PACE[s.id] || 14)) w.s = null;
 }
-function drawInside(w) {
-  const s = w.s, f0 = w.k, t = game.real; ctx.save(); ctx.beginPath(); ctx.rect(w.x, w.y, w.w, w.h); ctx.clip();
+function drawInside(w, a = 1) {
+  const s = w.s, f0 = w.k * a, t = game.real; ctx.save(); ctx.beginPath(); ctx.rect(w.x, w.y, w.w, w.h); ctx.clip();
   if (s && IMG.inside) { let anim = s.id, i = 2, face = s.walk ? s.dir : s.face || s.dir, dy = s.id === 'kid' ? 9 : 0;
     if (s.walk) { const n = SPR.inside.anims[s.id === 'drink' ? 'man' : s.id].length; anim = s.id === 'drink' ? 'man' : s.id; i = Math.floor((s.ph || 0) * n) % n; }
     else if (s.act === 'look') { anim = 'look'; face = 1; i = s.st === 'draw' ? (s.t < 0.25 ? 3 : 4) : s.t > 1 && s.t < 1.9 ? 2 : Math.floor(s.t * 1.4) % 2; }
@@ -4868,11 +4871,11 @@ function drawInside(w) {
   ctx.restore();
 }
 // The lit panes over a dark house, and whoever is behind them.
-function drawWins(L) {
+function drawWins(L, a = 1) {
   const cx = cam.x, cy = cam.y;
   for (const w of L) { if (w.k < 0.04 || w.x > cx + W || w.x + w.w < cx || w.y > cy + H || w.y + w.h < cy) continue;
-    ctx.globalAlpha = Math.min(1, w.k * (0.93 + 0.07 * Math.sin(game.real * 5 + w.L.flick))); ctx.drawImage(IMG[w.sheet], w.sx, w.sy, w.w, w.h, w.x, w.y, w.w, w.h);
-    if (w.h < 60) drawInside(w);
+    ctx.globalAlpha = a * Math.min(1, w.k * (0.93 + 0.07 * Math.sin(game.real * 5 + w.L.flick))); ctx.drawImage(IMG[w.sheet], w.sx, w.sy, w.w, w.h, w.x, w.y, w.w, w.h);
+    if (w.h < 60) drawInside(w, a);
     ctx.globalAlpha = 1; }
 }
 // The canal: slow glints, boats lying on the water, and the windows of the baked north row.
@@ -9943,7 +9946,7 @@ function drawQuestTracker(x, y) {
     for (const [t, done, more] of lines) { if (ry + 10 > lim) break; if (!more) { ctx.fillStyle = done ? PAL.stone3 : PAL.gold1; ctx.fillRect(x + 5, ry + 4, 3, 3); } text(fitText(t, w - 16, null, true), x + 13, ry, done ? PAL.stone3 : PAL.cloth0, sm); ry += 11; }
     yy = ry + 5;
   }
-  if (all.length > shown && yy + 10 < lim + 12) { text(`${all.length - shown} MORE IN QUESTS`, x + 13, yy - 1, PAL.stone3, sm); yy += 11; }
+  if (all.length > shown && yy + 10 < lim + 12) { text(`${all.length - shown} MORE IN QUESTS`, x + 13, yy - 1, PAL.cloth1, sm); yy += 11; }
   game.trackR = { x: x - 2, y: y0 - 2, w, h: yy - y0 };
   return yy;
 }
@@ -15788,6 +15791,7 @@ function render() {
   const D0 = DASHES.find((q) => q.id === looks().dash), dk = D0 && D0.rgb ? tintKey(saintSheet(), D0.rgb) : null;
   for (const g of ghosts) spr(saintSheet(), 'dash', g.i, g.x, g.y, dk ? { flip: g.face < 0, tint: dk, alpha: 0.5 * (1 - g.t / 0.2) } : { flip: g.face < 0, white: true, alpha: 0.45 * (1 - g.t / 0.2) });
   mark('shadows');
+  veilTick();
   // Y-sorted actors and props.
   const actors = [player, ...(isAnch() && player.hp > 0 && player.shards ? player.shards.map((sh, i) => ({ shardA: sh, si: i, y: sh.y })) : []), ...(isMelee() && player.hp > 0 && player.vd ? player.vd.d.map((d, i) => ({ vdA: d, si: i, y: d.y })) : []), ...(player.xb && player.hp > 0 ? [{ bow: true, y: player.y + (Math.sin(player.xb.ang) > 0.35 ? 3 : -3) }] : []), ...(game.scene === 'wound' ? Array.from({ length: censers() }, (_, ci) => ({ th: true, ci, y: thuriblePos(ci).y + 12 })) : []), ...room.npcs, ...enemies.filter((e) => (e.state !== 'spawn' || e.elite) && !e.under && !(e.spawnDelay > 0) && onScreen(e.x, e.y, cx, cy, 90)), ...falls.filter((f) => !(f.wd && f.soul) && (!f.cr || onScreen(f.e.x, f.e.y, cx, cy, 120))).map((f) => ({ fall: f, y: f.y })), ...room.props.filter((p) => onScreen(p.x, p.y, cx, cy, p.big || 90)), ...gores.filter((g) => onScreen(g.x, g.y, cx, cy, 160)).map((g) => ({ gore: g, y: g.y }))];
   for (const w of room.walls || []) for (const [tx, ty] of w.tiles) actors.push({ wall: w, tx, ty, y: ty * TILE + 15 });
@@ -15828,7 +15832,7 @@ function render() {
     const hid = room.props.some((q) => q.y > by && Math.abs(q.x - xb.x) < 60 && covers(q.sheet || 'props', q.anim || q.kind, q.frame, q.x, q.y)) || enemies.some((e) => !e.dead && e.y > by && Math.abs(e.x - xb.x) < 70 && covers(e.def.sheet, e.def.walk, 0, e.x, e.y, e.scaleK || 1));
     xb.hid = hid; if (hid) drawFloatBowGhost(); }
   // Round 46: behind a town building the Saint shows as a faint ghost.
-  if (room.kind === 'town' && player.hp > 0 && room.props.some((q) => q.bldg && q.y > player.y + 2 && Math.abs(q.x - player.x) < frameOf(q.sheet, q.anim, q.frame).w / 2 - 4 && q.y - frameOf(q.sheet, q.anim, q.frame).h < player.y - 10)) { ctx.save(); ctx.globalAlpha = 0.4; try { drawPlayer(); } catch (err) { logError('draw', err); } ctx.restore(); }
+  if (room.kind === 'town' && player.hp > 0 && room.props.some((q) => q.bldg && q.y > player.y + 2 && Math.abs(q.x - player.x) < frameOf(q.sheet, q.anim, q.frame).w / 2 - 4 && q.y - frameOf(q.sheet, q.anim, q.frame).h < player.y - 10)) { ctx.save(); ctx.globalAlpha = 0.35; try { drawPlayer(); } catch (err) { logError('draw', err); } ctx.restore(); }
   if (DEV.boxes) { // dev: body circles (blue) and hurt circles (red)
     ctx.lineWidth = 1;
     for (const e of enemies) if (!e.dead && onScreen(e.x, e.y, cx, cy, 60)) { ctx.strokeStyle = 'rgba(90,180,255,0.9)'; ctx.beginPath(); ctx.ellipse(e.x, e.y, e.r, e.r * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = 'rgba(255,90,74,0.9)'; ctx.beginPath(); ctx.arc(e.x, e.y - e.hy, e.hr, 0, Math.PI * 2); ctx.stroke(); }
@@ -16111,6 +16115,13 @@ function drawLive(cx, cy) {
   const L = room.live; if (!L || !L.length) return; let a = 0, b = L.length; while (a < b) { const m = (a + b) >> 1; if (L[m].b < cy) a = m + 1; else b = m; }
   for (let i = a; i < L.length; i++) { const q = L[i], f = q.f; if (q.b > cy + H + 420) break; if (q.y > cy + H || q.x > cx + W || q.x + f.w < cx) continue; if (q.how) swayDraw(IMG[q.sheet], f, q.x, q.y, q.flip, q.how[0], q.how[1]); drawParts(q.sheet, f, q.x, q.y, q.flip); }
 }
+// Round 212: whatever tall thing of Vael or the regions stands between the Saint and the view turns to glass (p.fd 0 to 1).
+function veilTick() {
+  const R1 = room, P = player; if (R1.kind !== 'town' && !R1.region) return; if (!R1.tall) R1.tall = R1.props.filter((p) => { const S = SPR[p.sheet || 'props'], A = S && S.anims[p.anim || p.kind]; return A && !p.flat && A[0].h >= 78 && A[0].w >= 46; });
+  const now = game.real, dt = Math.min(0.1, now - (R1.tallT ?? now)); R1.tallT = now;
+  for (const p of R1.tall) { const d0 = p.y - P.y; let on = false; if (d0 > 2 && d0 < 420 && P.hp > 0) { const f = frameOf(p.sheet || 'props', p.anim || p.kind, p.frame || 0), ax = f.ax ?? f.w / 2, x0 = p.x - (p.flip ? f.w - ax : ax); on = P.x > x0 + 2 && P.x < x0 + f.w - 2 && p.y - (f.ay ?? f.h - 1) < P.y - 12; }
+    p.fd = on ? Math.min(1, (p.fd || 0) + dt * 5) : Math.max(0, (p.fd || 0) - dt * 4); }
+}
 function drawProp(p) {
   if (p.gone) return; // round 171: a lost sheep led home
   const sheet = p.sheet || 'props', anim = p.anim || p.kind, n = SPR[sheet].anims[anim].length;
@@ -16122,11 +16133,13 @@ function drawProp(p) {
   if (p.riseT != null && game.time < p.riseT + 0.5) { // round 194: a Warden's things push up through the floor
     if (game.time < p.riseT) return; const u = 1 - (1 - (game.time - p.riseT) / 0.5) ** 2, f = frameOf(sheet, anim, i), h = Math.max(1, Math.round(f.h * u)), jx = game.time % 0.08 < 0.04 ? 1 : 0; ctx.save(); ctx.translate(Math.round(p.x) + jx, Math.round(p.y)); if (p.flip) ctx.scale(-1, 1); ctx.drawImage(IMG[sheet], f.x, f.y, f.w, h, -f.ax, -h + 1, f.w, h); ctx.restore(); return; }
   const f0 = frameOf(sheet, anim, i), sw = SWAY[sheet] && SWAY[sheet][anim], X0 = Math.round(p.x + (p.shx || 0)) - (p.flip ? f0.w - (f0.ax ?? Math.floor(f0.w / 2)) : f0.ax ?? Math.floor(f0.w / 2)), Y0 = Math.round(p.y + (p.dy || 0)) - (f0.ay ?? f0.h - 1);
+  const glass = p.fd > 0.02 ? 1 - 0.6 * p.fd : 1; if (glass < 1) ctx.globalAlpha = glass; // round 212: what hides the Saint
   if (sw) swayDraw(IMG[sheet], f0, X0, Y0, p.flip, sw[0], sw[1]); else spr(sheet, anim, i, p.x + (p.shx || 0), p.y + (p.dy || 0), p.flip ? { flip: true } : undefined);
   if (f0.mv || f0.wick) drawParts(sheet, f0, X0, Y0, p.flip); // round 206
   if (p.runs) drawRuns(p); // round 198
   if (p.paint && i) p.paint(X0, Y0); // round 208: the painter's canvas
-  if (p.wins) drawWins(p.wins); // round 204: the lit rooms of Vael's houses
+  if (p.wins) drawWins(p.wins, glass); // round 204: the lit rooms of Vael's houses
+  if (glass < 1) ctx.globalAlpha = 1;
   if (p.char) spr(sheet, anim, i, p.x, p.y, { flip: p.flip, tint: tintKey(sheet, '7,4,11'), alpha: p.char * 0.72 });
   if (p.kind === 'shrine' && !p.used) glow(p.x, p.y - 26, 0, 'rgba(0,0,0,0)');
 }
