@@ -1,6 +1,6 @@
 # The strongest build of each class
 
-Round 212, searched again in round 213 (the Lesser Vow, two sets worn at once, the Vesper's Calling) and, for rites, altar and Rubrics, in round 214 (every rite changed, the Hundredfold cut down). The owner asked which combination of everything is best for each class, and for a way to put it on: the dev menu's BUILD tab wears it, puts it
+Round 212, searched again in round 213 (the Lesser Vow, two sets worn at once, the Vesper's Calling) and, for rites, altar and Rubrics, in round 214 (every rite changed, the Hundredfold cut down). Round 215 kept the builds and changed the numbers under them. The owner asked which combination of everything is best for each class, and for a way to put it on: the dev menu's BUILD tab wears it, puts it
 in the bag, or gives your own things back. The data is `BEST` in `index.html`.
 
 ## How it was found
@@ -17,9 +17,8 @@ in the bag, or gives your own things back. The data is `BEST` in `index.html`.
 
 - **Two sets with four pieces or more, or a full set with a little of another.** Since round 213 the Lesser Vow adds a piece to one set only and the weaker of two bonuses counts half, so this is
   no longer three times as strong as a full set with Hallowed pieces, at most about a third stronger where both were measured. None of the three builds uses the Lesser Vow now.
-- **The three classes are close in a crowd, less so against one foe.** Round 214, three seeds each: in a crowd the Vesper and the Saint do about 80% of what the Anchoress does; against one Warden-like foe the
-  Saint does 2 to 3 times what the other two do. By the score, which weighs both and the health lost, the Saint is about 1.3 times the Anchoress and 1.7 times the Vesper. In round 213 it was 2.2 times the Vesper (this page said 1.4,
-  which was wrong), in round 212 3.6 times.
+- **The three classes are close.** Round 215: against one foe with a Warden's health the Saint and the Vesper deal the same and the Anchoress about a fifth less (before, the Saint dealt about twice what the other
+  two did). By the score, which weighs a crowd, one foe and the health lost, the three lie within a tenth of each other, less than the test's own error.
 - **Which rite is best depends on the set.** Measured in each full set of the Saint and the Vesper, every rite but one has a set where it is first or within a quarter of the first. The Pilgrimage of Fire is the exception,
   because the test stands still and that rite wants dashing.
 - **The Offering Wall is counted as full** (+11% damage, +8% health, and small gains elsewhere).
@@ -62,7 +61,7 @@ Before round 214 the auto pilot killed about three times as fast with this gear 
 
 ## The Vesper
 
-Crippling Cut does about seven tenths of the damage in a crowd. Against a Warden Blood Hook, Crippling Cut and the blades share it. Hamstring in the Calling is what makes it work there.
+In a crowd Crippling Cut does about half of the damage (seven tenths before round 215), Blood Hook three tenths, the Red Hour and the blades a tenth each. The cut lays foes open, and the blades hit an open foe harder. Hamstring in the Calling is what makes it work there.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|

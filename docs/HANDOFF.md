@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-25, after round 214 (build 214 on `master`). Read
+Last updated 2026-12-25, after round 215 (build 215 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -378,6 +378,9 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 215:** (1) ask the owner whether the three hidden descents are worth the search, and whether the Empty House is frightening or only slow; (2) ask how often a hunting Warden turns up in real play (half of
+  the later descents, `HUNTER.share`) and whether what it learned is felt; (3) the Empty House gives all its experience in five to seven steps, so the first candle opens several Wounds at once: look at it again;
+  (4) the pilot does not play the Empty House (auto play is off there); (5) still open: Seams, Grafts. `AUTO_CUT` is still off: remind the owner by round 218.
 - **After round 214:** (1) ask the owner whether the omen cards change a descent enough, and whether they come fast enough; (2) ask whether the Offering Wall fills at the right pace (about 10 descents to the
   first mark, 120 to fill it) and whether selling still feels worth it beside it; (3) the Vesper leans on one rite now the way the Saint did on the Hundredfold: Crippling Cut does about three quarters of the
   best build's crowd damage; (4) the rites were measured with `best.cjs` `matrix` only, against dummies that cannot die: ask which ones the owner uses now; (5) still open from the old list: Seams, Grafts.
@@ -957,6 +960,11 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 215:** the owner: "All. Also please fix stat numbers. Make it round to the nearest 10th please". (1) Every number in a text goes through `tidyNums` in `caseOf`: one decimal at most; set cards say what share more damage you deal.
+  (2) The Veiled Lantern: `SETK.lampBurn` 150, its fire jumps (`lampHop`), six pieces 35% more: from half of the other sets' kills to level with them. (3) The Vesper: Crippling Cut opens a wound his own blades hit 1.8 times as hard
+  (`RITE_MARK` `open`), Blood Hook and the Red Hour are stronger: the cut fell from 69 to 49% of the best build's crowd damage. (4) Wardens: the Bloodletter, the Confessor and the Glass Martyr's `boss` numbers moved; the Saint's lead
+  over the Vesper against one foe is gone. (5) Three hidden omen cards (rare rooms, strange places, world bosses): the Looking Glass (the Warden is the player's own Saint), the Other Side (the ground's light turned round, the dead rise once as
+  shadows), the Empty House (no foes, candles to light, one thing that walks). (6) A Warden that outlived a run hunts the Saint on later descents, changed by how it was fought. New: `tenant.mjs`, `round215.cjs`.
 - **Round 214:** the owner: "All" (round 213's five ideas). (1) Companions: their blows follow the Saint's own damage (`ALLY_SHARE`), so beside a strong set they do 10 to 14% at Station XII, not 2 to 3%. (2) The
   Hundredfold did nine tenths of the best Saint's damage and ran 80 to 90% of the time: only its side bolts are the rite's now, it needs 6 s to charge, the other rites recharge twice as fast during it and the
   crossbow hits 25% harder; it does about half now. (3) Every rite in every set was measured (`matrix`): the ones that were last everywhere hit harder (`RITE_K`), more so with six pieces of their own set (`RITE_OWN`);
