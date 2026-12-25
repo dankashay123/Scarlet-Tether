@@ -41,6 +41,8 @@ owner's preferences and a prioritised list of ideas to tackle next.
 | `tools/models/window.mjs` | Round 210: the emblems of the Window's glass (sheet `window`, anim `emb`, order of `WIN_STAT`); round 211: `pic`, the six broken pictures (order of `WIN_PIC`) |
 | `tools/models/season.mjs`, `guests.mjs` | Round 211: what each season brings to Vael (sheet `season`: `<id>_step`, `<id>_work`, `<id>_seek` and what lies about) and its elite (sheet `mon_guest`) |
 | `tools/models/gaol.mjs` | Round 210: the Gaol's cells, grilles and winch (sheet `gaol`) and the hall of Those Before You: robes on their hooks, the slab of names, five candles, lamps (sheet `past`) |
+| `tools/models/odd.mjs` | Round 213: the regions' strange places (sheet `odd`): the thirteenth sheep, the lamp and the punt, the granary and the fires that come for it, the ship's ribs, the four bells |
+| `tools/models/kin.mjs` | Round 213: what a companion's own story is about (sheet `kin`); `captive.mjs` also draws the companions as they look once their story is told (`<id>2_walk`, `<id>2_attack`) |
 | `tools/models/camp.mjs` | Round 208: what stands in the regions' camps and beside their roads (sheet `camp`): `pot`, `bed`, `hurdle` (0 panel, 1 gate, 2 end on), `block`, `stack` (peat, reeds, flour, salt), `lampole`, `line`, `traps`, `kiln`, `quern`, `beds`, `skep`, `way` (one a region), `sign` |
 | `tools/models/inside.mjs` | Round 207: the people behind Vael's lit windows (sheet `inside`), made from `person()` in `townfolk.mjs`; the anchor is the crown of the head |
 | `tools/build-font.py`, `assets/fonts/grenze*.woff2` | Round 201: the fonts: Grenze for all text, Grenze Gotisch (blackletter) for titles; swaps in even digits |
@@ -119,6 +121,7 @@ node tools/tests/quests.cjs <outDir> [WxH] [side,site,region] # round 207: every
 node tools/tests/uses.cjs <outDir> [WxH] [places] [seeds] # round 207: every button in every kind of map (town, house, the regions, rooms, open): it shows, nothing hides it, it does something (STORY=, CLEARED=, NOEND=1 set the save)
 node tools/tests/ways.cjs, marks.cjs # every way open and every landmark in reach, in every kind of map; keep at 0
 node tools/tests/doors.cjs            # round 207: the door of each region chapter answers on 14 maps a region; keep bad at 0
+node tools/tests/round213.cjs <outDir> [WxH] [parts] [ids] # parts vows (each broken, warned of, kept, paid, resumed), hud (the seals in play), kin (the companion's page, every pick at work, the bond, resume, a second prisoner), tale (the three stories; ids odo,merrin,tamsin), odd (the five strange places played to the end; ids are regions). ODD=1 puts a strange place in every region for regionclip, marks, ways and uses; COMP=odo:5000:1 takes a companion along in autobench (who, bond, which pick)
 node tools/tests/round212.cjs <outDir> [WxH] [parts] # parts week (40 weeks, rules, marks, resume), vael (what is said after each kind of run, SAY=1 prints it), ends (the season elites' deaths), land (each region in each season; ONLY=, SEASON=)
 node tools/tests/glass.cjs [players] [descents] # round 212: what an average player's Window holds after 10 to 200 descents, and when the pictures are whole (15 s)
 HERO=saint node tools/tests/bestplay.cjs [state.json|-] [vigil] [secs] [seeds] # round 212: the auto pilot plays the best build against the runners-up on real maps with much tougher foes (HPK=)
@@ -310,6 +313,17 @@ Add `?prof` to the URL to fill `HS.PROF` with per-system ms per frame. Each test
 - **Round 200, hunts in Vael:** `huntState(region)` says where a hunt stands (`shut`, `ask`, `on`, `turn`, `done`); read it for the Crier (`HUNT[rg].cry`), the travel map (`huntPlate`) and the graves (`GRAVES`, `gravesPlace` in `makeTown`, `GRAVE_NOTE`). A new region needs a `cry` line, a grave in `hunt.mjs` and a note.
 - **Round 200, the sixth grave:** `SIDE.tally` opens when `huntsDone()` is 5 (`need`), `goUnder()` starts the descent (`run.under`, `isUnder()`, kept in `SAVE.suspend`; a rooms map at the deepest Station, always the Tallyman, clears no Station). A Warden with `grave: true` is never in a Station's list. The dev REGIONS tab has a SIXTH GRAVE row.
 - **Round 200, loot names:** `drawDropLabels` places names in screen space, at most `LABEL_MAX`, clear of `hudZones()` (also used by damage numbers) and each other; `d.lab` keeps a name's spot. A new fixed HUD piece needs a line in `hudZones`.
+- **Round 213, strange places:** `ODD[region]` (one a region, `ODD_SHARE` 24% of trips, chosen by `whash`; `game.nextOdd` or `forceOdd`, dev HALLS tab). `size` is its ground, `plot` asks `layoutOpen` for a clearing
+  of its own (`makeRegion` tries other layouts until one has it), `lay` places it, `tick` runs it, `oddPay` ends it once, `oddLose` ends it unpaid. State in `room.odd`, found ones in `SAVE.odd`. Night graves, hiding
+  places and the reliquary keep off its plot. The pilot never sets one off. Never give a prop a field named `th`: it is drawn as the censer. A new region needs an `ODD` line and its art.
+- **Round 213, vows:** `VOWS` (ten; `p` its worth), chosen on their own page (`openVows`, from the Descent panel's button), held in `run.vows` and `SAVE.suspend`. Pay is `vowPay` (`VOW_K` for two and three).
+  Anything a vow forbids asks `vowTry(id)` before it acts: the first press only warns, a second one within 1.5 s breaks the vow. Not with auto play, stories, regions or halls. A new vow needs a line, a seal in
+  `glyphs.mjs` (ui `vow`, three frames) and its check.
+- **Round 213, companions:** a freed prisoner can come along (`SAVE.comp`, `KIN`, page `openKin(id)`): it uses the prisoner code (`game.ally` with `comp: true`) but stays for the Warden. The bond grows with
+  kills (`KIN_XP`), a level adds `KIN_UP`% damage, a pick of two skills opens at `KIN_AT`; read one with `allyHas(k)`. Stories are `SIDE.kin_<id>_<0-2>` (`kinQ`). A prisoner met while someone is along
+  (`game.passer`) gives the gift and goes home. A new prisoner needs a `KIN` entry, three `kinQ` lines, a look and art.
+- **Round 213, two sets at once:** the Lesser Vow adds a piece to one set only, the one that gains the most (`vowGain`, `g.vowSet`). In `setFoeK` every four-piece bonus goes through `set(id, v)`: of two, the stronger counts
+  in full and the other half; only the better Warden bonus counts. A new set bonus there must use `set` too, never `k *=`.
 - **Round 212, the best builds:** `BEST[class]` holds a whole build (`wear`, `ench`, `altar`, `gems`, `glass`, `rites`, `rubs`, `pas`, `tal`, `call`, `pets`; the format is
   in the comment above it), found with `best.cjs` and described in `docs/BUILDS.md`. `bestWear(B, keep)` puts it on, `bestTake(B)` puts it in the bag, `bestBack()` undoes it
   (`SAVE.bestWas`; a new save field a build touches goes into `BEST_KEEP`), `bestGo(class, how)` moves to a character of another class first. The dev BUILD tab is its menu. A new system that

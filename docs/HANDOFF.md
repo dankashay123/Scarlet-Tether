@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-25, after round 212 (build 212 on `master`). Read
+Last updated 2026-12-25, after round 213 (build 213 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -377,6 +377,11 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   outcome, attach screenshots.
 
 ## Next steps (ideas, building on what is there)
+
+- **After round 213:** (1) ask the owner how companions feel: whether they grow fast enough (bond 10 takes 5,000 kills, about 20 descents) and whether they hit hard enough late (2 to 3% of a strong set's damage
+  at Station XII); (2) ask whether vows pay enough to be worth it; (3) the strange places come up about one trip in four: ask if that is too rare; (4) balance of the classes at the top was measured with
+  `best.cjs` only: look at `docs/BUILDS.md` and play them with the dev BUILD tab; (5) still open from the old list: the Offering Wall, Seams, Grafts, the omen deck.
+  `AUTO_CUT` is still off: the owner was reminded in round 212, remind again by round 216.
 
 - **After round 212:** (1) ask the owner how the best builds play (dev menu, BUILD) and whether anything in them feels broken: they are far stronger than what the Stations ask for,
   most of it from wearing five pieces of one set and three of another with the Lesser Vow at the altar; (2) ask whether the week's descent is the right length (marks at 6 and 4 minutes);
@@ -946,6 +951,12 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
    elites, no dashing) with their own leaderboard.
 
 ## History by round
+
+- **Round 213:** the owner: "All" (round 212's five ideas). (1) The Lesser Vow was in every best build: it now adds a piece to one set only, and other altar powers were raised (Hallowed cards say how much). (2) The three
+  classes at the top: with two sets at four pieces the stronger bonus counts in full and the other half, only the better Warden bonus counts, crowded shards add less, and the Vesper's Calling was reworked (Hamstring, Ever Ready,
+  Killer's Fervour, Strong Arm, Heft). The best builds were searched again (`docs/BUILDS.md`). (3) A strange place in each region (`ODD`): the thirteenth sheep, the lamp in the fen, the last granary, the low tide, the four bells.
+  (4) Vows before a descent (`VOWS`). (5) A companion (`KIN`) from the prisoners you freed, with a bond, six skills to pick three from, and a story in three parts each. Found on the way: `th` on a prop draws it as the censer;
+  the reliquary and night graves could be laid where nobody could reach them or over other things.
 
 - **Round 212:** the owner: "All" (round 211's five ideas), "please let me be able to run behind this building" (the clock tower), and "test and see what combination of everything is the best for each
   class ... and add an option for each saint to obtain/equip the entire set in the dev menu". (1) Vael's buildings are solid only at their foot; what hides the Saint turns to glass.

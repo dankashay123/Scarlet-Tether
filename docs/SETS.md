@@ -68,8 +68,11 @@ Round 119: the Vesper (the melee class, id `mendicant`) keeps his five sets' ids
 - Set pieces drop from Station VI up (`SET_FROM`; rarity `set`, green beam; Odile's Habit below that). Rares
   never drop them; elites rarely do; Wardens sometimes do. Rates rise with
   the Station.
-- **The Lesser Vow** (a Hallowed seal power): sets need one fewer piece
-  (never fewer than 2).
+- **The Lesser Vow** (a Hallowed seal power): the set that gains the most
+  counts one more piece (from 2 pieces up). Until round 213 every set did,
+  which was three times as strong as anything else.
+- **Two sets at four pieces (round 213):** the stronger bonus counts in
+  full, the other half.
 - **Odile's Gift:** the first time you slay the Wardens of III, VI and IX,
   Sister Odile gives you 2 pieces of a set of your choice (6 in all, so one
   full set).
