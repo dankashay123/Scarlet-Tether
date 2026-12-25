@@ -252,6 +252,19 @@ does not always know which of them is the Saint now. Her thanks is a black robe 
 The prisoners (Odo who rang the wrong hour, Merrin who was used as a candlestick, Tamsin who dug the graves) are people the Choir
 chained up on the way down. Freed, they walk with the Saint until the Warden comes, then go up and live in Vael.
 
+Round 213: once in Vael, one of them can come along, and each tells a story in three parts (`KIN`, `SIDE.kin_*`):
+
+- **Odo** unties three of the bells the Choir muffled; finds the ringers' board in the Sallow Fen, where their name is scratched out
+  beside the fifth hour. Every night at five a line of people walked down into the cathedral on that bell. One night Odo rang four and
+  went on ringing four until it was light: the wrong hour. At the great bell below Odo rings six, "when they could go home", and four
+  hundred and twelve unseen people turn round and walk up past you.
+- **Merrin** puts a real candle on three reading stands; finds the reader's book in the Ashfields, which is a list of candles: names,
+  heights, hours lasted. The one before Merrin has no number. That one is still burning, below. Merrin puts them out: "That is enough
+  for tonight."
+- **Tamsin** fills in three open graves (the third is unused and their size); brings flowers to their brother Jory on the moor, whose
+  spade has a second name cut in it, Tamsin's; and finds their own coat, boots and spade in the last open grave. They got up and went
+  on working, and did not notice.
+
 ## Older characters
 
 Characters that finished today's story keep everything. The gate is open for them from the

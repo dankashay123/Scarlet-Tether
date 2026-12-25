@@ -526,6 +526,7 @@ const TRAILS = [
   { id: 'gilt', name: 'GILDED BOLTS', short: 'GILT', earn: 'lv75', rgb: '255,209,85', crit: '255,244,176' }, // Saint level 75
   { id: 'relic', name: 'RELIC GLINT', short: 'RELIC', earn: 'q:pell', rgb: '214,170,96', crit: '255,226,160' }, { id: 'ash', name: 'ALTAR ASH', short: 'ASH', earn: 'q:cinder', rgb: '150,140,165', crit: '214,206,226' }, // side quests (round 153)
   { id: 'canal', name: 'CANAL WATER', short: 'CANAL', earn: 'q:sn_flood', rgb: '79,196,191', crit: '196,255,244', bits: 'water' }, // the Flood (round 211)
+  { id: 'hour', name: 'SIX O\'CLOCK', short: 'SIX', earn: 'q:kin_odo_2', rgb: '226,172,72', crit: '255,236,170', bits: 'gold' }, // Odo's story (round 213)
   { id: 'pages', name: 'LOOSE PAGES', short: 'PAGES', earn: 'q:h_isle', rgb: '226,206,160', crit: '255,250,228', bits: 'bone' }, // a hunt (round 199); bits: what flies off where a bolt lands
 ];
 const DASHES = [
@@ -540,6 +541,7 @@ const DASHES = [
   { id: 'wool', name: 'LOOSE WOOL', short: 'WOOL', earn: 'q:err_7', rgb: '232,224,204', bits: 'bone' }, // the lodging house (round 209)
   { id: 'tally', name: 'CAGED LIGHTS', short: 'LIGHTS', earn: 'q:tally', rgb: '232,190,110', bits: 'gold' }, // the sixth hunt (round 200)
   { id: 'ferry', name: 'THE FERRYMAN\'S WAKE', short: 'FERRY', earn: 'q:odd', rgb: '110,206,196', bits: 'water' }, // the five strange places (round 213)
+  { id: 'snuff', name: 'SNUFFED LIGHTS', short: 'SNUFF', earn: 'q:kin_merrin_2', rgb: '236,214,170', bits: 'bone' }, { id: 'clay', name: 'GRAVE CLAY', short: 'CLAY', earn: 'q:kin_tamsin_2', rgb: '150,98,66', bits: 'dust' }, // Merrin's and Tamsin's stories (round 213)
   { id: 'wax', name: 'BROKEN SEALS', short: 'SEALS', earn: 'q:vows', rgb: '214,52,58', bits: 'blood' }, // every vow kept once (round 213)
 ];
 // A tinted silhouette of a sheet (one canvas per sheet and colour, kept).
@@ -628,7 +630,7 @@ const isBold = (o, s) => o.title || (o.bold === undefined && (o.sc || 1) >= 1.5)
 // turns a short label into Title Case and anything longer into a sentence, and
 // keeps game names (sets, rites, Wardens, sites, terms) and Roman numerals capitalised.
 // A string that already has a lower-case letter is left as it is.
-const CASE_TERMS = new Set('BEATIFIED GRAVEN GAOL LEECHWIFE ORREL PEDER LISBET AMATH ISLE HEW ANSEL SALTREACH ASHFIELDS FEN MOOR WENNA TOBE MARL OSANNE IDE CASS LANTERNFOLK EMBERWAKE MURMUR CHANT RAPTURE FRENZY INDULGENCE INDULGENCES TESTAMENT TESTAMENTS RUBRIC RUBRICS ZEAL TOLL WARDEN WARDENS SAINT SAINTS STATION STATIONS VIGIL VIGILS HALLOWED RECKONING RECKONINGS EMBERSTONE EMBERSTONES CHRISM CHRISMS MENDICANT VESPER ANCHORESS SANCTITY MIGHT VAEL ODILE PELL CINDER VANE HOLLIS BARNABY ULM CANONRY CENSER ENCHANTER BOOKIE CHOIR OSANNE WENNA BRASK UNDERCROFT NAVE OSSUARY STRATUM STRATA CARNAGE WOUND WOUNDS'.split(' '));
+const CASE_TERMS = new Set('BEATIFIED GRAVEN GAOL LEECHWIFE ORREL PEDER LISBET AMATH ISLE HEW ANSEL SALTREACH ASHFIELDS FEN MOOR WENNA TOBE MARL OSANNE IDE CASS LANTERNFOLK EMBERWAKE MURMUR CHANT RAPTURE FRENZY INDULGENCE INDULGENCES TESTAMENT TESTAMENTS RUBRIC RUBRICS ZEAL TOLL WARDEN WARDENS SAINT SAINTS STATION STATIONS VIGIL VIGILS HALLOWED RECKONING RECKONINGS EMBERSTONE EMBERSTONES CHRISM CHRISMS MENDICANT VESPER ANCHORESS SANCTITY MIGHT VAEL ODILE PELL CINDER VANE HOLLIS BARNABY ULM CANONRY CENSER ENCHANTER BOOKIE CHOIR OSANNE WENNA BRASK UNDERCROFT NAVE OSSUARY STRATUM STRATA CARNAGE WOUND WOUNDS ODO MERRIN TAMSIN JORY'.split(' '));
 const CASE_SMALL = new Set('A AN THE OF TO IN ON AT FOR AND OR BY WITH FROM PER VS AS'.split(' '));
 const CASE_KEEP = /^(?:HP|XP|DPS|FX|OK|UI|PNG|(?=[IVXL])L?X{0,3}(?:IX|IV|V?I{0,3})\+?|[A-Z]\d+)$/; // HP, XP, Roman numerals, F1
 const CASE_VERBS = new Set('TAP HOLD DRAG WEAR BUY GO FINISH KILL PICK CHOOSE SPEND TALK OPEN PRESS MOVE REACH FIND CLEAR NO GET WALK FALL BEAT SELL BURN USE CLAIM DIES COMES CAST DASH VISIT LEARN REFORGE ENCHANT PLACE READ RING SILENCE'.split(' '));
@@ -1166,6 +1168,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && game.state === 'altar' && game.altarPick) { game.altarPick = null; return; }
   if (game.state === 'news') { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { game.state = game.newsBack || 'play'; game.newsBack = null; } return; }
   if (e.code === 'Escape' && game.state === 'vows') { vowsTap(-1, -1); return; }
+  if (e.code === 'Escape' && game.state === 'kin') { kinTap(-1, -1); return; }
   if (e.code === 'Escape' && ['descent', 'site', 'map', 'vigil', 'week', 'shop', 'forge', 'enchant', 'canonry', 'gift', 'cells', 'gaol', 'past', 'board', 'altar', 'plush', 'pool', 'martyr', 'roll', 'story'].includes(game.state)) { game.state = 'play'; return; }
   if (e.code === 'KeyM' && (game.scene === 'town' || game.scene === 'wound')) { if (game.state === 'play') game.state = 'map'; else if (game.state === 'map') game.state = 'play'; }
   if (game.state === 'descent' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { const D = game.descent; D.i = (D.i + (e.code === 'ArrowLeft' ? DIFF.length - 1 : 1)) % DIFF.length; }
@@ -4639,7 +4642,7 @@ function seasonTurn() {
   for (const id of Object.keys(QS())) if (id.startsWith('side_sn_')) delete QS()[id];
   SAVE.season = { n: N.n, d: [] }; persist();
 }
-const seasonHail = () => { const N = seasonNow(); if (!SAVE.season || SAVE.season.told || !storyDone() || game.state !== 'play') return; SAVE.season.told = true; persist(); bannerSoon({ text: N.S.name, sub: N.S.say, color: PAL.gold0 }, 4000); setTimeout(() => { if (game.scene === 'town') tell('season', true); }, 8000); };
+const seasonHail = () => { if (storyDone() && game.state === 'play' && kinFree().length && !kinOn()) tell('kin');  const N = seasonNow(); if (!SAVE.season || SAVE.season.told || !storyDone() || game.state !== 'play') return; SAVE.season.told = true; persist(); bannerSoon({ text: N.S.name, sub: N.S.say, color: PAL.gold0 }, 4000); setTimeout(() => { if (game.scene === 'town') tell('season', true); }, 8000); };
 // The sheets of the city with what fell on them (tools/snow.mjs), laid over the plain ones once and swapped in while the
 // Saint is in Vael. They are fetched only in their own season.
 // Round 212: each region has its own few too (FALL_OUT), fetched on the way there.
@@ -5005,7 +5008,7 @@ function makeTown() {
   person('town', 'hollis', STALLS.forge + 80, SY.forge + 30, { talk: 'hollis', face: -1 });
   person('town2', 'priest_walk', T0.ax + 40, T0.ay + 6, { talk: 'cinder', face: -1, still: true });
   person('town2', 'beggar', 440, base + 110, { talk: 'beggar', bark: 'beggar' });
-  for (const [id, x, y, f] of [['odo', T0.ax - 78, T0.ay + 14, 1], ['merrin', STALLS.ench + 112, SY.ench + 44, -1], ['tamsin', 2016, 772, 1]]) if ((SAVE.freed || {})[id]) { person('captive', `${id}_walk`, x, y, { talk: id, face: f, still: true }); } // round 202: prisoners set free stay in Vael
+  for (const [id, x, y, f] of [['odo', T0.ax - 78, T0.ay + 14, 1], ['merrin', STALLS.ench + 112, SY.ench + 44, -1], ['tamsin', 2016, 772, 1]]) if ((SAVE.freed || {})[id]) { person('captive', `${kinAnim(id)}_walk`, x, y, { talk: id, face: f, still: true }); } // round 202: prisoners set free stay in Vael
   person('town2', 'guard_walk', 320, base + 100, { bark: 'guard', talk: 'guard', still: true, face: 1 });
   { const w0 = onPath(WALKS[4]); person('town', 'crier', w0.x, w0.y, { talk: 'crier', ...w0, speed: 22 }); }
   for (const [x, f] of [[STALLS.pool - 36, 1], [STALLS.pool + 36, -1]]) person('town2', f > 0 ? 'peasant_walk' : 'peasant2_walk', x, SY.pool + 22, { face: f, bark: 'crowd', still: true });
@@ -6491,7 +6494,7 @@ function renderPlush() {
     ctx.save(); ctx.beginPath(); ctx.rect(C.x, C.y, C.w, C.h); ctx.clip(); ctx.strokeStyle = `rgba(${c0},0.7)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - 34, by); ctx.stroke(); ctx.fillStyle = `rgb(${c0})`; ctx.fillRect(bx - 2, by - 2, 6, 4); ctx.fillStyle = PAL.white; ctx.fillRect(bx + 2, by - 1, 2, 2); ctx.restore(); }
   const c = (P.sel && list.find((q) => q.id === P.sel)) || null, own = c && plushOwn(P.tab, c.id), worn = c && plushWorn(P.tab) === c.id;
   text(c ? fitText(c.name, C.w - 16, c.short) : 'TRY ON A LOOK', C.x + 8, C.y + 8, c ? PAL.gold1 : PAL.stone1, small);
-  const note = c && c.earn && !own ? (c.earn.startsWith('lv') ? `EARNED AT SAINT LEVEL ${c.earn.slice(2)}.` : c.earn.startsWith('q:h_') ? `EARNED BY THE HUNT ${c.earn === 'q:h_isle' ? 'ON' : 'IN'} ${REGIONS[c.earn.slice(4)].name}.` : c.earn.startsWith('q:sn_') ? `EARNED DURING ${SEASON_BY[c.earn.slice(5)].name} IN VAEL.` : c.earn === 'q:leech' ? 'EARNED BY FEEDING THE THIRSTY ONES FOR THE LEECHWIFE.' : c.earn === 'q:odd' ? 'EARNED BY FINISHING THE STRANGE PLACE OF EVERY REGION.' : c.earn === 'q:vows' ? 'EARNED BY KEEPING EACH OF THE TEN VOWS ONCE.' : c.earn.startsWith('q:') ? 'EARNED BY FINISHING A QUEST FOR SOMEONE IN VAEL.' : c.earn === 'martyr' ? "EARNED BY DYING UNDER THE MARTYR'S VOW WITH THE TOLL AT 50% OR MORE." : `EARNED BY KILLING ${MON[c.earn].name} AT STATION ${ROMAN[EARN_FROM - 1]}+.`) : c && c.earn ? 'EARNED.' : ['COSMETIC.', 'COSMETIC. SET SKINS KEEP THEIR OWN HEADWEAR.', 'BOLT TRAIL. COSMETIC.', 'DASH TRAIL. COSMETIC.'][P.tab];
+  const note = c && c.earn && !own ? (c.earn.startsWith('lv') ? `EARNED AT SAINT LEVEL ${c.earn.slice(2)}.` : c.earn.startsWith('q:h_') ? `EARNED BY THE HUNT ${c.earn === 'q:h_isle' ? 'ON' : 'IN'} ${REGIONS[c.earn.slice(4)].name}.` : c.earn.startsWith('q:sn_') ? `EARNED DURING ${SEASON_BY[c.earn.slice(5)].name} IN VAEL.` : c.earn === 'q:leech' ? 'EARNED BY FEEDING THE THIRSTY ONES FOR THE LEECHWIFE.' : c.earn.startsWith('q:kin_') ? `EARNED BY HEARING ${c.earn.split('_')[1].toUpperCase()}'S STORY TO THE END.` : c.earn === 'q:odd' ? 'EARNED BY FINISHING THE STRANGE PLACE OF EVERY REGION.' : c.earn === 'q:vows' ? 'EARNED BY KEEPING EACH OF THE TEN VOWS ONCE.' : c.earn.startsWith('q:') ? 'EARNED BY FINISHING A QUEST FOR SOMEONE IN VAEL.' : c.earn === 'martyr' ? "EARNED BY DYING UNDER THE MARTYR'S VOW WITH THE TOLL AT 50% OR MORE." : `EARNED BY KILLING ${MON[c.earn].name} AT STATION ${ROMAN[EARN_FROM - 1]}+.`) : c && c.earn ? 'EARNED.' : ['COSMETIC.', 'COSMETIC. SET SKINS KEEP THEIR OWN HEADWEAR.', 'BOLT TRAIL. COSMETIC.', 'DASH TRAIL. COSMETIC.'][P.tab];
   wrapW(note, C.w - 16, true).forEach((l, j) => text(l, C.x + 8, C.y + 20 + j * 9, c && c.earn && !own ? PAL.rose1 : PAL.stone2, small));
   if (c && !(c.earn && !own)) invButton(Gm.btn, worn ? 'WORN' : own ? 'WEAR' : `BUY ${c.price}`, worn ? PAL.ink3 : own ? PAL.crimson3 : PAL.gold3, !worn && (own || (SAVE.gold || 0) >= c.price));
 }
@@ -7925,7 +7928,7 @@ function snapRun() {
   if (game.scene === 'wound' && R && (R.region || R.vigil) && !R.yard && player && player.hp > 0 && !['dead', 'tally'].includes(game.state)) { if (SAVE.tripGold !== R.gold) { SAVE.tripGold = R.gold; persist(); } return; } // round 207: a trip or a Vigil cannot be taken up again, but its gold is not lost with it
   if (game.scene !== 'wound' || !R || R.vigil || R.cell || R.hall || R.yard || R.region || tut.on || game.state === 'dead' || game.state === 'tally' || !player || player.hp <= 0) return;
   SAVE.suspend = { vows: R.vows || null, week: R.week || 0, weekT: R.week ? weekTime() : 0, weekEnd: R.weekEnd || 0, seed: R.seed, map: room.open ? 'open' : 'rooms', diff: R.diff, stratum: R.stratum, omens: R.omens, gold: R.gold, level: R.level, xp: R.xp, pending: R.pending, wounds: R.wounds, kills: game.kills,
-    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, rare: R.rare || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, seek: R.seek || null, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
+    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, kin: R.kin || null, rare: R.rare || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, seek: R.seek || null, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
     px: Math.round(player.x), py: Math.round(player.y), hpK: player.hp / player.maxHp, dead: R.dead, seen: room.seen ? rle(room.seen) : '', used: room.rooms.flatMap((q, i) => [q.chest && q.chest.open ? `c${i}` : 0, q.shrine && q.shrine.used ? `s${i}` : 0]).filter(Boolean), items: SAVE.bag.filter((it) => it.run).map((it) => it.id), at: Date.now() };
   persist();
 }
@@ -8944,13 +8947,110 @@ const CAPTIVE_SHARE = 0.15, CAPTIVE_FROM = 2, ODO_GUARD = 12, MERRIN_LIT = 15, T
 function allyDig(A) {
   const x = A.x + A.face * 22, y = A.y + 6, hurt = player.hp < player.maxHp * 0.85; pfxCrack(x, y, 5, 'dust'); vemit(x, y, { n: LOWFX ? 5 : 16, ramp: 'dust', sp: 70, up: 110, life: 0.6, grav: 300, size: 2, glow: 0 }); sfx('mslam', { vol: 0.5, rate: 1.3, gap: 0.1 });
   if (hurt) drops.push({ kind: 'globe', x, y, z: 10, vx: rand(-20, 20), vy: rand(-10, 20), vz: 110, t: 0 }); else for (let k = 0; k < 3; k++) drops.push({ kind: 'gold', amount: Math.max(1, Math.round(rand(2, 5) * curDiff().gold * autoK())), x, y, z: 8, vx: rand(-60, 60), vy: rand(-30, 30), vz: rand(80, 150), t: 0 });
+  if (allyHas('nose') && !autoSkip() && Math.random() < 0.15) drops.push({ kind: 'ember', x, y, z: 10, vx: rand(-30, 30), vy: rand(0, 30), vz: 140, t: 0 });
+  if (allyHas('goods') && game.run.kin && !game.run.kin.goods && !autoSkip()) { game.run.kin.goods = 1; const it = rewardPiece(2, curDiff().n); if (it) { tradeDrop(it); toast('TAMSIN DIGS UP SOMETHING THAT WAS BURIED WITH ITS OWNER.', 3); game.toast.low = true; game.toastColor = PAL.gold1; } persist(); }
 }
 const CAPTIVE = {
-  odo: { short: 'ODO', cd: 1.3, near: 46, wind: 0.32, dmg: 0.7, r: 58, role: 'ODO GUARDS YOU', brief: () => `ODO STOPS ONE HIT ON YOU EVERY ${ODO_GUARD} SECONDS.`, does: () => `THEIR CHAINS THROW FOES BACK AND BREAK SHOTS. THEY STOP A HIT ON YOU EVERY ${ODO_GUARD} SECONDS.`, free: 'THEY CHAINED ME FOR RINGING THE WRONG HOUR. I KEPT THE CHAINS.', bye: 'THAT IS THE BELL FOR YOU. I CANNOT HEAR IT AGAIN. TAKE THESE.', gift: () => { const n = 6 + Math.floor(curDiff().n / 3); SAVE.embers = embers() + n; return `+${n} EMBERSTONES`; } },
-  merrin: { short: 'MERRIN', cd: 1.05, near: 150, wind: 0.36, dmg: 0.7, r: 34, role: 'MERRIN LIGHTS YOUR FOES', brief: () => `FOES THAT MERRIN BURNS TAKE ${MERRIN_LIT}% MORE DAMAGE.`, does: () => `A FOE THEY SET ALIGHT TAKES ${MERRIN_LIT}% MORE DAMAGE FROM YOU FOR 4 SECONDS.`, free: 'THEY LIT ME EVERY NIGHT TO READ BY. NOW I CHOOSE WHAT BURNS.', bye: 'I AM BURNING LOW. HAVE WHAT IS LEFT OF IT.', gift: () => { game.run.pending += 1; return 'ONE MORE WOUND'; } },
+  odo: { short: 'ODO', cd: 1.3, near: 46, wind: 0.32, dmg: 0.7, r: 58, role: 'ODO GUARDS YOU', brief: () => `ODO STOPS ONE HIT ON YOU EVERY ${ODO_GUARD} SECONDS.`, does: () => `THEIR CHAINS THROW FOES BACK AND BREAK SHOTS. THEY STOP A HIT ON YOU EVERY ${odoGuard()} SECONDS.`, free: 'THEY CHAINED ME FOR RINGING THE WRONG HOUR. I KEPT THE CHAINS.', bye: 'THAT IS THE BELL FOR YOU. I CANNOT HEAR IT AGAIN. TAKE THESE.', gift: () => { const n = 6 + Math.floor(curDiff().n / 3); SAVE.embers = embers() + n; return `+${n} EMBERSTONES`; } },
+  merrin: { short: 'MERRIN', cd: 1.05, near: 150, wind: 0.36, dmg: 0.7, r: 34, role: 'MERRIN LIGHTS YOUR FOES', brief: () => `FOES THAT MERRIN BURNS TAKE ${MERRIN_LIT}% MORE DAMAGE.`, does: () => `A FOE THEY SET ALIGHT TAKES ${merrinLit()}% MORE DAMAGE FROM YOU FOR 4 SECONDS.`, free: 'THEY LIT ME EVERY NIGHT TO READ BY. NOW I CHOOSE WHAT BURNS.', bye: 'I AM BURNING LOW. HAVE WHAT IS LEFT OF IT.', gift: () => { game.run.pending += 1; return 'ONE MORE WOUND'; } },
   tamsin: { short: 'TAMSIN', cd: 1.9, near: 38, wind: 0.42, dmg: 1.5, r: 46, role: 'TAMSIN DIGS', brief: () => 'TAMSIN STUNS FOES, AND DIGS UP HEALTH AND GOLD.', does: () => 'THEIR SPADE STUNS FOES. BETWEEN FIGHTS THEY DIG UP HEALTH ORBS AND GOLD.', free: 'I DUG HALF THE GRAVES IN VAEL. THESE ONES CLIMBED OUT.', bye: 'I WILL GO UP AND START DIGGING ITS HOLE. HERE, I FOUND THIS IN ONE.', gift: () => { const it = rewardPiece(2, curDiff().n); player.hp = player.maxHp; if (it) tradeDrop(it); return it ? 'FULL HEALTH AND A PIECE OF GEAR' : 'FULL HEALTH'; } },
 };
 const FREED_TOWN = { odo: ['THEY LET ME NEAR THE BELLS AGAIN. I ONLY RING THEM AT THE RIGHT HOUR NOW. MOSTLY.', 'IF THEY CHAIN ME UP AGAIN, YOU KNOW WHAT TO DO.'], merrin: ['THE CHAPEL ASKED IF I WOULD STAND IN FOR A CANDLESTICK. I SAID NO.', 'IT DOES NOT HURT. IT IS ONLY WARM.'], tamsin: ['THE ACRE IS NEARLY FULL. I DIG DEEPER NOW. THEY TAKE LONGER TO CLIMB OUT.', 'I LEFT A SPACE NEXT TO THE GATE. IT IS NOT FOR YOU. DO NOT LOOK AT IT LIKE THAT.'] };
+// Round 213: a companion. A prisoner once freed lives in Vael; talk to them there to take one along (`SAVE.comp`: `on` who
+// goes, `b[id]` = { x: bond, p: [picks] }). They go on every descent and trip but the story's, stay for the Warden, and grow:
+// kills with them raise the bond (KIN_XP, levels 1 to 10; each KIN_UP% more damage), KIN_AT open three choices of two (KIN[id].skills,
+// asked with allyHas(key)), and the same three levels each start a part of their own story (SIDE `kin_<id>_<0-2>`, things in
+// tools/models/kin.mjs). Once it is told they look different (`<id>2_*`). A prisoner freed while one is along goes straight home.
+const KIN_XP = [0, 150, 400, 750, 1200, 1750, 2400, 3150, 4000, 5000], KIN_AT = [2, 5, 8], KIN_SAVE = 0.35, KIN_UP = 10;
+const kinS = () => (SAVE.comp = SAVE.comp || { on: null, b: {} }), kinB = (id) => (kinS().b[id] = kinS().b[id] || { x: 0, p: [] });
+const kinLv = (id) => { const x = kinB(id).x; let l = 1; while (l < 10 && x >= KIN_XP[l]) l++; return l; }, kinTold = (id) => [0, 1, 2].filter((k) => (qOf(`side_kin_${id}_${k}`) || {}).st === 'done').length;
+const kinFree = () => Object.keys(CAPTIVE).filter((id) => (SAVE.freed || {})[id]), kinOn = () => { const id = kinS().on; return id && CAPTIVE[id] && (SAVE.freed || {})[id] ? id : null; };
+const kinHas = (id, key) => { const B = kinB(id), l = kinLv(id); return KIN[id].skills.some((row, r) => l >= KIN_AT[r] && row[B.p[r]] && row[B.p[r]].k === key); };
+const allyHas = (key) => { const A = game.ally; return !!(A && A.comp && A.st === 'with' && KIN[A.id].skills.some((r) => r.some((s) => s.k === key)) && kinHas(A.id, key)); };
+const kinAnim = (id) => `${id}${kinTold(id) > 2 ? 2 : ''}`;
+const KIN = {
+  odo: { who: 'THE BELL RINGER', skills: [
+    [{ k: 'links', n: 'QUICK LINKS', t: 'STOPS A HIT ON YOU EVERY 9 SECONDS, NOT 12.' }, { k: 'chain', n: 'LONG CHAIN', t: 'THE CHAINS REACH 40% FURTHER.' }],
+    [{ k: 'weight', n: 'DEAD WEIGHT', t: 'FOES THE CHAINS HIT ARE STUNNED FOR 0.7 SECONDS.' }, { k: 'toll', n: 'RINGING EARS', t: 'EACH HIT ODO STOPS GIVES YOU 20 ZEAL.' }],
+    [{ k: 'save', n: 'NOT THIS HOUR', t: 'ONCE A DESCENT, A BLOW THAT WOULD KILL YOU LEAVES YOU AT 35% HEALTH.' }, { k: 'hold', n: 'HOLD STILL', t: 'FOES THE CHAINS HIT TAKE 12% MORE DAMAGE FOR 4 SECONDS.' }]],
+    go: 'YOU HAVE ODO WITH YOU. THEN I CAN GO UP. TAKE THESE.',
+    say: [['I STILL HAVE THE CHAINS. THEY REACH FURTHER THAN YOU WOULD THINK.', 'THEY LET ME NEAR THE BELLS AGAIN. I ONLY RING THEM AT THE RIGHT HOUR NOW. MOSTLY.'], ['I COULD HEAR ALL THREE OF THEM LAST NIGHT.'], ['TWELVE NAMES, AND ONE SCRATCHED OUT. I THINK ABOUT WHO KEPT THE BOARD DRY.'], ['IT IS SIX. YOU CAN GO HOME ANY TIME YOU LIKE. SO CAN I. SHALL WE GO DOWN?', 'PEOPLE KEEP ASKING ME THE TIME. NOBODY USED TO DARE.']] },
+  merrin: { who: 'THE CANDLE', skills: [
+    [{ k: 'two', n: 'TWO WICKS', t: 'THROWS TWO FLAMES AT ONCE.' }, { k: 'wax', n: 'HOT WAX', t: 'FOES THEY SET ALIGHT KEEP TAKING DAMAGE UNTIL THE FIRE GOES OUT.' }],
+    [{ k: 'catch', n: 'CATCHING', t: 'WHEN A BURNING FOE DIES, THE FIRE JUMPS TO UP TO 3 FOES NEAR IT.' }, { k: 'warm', n: 'WARM HANDS', t: 'EACH BURNING FOE THAT DIES GIVES YOU 3 ZEAL.' }],
+    [{ k: 'last', n: 'LAST LIGHT', t: 'BURNING FOES HAVE A 6% CHANCE TO DROP A HEALTH ORB.' }, { k: 'white', n: 'WHITE FLAME', t: 'BURNING FOES TAKE 25% MORE DAMAGE FROM YOU, NOT 15%.' }]],
+    go: 'MERRIN HAS THE LIGHT. YOU DO NOT NEED TWO. HAVE THIS.',
+    say: [['THE CHAPEL ASKED IF I WOULD STAND IN FOR A CANDLESTICK. I SAID NO.', 'IT DOES NOT HURT. IT IS ONLY WARM.'], ['I SLEPT AGAIN. I AM GETTING GOOD AT IT.'], ['A LIST OF CANDLES. AND I HELD THE LIGHT SO HE COULD READ IT.'], ['I READ IN THE EVENINGS NOW. FOR MYSELF. I NEVER HAVE TO LOOK FOR A LAMP.', 'IT GETS DARK DOWN THERE. I DO NOT.']] },
+  tamsin: { who: 'THE SEXTON', skills: [
+    [{ k: 'quick', n: 'QUICK HANDS', t: 'DIGS EVERY 8 SECONDS, NOT 14.' }, { k: 'nose', n: 'GOOD NOSE', t: 'EACH DIG HAS A 15% CHANCE TO TURN UP AN EMBERSTONE.' }],
+    [{ k: 'broad', n: 'BROAD SPADE', t: 'THE SPADE HITS A 40% WIDER CIRCLE.' }, { k: 'lie', n: 'LIE DOWN', t: 'THE SPADE STUNS FOR 2 SECONDS, NOT 1.1.' }],
+    [{ k: 'goods', n: 'GRAVE GOODS', t: 'ONCE A DESCENT, A DIG TURNS UP A PIECE OF GEAR.' }, { k: 'six', n: 'SIX FEET', t: 'FOES THE SPADE STUNS TAKE 20% MORE DAMAGE WHILE THEY ARE STUNNED.' }]],
+    go: 'TAMSIN KNOWS THE WAY DOWN. I ONLY WANT THE WAY UP. HERE.',
+    say: [['THE ACRE IS NEARLY FULL. I DIG DEEPER NOW. THEY TAKE LONGER TO CLIMB OUT.', 'I LEFT A SPACE NEXT TO THE GATE. IT IS NOT FOR YOU. DO NOT LOOK AT IT LIKE THAT.'], ['THREE LESS TO WORRY ABOUT. I KEEP THINKING ABOUT THE EMPTY ONE.'], ['JORY WOULD HAVE LIKED THE FLOWERS. HE WOULD NOT HAVE SAID SO.'], ['I FEEL FINE. PEOPLE KEEP ASKING. I FEEL EXACTLY THE SAME.', 'SIX FEET, EVERY TIME. MINE TOO.']] },
+};
+const odoGuard = () => (allyHas('links') ? 9 : ODO_GUARD), merrinLit = () => (allyHas('white') ? 25 : MERRIN_LIT), tamsinDig = () => (allyHas('quick') ? 8 : TAMSIN_DIG);
+// What an ally's marks on a foe add to your damage (hurtEnemy).
+const allyFoeK = (e, kind) => (kind === 'ally' ? 1 : ((e.litT || 0) > game.time ? 1 + merrinLit() / 100 : 1) * ((e.holdT || 0) > game.time ? 1.12 : 1) * ((e.sixT || 0) > game.time && e.bound > 0 ? 1.2 : 1));
+function allyTune(A) { // its reach and its words, from the picks
+  const K = CAPTIVE[A.id], far = allyHas('chain') ? 1.4 : 1, wide = allyHas('broad') ? 1.4 : 1; A.K = { ...K, near: K.near * far, r: K.r * far * wide };
+  if (A.comp) { const S = KIN[A.id].skills.flat().filter((s) => kinHas(A.id, s.k)); A.K.does = () => `${K.does()}${S.map((s) => ` ${s.n}: ${s.t}`).join('')}`; }
+}
+function kinAlong() { const R0 = game.run; return tut.on || R0.story != null || R0.region === 'acre' || R0.hall || R0.yard || R0.cell ? null : kinOn(); }
+function kinJoin(id, S) { allyStart(id, player.x - 20, player.y + 4, false); game.ally.comp = true; allyTune(game.ally); game.run.kin = (S && S.kin) || { id, x: 0 }; if (!S) { const L = KIN[id].say[kinTold(id)]; setTimeout(() => { const A = game.ally; if (A && A.id === id && game.scene === 'wound' && game.state === 'play') game.bossSay = { e: A, text: L[Math.floor(whash(game.run.seed, 91, 4) * L.length)], t: game.real, friend: true }; }, 5200); } }
+function kinXp(n) {
+  const A = game.ally, B = kinB(A.id), l0 = kinLv(A.id); B.x += n; if (game.run.kin) game.run.kin.x += n; const l = kinLv(A.id); if (l === l0) return;
+  allyTune(A); sfx('learn', { gap: 0.2, vol: 0.8 }); rings.push({ x: A.x, y: A.y - 20, t: 0, max: 0.7, r: 60, color: '255,209,85' }); vemit(A.x, A.y - 20, { n: LOWFX ? 8 : 24, ramp: 'gold', sp: 70, up: 60, life: 0.7, size: 2, glow: 4 });
+  const at = KIN_AT.includes(l); toast(at ? `${A.K.short}: BOND ${l}. CHOOSE WHAT THEY LEARN ON THE COMPANION PAGE. THEY ALSO WANT TO TALK TO YOU IN VAEL.` : `${A.K.short}: BOND ${l}. THEY HIT HARDER.`, at ? 5 : 2.6); game.toast.low = true; game.toastColor = PAL.gold1; persist();
+}
+function allyKill(e) { // a foe died with an ally about
+  const A = game.ally; if (!A || A.st !== 'with' || e.illusion) return;
+  if (A.comp && !game.yard) kinXp(e.boss ? 25 : e.minion ? 0 : e.tier === 'elite' ? 6 : e.tier === 'rare' ? 4 : 1);
+  if ((e.litT || 0) <= game.time) return;
+  if (allyHas('warm')) addFervor(3); if (allyHas('last') && !e.minion && Math.random() < 0.06) drops.push({ kind: 'globe', x: e.x, y: e.y, z: 10, vx: rand(-30, 30), vy: rand(-10, 20), vz: 110, t: 0 });
+  if (allyHas('catch')) for (const o of nearestFoes(e.x, e.y, 4, 90)) if (o !== e && !o.dead && (o.litT || 0) < game.time) { o.litT = game.time + 4; vemit((o.x + e.x) / 2, (o.y + e.y) / 2 - 12, { n: LOWFX ? 3 : 8, ramp: 'fire', sp: 60, up: 30, life: 0.4, size: 2, glow: 4 }); }
+}
+function kinSaves() { // Odo, NOT THIS HOUR
+  if (!allyHas('save') || !game.run.kin || game.run.kin.saved) return false; const A = game.ally; game.run.kin.saved = 1; player.hp = Math.round(player.maxHp * KIN_SAVE); player.iframes = Math.max(player.iframes, 2);
+  A.x = player.x - player.face * 18; A.y = player.y + 4; game.bossSay = { e: A, text: 'NO. IT IS NOT THE HOUR.', t: game.real, friend: true }; toast(`${A.K.short} KEEPS YOU FROM DYING. ONCE A DESCENT.`, 3); game.toast.low = true; game.toastColor = PAL.gold1; game.flash = 0.15; sfx('bell_great', { vol: 0.9, rate: 1.3, gap: 0 }); sfx('chain', { vol: 1.2, rate: 0.7, gap: 0 });
+  for (let k = 0; k < 3; k++) rings.push({ x: player.x, y: player.y - 20, t: -k * 0.12, max: 0.8, r: 90 + k * 40, color: '255,209,85' }); for (const e of nearestFoes(player.x, player.y, 20, 150)) if (!e.boss) e.bound = Math.max(e.bound || 0, 1.5); persist(); return true;
+}
+function kinWax(dt) { if ((game.waxT = (game.waxT || 0) - dt) > 0) return; game.waxT = 0.5; if (allyHas('wax')) for (const e of enemies) if ((e.litT || 0) > game.time && !e.dead && !(e.spawnDelay > 0)) { const [lo, hi] = T.crossbow.dmg; hurtEnemy(e, rand(lo, hi) * 0.09 * allyPow(), false, 0, 0, 0, { kind: 'ally', status: true, color: PAL.ember0 }); } }
+const allyPow = () => (1 + Math.min(20, curDiff().n) * 0.03) * (game.ally && game.ally.comp ? 1 + KIN_UP / 100 * (kinLv(game.ally.id) - 1) : 1);
+
+// ---- the companion page (state `kin`): from TALK in Vael and from the pause screen
+function openKin(id, back = 'play') { const L = kinFree(); if (!L.length) return; game.kin = { id: L.includes(id) ? id : kinOn() || L[0], back, t: game.real }; game.state = 'kin'; sfx('page', { gap: 0 }); kinFresh(false); }
+// Something to choose that has not been chosen.
+function kinFresh(any = true) { return kinFree().some((id) => (any || id === (game.kin || {}).id) && KIN_AT.some((l, r) => kinLv(id) >= l && kinB(id).p[r] == null)); }
+function kinLayout() {
+  const L = descentLayout(), B = L.body, lw = Math.min(136, Math.round(B.w * 0.27)), rx = B.x + lw + 16, rw = B.x + B.w - 10 - rx, sh = B.h < 190 ? 30 : 34, rh = Math.floor((B.h - 14 - sh) / 3), bw = Math.floor((rw - 6) / 2), ids = Object.keys(CAPTIVE), tw = Math.min(76, Math.floor((L.pw - 150) / 3));
+  return { L, B, lw, rx, rw, rh, sh, ids, tab: (i) => ({ x: L.close.x - 16 - (3 - i) * (tw + 4), y: L.y0 + 4, w: tw, h: 19 }), box: (r, c) => ({ x: rx + c * (bw + 6), y: B.y + 8 + r * rh, w: bw, h: rh - 4 }), alcove: { x: B.x + 10, y: B.y + 8, w: lw, h: Math.min(104, B.h - 74) } };
+}
+function renderKin() {
+  const G0 = kinLayout(), { L, B, lw } = G0, Q = game.kin, id = Q.id, K = KIN[id], C0 = CAPTIVE[id], lv = kinLv(id), X = kinB(id), ink = { small: true, outline: null }, along = kinOn() === id;
+  ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H); panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26); text('COMPANION', L.x0 + 12, L.y0 + 9, PAL.gold1);
+  G0.ids.forEach((q, i) => { const t = G0.tab(i), free = (SAVE.freed || {})[q], on = q === id; tabPlate(t, on); text(fitText(free ? CAPTIVE[q].short : 'NOT FREED', t.w - 6), t.x + t.w / 2, t.y + 6, on ? TAB_INK : free ? PAL.stone0 : PAL.stone3, { small: true, align: 'center', outline: on ? null : undefined }); }); sprC('ui', 'close', 0, L.close.x, L.close.y);
+  parchment(B.x, B.y, B.w, B.h, { torn: 4, seed: 21, folds: false });
+  // who it is, in a niche, moving
+  const a = G0.alcove; ctx.fillStyle = PAL.outline; ctx.fillRect(a.x - 1, a.y - 1, a.w + 2, a.h + 2); ctx.fillStyle = PAL.ink1; ctx.fillRect(a.x, a.y, a.w, a.h); ctx.fillStyle = PAL.ink2; for (let k = 0; k < 4; k++) ctx.fillRect(a.x + 6 + k * 5, a.y + a.h - 6 - k * 4, a.w - 12 - k * 10, 5); for (const x of [a.x, a.x + a.w - 5]) { ctx.fillStyle = PAL.stone4; ctx.fillRect(x, a.y, 5, a.h); ctx.fillStyle = PAL.stone3; ctx.fillRect(x, a.y, 2, a.h); }
+  { const t = game.real - Q.t, hit = t % 5 < 0.62, n = kinAnim(id), f = hit ? (t % 5 < 0.2 ? 0 : t % 5 < 0.38 ? 1 : 2) : Math.floor(t * 8) % 8, x = Math.round(a.x + a.w / 2 - 2), y = a.y + a.h - 9; glowRGB(x, y - 30, 60, '255,190,110', 0.35); ctx.save(); ctx.beginPath(); ctx.rect(a.x + 5, a.y, a.w - 10, a.h); ctx.clip(); spr('captive', `${n}_${hit ? 'attack' : 'walk'}`, f, x, y); ctx.restore(); }
+  let y = a.y + a.h + 6; text(C0.short, a.x + a.w / 2, y, INK.line, { outline: null, align: 'center', title: true }); y += 14; text(fitText(K.who, lw), a.x + a.w / 2, y, INK.soft, { ...ink, align: 'center' }); y += 13;
+  const lo = KIN_XP[lv - 1], hi = KIN_XP[lv]; gauge(a.x + 6, y, a.w - 12, 7, lv > 9 ? 1 : (X.x - lo) / (hi - lo), 'gold', {}); y += 12; text(lv > 9 ? 'BOND 10' : `BOND ${lv}. ${X.x - lo} OF ${hi - lo}`, a.x + a.w / 2, y, INK.line, { ...ink, align: 'center' }); if (y + 18 < B.y + B.h) text(fitText(`+${(lv - 1) * KIN_UP}% DAMAGE`, lw), a.x + a.w / 2, y + 9, INK.soft, { ...ink, align: 'center' });
+  HOLD_TIPS.push({ x: a.x, y: a.y + a.h, w: a.w, h: B.y + B.h - a.y - a.h, title: 'BOND', text: `FOES KILLED WHILE THEY ARE WITH YOU RAISE THE BOND. EACH LEVEL MAKES THEM HIT ${KIN_UP}% HARDER. LEVELS 2, 5 AND 8 TEACH THEM SOMETHING AND START A PART OF THEIR STORY.` });
+  K.skills.forEach((row, r) => { const open = lv >= KIN_AT[r]; row.forEach((s, c) => { const b = G0.box(r, c), on = open && X.p[r] === c, live = open && X.p[r] == null;
+    ctx.fillStyle = on ? 'rgba(138,47,47,0.14)' : live ? `rgba(196,140,40,${0.12 + 0.07 * Math.sin(game.real * 4)})` : 'rgba(60,40,24,0.06)'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = on ? INK.red : INK.faint; for (const [x, yy, w, h] of [[b.x, b.y, b.w, 1], [b.x, b.y + b.h - 1, b.w, 1], [b.x, b.y, 1, b.h], [b.x + b.w - 1, b.y, 1, b.h]]) ctx.fillRect(x, yy, w, h); if (on) ctx.fillRect(b.x, b.y, 3, b.h);
+    text(fitText(`${s.n}.`, b.w - (open ? 12 : 52)), b.x + 7, b.y + 4, on ? INK.red : open ? INK.line : INK.soft, { outline: null }); if (!open) text(`BOND ${KIN_AT[r]}`, b.x + b.w - 5, b.y + 5, INK.gold, { ...ink, align: 'right' }); wrapW(s.t, b.w - 13, true).slice(0, Math.max(1, Math.floor((b.h - 15) / 9))).forEach((l, j) => text(l, b.x + 7, b.y + 15 + j * 9, INK.soft, ink)); HOLD_TIPS.push({ ...b, defer: true, title: s.n, text: open ? s.t : `${s.t} OPENS AT BOND ${KIN_AT[r]}.` }); }); });
+  { const n = kinTold(id), q = [0, 1, 2].map((k) => qOf(`side_kin_${id}_${k}`)), at = q.findIndex((v) => v && v.st !== 'done'), fy = B.y + B.h - G0.sh; ctx.fillStyle = INK.faint; ctx.fillRect(G0.rx, fy - 2, G0.rw, 1); text('THEIR STORY.', G0.rx, fy + 3, INK.line, { outline: null }); const tx = G0.rx + textW('THEIR STORY.') + 8; for (let k = 0; k < 3; k++) { ctx.fillStyle = INK.line; ctx.fillRect(tx + k * 12, fy + 4, 8, 8); ctx.fillStyle = k < n ? INK.red : '#e6d6b0'; ctx.fillRect(tx + k * 12 + 1, fy + 5, 6, 6); }
+    const s = n > 2 ? 'TOLD TO THE END.' : at >= 0 && q[at].st === 'active' ? (q[at].step === 1 ? named('XNAMEAX: TALK TO THEM IN VAEL.', SIDE[`kin_${id}_${at}`].title) : named('XNAMEAX: TAKE THEM ALONG AND LOOK FOR IT.', SIDE[`kin_${id}_${at}`].title)) : lv >= KIN_AT[n] ? 'THEY WANT TO TELL YOU SOMETHING. TALK TO THEM IN VAEL.' : `IT GOES ON AT BOND ${KIN_AT[n]}.`; text(fitText(s, G0.rw), G0.rx, fy + 16, INK.soft, ink); }
+  { const S = K.say[kinTold(id)], s = S[Math.floor(Q.t) % S.length], home = game.scene === 'town' || game.scene === 'house', w0 = L.back.x - 8 - (L.x0 + 12) + (home ? 0 : 0); wrapW(home ? s : 'YOU CAN ONLY CHOOSE WHO GOES WITH YOU IN VAEL.', w0, true).slice(0, 2).forEach((l, j, q) => text(l, L.x0 + 12, L.go.y + (q.length > 1 ? 2 : 7) + j * 9, PAL.stone1, { small: true }));
+    invButton(L.back, 'BACK', PAL.stone4); invButton(L.go, along ? 'LEAVE IN VAEL' : 'TAKE ALONG', along ? PAL.stone4 : PAL.crimson3, home); }
+}
+function kinTap(x, y) {
+  const G0 = kinLayout(), L = G0.L, Q = game.kin, id = Q.id, back = () => { persist(); game.state = Q.back; };
+  if (x < 0 || Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6 || inRect(L.back, x, y) || !inRect({ x: L.x0, y: L.y0, w: L.pw, h: L.ph }, x, y)) { sfx('tap'); back(); return; }
+  for (let i = 0; i < 3; i++) if (inRect(G0.tab(i), x, y)) { const q = G0.ids[i]; if ((SAVE.freed || {})[q]) { Q.id = q; Q.t = game.real; sfx('tap'); } else { toast('THIS ONE IS STILL CHAINED UP. ABOUT ONE DESCENT IN SEVEN HOLDS A PRISONER, FROM STATION II.', 3.4); sfx('deny', { vol: 0.5 }); } return; }
+  if (inRect(L.go, x, y)) { if (game.scene !== 'town' && game.scene !== 'house') { toast('YOU CAN ONLY CHOOSE THIS IN VAEL.', 2); sfx('deny', { vol: 0.5 }); return; } const S = kinS(); if (S.on === id) { S.on = null; toast(named('XNAMEAX STAYS IN VAEL.', CAPTIVE[id].short), 2.4); sfx('tap'); } else { S.on = id; toast(named('XNAMEAX COMES WITH YOU ON YOUR NEXT DESCENT.', CAPTIVE[id].short), 2.8); game.toastColor = PAL.gold1; sfx(id === 'odo' ? 'voice_lo' : id === 'merrin' ? 'voice_hi' : 'voice_mid', { vol: 1, rate: 0.85, gap: 0 }); sfx('learn', { gap: 0.2, vol: 0.7 }); } persist(); return; }
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) if (inRect(G0.box(r, c), x, y)) { if (kinLv(id) < KIN_AT[r]) { toast(`THIS OPENS AT BOND ${KIN_AT[r]}.`, 2); sfx('deny', { vol: 0.5 }); return; } const B = kinB(id); if (B.p[r] !== c) { B.p[r] = c; sfx('learn', { gap: 0.1, vol: 0.8 }); if (game.ally && game.ally.comp && game.ally.id === id) allyTune(game.ally); persist(); } return; }
+}
 // Round 204: a rare room: one hand-laid room a stratum, in RARE_SHARE of its descents (from Station II), each with its own
 // small event. `lay` places it (makeDungeon calls it before anything else is dressed; tiles from the middle X, Y),
 // `start` wires it up, `tick` runs it. The room is picked by whash, so a resumed descent has the same one.
@@ -9041,18 +9141,19 @@ function drawRareGlow() {
   if (M.id === 'robes' && M.glow > 0) glowRGB(M.x, M.y, 90, '154,106,230', Math.min(0.8, M.glow * 0.5));
 }
 function captiveBuild(seed, S) {
-  const R0 = game.run, force = game.nextCaptive, was = S && S.captive; game.nextCaptive = null; room.captive = null; game.ally = null;
+  const R0 = game.run, force = game.nextCaptive, was = S && S.captive; game.nextCaptive = null; room.captive = null; game.ally = game.passer = null; const kin = SPR.captive ? kinAlong() : null; if (kin) kinJoin(kin, S);
   if (!SPR.captive || tut.on || R0.story != null || R0.region || R0.vigil || R0.under || (!force && !was && (room.trade || curDiff().n < CAPTIVE_FROM || whash(seed, 81, 3) >= CAPTIVE_SHARE))) return;
-  const ids = Object.keys(CAPTIVE), id = was ? was.id : CAPTIVE[force] ? force : ids[Math.floor(whash(seed, 82, 3) * ids.length)], st = was ? was.st : 'bound';
+  const ids = Object.keys(CAPTIVE).filter((q) => q !== kin), id = was ? was.id : ids.includes(force) ? force : ids[Math.floor(whash(seed, 82, 3) * ids.length)], st = was ? was.st : 'bound';
   const p = quietSpot(seed, 83, null, (x, y) => ({ kind: 'captive', sheet: 'captive', anim: st === 'bound' ? `${id}_bound` : 'posts', x, y, solid: true, tiles: [-2, -1, 0, 1, 2].filter((d) => st === 'bound' || d % 2 === 0 && d).map((d) => [Math.floor(x / TILE) + d, Math.floor((y - 4) / TILE)]) }), 4); if (!p) return;
   const M = room.captive = { id, p, room: p.room0, st, met: st !== 'bound', x: p.x, y: p.y }; R0.captive = { id, st }; room.lights.push({ x: p.x, y: p.y - 26, r: 60 * WS, c: 'gold', a: 0.4, flick: 0.5 });
-  if (st === 'bound') room.interact.push({ x: p.x, y: p.y + 14, r: 44, lift: 92, label: 'FREE', icon: 'use', hunt: true, get done() { return M.st !== 'bound'; }, use: captiveFree }); else if (st === 'with') allyStart(id, player.x - 20, player.y + 4, false);
+  if (st === 'bound') room.interact.push({ x: p.x, y: p.y + 14, r: 44, lift: 92, label: 'FREE', icon: 'use', hunt: true, get done() { return M.st !== 'bound'; }, use: captiveFree }); else if (st === 'with' && !kin) allyStart(id, player.x - 20, player.y + 4, false);
 }
 function captiveFree() {
   const M = room.captive; if (!M || M.st !== 'bound') return; const p = M.p; M.st = game.run.captive.st = 'with'; SAVE.freed = SAVE.freed || {}; SAVE.freed[M.id] = (SAVE.freed[M.id] || 0) + 1;
   p.anim = 'posts'; for (const [i, j] of p.tiles) if (Math.abs((i + 0.5) * TILE - p.x) < 24) room.solid[j][i] = false; FOE.key = '';
   for (const s1 of [-1, 1]) { vemit(p.x + s1 * 28, p.y - 24, { n: LOWFX ? 5 : 14, ramp: 'iron', sp: 130, up: 60, life: 0.6, grav: 320, size: 2, glow: 0 }); pfxHit(p.x + s1 * 28, p.y - 24, true, 'iron'); } rings.push({ x: p.x, y: p.y - 10, t: 0, max: 0.5, r: 90, color: '255,209,85' }); game.shake = Math.max(game.shake, 6); sfx('chain', { vol: 1.3, rate: 0.7, gap: 0 }); sfx('clatter', { vol: 1.2, gap: 0 }); hitStop(0.05);
   for (const e of enemies) if (!e.dead && e.asleep && Math.hypot(e.x - p.x, e.y - p.y) < 330 && e.room === M.room.id) wake(e); // the noise wakes the room
+  if (game.ally) { const A = game.ally; allyStart(M.id, p.x, p.y - 2, false); const P = game.passer = game.ally; game.ally = A; P.st = 'bye'; P.goes = true; M.st = game.run.captive.st = 'gone'; const got = P.K.gift(); setTimeout(() => { if (game.scene === 'wound') { toast(`${P.K.short} LEAVES YOU A GIFT: ${got}.`, 4); game.toast.low = true; game.toastColor = PAL.gold1; } }, 2400); sfx('legend', { gap: 0.3, vol: 0.7 }); persist(); return; } // round 213: with a companion along they go straight home
   allyStart(M.id, p.x, p.y - 2, true); setTimeout(() => { if (game.ally && game.ally.id === M.id && game.scene === 'wound') { toast(game.ally.K.brief(), 5); game.toast.low = true; game.toastColor = PAL.gold1; } }, 2600); persist();
 }
 function allyStart(id, x, y, fresh) { const K = CAPTIVE[id]; game.ally = { id, K, x, y, r: 6, face: 1, st: 'with', t: 0, cd: 0.8, animT: 0, moving: false, atk: null, flames: [], stuck: 0, def: { hy: 27 } }; if (fresh) { game.bossSay = { e: game.ally, text: K.free, t: game.real, friend: true }; sfx(id === 'odo' ? 'voice_lo' : id === 'merrin' ? 'voice_hi' : 'voice_mid', { vol: 1.1, rate: 0.85, gap: 0 }); } }
@@ -9062,35 +9163,37 @@ function allyLeave() {
 }
 // Where a blow of the ally's lands: everything in r of (x, y).
 function allyHit(A, x, y, r, k, o = {}) {
-  const [lo, hi] = T.crossbow.dmg; for (const e of enemies) if (!e.dead && e.state !== 'spawn' && !(e.spawnDelay > 0) && !e.under && Math.hypot(e.x - x, (e.y - y) * 1.3) < r + (e.r || 8)) { if (o.stun && !e.boss) e.bound = Math.max(e.bound || 0, o.stun); if (o.lit) e.litT = game.time + 4; hurtEnemy(e, rand(lo, hi + 1) * k * (1 + Math.min(20, curDiff().n) * 0.03), false, e.x - A.x, e.y - A.y, o.kb ?? 70, { kind: 'ally' }); }
+  const [lo, hi] = T.crossbow.dmg; for (const e of enemies) if (!e.dead && e.state !== 'spawn' && !(e.spawnDelay > 0) && !e.under && Math.hypot(e.x - x, (e.y - y) * 1.3) < r + (e.r || 8)) { if (o.stun && !e.boss) e.bound = Math.max(e.bound || 0, o.stun); if (o.lit) e.litT = game.time + 4; if (o.hold) e.holdT = game.time + 4; if (o.six) e.sixT = game.time + o.stun; hurtEnemy(e, rand(lo, hi + 1) * k * allyPow(), false, e.x - A.x, e.y - A.y, o.kb ?? 70, { kind: 'ally' }); }
 }
 function captiveTick(dt) {
   const M = room.captive, A = game.ally; if (M && M.st === 'bound' && !M.met && Math.hypot(M.x - player.x, (M.y - player.y) * 1.3) < 170 && game.state === 'play') { M.met = true; toast('SOMEBODY IS CHAINED UP HERE. FREE THEM AND THEY FIGHT BESIDE YOU.', 4); game.toast.low = true; game.toastColor = PAL.gold1; sfx('chain', { vol: 0.7, rate: 0.6, gap: 0 }); }
-  if (!A) return; A.t += dt; A.animT += dt; A.cd -= dt;
+  { const P = game.passer; if (P) { P.t += dt; if (P.t > 0.5 && !P.said) { P.said = true; game.bossSay = { e: P, text: KIN[A ? A.id : P.id].go, t: game.real, friend: true }; } if (P.t > 4) { vemit(P.x, P.y - 24, { n: LOWFX ? 8 : 24, ramp: 'dust', sp: 40, up: 50, life: 0.8, size: 2, glow: 0 }); game.passer = null; } } }
+  if (room.seeks) for (const q of room.seeks) if (q.swing) q.p.frame = game.time - q.swing < 9 ? [0, 1, 0, 2][Math.floor((game.time - q.swing) * 4) % 4] : 0;
+  if (!A) return; A.t += dt; A.animT += dt; A.cd -= dt; if (A.id === 'merrin' && A.comp) kinWax(dt);
   if (A.id === 'merrin') { if (!A.light) room.lights.push(A.light = { x: A.x, y: A.y, gy: A.y, r: 96, c: 'ember', a: 0.8, flick: 1 }); A.light.x = A.x; A.light.y = A.y - 40; A.light.gy = A.y; A.light.a = A.st === 'bye' ? Math.max(0, 0.8 - A.t * 0.25) : 0.8; if (!LOWFX && rng() < 0.3) for (const e of enemies) if ((e.litT || 0) > game.time && !e.dead && Math.abs(e.x - player.x) < W / 2 && Math.abs(e.y - player.y) < H / 2) vemit(e.x + rand(-6, 6), e.y - (e.hy || 10), { n: 1, ramp: 'fire', sp: 8, up: 26, life: 0.45, size: 1, glow: 3 }); }
   for (const f of A.flames) { f.t += dt; const e = f.e; if (e && !e.dead) { f.tx = e.x; f.ty = e.y - (e.hy || 10); } const d = Math.hypot(f.tx - f.x, f.ty - f.y) || 1, v = 230 * dt; f.x += (f.tx - f.x) / d * Math.min(d, v); f.y += (f.ty - f.y) / d * Math.min(d, v); if (!LOWFX && Math.random() < 0.5) vemit(f.x, f.y, { n: 1, ramp: 'fire', sp: 14, up: 16, life: 0.3, size: 2, glow: 3 }); if (d < 9 || f.t > 1.6) { f.done = true; allyHit(A, f.tx, f.ty + 10, A.K.r, A.K.dmg, { kb: 40, lit: true }); addPfx({ kind: 'quake', x: f.tx, y: f.ty + 8, r: A.K.r, max: 0.3, ramp: 'fire' }); vemit(f.tx, f.ty, { n: LOWFX ? 4 : 12, ramp: 'fire', sp: 90, up: 40, life: 0.4, size: 2, glow: 5 }); sfxAt('eshot_fire', A.x, A.y, { vol: 0.6, rate: 1.1, gap: 0.08 }); } }
   A.flames = A.flames.filter((f) => !f.done);
   if (A.st === 'bye') { A.moving = false; if (A.t > 0.5 && !A.said) { A.said = true; game.bossSay = { e: A, text: A.K.bye, t: game.real, friend: true }; } if (A.t > 4) { vemit(A.x, A.y - 24, { n: LOWFX ? 8 : 24, ramp: 'dust', sp: 40, up: 50, life: 0.8, size: 2, glow: 0 }); game.ally = null; } return; }
-  if (game.toll && game.toll.done && (game.warden || game.waystone)) return allyLeave();
+  if (!A.comp && game.toll && game.toll.done && (game.warden || game.waystone)) return allyLeave();
   const p = player, pd = Math.hypot(A.x - p.x, A.y - p.y); if (pd > 380) { A.x = p.x - p.face * 16; A.y = p.y + 2; A.atk = null; vemit(A.x, A.y - 20, { n: 10, ramp: 'dust', sp: 40, up: 40, life: 0.5, size: 2, glow: 0 }); return; } // left behind: out of the dark again beside the Saint
   if (A.atk) { const a = A.atk; a.t += dt; if (!a.hit && a.t >= A.K.wind) { a.hit = true; const e = a.e, an = Math.atan2(e.y - A.y, e.x - A.x);
-      if (A.id === 'odo') { addPfx({ kind: 'smear', x: A.x + Math.cos(an) * 14, y: A.y - 18 + Math.sin(an) * 10, a: an, arc: 1.7, r: A.K.r, max: 0.24, ramp: 'iron' }); allyHit(A, A.x + Math.cos(an) * 26, A.y + Math.sin(an) * 20, A.K.r * 0.8, A.K.dmg, { kb: 230 }); for (const s of shots) if (Math.hypot(s.x - A.x, s.y - (A.y - 16)) < A.K.r + 14) { s.life = 0; pfxHit(s.x, s.y, false, 'iron'); } sfx('chain', { vol: 0.7, rate: 1.2, gap: 0.1 }); sfx('mswing', { vol: 0.7, gap: 0.1 }); }
-      else if (A.id === 'merrin') { A.flames.push({ x: A.x + A.face * 22, y: A.y - 38, e, tx: e.x, ty: e.y - (e.hy || 10), t: 0 }); sfx('mcast', { vol: 0.6, rate: 1.3, gap: 0.1 }); }
-      else { const hx = A.x + Math.cos(an) * 26, hy = A.y + Math.sin(an) * 20; addPfx({ kind: 'quake', x: hx, y: hy, r: A.K.r, max: 0.35, ramp: 'dust' }); pfxCrack(hx, hy, 5, 'dust'); vemit(hx, hy, { n: LOWFX ? 4 : 12, ramp: 'dust', sp: 70, up: 80, life: 0.5, grav: 260, size: 2, glow: 0 }); if (!a.dig) allyHit(A, hx, hy, A.K.r, A.K.dmg, { stun: 1.1, kb: 30 }); else allyDig(A); game.shake = Math.max(game.shake, 2); sfx('mslam', { vol: 0.7, rate: 1.1, gap: 0.1 }); } }
+      if (A.id === 'odo') { addPfx({ kind: 'smear', x: A.x + Math.cos(an) * 14, y: A.y - 18 + Math.sin(an) * 10, a: an, arc: 1.7, r: A.K.r, max: 0.24, ramp: 'iron' }); allyHit(A, A.x + Math.cos(an) * 26, A.y + Math.sin(an) * 20, A.K.r * 0.8, A.K.dmg, { kb: 230, stun: allyHas('weight') ? 0.7 : 0, hold: allyHas('hold') }); for (const s of shots) if (Math.hypot(s.x - A.x, s.y - (A.y - 16)) < A.K.r + 14) { s.life = 0; pfxHit(s.x, s.y, false, 'iron'); } sfx('chain', { vol: 0.7, rate: 1.2, gap: 0.1 }); sfx('mswing', { vol: 0.7, gap: 0.1 }); }
+      else if (A.id === 'merrin') { A.flames.push({ x: A.x + A.face * 22, y: A.y - 38, e, tx: e.x, ty: e.y - (e.hy || 10), t: 0 }); if (allyHas('two')) { const o = nearestFoes(A.x, A.y, 5, 200).find((q) => q !== e && !q.asleep) || e; A.flames.push({ x: A.x + A.face * 14, y: A.y - 48, e: o, tx: o.x, ty: o.y - (o.hy || 10), t: -0.1 }); } sfx('mcast', { vol: 0.6, rate: 1.3, gap: 0.1 }); }
+      else { const hx = A.x + Math.cos(an) * 26, hy = A.y + Math.sin(an) * 20; addPfx({ kind: 'quake', x: hx, y: hy, r: A.K.r, max: 0.35, ramp: 'dust' }); pfxCrack(hx, hy, 5, 'dust'); vemit(hx, hy, { n: LOWFX ? 4 : 12, ramp: 'dust', sp: 70, up: 80, life: 0.5, grav: 260, size: 2, glow: 0 }); if (!a.dig) allyHit(A, hx, hy, A.K.r, A.K.dmg, { stun: allyHas('lie') ? 2 : 1.1, six: allyHas('six'), kb: 30 }); else allyDig(A); game.shake = Math.max(game.shake, 2); sfx('mslam', { vol: 0.7, rate: 1.1, gap: 0.1 }); } }
     A.moving = false; if (a.t > A.K.wind + 0.28) { A.atk = null; A.cd = A.K.cd; } return; }
   // who to go for: the nearest foe awake near the Saint that can be seen from here
   A.lookT = (A.lookT || 0) - dt; if (A.lookT <= 0 || (A.tg && A.tg.dead)) { A.lookT = 0.35; A.tg = pd > 200 ? null : nearestFoes(A.x, A.y, 6, 190).find((e) => !e.asleep && !(e.spawnDelay > 0) && Math.hypot(e.x - p.x, e.y - p.y) < 230 && autoSees(A.x, A.y - 4, e.x, e.y - 4)) || null; }
   const e = A.tg; let gx = p.x - p.face * 26, gy = p.y + 8, stop = 16; if (e) { gx = e.x; gy = e.y; stop = A.K.near + (e.r || 8); if (A.id === 'merrin' && Math.hypot(e.x - A.x, e.y - A.y) < 60) { gx = A.x * 2 - e.x; gy = A.y * 2 - e.y; stop = 0; } }
   let dx = gx - A.x, dy = gy - A.y, d = Math.hypot(dx, dy) || 1; if (e) A.face = e.x < A.x ? -1 : 1;
   if (e && A.cd <= 0 && Math.hypot(e.x - A.x, e.y - A.y) < A.K.near + (e.r || 8) + 14) { A.atk = { t: 0, e, hit: false }; return; }
-  if (A.id === 'tamsin') { A.dig = (A.dig || 0) + (e ? 0 : dt); if (!e && A.dig > TAMSIN_DIG && d <= stop + 20 && pd < 90) { A.dig = 0; A.atk = { t: 0, e: { x: A.x + A.face * 40, y: A.y + 4 }, hit: false, dig: true }; return; } }
+  if (A.id === 'tamsin') { A.dig = (A.dig || 0) + (e ? 0 : dt); if (!e && A.dig > tamsinDig() && d <= stop + 20 && pd < 90) { A.dig = 0; A.atk = { t: 0, e: { x: A.x + A.face * 40, y: A.y + 4 }, hit: false, dig: true }; return; } }
   if (d <= stop) { A.moving = false; if (!e) A.face = p.face; return; }
   if (!e && d > 40 && !autoSees(A.x, A.y - 4, p.x, p.y - 4)) { const w = foeStep(A); if (w) { dx = w[0]; dy = w[1]; d = 1; } }
   const v = (e ? 120 : pd > 90 ? 190 : 130) * dt, ox = A.x, oy = A.y; moveCircle(A, dx / d * v, dy / d * v, 6, 10); A.moving = Math.hypot(A.x - ox, A.y - oy) > v * 0.2; if (!e && Math.abs(dx) > 0.3 * d) A.face = dx < 0 ? -1 : 1;
   A.stuck = A.moving ? 0 : A.stuck + dt; if (A.stuck > 1.2) { A.stuck = 0; A.tg = null; A.lookT = 0.8; if (!e) { A.x = p.x; A.y = p.y + 2; } }
 }
-function drawAlly() {
-  const A = game.ally; if (!A) return; const a = A.st === 'bye' ? Math.max(0, Math.min(1, (4 - A.t) * 1.2)) : 1, anim = A.atk ? `${A.id}_attack` : `${A.id}_walk`, i = A.atk ? (A.atk.hit ? 2 : A.atk.t > A.K.wind * 0.5 ? 1 : 0) : A.moving ? Math.floor(A.animT * 11) : 2;
+function drawAlly(A = game.ally) {
+  if (!A) return; const a = A.st === 'bye' ? Math.max(0, Math.min(1, (4 - A.t) * 1.2)) : 1, who = A.comp ? kinAnim(A.id) : A.id, anim = A.atk ? `${who}_attack` : `${who}_walk`, i = A.atk ? (A.atk.hit ? 2 : A.atk.t > A.K.wind * 0.5 ? 1 : 0) : A.moving ? Math.floor(A.animT * 11) : 2;
   A.cast = ['captive', anim, i, A.face < 0, 1]; // round 203: its shadow, and a thin gold ring so it is never taken for a foe
   for (let q = 0; q < 28; q++) { const t = q / 28 * Math.PI * 2 + game.time * 0.4; if (q % 7 < 4) px2(A.x + Math.cos(t) * 14, A.y + Math.sin(t) * 5.5, '255,209,85', 0.75 * a, 1); }
   spr('captive', anim, i, A.x, A.y, { flip: A.face < 0, alpha: a });
@@ -9278,6 +9381,7 @@ function talk(id) {
   if (REGION_NPC[id] && regionTalk(id)) return;
   if (game.scene === 'town' && questTalk(id)) return; // round 151: quest scenes first
   if (id === 'odile' && (SAVE.gifts || 0) > 0 && game.scene === 'town') return openGift();
+  if (CAPTIVE[id] && game.scene === 'town') return openKin(id); // round 213
   const info = NPC_INFO[id], SL0 = game.scene === 'town' && room.season && SEASON_BY[room.season].talk[id], NL = game.scene === 'town' && storyDone() ? newsLine(id) : null, SL = NL || SL0;
   game.dialog = { name: info.name, lines: SL ? [SL, ...info.lines()] : info.lines(), i: 0, t: 0, id };
   game.state = 'dialog';
@@ -9676,18 +9780,58 @@ function ensureChore() {
 }
 Object.assign(SIDE, seasonQuests()); // round 211
 // Things to find for an errand: out in a region (as many as are still missing), or one in a descent.
+const kinHere = (id) => !!(game.ally && game.ally.comp && game.ally.id === id);
 const seekOn = (q) => q && q.st === 'active' && q.step === 0;
+// Round 213: the companions' own stories, three parts each, at bond 2, 5 and 8. `with`: the thing is only there while they are along.
+const kinQ = (id, k, D) => { const L = (a) => a.map((t) => [id, t]), S = D.seek; SIDE[`kin_${id}_${k}`] = { ...D, kin: id, giver: id, turn: id, intro: L(D.intro), outro: L(D.outro), seek: { sheet: 'kin', with: id, ...S }, need: () => !!(SAVE.freed || {})[id] && kinLv(id) >= KIN_AT[k] && kinTold(id) >= k }; };
+const KIN_PAY = [{ gold: 2000, embers: 5, gem: 1 }, { gold: 3500, embers: 8, gem: 2 }, { gold: 6000, embers: 12, gem: 3 }];
+kinQ('odo', 0, { title: 'TIED BELLS', goals: [['tiedbell', 3, 'UNTIE STATION BELLS']], reward: KIN_PAY[0], tip: 'TAKE ODO ALONG', sum: 'THE CHOIR TIED UP THE BELLS OF THE STATIONS IN CLOTH. TAKE ODO ALONG: THERE IS ONE IN EVERY DESCENT.',
+  intro: ['THERE IS A BELL IN EVERY STATION. YOU HAVE NEVER HEARD ONE. DID YOU NEVER WONDER?', 'THE CHOIR TIED THEM UP IN CLOTH THE YEAR THEY CHAINED ME. I WOULD LIKE TO UNTIE A FEW.', 'TAKE ME ALONG. I KNOW HOW THEY HANG. THREE WILL DO.'],
+  outro: ['THREE OF THEM. I LAY AWAKE LAST NIGHT AND I COULD HEAR THEM, ALL THE WAY DOWN.', 'I WILL TELL YOU ABOUT THE WRONG HOUR. NOT YET. FIRST I HAVE TO FIND WHERE IT IS WRITTEN.'],
+  seek: { down: true, anim: 'muffled', label: 'UNTIE', snd: 'bell_great', lift: 92, wide: 3, lines: [[['see', 'THE KNOTS ARE OLD, AND PULLED TIGHT BY MORE THAN ONE PERSON.'], ['odo', 'THERE. SHE SOUNDS HOARSE. THEY ALL DO AT FIRST.']], [['see', 'UNDER THE CLOTH THE BRONZE IS FULL OF SCRATCHES. ONE LINE FOR EVERY HOUR IT DID NOT RING.'], ['odo', 'THIS ONE COUNTED. GOOD.']], [['see', 'IT RINGS BEFORE THE CLOTH IS OFF.'], ['odo', 'DO NOT LOOK AT ME. I DID NOT TOUCH IT.']]] } });
+kinQ('odo', 1, { title: 'THE RINGERS\' BOARD', goals: [['roster', 1, 'FIND THE RINGERS\' BOARD']], reward: KIN_PAY[1], tip: 'TAKE ODO ALONG', sum: 'THE BOARD WITH THE RINGERS\' NAMES WAS THROWN INTO THE SALLOW FEN. TAKE ODO THERE AND LOOK FOR IT.',
+  intro: ['THERE WERE TWELVE OF US, AN HOUR EACH. IT WAS PAINTED ON A BOARD, SO NOBODY COULD SAY THEY FORGOT.', 'WHEN THEY CHAINED ME THEY THREW THE BOARD INTO THE FEN. IT WILL HAVE FLOATED. IT WAS GOOD OAK.', 'COME WITH ME AND LOOK. I WANT TO SEE IF MY NAME IS STILL ON IT.'],
+  outro: ['SO ONE NIGHT I RANG FOUR, AND THEN I WENT ON RINGING FOUR. THEY STOOD IN THE SQUARE UNTIL IT WAS LIGHT, AND THEN THEY WENT HOME.', 'THAT WAS THE WRONG HOUR. IT WAS THE BEST THING I EVER DID, AND I ONLY DID IT ONCE.'],
+  seek: { region: 'fen', anim: 'roster', label: 'READ', snd: 'scrape', still: true, lift: 80, lines: [[['see', 'A PAINTED BOARD, SET UP ON TWO POSTS. SOMEBODY HAS KEPT IT DRY. BESIDE EACH HOUR STANDS A NAME. ONE IS SCRATCHED OUT IN RED.'], ['odo', 'THAT IS MINE. THE FIFTH. THE HOUR WHEN THEY SENT THEM DOWN.'], ['odo', 'EVERY NIGHT I RANG, AND A LINE OF PEOPLE TOOK EACH OTHER BY THE SLEEVE AND WALKED INTO THE CATHEDRAL. I COUNTED THEM IN. I NEVER COUNTED ANYBODY OUT.']]] } });
+kinQ('odo', 2, { title: 'SIX O\'CLOCK', goals: [['sixbell', 1, 'RING THE GREAT BELL']], reward: { ...KIN_PAY[2], look: 'b:hour' }, tip: 'TAKE ODO ALONG', sum: 'THE CHOIR TOOK THE GREAT BELL DOWN INTO THE STATIONS. TAKE ODO TO IT.',
+  intro: ['I HAVE BEEN THINKING ABOUT THE ONES WHO WENT. THEY WALKED DOWN ON MY BELL. THEY WILL BE WALKING STILL. NOBODY TOLD THEM TO STOP.', 'THE GREAT BELL IS DOWN THERE. THEY TOOK IT BELOW SO I COULD NOT REACH IT. TAKE ME TO IT.', 'I KNOW WHAT TO RING. I HAVE HAD YEARS TO THINK ABOUT IT.'],
+  outro: ['THERE WERE WET FOOTPRINTS ALL OVER THE SQUARE THIS MORNING. ALL OF THEM GOING OUTWARDS.', 'I HAVE PUT A BELL ON THE CHAIN. IF ANYBODY ELSE IS LOST DOWN THERE, THEY CAN WALK TOWARDS ME.'],
+  seek: { down: true, anim: 'hour', label: 'RING IT', snd: 'bell_great', still: true, swing: true, lift: 124, wide: 4, lines: [[['see', 'ODO TAKES THE ROPE IN BOTH HANDS AND RINGS SIX.'], ['odo', 'SIX IS WHEN THEY COULD GO HOME.'], ['see', 'FAR BELOW, A GREAT MANY FEET STOP. THEN THEY TURN ROUND. YOU STAND AGAINST THE WALL TO LET THEM PASS. THERE IS NOBODY ON THE STAIR. IT TAKES AN HOUR.'], ['odo', 'FOUR HUNDRED AND TWELVE. THAT IS ALL OF THEM. THAT IS ALL OF THEM.']]] } });
+kinQ('merrin', 0, { title: 'WHERE I STOOD', goals: [['lectern', 3, 'LIGHT THE READING STANDS']], reward: KIN_PAY[0], tip: 'TAKE MERRIN ALONG', sum: 'MERRIN WANTS TO PUT A REAL CANDLE ON THE READING STANDS. TAKE MERRIN ALONG: THERE IS ONE IN EVERY DESCENT.',
+  intro: ['THEY HAD READING STANDS DOWN THERE. I WAS THE LIGHT. YOU STOOD WHERE THEY PUT YOU AND YOU DID NOT SNEEZE.', 'I DREAM ABOUT THE STANDS, IN THE DARK. I THINK THEY ARE WAITING FOR ME TO COME BACK.', 'TAKE ME WITH YOU. I WILL PUT A REAL CANDLE ON THREE OF THEM, AND THEN THEY CAN STOP.'],
+  outro: ['I SLEPT. ALL NIGHT, LYING DOWN. I DID NOT KNOW YOU COULD DO IT LYING DOWN.', 'WHOEVER STOOD AT THAT THIRD ONE, THEY WERE TALLER THAN ME. THE WAX STARTED HIGHER UP.'],
+  seek: { down: true, anim: 'lectern', label: 'LIGHT IT', snd: 'fire_up', light: [11, -56], lift: 76, lines: [[['see', 'THE WOOD IS BARE. WAX HAS RUN DOWN ONE CORNER FOR YEARS, FROM ABOUT THE HEIGHT OF A HEAD.'], ['merrin', 'THAT IS ME, THAT SIDE. I LEANED.']], [['see', 'THERE ARE TWO WORN PLACES IN THE STONE, WHERE SOMEBODY STOOD.'], ['merrin', 'THEY STILL FIT. I DO NOT LIKE THAT THEY STILL FIT.']], [['see', 'THE FLOOR ROUND THIS ONE IS THICK WITH WAX. IT CAME FROM MORE THAN ONE PERSON.'], ['merrin', 'THIS WAS NOT ALL ME. SOMEBODY STOOD HERE FIRST.']]] } });
+kinQ('merrin', 1, { title: 'THE BOOK OF HOURS', goals: [['hourbook', 1, 'FIND THE READER\'S BOOK']], reward: KIN_PAY[1], tip: 'TAKE MERRIN ALONG', sum: 'THE READER TOOK HIS BOOK TO THE ASHFIELDS AND DID NOT COME BACK. TAKE MERRIN THERE AND LOOK FOR IT.',
+  intro: ['EVERY NIGHT HE READ OUT LOUD FROM THE SAME BOOK. ONLY NAMES. I KNOW THEM ALL BY HEART, AND I NEVER KNEW WHAT THEY WERE FOR.', 'HE TOOK THE BOOK WITH HIM TO THE ASHFIELDS. ONLY THE DONKEY CAME BACK.', 'PAPER BURNS. THAT ONE NEVER DID, AND IT HAD PLENTY OF CHANCES.'],
+  outro: ['I AM THE LAST ONE IN IT. HE READ MY NAME OUT EVERY NIGHT, RIGHT NEXT TO MY EAR, AND I NEVER NOTICED IT WAS ME.', 'THE ONE ABOVE ME HAS NO NUMBER. THE HOURS ARE NOT FILLED IN.'],
+  seek: { region: 'ash', anim: 'book', label: 'READ', snd: 'page', gone: true, lift: 48, lines: [[['see', 'THE BOOK LIES OPEN ON A STONE. EVERYTHING ROUND IT IS BURNT. THE PAGES ARE WHITE.'], ['merrin', 'THESE ARE NOT THE DEAD. LOOK. THERE IS A HEIGHT NEXT TO EACH NAME, AND HOW MANY HOURS THEY LASTED.'], ['merrin', 'IT IS A LIST OF CANDLES.']]] } });
+kinQ('merrin', 2, { title: 'THE ONE ABOVE ME', goals: [['spent', 1, 'FIND THE ONE STILL BURNING']], reward: { ...KIN_PAY[2], look: 's:snuff' }, tip: 'TAKE MERRIN ALONG', sum: 'THE ONE WHO HELD THE LIGHT BEFORE MERRIN IS STILL BURNING, SOMEWHERE IN THE STATIONS. TAKE MERRIN DOWN.',
+  intro: ['NO NUMBER MEANS THEY ARE NOT FINISHED. THEY ARE STILL BURNING. DOWN THERE, ALONE, WITH NOBODY READING.', 'TAKE ME DOWN. I KNOW WHAT IT IS TO WAIT FOR SOMEBODY TO SAY THAT IS ENOUGH FOR TONIGHT.'],
+  outro: ['I WROTE THE NUMBER IN. IT DID NOT FIT IN THE COLUMN.', 'THEN I CROSSED MYSELF OUT. I AM NOT A CANDLE. I JUST HAPPEN TO BE ON FIRE.'],
+  seek: { down: true, anim: 'spent', label: 'PUT IT OUT', snd: 'breath', lit: [5, -62], lift: 80, lines: [[['see', 'SOMEBODY SITS BOWED OVER ON A STOOL, MORE WAX THAN ROBE. ONE FLAME IS LEFT, AND IT LEANS TOWARDS MERRIN.'], ['merrin', 'THAT IS ENOUGH FOR TONIGHT.'], ['see', 'MERRIN PINCHES OUT THE FLAME WITH TWO FINGERS. THE SHOULDERS UNDER THE WAX COME DOWN SLOWLY, LIKE SOMEBODY PUTTING DOWN SOMETHING HEAVY.']]] } });
+kinQ('tamsin', 0, { title: 'UNTIDY GRAVES', goals: [['opened', 3, 'FILL IN OPEN GRAVES']], reward: KIN_PAY[0], tip: 'TAKE TAMSIN ALONG', sum: 'THE DEAD LEFT THEIR GRAVES STANDING OPEN. TAKE TAMSIN ALONG AND FILL IN THREE: THERE IS ONE IN EVERY DESCENT.',
+  intro: ['I DUG SIX FEET, EVERY TIME. IT IS NOT MY FAULT THEY CLIMBED OUT. BUT THEY LEFT THE HOLES OPEN, AND I CANNOT HAVE THAT.', 'A GRAVE THAT STANDS OPEN GETS IDEAS. COME DOWN WITH ME AND HOLD THE LIGHT. THREE OF THEM, AND I WILL SLEEP.'],
+  outro: ['THAT IS BETTER. THEY KEEP THEIR SHAPE IF YOU CLOSE THEM.', 'THE THIRD ONE BOTHERS ME. IT WAS MY SIZE. I ALWAYS TRY THEM FOR SIZE, BUT STILL.'],
+  seek: { down: true, anim: 'opened', label: 'FILL IT IN', snd: 'mslam', lift: 46, wide: 3, lines: [[['see', 'THE LID IS BROKEN FROM UNDERNEATH. THERE ARE FINGER MARKS OVER THE EDGE.'], ['tamsin', 'NINE FINGERS. THAT WAS THE MILLER. HE OWES ME FOR THE OAK.']], [['see', 'SOMEBODY HAS LAIN DOWN IN IT AGAIN SINCE, AND GOT UP AGAIN.'], ['tamsin', 'THEY ALL TRY IT ONCE MORE. IT IS NEVER AS COMFORTABLE AS THE FIRST TIME.']], [['see', 'THIS ONE IS EMPTY, AND THE EARTH IN IT IS SMOOTH. NOBODY HAS EVER USED IT.'], ['tamsin', 'I REMEMBER DIGGING THIS. I DO NOT REMEMBER WHO IT WAS FOR.']]] } });
+kinQ('tamsin', 1, { title: 'A SPADE FOR A CROSS', goals: [['jory', 1, 'FIND JORY\'S GRAVE']], reward: KIN_PAY[1], tip: 'TAKE TAMSIN ALONG', sum: 'TAMSIN\'S BROTHER LIES SOMEWHERE ON THE HOLLOW MOOR, UNDER A SPADE. TAKE TAMSIN THERE AND BRING FLOWERS.',
+  intro: ['I HAD A BROTHER, JORY. I BURIED HIM ON THE MOOR, BECAUSE HE COULD NOT STAND THE BELLS.', 'I HAD NOTHING FOR A CROSS, SO I LEFT HIM MY SPADE. THE ONE I HAVE NOW IS NOT MINE. I DO NOT KNOW WHERE I GOT IT.', 'I WANT TO BRING HIM FLOWERS. YOU CAN CARRY THEM. I HAVE MY HANDS FULL.'],
+  outro: ['PEOPLE DO NOT CUT A NAME ON A GRAVE FOR NOTHING.', 'THERE IS THAT HOLE BELOW THAT WAS MY SIZE. THERE IS THE SPACE BY THE GATE. I KEEP LEAVING ROOM FOR SOMEBODY.'],
+  seek: { region: 'moor', anim: 'cross', label: 'LAY FLOWERS', snd: 'rustle', lift: 68, lines: [[['see', 'A SPADE STANDS UPRIGHT IN THE HEATHER WITH A STICK TIED ACROSS IT. TWO NAMES ARE CUT IN THE HANDLE. THE SECOND ONE IS FRESHER.'], ['tamsin', 'JORY. AND THE OTHER ONE IS MINE. I DID NOT CUT THAT.'], ['tamsin', 'HE ALWAYS HAD BAD HANDWRITING.']]] } });
+kinQ('tamsin', 2, { title: 'MY SIZE', goals: [['mysize', 1, 'FIND THE ONE LEFT OPEN']], reward: { ...KIN_PAY[2], look: 's:clay' }, tip: 'TAKE TAMSIN ALONG', sum: 'ONE MORE GRAVE STANDS OPEN IN THE STATIONS. IT IS TAMSIN\'S OWN. TAKE TAMSIN DOWN TO IT.',
+  intro: ['I HAVE WORKED IT OUT. I DID NOT WANT TO, BUT YOU GET TIME TO THINK WHEN YOU DIG.', 'I NEVER CLIMBED OUT OF ANYTHING. I JUST GOT UP AND WENT ON WORKING. NOBODY NOTICED. I DID NOT NOTICE.', 'THERE IS ONE GRAVE I LEFT UNTIDY. COME AND HOLD THE LIGHT.'],
+  outro: ['THE PRIEST SAYS I SHOULD LIE DOWN NOW. I SAID, AND WHO WOULD DIG?', 'SO THE SPACE BY THE GATE IS FREE AFTER ALL. I HAVE PUT FLOWERS IN IT.'],
+  seek: { down: true, anim: 'sexton', label: 'FILL IT IN', snd: 'mslam', lift: 48, wide: 3, light: [-34, -8], lines: [[['see', 'A SEXTON\'S COAT, GOOD BOOTS, A CAGE, A SPADE LAID ALONG THE CHEST. THE COAT HAS KEPT THE SHAPE OF WHOEVER WAS IN IT.'], ['tamsin', 'THOSE ARE MY BOOTS. I WONDERED WHERE THEY WERE.'], ['see', 'TAMSIN FILLS IT IN AND PATS IT FLAT, AND STANDS THERE A MOMENT LONGER THAN FOR THE OTHERS.'], ['tamsin', 'SIX FEET. NOBODY CAN SAY IT WAS NOT DONE PROPERLY.']]] } });
 function seekPut(k, p, i, used) {
-  const D = SIDE[k], S = D.seek, key = D.goals[0][0], M = { k, p, x: p.x, y: p.y, room: p.room0, done: !!used }, glow = () => { if (S.light) room.lights.push({ x: p.x + S.light[0] * (p.flip ? -1 : 1), y: p.y + S.light[1], r: 78, c: 'gold', a: 0.8, flick: 2, gy: p.y }); }, L0 = S.lit && !used ? { x: p.x + S.lit[0], y: p.y + S.lit[1], r: 78, c: 'ember', a: 0.9, flick: 2, gy: p.y } : null; if (L0) room.lights.push(L0); (room.seeks ||= []).push(M); if (used) { p.frame = 1; glow(); return; }
-  const it = { x: p.x, y: p.y + 8, r: 36, lift: S.lift || S.anim === 'lamp' ? S.lift || 74 : S.anim === 'body' || S.anim === 'bell' ? 34 : 56, label: S.label, icon: 'use', hunt: true, get done() { return M.done; }, use: () => { M.done = true; if (S.down) { (game.run.seek ||= {})[k] = 1; } if (S.gone) { p.gone = true; for (const [x, y] of p.tiles || []) room.solid[y][x] = false; } else p.frame = 1; if (L0) L0.a = 0; glow(); sfx(S.snd, { vol: 0.9, gap: 0 }); vemit(p.x, p.y - 18, { n: LOWFX ? 4 : 10, ramp: S.light ? 'gold' : 'dust', sp: 30, up: 40, life: 0.6, glow: S.light ? 4 : 0 }); const n = (qOf(`side_${k}`).c[key] || 0); playScene([['see', S.lines[Math.min(n, S.lines.length - 1)]]], () => questBump(key)); persist(); } }; if (!S.down) spotReach(it); room.interact.push(it);
+  const D = SIDE[k], S = D.seek, key = D.goals[0][0], M = { k, p, x: p.x, y: p.y, room: p.room0, done: !!used }, glow = () => { if (S.light) room.lights.push({ x: p.x + S.light[0] * (p.flip ? -1 : 1), y: p.y + S.light[1], r: 78, c: 'gold', a: 0.8, flick: 2, gy: p.y }); }, L0 = S.lit && !used ? { x: p.x + S.lit[0], y: p.y + S.lit[1], r: 78, c: 'ember', a: 0.9, flick: 2, gy: p.y } : null; if (L0) room.lights.push(L0); (room.seeks ||= []).push(M); if (used) { p.frame = S.still ? 0 : 1; glow(); return; }
+  const it = { x: p.x, y: p.y + 8, r: 36, lift: S.lift || S.anim === 'lamp' ? S.lift || 74 : S.anim === 'body' || S.anim === 'bell' ? 34 : 56, label: S.label, icon: 'use', hunt: true, get done() { return M.done; }, use: () => { M.done = true; if (S.down) { (game.run.seek ||= {})[k] = 1; } if (S.gone) { p.gone = true; for (const [x, y] of p.tiles || []) room.solid[y][x] = false; } else if (!S.still) p.frame = 1; if (S.swing) M.swing = game.time; if (L0) L0.a = 0; glow(); sfx(S.snd, { vol: 0.9, gap: 0 }); vemit(p.x, p.y - 18, { n: LOWFX ? 4 : 10, ramp: S.light ? 'gold' : 'dust', sp: 30, up: 40, life: 0.6, glow: S.light ? 4 : 0 }); const n = (qOf(`side_${k}`).c[key] || 0); const say = S.lines[Math.min(n, S.lines.length - 1)]; playScene(Array.isArray(say) ? say : [['see', say]], () => questBump(key)); persist(); } }; if (!S.down) spotReach(it); room.interact.push(it);
 }
 function seekShow() { // regions
-  const rg = room.region, sd = (game.run && game.run.seed) || 1; for (const k in SIDE) { const S = SIDE[k].seek, q = qOf(`side_${k}`); if (!S || S.region !== rg || !seekOn(q)) continue; const n = SIDE[k].goals[0][1] - (q.c[SIDE[k].goals[0][0]] || 0), L = room.marks.filter((m) => m.kind !== 'door' && !WORLD_BOSSES.some((b) => b[1] === rg && b[0] === m.kind)).map((m, i) => [whash(sd, i, 96), m]).sort((a, b) => a[0] - b[0]).map((z) => z[1]); let c = 0;
-    for (const m of [...L, ...L]) { if (c >= n) break; const p = huntSpot(m.x, m.y, 41 + c, { kind: 'seek', sheet: 'errand', anim: S.anim }); if (!p) continue; room.props.push(p); seekPut(k, p, c++, false); } }
+  const rg = room.region, sd = (game.run && game.run.seed) || 1; for (const k in SIDE) { const S = SIDE[k].seek, q = qOf(`side_${k}`); if (!S || S.region !== rg || !seekOn(q) || (S.with && !kinHere(S.with))) continue; const n = SIDE[k].goals[0][1] - (q.c[SIDE[k].goals[0][0]] || 0), L = room.marks.filter((m) => m.kind !== 'door' && !WORLD_BOSSES.some((b) => b[1] === rg && b[0] === m.kind)).map((m, i) => [whash(sd, i, 96), m]).sort((a, b) => a[0] - b[0]).map((z) => z[1]); let c = 0;
+    for (const m of [...L, ...L]) { if (c >= n) break; const p = huntSpot(m.x, m.y, 41 + c, { kind: 'seek', sheet: S.sheet || 'errand', anim: S.anim }); if (!p) continue; room.props.push(p); seekPut(k, p, c++, false); } }
 }
 function seekBuild(seed, S0) { // descents
   const R0 = game.run; if (tut.on || R0.story != null || R0.region || R0.vigil || R0.under || R0.cell || R0.hall || R0.yard) return; if (S0 && S0.seek) R0.seek = { ...S0.seek }; let i = 0;
-  for (const k in SIDE) { const S = SIDE[k].seek; if (!S || !S.down) continue; i++; const used = !!(R0.seek && R0.seek[k]); if ((!used && !seekOn(qOf(`side_${k}`))) || (S.down !== true && S.down !== R0.stratum)) continue; const wide = S.anim === 'body', p = quietSpot(seed, 100 + i, S0, (x, y, dx) => ({ kind: 'seek', sheet: S.sheet || 'errand', anim: S.anim, frame: 0, x, y, flip: wide && dx < 0, solid: true }), wide ? 3 : 2); if (p) seekPut(k, p, 0, used); }
+  for (const k in SIDE) { const S = SIDE[k].seek; if (!S || !S.down) continue; i++; if (S.with && !kinHere(S.with)) continue; const used = !!(R0.seek && R0.seek[k]); if ((!used && !seekOn(qOf(`side_${k}`))) || (S.down !== true && S.down !== R0.stratum)) continue; const wide = S.anim === 'body' || S.wide, p = quietSpot(seed, 100 + i, S0, (x, y, dx) => ({ kind: 'seek', sheet: S.sheet || 'errand', anim: S.anim, frame: 0, x, y, flip: S.anim === 'body' && dx < 0, solid: true, ...(S.wide ? { tiles: Array.from({ length: S.wide * 2 - 1 }, (_, d) => [Math.floor(x / TILE) + d - S.wide + 1, Math.floor((y - 4) / TILE)]) } : {}) }), S.wide || (wide ? 3 : 2)); if (p) seekPut(k, p, 0, used); }
 }
 const leechCalls = () => { const q = qOf('side_leech'); return !!q && (q.st === 'offer' || (q.st === 'active' && q.step === 1)); };
 // What the three say, in order. The first line of each is what the Saint sees.
@@ -10308,7 +10452,8 @@ function drawQuestTracker(x, y) {
     if (yy + 24 > lim) break; shown++;
     const q = QS()[id], d = qDef(id), rows = [];
     if (!fold && d.rside && q.st === 'active' && q.step !== 1 && !(room && room.region === d.region)) rows.push([`GO TO ${REGIONS[d.region].name}`, false]); // round 206
-    if (!fold && d.side && SIDE[d.side].house && q.st === 'active' && q.step !== 1) { const D = SIDE[d.side], rg = D.seek && D.seek.region; if (rg && !(room && room.region === rg)) rows.push([`GO TO ${REGIONS[rg].name}`, false]); else if (D.tip && game.scene === 'town') rows.push([D.tip, false]); }
+    if (!fold && d.side && SIDE[d.side].kin && q.st === 'active' && q.step !== 1 && !(game.scene === 'wound' ? kinHere(SIDE[d.side].kin) : kinOn() === SIDE[d.side].kin)) rows.push([SIDE[d.side].tip, false]);
+    if (!fold && d.side && (SIDE[d.side].house || SIDE[d.side].kin) && q.st === 'active' && q.step !== 1) { const D = SIDE[d.side], rg = D.seek && D.seek.region; if (rg && !(room && room.region === rg)) rows.push([`GO TO ${REGIONS[rg].name}`, false]); else if (D.tip && !D.kin && game.scene === 'town') rows.push([D.tip, false]); }
     if (q.st === 'offer' && !fold) rows.push([d.site ? `GO TO ${d.title}` : d.side && SIDE[d.side].below && !(game.scene === 'wound' && room.trade) ? 'SHE IS IN YOUR NEXT DESCENT' : qPlace(d.giver) && game.scene === 'town' ? 'ASK AT THE LODGING HOUSE' : `TALK TO ${qName(d.giver)}`, false]);
     if (fold) { /* folded: titles only */ }
     else if (q.st === 'offer') { /* handled above */ }
@@ -11605,7 +11750,7 @@ function hurtPlayerRaw(dmg, color, how, src, fixed = false) {
   dmg = Math.max(1, Math.round(dmg * G.armorK)); if ((dmg = Math.round(gemVeil(dmg))) <= 0) return; noteHurt(src, how, dmg);
   player.hp -= dmg; player.hurt = Math.max(player.hurt, 0.15); sfx('hurt', { vol: 0.5, gap: 0.3 }); if (how !== 'pool') picHurt();
   nums.push({ x: player.x + rand(-4, 4), y: player.y - 52, v: dmg, t: 0, color, small: true });
-  if (player.hp <= 0 && !secondBreath()) { player.hp = 0; die(); }
+  if (player.hp <= 0 && !secondBreath() && !kinSaves()) { player.hp = 0; die(); }
 }
 
 // ------------------------------------------- round 197: attack marks ---
@@ -11882,7 +12027,7 @@ function damagePlayer(src, dmg, contacts, how) {
     nums.push({ x: player.x, y: player.y - 56, v: 'WARDED', t: 0, color: ENCH_BY.boneward.col, small: true }); rings.push({ x: player.x, y: player.y - 20, t: 0, max: 0.4, r: 34, color: ENCH_BY.boneward.rgb }); return;
   }
   if (game.ally && game.ally.id === 'odo' && game.ally.st === 'with' && (game.ally.guardT || 0) <= game.time && Math.hypot(game.ally.x - player.x, game.ally.y - player.y) < 240) { // round 204: Odo's chain takes the hit
-    const A = game.ally; A.guardT = game.time + ODO_GUARD; player.iframes = T.hurtIframes; sfx('block'); sfx('chain', { vol: 1.1, rate: 0.9, gap: 0 }); nums.push({ x: player.x, y: player.y - 56, v: 'GUARDED', t: 0, color: PAL.iron0, small: true }); rings.push({ x: player.x, y: player.y - 20, t: 0, max: 0.4, r: 34, color: '178,188,203' });
+    const A = game.ally; A.guardT = game.time + odoGuard(); if (allyHas('toll')) addFervor(20); player.iframes = T.hurtIframes; sfx('block'); sfx('chain', { vol: 1.1, rate: 0.9, gap: 0 }); nums.push({ x: player.x, y: player.y - 56, v: 'GUARDED', t: 0, color: PAL.iron0, small: true }); rings.push({ x: player.x, y: player.y - 20, t: 0, max: 0.4, r: 34, color: '178,188,203' });
     for (let k = 1; k < 9; k++) vemit(A.x + (player.x - A.x) * k / 9, A.y - 22 + (player.y - A.y) * k / 9, { n: 2, ramp: 'iron', sp: 20, up: 6, life: 0.35, size: 2, glow: 0 }); return; }
   if (player.stillWard) { player.stillWard = false; player.stillT = 0; player.iframes = T.hurtIframes; sfx('block'); nums.push({ x: player.x, y: player.y - 56, v: 'WARDED', t: 0, color: PAL.holy0, small: true }); rings.push({ x: player.x, y: player.y - 20, t: 0, max: 0.4, r: 34, color: '138,224,255' }); return; } // round 124, the Still Cloak
   if (game.buff && game.buff.kind === 'warding') dmg *= 0.5;
@@ -11909,7 +12054,7 @@ function damagePlayer(src, dmg, contacts, how) {
   if (src.affixes && src.affixes.includes('smiting')) { const a = Math.atan2(player.y - src.y, player.x - src.x); player.pull = { x: player.x + Math.cos(a) * 46, y: player.y + Math.sin(a) * 32, t: 0.2 }; }
   if (ench('thorns') && src.maxHp && !src.dead && enemies.includes(src)) vemit(src.x, src.y - (src.hy || 10), { n: 10, ramp: 'life', sp: 80, life: 0.3, drag: 3, glow: 4 }), hurtEnemy(src, E2('thorns', 38, 76), false, 0, 0, 30, { status: true, color: ENCH_BY.thorns.col });
   if (ench('echo') && (player.echoT || 0) <= game.time) { player.echoT = game.time + E2('echo', 2, 1); skillFx.push({ kind: 'nova', x: player.x, y: player.y, t: 0, max: 0.3, r: E2('echo', 80, 100) * WS, dmg: E2('echo', 40, 60), hits: new Set() }); }
-  if (player.hp <= 0 && !secondBreath()) { player.hp = 0; die(); }
+  if (player.hp <= 0 && !secondBreath() && !kinSaves()) { player.hp = 0; die(); }
 }
 
 function cleanseSentence(p) {
@@ -11962,7 +12107,7 @@ function hurtEnemy(e, dmg, crit, dirx, diry, kb = 60, opts = {}) {
   if (e.dead || e.state === 'spawn' || e.spawnDelay > 0 || e.under) return;
   // A share of health (opts.share) is already sized to the foe: no multipliers.
   const rr = riteNow(); // round 94: Rubrics of Might
-  dmg = opts.share ? Math.max(1, Math.round(dmg)) : Math.max(1, Math.round(dmg * (rr ? rubK(rr) * (1 + CALL_DMG / 100 * tal(`c_${rr}`)) : 1) * G.dmgMul * setFoeK(e, opts.kind) * (e.burn > 0 && censerUp('vigil') ? 1.15 : 1) * passK(e, crit) * gemSrcK(e, rr, opts.kind) * ((e.litT || 0) > game.time && opts.kind !== 'ally' ? 1 + MERRIN_LIT / 100 : 1) * (e.elite || e.boss ? 1 + (G.eliteD || 0) / 100 : 1)));
+  dmg = opts.share ? Math.max(1, Math.round(dmg)) : Math.max(1, Math.round(dmg * (rr ? rubK(rr) * (1 + CALL_DMG / 100 * tal(`c_${rr}`)) : 1) * G.dmgMul * setFoeK(e, opts.kind) * (e.burn > 0 && censerUp('vigil') ? 1.15 : 1) * passK(e, crit) * gemSrcK(e, rr, opts.kind) * allyFoeK(e, opts.kind) * (e.elite || e.boss ? 1 + (G.eliteD || 0) / 100 : 1)));
   if (e.room !== undefined && room.rooms && room.rooms[e.room]) room.rooms[e.room].lastHurt = game.time;
   if (opts.kind === 'bolt' && !e.stoned && e.type !== 'dummy' && ench('firststone')) { e.stoned = true; dmg *= E2('firststone', 2.2, 3.2); vemit(e.x, e.y - (e.hy || 10), { n: LOWFX ? 3 : 9, ramp: 'dust', sp: 100, up: 50, life: 0.4, grav: 260, size: 2, glow: 0 }); sfxAt('land_stone', e.x, e.y, { vol: 0.45, rate: 1.3, gap: 0.12 }); } // round 208
   if (e.ward > 0) { nums.push({ x: e.x, y: e.y - e.hy * 2 - 4, v: 'WARDED', t: 0, color: PAL.holy1, small: true }); return; }
@@ -12083,7 +12228,7 @@ function killEnemy(e, dirx, diry, executed = false) {
   // Round 124: the Feasting Cord (an elite or Warden heals and refills dashes); the Echoing Hands (a shard kill sends another shard bolt).
   if ((e.tier === 'elite' || e.boss) && G.powers.has('eliteFeast') && player.hp > 0) { player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.15); player.charges = G.charges; vemit(player.x, player.y - 20, { n: LOWFX ? 4 : 12, ramp: 'life', sp: 60, up: 50, life: 0.5, glow: 5, size: 2 }); sfx('heal', { vol: 0.6 }); }
   if (isAnch() && G.powers.has('shardEcho') && HIT_BOLT && HIT_BOLT.shard && !HIT_BOLT.splint) { const o = nearestFoes(e.x, e.y, 2, 220).find((q) => q !== e); if (o) spawnBolt(e.x, e.y - (e.hy || 10), Math.atan2(o.y - e.y, o.x - e.x), false, { z: e.hy || 10, shard: true, splint: true, dmgK: shardDmgK(shardCount()), hit: new Set([e]) }); }
-  addToll(e); picKill(e); enchKill(e); if (!e.minion) codexSee('m', e.type);
+  addToll(e); picKill(e); if (game.ally) allyKill(e); enchKill(e); if (!e.minion) codexSee('m', e.type);
   // The Last Confessor (6): a bound foe bursts as it dies.
   if (pas('burst') && Math.random() < 0.1) skillFx.push({ kind: 'nova', ramp: 'holy', x: e.x, y: e.y, t: 0, max: 0.25, r: 48 * WS, dmg: 18, hits: new Set([e]) });
   if (e.bound > 0 && sb('confessor', 4)) { for (const o of nearestFoes(e.x, e.y, 6, 44)) if (o !== e && !o.dead) later(0.05, () => hurtEnemy(o, T.chain.dmg * 2, false, 0, 0, 40, { status: true, color: PAL.iron0 })); rings.push({ x: e.x, y: e.y, t: 0, max: 0.3, r: 40, color: '178,188,203', flat: true }); }
@@ -13308,7 +13453,7 @@ function hudZones() {
   if (HUD.say && game.real - HUD.say.t < 0.1) Z.push(HUD.say);
   if (HUD.told) Z.push(HUD.told);
   if (game.toast && HUD.note && game.real - HUD.note.t < 1) Z.push(HUD.note); // round 203: the message on the screen
-  if (game.banner && !game.banner.foe) Z.push({ x: 0, y: Math.round(H * 0.3) - 8, w: W, h: 38, note: true }); // round 207: a place's banner
+  if (game.banner && !game.banner.foe) Z.push({ x: 0, y: (game.banner.y ?? Math.round(H * 0.3)) - 8, w: W, h: 38, note: true }); // round 207: a place's banner
   for (const k of ['pause', 'bag', 'dash', 'm1', 'm2', 'pen']) { const b = HUD[k]; if (b) Z.push({ x: b.x - b.r - 2, y: b.y - b.r - 2, w: b.r * 2 + 4, h: b.r * 2 + 4 }); }
   return Z;
 }
@@ -16272,6 +16417,7 @@ function drawCasts(cx, cy) {
     const q = p.cv == null ? castPic(sh, an, p.castI ?? p.frame ?? 0, !!p.flip, f) : castPic(sh, an, p.castI ?? p.frame ?? 0, !!p.flip, f, [Math.cos(p.cv / 12 * Math.PI) * (p.cl ? 0.68 : 0.54), Math.sin(p.cv / 12 * Math.PI) * (p.cl ? 0.68 : 0.54)], `@${p.cv}${p.cl ? 'L' : ''}`); c.drawImage(q.c, Math.round(p.x + (p.shx || 0) - cx) - q.ox, Math.round(p.y - cy) - q.oy); }
   for (const n of room.npcs) if (onScreen(n.x, n.y, cx, cy, 40)) n.cast ? fig(n.cast, n.x, n.y, 0, n) : blob(n.x, n.y, 7);
   for (const e of enemies) if (e.state !== 'spawn' && !e.under && !(e.spawnDelay > 0) && onScreen(e.x, e.y, cx, cy, 70)) { blob(e.x, e.y, e.r * (e.def.fly ? 0.8 : 1)); if (!LITE || e.elite || e.boss) fig(e.cast, e.x, e.y, e.def.fly, e); }
+  if (game.passer && game.passer.cast) fig(game.passer.cast, game.passer.x, game.passer.y, 0, game.passer);
   if (game.ally && game.ally.cast) fig(game.ally.cast, game.ally.x, game.ally.y, 0, game.ally);
   blob(player.x, player.y, 8); if (player.hp > 0) fig(player.cast, player.x, player.y, 0, player);
   if (PETF.on && petShown() && player.hp > 0) blob(PETF.x, PETF.y, 5);
@@ -16336,7 +16482,7 @@ function render() {
   // Y-sorted actors and props.
   const actors = [player, ...(isAnch() && player.hp > 0 && player.shards ? player.shards.map((sh, i) => ({ shardA: sh, si: i, y: sh.y })) : []), ...(isMelee() && player.hp > 0 && player.vd ? player.vd.d.map((d, i) => ({ vdA: d, si: i, y: d.y })) : []), ...(player.xb && player.hp > 0 ? [{ bow: true, y: player.y + (Math.sin(player.xb.ang) > 0.35 ? 3 : -3) }] : []), ...(game.scene === 'wound' ? Array.from({ length: censers() }, (_, ci) => ({ th: true, ci, y: thuriblePos(ci).y + 12 })) : []), ...room.npcs, ...enemies.filter((e) => (e.state !== 'spawn' || e.elite) && !e.under && !(e.spawnDelay > 0) && onScreen(e.x, e.y, cx, cy, 90)), ...falls.filter((f) => !(f.wd && f.soul) && (!f.cr || onScreen(f.e.x, f.e.y, cx, cy, 120))).map((f) => ({ fall: f, y: f.y })), ...room.props.filter((p) => onScreen(p.x, p.y, cx, cy, p.big || 90)), ...gores.filter((g) => onScreen(g.x, g.y, cx, cy, 160)).map((g) => ({ gore: g, y: g.y }))];
   for (const w of room.walls || []) for (const [tx, ty] of w.tiles) actors.push({ wall: w, tx, ty, y: ty * TILE + 15 });
-  if (game.ally) actors.push({ ally: true, y: game.ally.y });
+  if (game.ally) actors.push({ ally: true, y: game.ally.y }); if (game.passer) actors.push({ ally: true, who: game.passer, y: game.passer.y });
   if (PETF.on && petShown() && player.hp > 0) actors.push({ petA: true, y: PETF.y });
   if (room.night) nightActors(actors, cx, cy);
   for (const f of pfx) if ((f.kind === 'rise' || f.kind === 'wcage' || f.kind === 'wshade') && onScreen(f.x, f.y, cx, cy, 80)) actors.push({ hzr: f, y: f.y }); // round 197
@@ -16350,7 +16496,7 @@ function render() {
       if (a === player) drawPlayer();
       else if (a.nt) drawNight(a);
       else if (a.petA) drawPet();
-      else if (a.ally) drawAlly();
+      else if (a.ally) drawAlly(a.who);
       else if (a.bow) drawFloatBow();
       else if (a.shardA) drawShard(a.shardA, a.si);
       else if (a.vdA) drawVDagger(a.vdA, a.si);
@@ -16525,6 +16671,7 @@ function render() {
   if (game.state === 'vigil') renderVigil();
   if (game.state === 'week') renderWeek();
   if (game.state === 'vows') renderVows();
+  if (game.state === 'kin') renderKin();
   if (game.state === 'shop') renderShop();
   if (game.state === 'forge') renderForge();
   if (game.state === 'store') renderStore();
@@ -17640,6 +17787,7 @@ const GUIDE = {
   rare: ['RARE ROOM', 'ONE DESCENT IN SEVEN HAS A ROOM LIKE THIS. SOMETHING CAN BE DONE HERE ONCE, AND IT PAYS WELL.', 'rare', 'violet', 'THE DESCENT'],
   trade: ['LEECHWIFE', 'SHE TRADES FOR BLOOD, WOUND RANKS OR EMBERSTONES, NOT GOLD. BLOOD LOWERS YOUR MAXIMUM HEALTH UNTIL THE DESCENT ENDS.', 'trade', 'rose', 'THE DESCENT'],
   captive: ['PRISONER', 'FREE THEM AND THEY FIGHT BESIDE YOU UNTIL THE WARDEN COMES. THEN THEY LEAVE YOU A GIFT.', 'captive', 'iron', 'THE DESCENT'],
+  kin: ['COMPANION', 'A PRISONER YOU FREED LIVES IN VAEL. TALK TO THEM THERE TO TAKE THEM ALONG. THEY STAY FOR THE WARDEN, GROW STRONGER WITH EVERY KILL, AND HAVE A STORY TO TELL.', 'captive', 'gold', 'VAEL'],
   bang: ['FOR A QUEST', 'SOMETHING ONE OF YOUR QUESTS ASKS FOR IS HERE.', 'bang', 'gold', 'THE DESCENT'],
   letter: ['MESSAGE', 'THIS CHAPTER\'S MESSAGE. THE WARDEN COMES ONLY AFTER YOU HAVE READ IT.', 'letter', 'rose', 'THE DESCENT'],
   gem: ['A HALLOWED PIECE', 'ONE LIES ON THE FLOOR HERE. A FLAME MARKS A SET PIECE. BOTH STAY UNTIL YOU PICK THEM UP.', 'gem', 'gold', 'THE DESCENT'],
@@ -18092,7 +18240,7 @@ function renderHud() {
   // Banners, messages and tutorial hints wait while the game is paused.
   if (game.state !== 'pause') {
     renderBanner();
-    if (game.toast && HUD_NOTES.has(game.state)) { const T0 = game.toast; { /* round 201: narrow enough to miss the minimap, or the buttons when it sits low */ const side = T0.low ? Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => HUD[k] ? HUD[k].x - HUD[k].r : W), W - 24) : HUD.minimap && game.state === 'play' ? HUD.minimap.x - 6 : W - 24, tw0 = Math.max(200, Math.min(W - 48, 2 * Math.abs(side - W / 2))); if (T0.w !== tw0) { T0.w = tw0; T0.lines = wrapW(String(T0.msg), tw0).slice(0, 3); } T0.cx = Math.min(W / 2, side - Math.max(...T0.lines.map((l) => textW(l))) / 2 - 2); } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) - (game.interact ? 13 * T0.lines.length + 8 : 0) : game.banner && !game.banner.foe ? (game.banner.y ?? Math.round(H * 0.3)) + 40 : Math.round(H * 0.3); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && T0.cx - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); const N0 = game.nameR; if (N0 && game.real - N0.t < 0.1 && !T0.low && T0.cx - tw / 2 < N0.x + N0.w && T0.cx + tw / 2 > N0.x && ty < N0.y + N0.h && ty + T0.lines.length * 13 > N0.y) ty = N0.y + N0.h + 2; } /* round 177: below the quest tracker, not over it */ { const tw = Math.max(...T0.lines.map((l) => textW(l))); HUD.note = { x: T0.cx - tw / 2 - 3, y: ty - 3, w: tw + 6, h: T0.lines.length * 13, t: game.real, note: true }; } T0.lines.forEach((l, i) => text(l, T0.cx, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
+    if (game.toast && HUD_NOTES.has(game.state)) { const T0 = game.toast; { /* round 201: narrow enough to miss the minimap, or the buttons when it sits low */ const side = T0.low ? Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => HUD[k] ? HUD[k].x - HUD[k].r : W), W - 24) : HUD.minimap && (game.state === 'play' || game.state === 'dialog') ? HUD.minimap.x - 6 : W - 24, tw0 = Math.max(200, Math.min(W - 48, 2 * Math.abs(side - W / 2))); if (T0.w !== tw0) { T0.w = tw0; T0.lines = wrapW(String(T0.msg), tw0).slice(0, 3); } T0.cx = Math.min(W / 2, side - Math.max(...T0.lines.map((l) => textW(l))) / 2 - 2); } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) - (game.interact ? 13 * T0.lines.length + 8 : 0) : game.banner && !game.banner.foe ? (game.banner.y ?? Math.round(H * 0.3)) + 40 : Math.round(H * 0.3); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && T0.cx - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); const N0 = game.nameR; if (N0 && game.real - N0.t < 0.1 && !T0.low && T0.cx - tw / 2 < N0.x + N0.w && T0.cx + tw / 2 > N0.x && ty < N0.y + N0.h && ty + T0.lines.length * 13 > N0.y) ty = N0.y + N0.h + 2; } /* round 177: below the quest tracker, not over it */ { const tw = Math.max(...T0.lines.map((l) => textW(l))); HUD.note = { x: T0.cx - tw / 2 - 3, y: ty - 3, w: tw + 6, h: T0.lines.length * 13, t: game.real, note: true }; } T0.lines.forEach((l, i) => text(l, T0.cx, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
     if (game.toast && game.toast.t < 0.05) game.toastColor = null;
     renderTutorial(); renderTell();
   }
@@ -18405,7 +18553,7 @@ function autoWinTap(x, y) {
   if (autoRun() && inRect(L.row(7), x, y)) { game.run.autoOff = !game.run.autoOff; sfx('tap'); }
 }
 function pauseLayout() {
-  const tiles = [['bag', 'BAG'], ...(game.scene === 'wound' || game.scene === 'town' ? [['rites', 'RITES'], ['map', 'MAP']] : game.scene === 'house' ? [['rites', 'RITES']] : []), ...(game.scene === 'wound' && game.run && !game.run.yard ? [['wounds', 'WOUNDS']] : []), ['story', 'QUESTS'], ['codex', 'CODEX'], ['shop', 'SHOP'], ['news', 'NEWS'], ['settings', 'SETTINGS'], ['auto', 'AUTO'], ['sound', AUDIO.muted ? 'SOUND OFF' : 'SOUND ON'], ...(devOn() ? [['dev', 'DEV'], ['layout', 'LAYOUT']] : []), ['resume', 'RESUME']];
+  const tiles = [['bag', 'BAG'], ...(game.scene === 'wound' || game.scene === 'town' ? [['rites', 'RITES'], ['map', 'MAP']] : game.scene === 'house' ? [['rites', 'RITES']] : []), ...(game.scene === 'wound' && game.run && !game.run.yard ? [['wounds', 'WOUNDS']] : []), ['story', 'QUESTS'], ['codex', 'CODEX'], ['shop', 'SHOP'], ...(kinFree().length ? [['kin', 'COMPANION']] : []), ['news', 'NEWS'], ['settings', 'SETTINGS'], ['auto', 'AUTO'], ['sound', AUDIO.muted ? 'SOUND OFF' : 'SOUND ON'], ...(devOn() ? [['dev', 'DEV'], ['layout', 'LAYOUT']] : []), ['resume', 'RESUME']];
   const pw = Math.max(168, Math.min(232, Math.round(W * 0.4))), px = W - pw - SAFE.r, cols = 3, gap = 4, tw = Math.floor((pw - 16 - gap * (cols - 1)) / cols);
   const top = 46, rows = Math.ceil(tiles.length / cols), th = Math.max(36, Math.min(54, Math.floor((H - top - 10 - gap * (rows - 1)) / rows)));
   return { px, pw, tiles: tiles.map(([id, label], i) => ({ id, label, x: px + 8 + (i % cols) * (tw + gap), y: top + Math.floor(i / cols) * (th + gap), w: tw, h: th })), back: { x: W - SAFE.r - 18, y: 17, r: 12 } };
@@ -18413,6 +18561,7 @@ function pauseLayout() {
 function pauseIcon(id, x, y) { // round 193: a relief per tile from the ui sheet (`tile_<id>`)
   if (id === 'rites') { sprC('ui', isMelee() ? 'tile_ritesm' : isAnch() ? 'tile_ritesa' : 'tile_rites', 0, x, y); return; }
   sprC('ui', `tile_${id === 'sound' && AUDIO.muted ? 'muted' : id}`, 0, x, y);
+  if (id === 'kin' && kinFresh()) stampIcon('bang', x + 11, y - 11, 'gold');
   if (id === 'auto' && (autoW().on || autoRun())) { ctx.fillStyle = PAL.outline; ctx.fillRect(x + 7, y - 13, 6, 6); ctx.fillStyle = PAL.flame1; ctx.fillRect(x + 8, y - 12, 4, 4); }
 }
 function renderPause() {
@@ -18472,7 +18621,7 @@ function pauseTap(x, y) {
     if (t.id === 'settings') { game.state = 'settings'; return; }
     if (t.id === 'auto') { game.state = 'autow'; return; }
     if (t.id === 'wounds') { game.woundWin = { sel: 0 }; game.state = 'wounds'; return; }
-    if (t.id === 'shop') return openStore(0, 'pause');
+    if (t.id === 'shop') return openStore(0, 'pause'); if (t.id === 'kin') return openKin(null, 'pause');
     if (t.id === 'story') return openStory(null, 'pause', storyDone() ? 1 : 0);
     if (t.id === 'news') { game.newsFor = BUILD; game.newsBack = 'pause'; game.state = 'news'; sfx('tap'); return; } // round 135
     if (t.id === 'sound') { AUDIO.setMuted(!AUDIO.muted); return; }
@@ -20149,6 +20298,7 @@ function onTap(x, y) {
     case 'vigil': vigilTap(x, y); return true;
     case 'week': weekTap(x, y); return true;
     case 'vows': vowsTap(x, y); return true;
+    case 'kin': kinTap(x, y); return true;
     case 'shop': shopTap(x, y); return true;
     case 'forge': forgeTap(x, y); return true;
     case 'store': storeTap(x, y); return true;

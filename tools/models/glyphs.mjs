@@ -77,6 +77,7 @@ export const TILE_G = {
   layout: (a, v) => S([1, B(a, v, 0.31, -0.31, 0.22, 0.22)], [2, B(a, v, 0.31, 0.31, 0.22, 0.22)]),
   sound: (a, v) => S([1, bellG(a * 1.35, v * 1.2) === 1], [2, bellG(a * 1.35, v * 1.2) === 2], [2, a > 0.5 && O(a, v, 0.28, -0.06, 0.38, 0.055) && abs(v + 0.06) < 0.26]),
   muted: (a, v) => S([1, bellG(a * 1.2, v * 1.1) === 1], [1, bellG(a * 1.2, v * 1.1) === 2], [3, abs(a - abs(v)) < 0.22 && a < 0.66], [2, abs(a - abs(v)) < 0.12 && a < 0.62]),
+  kin: (a, v) => S([1, O(a, v, 0, -0.32, 0.27, 0.085) && !(v > -0.16 && a < 0.1)], [2, O(a, v, 0, 0.32, 0.27, 0.085) && !(v < 0.16 && a > 0.1 && v < 0.12)], [3, B(a, v, 0, 0, 0.07, 0.2)]), // round 213: two links of a chain
   resume: (u, h) => (u > -0.4 && h < (0.62 - u) * 0.62 ? 1 : 0), // SIDE: u is signed, h the distance from the middle line
 };
 export const SIDE = new Set([TILE_G.resume]);
