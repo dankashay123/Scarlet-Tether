@@ -192,3 +192,17 @@ def _(t, r): return at((0, S('vsco/chain_grind', rate=0.62 + 0.05 * t, dur=1.5, 
 def _(t, r): return at((0, S('rpg/lock_03', rate=0.75), -5), (0.06, S('vsco/chain_grind', rate=0.85 + 0.06 * t, dur=0.8, fade=0.3), -4), (0.08, S('vsco/brick_scrape', rate=0.7, dur=0.7, fade=0.2), -9), (0.78, S(f'm1/slam_0{5 + t % 2}', rate=0.7), -4), (0.78, struck('iron', 120 + 9 * t, 0.9, r), -5), (0.78, thump(105, 42, 0.04, 0.35), -3))
 @snd('chain_drag', 3, -23, send=0.35, pr=1, vary=0.04)
 def _(t, r): return at((0, S('rpg/chain_02', rate=0.72 + 0.05 * t, dur=0.6, fade=0.2)), (0.16, S('vsco/chain_grind', rate=0.95, skip=0.1 * t, dur=0.6, fade=0.3), -5), (0.4, S('rpg/chain_02', rate=0.62, dur=0.5, fade=0.3), -7))
+
+# --- round 216: the Seams: cloth and stone torn together, the needle going through, a thread giving way, an old scar pulling ---
+def _rip(r, dur, n, lo, hi):
+    when = np.sort(r.uniform(0, dur, n)); x = np.zeros(int((dur + 0.12) * SR)); up = np.linspace(0, 1, n)
+    for w, u in zip(when, up): k = int(w * SR); m = int(r.uniform(0.004, 0.014) * SR); x[k:k + m] += r.standard_normal(m) * np.exp(-np.linspace(0, 5, m)) * r.uniform(0.35, 1) * (0.4 + 0.9 * u)
+    return hp(lp(x, hi), lo)
+@snd('seam_rip', 3, -17, send=0.45, pr=3, vary=0.03)
+def _(t, r): return at((0, _rip(r, 0.75 + 0.1 * t, 210, 500, 6500)), (0.02, _rip(r, 0.7, 80, 160, 1400), -3), (0, S(f'shop/course fabric {1 + t}', rate=0.7, dur=0.8, fade=0.3), -6), (0.55, thump(150, 48, 0.05, 0.4), -5), (0.6, grains(r, [struck('stone', 300, 0.06, r), struck('stone', 520, 0.04, r)], 12, 0.6, level=(-20, -8)), -4), (0.4, breathy(r, 1.2, 'o', size=0.6), -11))
+@snd('seam_sew', 5, -22, send=0.35, pr=1, vary=0.05)
+def _(t, r): return at((0, struck('bone', 300 + 26 * t, 0.07, r), -3), (0, thump(190, 90, 0.02, 0.12), -4), (0.05, S(f'kr/cloth{1 + t % 4}', rate=0.8, dur=0.25, fade=0.1), -8), (0.12, whoosh(r, 0.34, (500, 2400, 900), bw=0.4, peak=0.6), -8), (0.42, S('kr/handlesmallleather2', rate=1.2 + 0.05 * t, dur=0.18, fade=0.08), -9))
+@snd('seam_snap', 3, -18, send=0.4, pr=2, vary=0.04)
+def _(t, r): f = [196, 220, 175][t]; return at((0, note('harp', 45 + 2 * t)[:int(0.6 * SR)], -3), (0, hp(noise(r, 0.012), 1500), -4), (0.07, hp(noise(r, 0.01), 1800), -8), (0.13, struck('wood', f * 3, 0.1, r), -8), (0.02, whoosh(r, 0.22, (2400, 900, 400), peak=0.2), -9))
+@snd('seam_creak', 3, -26, send=0.4, pr=1, vary=0.05)
+def _(t, r): return at((0, S(f'kr/{["dropleather", "handlesmallleather2", "clothbelt"][t]}', rate=0.6, dur=0.6, fade=0.2)), (0.1, _rip(r, 0.4, 14, 400, 3000), -5))
