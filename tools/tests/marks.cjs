@@ -1,10 +1,10 @@
 // Playwright check. Serve the repo on :8123 first (python3 -m http.server 8123). PORT picks another port.
 // SEASON=0..3 holds one season of the year (snow, flood, candles, ash).
-// Usage: node tools/tests/marks.cjs [maps] [regions]   regions: moor,fen,ash,salt,isle (default all)
+// Usage: node tools/tests/marks.cjs [maps] [regions]   regions: moor,fen,ash,salt,isle,port (default all)
 // Round 206: every landmark, LOOK spot, cache, person, sheep and door of a region can be reached on foot from the camp, and
 // every landmark is found by walking there. A person and most buttons need two tiles of room; lists what cannot be reached. Keep it at 0.
 const { chromium, devices } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
-const SEASON = process.env.SEASON ?? null, N = +(process.argv[2] || 12), IDS = (process.argv[3] || 'moor,fen,ash,salt,isle').split(',');
+const SEASON = process.env.SEASON ?? null, N = +(process.argv[2] || 12), IDS = (process.argv[3] || 'moor,fen,ash,salt,isle,port').split(',');
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(800); let bad = 0;

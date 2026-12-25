@@ -1,10 +1,10 @@
 // Playwright check. Serve the repo on :8123 first (python3 -m http.server 8123). PORT picks another port.
-// Usage: node tools/tests/uses.cjs <outDir> [WxH] [places] [seeds]   places: town,house,moor,fen,ash,salt,isle,rooms,open (default all)
+// Usage: node tools/tests/uses.cjs <outDir> [WxH] [places] [seeds]   places: town,house,moor,fen,ash,salt,isle,port,rooms,open (default all)
 // Round 207: walks up to everything with a button (people, doors, chests, shrines, landmarks), checks that the button shows from
 // somewhere a Saint can stand, presses it, and asks that something happens: a window, words, a message, a sound of its own or the
 // thing changing. Lists buttons that never show and presses that do nothing. Keep it at 0.
 const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
-const fs = require('fs'), out = process.argv[2] || '/tmp/uses', [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), PL = (process.argv[4] || 'town,house,moor,fen,ash,salt,isle,rooms,open').split(','), SEEDS = +(process.argv[5] || 2); fs.mkdirSync(`${out}/shots`, { recursive: true });
+const fs = require('fs'), out = process.argv[2] || '/tmp/uses', [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), PL = (process.argv[4] || 'town,house,moor,fen,ash,salt,isle,port,rooms,open').split(','), SEEDS = +(process.argv[5] || 2); fs.mkdirSync(`${out}/shots`, { recursive: true });
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: VW, height: VH }, hasTouch: true, isMobile: true })).newPage();
   const errs = []; let bad = 0, n = 0; p.on('pageerror', (e) => errs.push(String(e.stack || e)));

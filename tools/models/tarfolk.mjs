@@ -77,5 +77,8 @@ function netheap(i) {
 }
 const wanchor = (n) => { const F = new Fig(96, 96), a = n / 16 * PI * 2; anchor(F, [48 - cos(a) * 22, 48 - sin(a) * 22], a, 1.16); return F.frame(48, 48); };
 const r = reactions(() => dredger(0), 0.8);
+// A crane's hook at the end of its chain (its middle is a little above the ground).
+const whook = () => { const F = new Fig(56, 76), M = mat('iron', 3, 5, 6, 7, 8), x = 28, y = 10; F.piece(ring([x, y - 2], 4.6, 4.6, 1.9), C.ironD); F.piece(poly([[x - 5, y + 3], [x + 5, y + 3], [x + 7, y + 13], [x - 7, y + 13]]), C.woodD, { bev: 2.4 }); const A = [[x, y + 13, 3.6], [x, y + 24, 3.8]]; for (let i = 0; i <= 12; i++) { const a = -PI * 0.62 + i / 12 * PI * 1.42; A.push([x + 2 - cos(a + 0.35) * -13 - 6, y + 36 + sin(a + 0.35) * 13, 4.4 - Math.max(0, i - 7) * 0.62]); } F.piece(chain(A), M);
+  F.piece(poly([[x - 7, y + 16], [x + 7, y + 16], [x + 7, y + 19], [x - 7, y + 19]]), C.ironD); return F.frame(28, 60); };
 export default { mon_wilds: { dredger_walk: () => HALF.map((t) => dredger(t)), dredger_attack: () => [dredger(0, 0), dredger(0, 1), dredger(0, 2)], dredger_hit: r.hit, dredger_die: r.die, dredger_end: () => [0, 1, 2, 3, 4].map(suitDown) },
-  arrive: { netheap: () => [0, 1, 2, 3].map(netheap), wanchor: () => Array.from({ length: 16 }, (_, n) => wanchor(n)) } };
+  arrive: { netheap: () => [0, 1, 2, 3].map(netheap), whook: () => [whook()], wanchor: () => Array.from({ length: 16 }, (_, n) => wanchor(n)) } };

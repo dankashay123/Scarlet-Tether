@@ -1,6 +1,6 @@
 // Playwright check. Serve the repo on :8123 first (python3 -m http.server 8123).
 // SEASON=0..3 holds one season of the year (snow, flood, candles, ash).
-// Usage: node tools/tests/regionclip.cjs [maps]   (HARD=1 builds HARD trips too)
+// Usage: node tools/tests/regionclip.cjs [maps]   (HARD=1 builds HARD trips too; ONLY=port,salt picks regions)
 // Round 186: builds each open-world region several times and lists props that clip (HS.propClash: two pictures
 // overlapping on one row or two tall ones overlapping; a person on a place's use spot). Round 187: also every use spot
 // (LOOK, OPEN, ENTER, TALK...) must stand on ground the Saint can walk to from the camp. Keep it at 0.
@@ -11,10 +11,10 @@ const N = +(process.argv[2] || 4), HARD = !!process.env.HARD, SEASON = process.e
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(1200);
   if (process.env.ODD) await p.evaluate('HS.game.forceOdd = true'); // round 213: a strange place in every region
-  const res = await p.evaluate(({ N, HARD, SEASON }) => {
+  const res = await p.evaluate(({ N, HARD, SEASON, IDS }) => {
     const tally = {}, ex = [], per = {}; let maps = 0;
     HS.SAVE.story = 10; HS.SAVE.ending = 1; HS.SAVE.cleared = 29; if (HS.setSeason) HS.setSeason(SEASON);
-    for (const hard of HARD ? [false, true] : [false]) for (const id of ['moor', 'fen', 'ash', 'salt', 'isle']) for (let i = 0; i < N; i++) {
+    for (const hard of HARD ? [false, true] : [false]) for (const id of IDS) for (let i = 0; i < N; i++) {
       HS.game.nextRegion = id; HS.game.nextStory = null; HS.game.nextSeed = 4000 + i * 13 + (hard ? 7 : 0); HS.game.nextStratum = 1; HS.game.nextDiff = hard ? 14 : 11; HS.game.nextHard = hard;
       HS.newRun(); maps++;
       if (HS.room.region !== id) { ex.push(`${id}: not built (${HS.room.region})`); continue; }
@@ -28,7 +28,7 @@ const N = +(process.argv[2] || 4), HARD = !!process.env.HARD, SEASON = process.e
       for (const c of [...HS.propClash(), ...bad]) { const key = `${id}: ${c.replace(/ at .*/, '')}`; tally[key] = (tally[key] || 0) + 1; per[id] = (per[id] || 0) + 1; if (ex.length < 16) ex.push(`${id} #${i}: ${c}`); }
     }
     return { maps, per, tally, ex };
-  }, { N, HARD, SEASON });
+  }, { N, HARD, SEASON, IDS: (process.env.ONLY || 'moor,fen,ash,salt,isle,port').split(',') });
   console.log(JSON.stringify(res, null, 1));
   console.log(Object.keys(res.per).length || res.ex.length ? 'BAD' : 'all ok'); console.log('errors', errs.length, errs.slice(0, 3)); await b.close();
 })();
