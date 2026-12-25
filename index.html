@@ -14309,7 +14309,9 @@ const boxHits = (L, x, y, w, h) => L.some((q) => x < q.x + q.w && x + w > q.x &&
 const LABEL_MAX = 7, LABEL_TRY = [0, -12, -24, 32, 44, -36, 56, -48];
 // Round 212: the names of people and of buttons drawn this frame (screen space); loot names keep off them.
 const NAMES_UP = [];
+let LAB_BOX = []; // round 217: where the loot names stand this frame, so that numbers keep off them
 function drawDropLabels(cx, cy) {
+  LAB_BOX = [];
   const said = NAMES_UP.splice(0);
   const L = []; for (const d of drops) { if (d.kind !== 'item' || d.z !== 0 || d.x < cx - 10 || d.x > cx + W + 10 || d.y < cy - 10 || d.y > cy + H + 30) continue; L.push({ d, dist: Math.hypot(d.x - player.x, d.y - player.y) }); }
   if (!L.length) return; const many = L.length > 5, near = many ? 26 : 60;
@@ -14320,7 +14322,7 @@ function drawDropLabels(cx, cy) {
     const w = textW(name) + 6, full = w + (up ? 11 : 0), h = 12, X = Math.max(3, Math.min(W - full - 3, Math.round(d.x - cx - w / 2)));
     let at = null; for (const o of d.lab != null ? [d.lab, ...LABEL_TRY] : LABEL_TRY) { const y = Math.round(d.y - cy - 37 + o); if (y < 2 || y + h > H - 2 || boxHits(zones, X, y, full, h) || boxHits(placed, X - 2, y, full + 4, h)) continue; at = y; d.lab = o; break; }
     if (at == null) { d.lab = null; continue; }
-    placed.push({ x: X, y: at, w: full, h });
+    placed.push({ x: X, y: at, w: full, h }); LAB_BOX.push({ x: X, y: at, w: full, h });
     ctx.fillStyle = 'rgba(8,6,14,0.78)'; ctx.fillRect(X + cx, at + cy, w, h); ctx.fillStyle = RARITY[d.item.ri].color; ctx.fillRect(X + cx, at + cy + h, w, 1); if (d.item.ri >= 3) { ctx.fillRect(X + cx - 1, at + cy + h - 3, 1, 4); ctx.fillRect(X + cx + w, at + cy + h - 3, 1, 4); ctx.fillRect(X + cx - 1, at + cy, 1, 3); ctx.fillRect(X + cx + w, at + cy, 1, 3); } // round 201: underlined in its rarity, bracketed from Hallowed up
     text(name, X + cx + w / 2, at + cy + 3, RARITY[d.item.ri].color, { align: 'center' });
     if (up) { const ax = X + cx + w + 3, ay = at + cy + 3; ctx.fillStyle = PAL.outline; ctx.fillRect(ax - 1, ay - 1, 7, 9); ctx.fillStyle = PAL.flame1; for (let r = 0; r < 3; r++) ctx.fillRect(ax + 2 - r, ay + r, 1 + r * 2, 1); ctx.fillRect(ax + 1, ay + 3, 3, 4); }
@@ -17751,7 +17753,7 @@ function render() {
   if (room.rare && game.scene === 'wound') { ctx.save(); ctx.translate(-cx, -cy); safe('rareGauge', drawRareGauge); ctx.restore(); }
   if (game.scene === 'town') safe('townWeather', () => townWeather(cx, cy)); if (game.scene === 'wound' && room.region) { const S = room.season, own = !S || S === 'candles' || stormNow() || !(room.region === 'moor' || (S === 'snow' && room.region === 'salt') || (S === 'ash' && room.region === 'ash')); if (own) drawWeather(cx, cy); if (S) townWeather(cx, cy); /* round 212: the season's sky */ } // round 179: over the darkness, so rain and ash read at night
   mark('glow');
-  const numMode = opt('nums'), placed = [], numZ = nums.length && game.scene === 'wound' ? hudZones() : null;
+  const numMode = opt('nums'), placed = game.scene === 'wound' ? LAB_BOX.slice() : [], numZ = nums.length && game.scene === 'wound' ? hudZones() : null;
   for (const n of nums) {
     if (n.v === 'LEVEL UP' && game.banner) continue; // the banner would lie over it
     if (game.state === 'stig' || game.state === 'dialog' || game.state === 'tally') break; // no numbers behind the level-up cards, a scene's words or the tally
