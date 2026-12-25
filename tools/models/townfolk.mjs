@@ -69,10 +69,12 @@ const HAT = {
 const HOLD = {
   mugup: ({ tx, sh, sp }) => [tx + 8.6 - sp.up * 1.4, sh + 7.4 - sp.up * 10.4],
   candle: ({ tx, sh }) => [tx + 8.6, sh + 5.4],
-  hammer: ({ cx, hip, swing }) => [cx - 7.6 + swing, hip + 1.4], bell: ({ tx, sh }) => [tx + 11, sh - 1], spear: ({ tx, sh }) => [tx + 9.4, sh + 7], wick: ({ tx, sh }) => [tx + 9.4, sh + 7], whip: ({ tx, hip, swing }) => [tx + 7.4 + swing * 2, hip - 1], mug: ({ tx, sh }) => [tx + 8.6, sh + 7.4],
+  needle: ({ tx, sh }) => [tx + 8.4, sh + 6], hammer: ({ cx, hip, swing }) => [cx - 7.6 + swing, hip + 1.4], bell: ({ tx, sh }) => [tx + 11, sh - 1], spear: ({ tx, sh }) => [tx + 9.4, sh + 7], wick: ({ tx, sh }) => [tx + 9.4, sh + 7], whip: ({ tx, hip, swing }) => [tx + 7.4 + swing * 2, hip - 1], mug: ({ tx, sh }) => [tx + 8.6, sh + 7.4],
   rosary: ({ tx, sh }) => [tx + 5.4, sh + 7.4], plush: ({ tx, sh }) => [tx + 7.4, sh + 9], bowl: ({ tx, sh }) => [tx + 8.6, sh + 10.4], book: ({ tx, sh }) => [tx + 6.4, sh + 9],
 };
 const PROP = {
+  // Tack's needle, and the red thread that hangs from it to the cloth over the arm
+  needle: ({ F, t }, h) => { F.piece(chain([[h[0] - 1, h[1] + 1, 0.6], [h[0] + 1, h[1] + 8 + t, 0.6], [h[0] - 3, h[1] + 13 + t, 0.6], [h[0] - 9, h[1] + 9, 0.6]]), C.crimson, { cast: 0 }); F.piece(chain([[h[0] - 2, h[1] + 2, 0.7], [h[0] + 9, h[1] - 9, 0.5]]), C.steel, { cast: 0 }); },
   mugup: (J, h) => PROP.mug(J, h),
   // a candle in its dish, for those who walk about indoors at night (inside.mjs)
   candle: ({ F }, h) => { F.piece(ell([h[0] + 1.6, h[1] + 0.4], 3, 1.2), C.ironD); F.piece(rect(h[0] + 0.8, h[1] - 5.4, 2, 5.4), C.wax || C.white); F.dot(h[0] + 1.4, h[1] - 7, 'gold0'); F.dot(h[0] + 1.4, h[1] - 8, 'gold0'); F.dot(h[0] + 1.4, h[1] - 9, 'ember1'); },
@@ -114,6 +116,11 @@ export const CAST = {
   enchanter: { glow: ['violet0', 'violet2'], eyes: 'spiral', robe: C.teal, len: 'long', head: 'old', hat: 'hood', veil: C.tealD, noEar: true, stole: C.gold, prop: 'book', bookM: C.violetD, skin: 'pale', belt: C.leatherD, hem: 'gold1', hair: 'white', iris: 'violet2', front: ({ F, tx, sh }, h) => { for (const [a, b, c] of [[9, -5, 'violet0'], [6, -8, 'violet1'], [11, 1, 'violet1']]) F.dot(h[0] + a, h[1] + b, c); } },
   plushseller: { glow: ['rose0', 'rose2'], eyes: 'moons', robe: C.rose, len: 'long', head: 'woman', cut: 'long', hair: 'ginger', apron: C.cream, prop: 'plush', collar: C.white, noEar: true },
   vane: { glow: ['holy0', 'holy2'], eyes: 'slits', robe: C.white, len: 'long', head: 'old', skin: 'old', hat: 'mitre', stole: C.gold, prop: 'rosary', both: true, front: beads, hem: 'gold1', brow: 'cloth3', collar: C.cream },
+  // Round 217: Tack, the Seamstress's apprentice: a patched smock grown out of, a tape round the neck, pins down one sleeve, a cap of red felt stuck
+  // full of them, needle and thread always in hand.
+  tack: { glow: ['violet0', 'violet2'], eyes: 'seam', robe: C.linenD, len: 'coat', legs: C.slateD, head: 'man', hat: 'hood', veil: C.crimson, noEar: true, prop: 'needle', belt: C.leatherD, hunch: 0.5, collar: C.linen || C.cream, hem: 'crimson3', cuff: C.leather,
+    body: ({ F, tx, sh, cx, hip, T }) => { F.stamp(tx - 5, sh + 9, ['.b.b.', 'pppp.', 'ppppb', 'pppp.', '.b.b.'], { b: 'bone1', p: 'slate3' }); F.piece(chain([[tx - 5, sh + 1.4, 1], [tx - 2.6, sh + 7, 1], [tx - 3, hip + 5, 1]]), C.gold, { cast: 0 }); F.piece(chain([[tx + 4.6, sh + 1.4, 1], [tx + 4, sh + 6, 1], [tx + 3.4, hip + 1, 1]]), C.gold, { cast: 0 }); for (let i = 0; i < 5; i++) { F.dot(tx - 3, sh + 6 + i * 3, 'outline'); F.dot(tx + 4, sh + 4 + i * 3, 'outline'); } void T; void cx; },
+    front: ({ F, tx, sh, hx, hy }) => { for (const [a, b, c] of [[-4.6, 4, 'bone0'], [-5.4, 6.4, 'gold0'], [-4.2, 8.6, 'bone0']]) { F.dot(tx + a, sh + b, c); F.dot(tx + a - 1, sh + b + 1, 'iron3'); } for (const [a, b, c] of [[-6, -9, 'bone0'], [-2, -12, 'gold0'], [2.4, -11.4, 'bone0']]) { F.line([[hx + a, hy + b], [hx + a * 0.7, hy + b + 4]], 'iron1'); F.dot(hx + a, hy + b - 1, c); } } },
   beggar: { glow: ['cloth1', 'stone4'], eyes: 'halves', robe: C.brownD, len: 'coat', rag: 4, bare: true, legs: C.brownD, head: 'old', skin: 'old', cut: 'shaggy', hair: 'grey', beard: 'long', prop: 'bowl', hunch: 2, blind: true, brow: 'iron3', behind: ({ F, hx, hy }) => { F.piece(ring([hx - 1, hy - 11.6], 6.4, 2.6, 1.6), C.goldD); F.stamp(hx + 2, hy - 13, ['##', '.#'], {}); }, body: ({ F, tx, sh }) => F.stamp(tx - 4, sh + 7, ['pppp', 'pppp', 'pppp'], { p: 'slate3' }) },
 };
 const idle = (id) => [0, 1].map((i) => person(CAST[id], { bob: i, t: i }));
@@ -158,7 +165,7 @@ export default {
   town: { odile: () => idle('odile'), hollis: () => idle('hollis'), pell: () => idle('pell'), barkeep: () => idle('barkeep'), crier: () => idle('crier') },
   town2: {
     peasant_walk: () => walk('peasant'), peasant2_walk: () => walk('peasant2'), guard_walk: () => walk('guard'), penitent_walk: () => walk('penitent'), lamplighter_walk: () => walk('lamplighter'), priest_walk: () => walk('priest'),
-    plushseller: () => idle('plushseller'), enchanter: () => idle('enchanter'), vane: () => idle('vane'), beggar: () => idle('beggar'),
+    plushseller: () => idle('plushseller'), enchanter: () => idle('enchanter'), vane: () => idle('vane'), beggar: () => idle('beggar'), tack: () => idle('tack'),
     kid: () => [0, 1, 2, 3].map((t) => child(t, 0)), kid2: () => [0, 1, 2, 3].map((t) => child(t, 1)),
     crow: () => [0, 1, 2, 3].map(crow),
   },
