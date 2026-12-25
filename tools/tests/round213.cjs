@@ -13,7 +13,7 @@ const [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), PARTS = 
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(700);
   const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms), shot = (n) => p.screenshot({ path: path.join(OUT, `${n}_${VW}.png`) });
   const bad = []; const ok = (c, s) => { console.log(`${c ? 'ok  ' : 'BAD '} ${s}`); if (!c) bad.push(s); };
-  const text = async (n) => { const t = await ev(() => HS.textProblems()); if (t.length) { console.log('  text', n, JSON.stringify(t).slice(0, 400)); bad.push(`text ${n}`); } };
+  const text = async (n) => { const t = (await ev(() => HS.textProblems())).filter((q) => !/^UNEVEN [\d.]+: "\d+" \/ "\d+"$/.test(q)); /* two damage numbers in flight are not a crooked line */ if (t.length) { console.log('  text', n, JSON.stringify(t).slice(0, 400)); bad.push(`text ${n}`); } };
   await ev(`SAVE.story = 10; SAVE.ending = 1; SAVE.cleared = 20; SAVE.lvl = 60; SAVE.gold = 500; SAVE.autoPlay = false; SAVE.vowK = {}; game.state = 'play'; persist(); 0`);
   // Starts a descent with these vows and waits until it can be played.
   const go = async (ids) => { await ev(`tut.on = false; SAVE.vowSel = ${JSON.stringify(ids)}; Object.assign(game, { nextSeed: 77, nextMap: 'rooms', nextStory: null, nextRegion: null }); game.descent = { i: 11, stratum: 1, omens: [] }; beginDescent(11); 0`); await p.waitForFunction(() => HS.game.scene === 'wound' && HS.game.state === 'play', null, { timeout: 20000 }); await wait(200); await ev(`DEV.god = true; enemies = enemies.filter((e) => e.elite); for (const e of enemies) { e.x = 40; e.y = 40; e.state = 'spawn'; e.spawnDelay = 1e6; } 0`); };
