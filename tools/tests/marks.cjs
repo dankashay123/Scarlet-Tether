@@ -8,6 +8,7 @@ const SEASON = process.env.SEASON ?? null, N = +(process.argv[2] || 12), IDS = (
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(800); let bad = 0;
+  if (process.env.ODD) await p.evaluate('HS.game.forceOdd = true'); // round 213: a strange place in every region
   for (const id of IDS) { let maps = 0; const out = [];
     for (let i = 0; i < N; i += 3) { const res = await p.evaluate(({ id, i, N, SEASON }) => { const out = []; const S = HS.SAVE, g = HS.game; S.story = 10; S.ending = 1; S.cleared = 29; if (HS.setSeason) HS.setSeason(SEASON); let n = 0;
       for (let k = i; k < Math.min(N, i + 3); k++) { n++; const seed = 3000 + k * 41; Object.assign(g, { nextStory: null, nextHard: false, nextMap: null, nextStratum: 1, nextDiff: 11, nextRegion: id, nextSeed: seed }); HS.newRun();

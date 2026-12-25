@@ -10,6 +10,7 @@ const SEASON = process.env.SEASON ?? null, N = +(process.argv[2] || 12), KINDS =
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(800);
+  if (process.env.ODD) await p.evaluate('HS.game.forceOdd = true'); // round 213: a strange place in every region
   let total = 0, maps = 0;
   for (const kind of KINDS) {
     const res = await p.evaluate(({ N, kind, SEASON }) => {

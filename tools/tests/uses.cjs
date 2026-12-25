@@ -9,6 +9,7 @@ const fs = require('fs'), out = process.argv[2] || '/tmp/uses', [VW, VH] = (proc
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: VW, height: VH }, hasTouch: true, isMobile: true })).newPage();
   const errs = []; let bad = 0, n = 0; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(900);
+  if (process.env.ODD) await p.evaluate('HS.game.forceOdd = true'); // round 213: a strange place in every region
   await p.evaluate((ENV) => { const S = HS.SAVE; S.story = +(ENV.STORY || 5); S.cleared = +(ENV.CLEARED || 29); S.ending = ENV.NOEND ? 0 : 1; S.descents = 20; S.deaths = 9; S.eliteKills = 50; S.gold = 90000; S.lvl = 60; S.siteMet = {}; for (const q of HS.SITES) S.siteMet[q.id] = 1; HS.tut.on = false; HS.DEV.god = true; HS.ensureQuests();
     window.calm = () => { const G = HS.game; G.state = 'play'; G.dialog = null; G.toast = null; G.banner = null; G.ask = null; HS.enemies.length = 0; };
     window.sig = () => { const G = HS.game; return JSON.stringify([G.scene, G.state, !!G.dialog, G.toast && G.toast.msg, G.banner && G.banner.text, !!G.ask, G.buff && G.buff.kind, HS.SAVE.gold, HS.room.home && [HS.room.home.touch, HS.room.home.play, HS.room.home.n]]); }; }, { STORY: process.env.STORY, CLEARED: process.env.CLEARED, NOEND: process.env.NOEND });
