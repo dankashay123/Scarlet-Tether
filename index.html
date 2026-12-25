@@ -1389,7 +1389,7 @@ function makeRegion(id) {
   const RG = REGIONS[id], w = RG.w, h = RG.h, solid = [];
   for (let y = 0; y < h; y++) solid.push(new Array(w).fill(true));
   const OD = ODD[id] && ODD[id].plot && (game.nextOdd || game.forceOdd || whash(game.buildSeed | 0, 213, 5) < ODD_SHARE) ? ODD[id].size : null; let rooms, zone; // round 213: a clearing of its own for the strange place
-  for (let k = 0; k < 4; k++) { for (const row of solid) row.fill(true); ({ rooms, zone } = layoutOpen(w, h, solid, { mainN: RG.mainN, pockets: RG.pockets, plot: OD })); if (solid.reduce((a, row) => a + row.filter((v) => !v).length, 0) >= RG.minFloor) break; }
+  for (let k = 0; k < (OD ? 8 : 4); k++) { for (const row of solid) row.fill(true); ({ rooms, zone } = layoutOpen(w, h, solid, { mainN: RG.mainN, pockets: RG.pockets, plot: OD })); if (solid.reduce((a, row) => a + row.filter((v) => !v).length, 0) >= RG.minFloor && (!OD || k > 5 || rooms.some((r) => r.plot))) break; }
   const isSolid = (x, y) => x < 0 || y < 0 || x >= w || y >= h || solid[y][x];
   const start = rooms[0], depth = new Map([[start.id, 0]]), bq = [start];
   while (bq.length) { const r = bq.shift(); for (const j of r.links) if (!depth.has(j)) { depth.set(j, depth.get(r.id) + 1); bq.push(rooms[j]); } }
@@ -2755,7 +2755,7 @@ function populate() {
   if (five) for (const r of room.rooms.filter((q) => q.type === 'combat')) { if (nE >= 5) break; const [x, y] = spawnPoint(r, 120); spawnPack(eliteId(), 'elite', x, y, 2 + df.aff, r.id); }
   for (const e of enemies.slice(before)) { e.asleep = true; e.state = 'move'; e.spawnDelay = 0; total += tollValue(e); }
   // A Weeping Reliquary waits in one room (not in the Vigil).
-  if (!tutorial && !df.vigil && room.region !== 'acre') { const r = pick(room.rooms.filter((q) => q.type === 'combat' && !q.rare)); if (r) placeReliquary(r); }
+  if (!tutorial && !df.vigil && room.region !== 'acre') { const r = pick(room.rooms.filter((q) => q.type === 'combat' && !q.rare && !q.plot)); if (r) placeReliquary(r); }
   game.toll = { v: 0, max: Math.max(10, Math.round(total * TOLL_SHARE)), done: false, total };
   // Levels are paced to the map: level 15 comes at about three quarters of
   // its foes, a little before the Toll fills and the Warden comes.
@@ -2821,7 +2821,7 @@ function nightBuild(seed) {
   if (!K || (game.run.story != null && !force) || !(force || whash(seed, 77, 5) < NIGHT.share)) return;
   const { w, clear, walk } = groundWalk();
   let sx = Math.floor(player.x / TILE), sy = Math.floor(player.y / TILE); for (let k = 0; k < 60 && !clear[sy * w + sx]; k++) { sx = Math.floor(player.x / TILE) + (k % 9) - 4; sy = Math.floor(player.y / TILE) + Math.floor(k / 9) - 3; } if (!clear[sy * w + sx]) return;
-  const home = walk(sx, sy), far = home.q.filter((i) => home.d[i] >= 34 && home.d[i] <= 90), busy = (x, y, r) => room.interact.some((i) => Math.hypot(i.x - x, i.y - y) < r) || (room.marks || []).some((m) => Math.hypot(m.x - x, m.y - y) < r);
+  const home = walk(sx, sy), far = home.q.filter((i) => home.d[i] >= 34 && home.d[i] <= 90), own = room.rooms.find((q) => q.plot), busy = (x, y, r) => room.interact.some((i) => Math.hypot(i.x - x, i.y - y) < r) || (room.marks || []).some((m) => Math.hypot(m.x - x, m.y - y) < r) || (own && Math.abs((own.cx + 0.5) * TILE - x) < 250 && Math.abs((own.cy + 0.5) * TILE - y) < 200); // not where the strange place is
   for (let t = 0; t < 8 && far.length; t++) {
     const a = far[Math.floor(whash(seed, t, 61) * far.length)], W1 = walk(a % w, Math.floor(a / w)), ends = W1.q.filter((i) => W1.d[i] >= 62 && W1.d[i] <= 92 && home.d[i] >= 24); if (!ends.length || busy((a % w) * TILE, Math.floor(a / w) * TILE, 190)) continue;
     for (let u = 0; u < 60; u++) {
@@ -3049,7 +3049,10 @@ function oddBuild(seed) {
     const at = D.plot ? own && { X: (own.cx + 0.5) * TILE, Y: (own.cy + 0.5) * TILE } : oddSpot(seed + t * 7919, D.size[0], D.size[1], D.dry); if (!at) return; const M = { id, D, seed, x: at.X, y: at.Y, st: 'wait', t: 0, n: 0, dark: 0, night: 0, foes: [], met: false }, a = (D.size[0] + 1) * TILE, b = (D.size[1] + 1) * TILE;
     const out = (p) => Math.abs(p.x - at.X) < a + 30 && Math.abs(p.y - at.Y) < b + 40; // no other pack's hiding place in here
     if (D.plot) { const pks = new Set(enemies.filter((e) => e.pack && ((e.arr && e.arr.p && out(e.arr.p)) || out(e))).map((e) => e.pack)); enemies = enemies.filter((e) => !pks.has(e.pack)); for (const p of room.props.filter((q) => q.kind === 'packhide' && out(q))) { for (const [i, j] of p.tiles || []) room.solid[j][i] = false; oddGone(p); } }
-    if (D.start(M) === false) continue; enemies = enemies.filter((e) => !(Math.abs(e.x - at.X) < a && Math.abs(e.y - at.Y) < b)); FOE.key = ''; room.odd = M; return;
+    if (D.start(M) === false) continue;
+    { const pic = (p) => { const S = SPR[p.sheet || 'props'], A = S && S.anims[p.anim || p.kind]; if (!A) return null; const f = A[p.frame || 0] || A[0], ax = f.ax ?? S.anchorX ?? f.w >> 1, ay = f.ay ?? S.anchorY ?? f.h - 1; return [p.x - (p.flip ? f.w - ax : ax), p.y - ay, f.w, f.h]; }, own = room.props.filter((p) => String(p.kind).startsWith('odd_')).map(pic).filter(Boolean); // growth that would lie over its things goes
+      for (const p of room.props.filter((q) => /^(gorse|bush|reeds|marram|fern|stump|boulder|stook|thorn|post)$/.test(q.kind) && out(q))) { const a = pic(p); if (!a || !own.some((b) => a[0] < b[0] + b[2] - 4 && a[0] + a[2] > b[0] + 4 && a[1] < b[1] + b[3] - 4 && a[1] + a[3] > b[1] + 4)) continue; for (const [i, j] of p.tiles || []) room.solid[j][i] = !!room.baseSolid[j * room.w + i]; oddGone(p); } }
+    enemies = enemies.filter((e) => !(Math.abs(e.x - at.X) < a && Math.abs(e.y - at.Y) < b)); FOE.key = ''; room.odd = M; return;
   }
 }
 function oddTick(dt) {
@@ -3612,7 +3615,7 @@ function placeReliquary(r) {
   const p = { kind: 'reliquary', sheet: 'loot', anim: 'chest', frame: 0, x, y, reliquary: true };
   room.props.push(p);
   room.lights.push({ x, y: y - 10, r: 60, c: 'blood', a: 0.8 });
-  room.interact.push({ x, y: y + 4, r: 26, label: 'WAKE THE RELIQUARY', icon: 'talk', get done() { return !!game.event || (game.run && game.run.relicDone); }, use() { if (!this.done) startReliquary(p); } });
+  room.interact.push({ x, y: y + 4, r: 26, label: 'WAKE THE RELIQUARY', icon: 'talk', get done() { return !!game.event || (game.run && game.run.relicDone); }, use() { if (!this.done) startReliquary(p); } }); spotReach(room.interact[room.interact.length - 1]);
 }
 function startReliquary(p) {
   game.event = { p, t: RELIC.time, kills: 0, need: RELIC.need, spawnT: 0 };
@@ -8538,6 +8541,8 @@ function devRows() {
       R('BEFORE YOU', B('FIVE CANDLES', () => { pastS().c = PAST.candles; persist(); toast('FIVE CANDLES LIT', 1.2); }), B('OPEN THE HALL', () => { closeDev(); openPast(); }), B('FORGET THEM', () => { SAVE.past = null; persist(); toast('YOUR EARLIER BUILDS ARE CLEARED', 1.2); }, { danger: true })),
       R('THE WINDOW', B(`< ${RARITY[DEV.gr || 0].name} >`, (d) => { DEV.gr = cyc(DEV.gr || 0, 4, d); }), B('+8 PANES', () => { for (let i = 0; i < 8; i++) winPanes().push(paneMake(DEV.gr || 0, i % 4)); persist(); toast('EIGHT PANES', 1.2); }), B('PICTURE', () => { const p = picPiece(); if (p) { winPanes().push(p); persist(); toast(winName(p), 1.4); } else toast('YOU HAVE THEM ALL', 1.2); }), B('CLEAR PANES', () => { SAVE.win = null; applyGear(); persist(); toast('THE WINDOW IS EMPTY', 1.2); }, { danger: true })),
       R('WOUND MARKS', B('CLEAR THEM', () => { SAVE.woundMark = null; persist(); toast('NO WOUND IS MARKED', 1.2); }, { danger: true })),
+      R('COMPANION', B(`< ${CAPTIVE[Object.keys(CAPTIVE)[DEV.kin || 0]].short} >`, (d) => { DEV.kin = cyc(DEV.kin || 0, 3, d); }), B('FREED, BOND +1', () => { const id = Object.keys(CAPTIVE)[DEV.kin || 0]; (SAVE.freed = SAVE.freed || {})[id] = 1; kinS().on = id; const l = kinLv(id); if (l < 10) kinB(id).x = KIN_XP[l]; ensureQuests(); persist(); toast(`${CAPTIVE[id].short}: BOND ${kinLv(id)}`, 1.2); }), B('TELL A PART', () => { const id = Object.keys(CAPTIVE)[DEV.kin || 0], k = kinTold(id); if (k > 2) { toast('TOLD TO THE END', 1.2); return; } QS()[`side_kin_${id}_${k}`] = { st: 'done', step: 1, c: {} }; ensureQuests(); persist(); toast(`${k + 1} OF 3 PARTS TOLD`, 1.2); }), B('CLEAR', () => { SAVE.comp = null; for (const id in CAPTIVE) for (const k of [0, 1, 2]) delete QS()[`side_kin_${id}_${k}`]; persist(); toast('COMPANIONS START AGAIN', 1.2); }, { danger: true })),
+      R('STRANGE PLACES', tog('ONE EACH TRIP', !!game.forceOdd, () => { game.forceOdd = !game.forceOdd; }), B('NONE FOUND', () => { SAVE.odd = {}; persist(); toast('NO STRANGE PLACE FOUND YET', 1.2); })),
       { info: `CAPTIVES ${gaolNames().length}   CANDLES ${pastS().c}   PANES ${winPanes().length}   GEMS ${(SAVE.gems || []).length}   MARKS ${Object.keys(SAVE.woundMark || {}).length}` },
     ];
     case 'PETS': return [
@@ -12177,11 +12182,12 @@ function setFoeK(e, kind) {
   // (six), fading to nothing by Station XII, where the sets are already even. VI spread 9-22 kills a second before.
   { const f = Math.max(0, Math.min(1, (12 - curDiff().n) / 6)); if (f > 0) for (const id of LOW_SETS) if (sb(id, 4)) { const m = sb(id, 6) ? SETK.low6[id] : SETK.low[id]; if (m) k *= Math.pow(m, f); } }
   // Four pieces give a smaller form of each set's six-piece damage; six pieces replace it.
-  const s6 = (id) => sb(id, 6), s4 = (id) => sb(id, 4) && !sb(id, 6);
+  // Round 213: with two sets at four pieces the stronger bonus counts in full, the other half (`F`): they multiplied each other.
+  const s6 = (id) => sb(id, 6), s4 = (id) => sb(id, 4) && !sb(id, 6), F = [], set = (id, v) => { if (sb(id, 6)) k *= v; else F.push(v); };
   const stride = (player.strideT || 0) > game.time && (s6('stride') ? SETK.stride : s4('stride') ? SETK.stride4 : 1);
-  if (kind === 'bolt') { if (sb('nails', 4)) k *= 1 + (s6('nails') ? SETK.nail : SETK.nail4) * (player.nails || 0); if (stride) k *= stride; }
-  if ((kind === 'nova' || kind === 'trail') && stride) k *= stride;
-  if (kind === 'pool' && sb('font', 4)) k *= s6('font') ? SETK.font : SETK.font4;
+  if (kind === 'bolt') { if (sb('nails', 4)) set('nails', 1 + (s6('nails') ? SETK.nail : SETK.nail4) * (player.nails || 0)); if (stride) set('stride', stride); }
+  if ((kind === 'nova' || kind === 'trail') && stride) set('stride', stride);
+  if (kind === 'pool' && sb('font', 4)) set('font', s6('font') ? SETK.font : SETK.font4);
   if ((e.brandT || 0) > game.time) k *= 1.25;
   if (e.burn > 0 && G.powers.has('burnVuln')) k *= 1.3;
   if ((player.inPoolT || 0) > game.time) k *= 1.25; // round 213, the Baptist's Hood
@@ -12191,17 +12197,18 @@ function setFoeK(e, kind) {
   if (kind === 'bolt' && G.powers.has('heavyBolts')) k *= 2;
   if (e.bound > 0 && syn2('confessor')) k *= SETK.bound;
   if (e.bound > 0 && ((e.chainSyn || 0) > game.time || (player.penRite === 'verdict' && penSyn('greatpen')))) k *= 1.25; // round 211
-  if (e.bound > 0 && sb('confessor', 4)) k *= s6('confessor') ? SETK.bound6 : SETK.bound4;
+  if (e.bound > 0 && sb('confessor', 4)) set('confessor', s6('confessor') ? SETK.bound6 : SETK.bound4);
   if (e.judgedT > game.time) k *= 1.5;
   // Round 72: the Mendicant's and the Anchoress's sets.
   for (const id in SETK.six) if (sb(id, 6)) k *= SETK.six[id];
-  if (sb('gaol', 4) && (e.fetT || 0) > game.time) k *= 1 + (sb('gaol', 6) ? SETK.fetK6 : SETK.fetK) / 100 * (e.fet || 0);
-  if (e.bound > 0 && sb('bell', 4)) k *= 1 + SETK.stunK / 100;
+  if (sb('gaol', 4) && (e.fetT || 0) > game.time) set('gaol', 1 + (sb('gaol', 6) ? SETK.fetK6 : SETK.fetK) / 100 * (e.fet || 0));
+  if (e.bound > 0 && sb('bell', 4)) set('bell', 1 + SETK.stunK / 100);
   if (e.bound > 0 && sbw('iron') && kind === 'bolt' && isMelee()) k *= 2;
-  if (isMelee() && sb('alms', 4)) k *= 1 + Math.min(SETK.almsMax, player.alms || 0) * (sb('alms', 6) ? SETK.almsK6 : SETK.almsK) / 100;
-  if (sb('thorn', 4) && (e.thornT || 0) > game.time) k *= 1 + (sb('thorn', 6) ? SETK.thornK6 : SETK.thornK) / 100;
-  if (HIT_BOLT && HIT_BOLT.shard) { if (e.burn > 0 && sb('lantern', 4)) k *= 1 + (sb('lantern', 6) ? SETK.lampK6 : SETK.lampK) / 100; if (sb('psalter', 6) && (player.psalT || 0) > game.time) k *= SETK.psalK6; }
-  if (player.rainT > 0 && sb('choir', 4)) k *= s6('choir') ? SETK.choir : SETK.choir4;
+  if (isMelee() && sb('alms', 4)) set('alms', 1 + Math.min(SETK.almsMax, player.alms || 0) * (sb('alms', 6) ? SETK.almsK6 : SETK.almsK) / 100);
+  if (sb('thorn', 4) && (e.thornT || 0) > game.time) set('thorn', 1 + (sb('thorn', 6) ? SETK.thornK6 : SETK.thornK) / 100);
+  if (HIT_BOLT && HIT_BOLT.shard) { if (e.burn > 0 && sb('lantern', 4)) set('lantern', 1 + (sb('lantern', 6) ? SETK.lampK6 : SETK.lampK) / 100); if (sb('psalter', 6) && (player.psalT || 0) > game.time) k *= SETK.psalK6; }
+  if (player.rainT > 0 && sb('choir', 4)) set('choir', s6('choir') ? SETK.choir : SETK.choir4);
+  if (F.length > 1) { const m = Math.max(...F); let full = false; for (const v of F) if (v === m && !full) { k *= v; full = true; } else k *= v > 1 ? 1 + (v - 1) / 2 : v; } else if (F.length) k *= F[0];
   return k;
 }
 // A short freeze for weight. In a crowd kills come every frame, and freezes
@@ -13030,7 +13037,7 @@ for (const id of ALL_SETS) { const b6 = VSETS[id].bonus.find((q) => q[0] === 6),
   if (k && k !== 1 && !b6[1].includes('ALL YOUR DAMAGE X')) b6[1] = `ALL YOUR DAMAGE X${k}. ${b6[1]}`;
   if (g) b6[1] = `${b6[1]} TAKE ${Math.round((1 - g) * 100)}% LESS DAMAGE.`;
   const b4 = VSETS[id].bonus.find((q) => q[0] === 4), g4 = SETK.guard4[id], bk = SETK.boss[id]; if (b4 && g4) b4[1] = `${b4[1]} TAKE ${Math.round((1 - g4) * 100)}% LESS DAMAGE.`;
-  if (b4 && bk && bk > 1) b4[1] = `${b4[1]} WARDENS TAKE ${Math.round((bk - 1) * 100)}% MORE DAMAGE FROM YOU (WITH TWO SUCH SETS, THE HIGHER COUNTS).`;
+  if (b4 && bk && bk > 1) b4[1] = `${b4[1]} WARDENS TAKE ${Math.round((bk - 1) * 100)}% MORE DAMAGE FROM YOU. WITH TWO SETS AT FOUR PIECES, ONLY THE STRONGER BONUS COUNTS IN FULL.`;
   const b6w = VSETS[id].bonus.find((q) => q[0] === 6), bk6 = SETK.boss6[id]; if (b6w && bk6 && bk6 !== bk) b6w[1] = `${b6w[1]} WARDENS TAKE ${Math.round((bk6 - 1) * 100)}% MORE DAMAGE FROM YOU INSTEAD.`;
   // Round 130: the low-Station factor (SETK.low, low6) is written on the cards too.
   const lowTxt = (m, inst) => m === 1 ? 'STATION VI OR LOWER: NO EXTRA DAMAGE AT 6 PIECES.' : `STATION VI OR LOWER: ${m > 1 ? '+' : '-'}${Math.round(Math.abs(m - 1) * 100)}% DAMAGE${inst ? ' INSTEAD' : ''} (FADES BY XII).`; // round 131: shorter
@@ -13713,7 +13720,7 @@ function updateMelee(dt) {
     if (far(player.target)) { let best = null, bd = Infinity; for (const e of enemies) { if (e.dead || e.state === 'spawn' || e.under || (e.spawnDelay > 0)) continue; const d = Math.hypot(e.x - player.x, e.y - player.y) - (e.hr || 8); if (d < bd) { bd = d; best = e; } } if (best && !far(best)) player.target = best; } }
   const t = player.target;
   // Reach: the Iron Verdict, and what piercing gives the blades (the talent, the power, the Hundred Nails at 2).
-  const reach = MELEE.reach * (wound('xGiant') ? 1.4 : 1) * (player.rainT > 0 && player.penRite === 'verdict' ? 1.3 : 1) * (1 + 0.08 * (tal('pierce') + wound('pierce') + (G.powers.has('pierce') ? 1 : 0))) * (sb('nails', 2) ? 1.15 : 1) * (sb('iron', 2) ? 1.2 : 1) * (ench('longhaft') ? E2('longhaft', 1.15, 1.3) : 1);
+  const reach = MELEE.reach * (wound('xGiant') ? 1.4 : 1) * (player.rainT > 0 && player.penRite === 'verdict' ? 1.3 : 1) * (1 + 0.08 * (tal('pierce') + wound('pierce') + (G.powers.has('pierce') ? 1 : 0))) * (sb('nails', 2) ? 1.15 : 1) * (sb('iron', 2) ? 1.2 : 1) * (tal('c_mready') ? 1.2 : 1) * (ench('longhaft') ? E2('longhaft', 1.15, 1.3) : 1);
   const td = t ? Math.hypot(t.x - player.x, t.y - player.y) : 1e9;
   // Round 122: a foe a little out of reach: lunge onto it, unless the stick points away from it.
   const lunge = MELEE.lunge * (G.powers.has('longLunge') ? 2 : 1); // round 124, Boots of the Long Leap
@@ -13934,7 +13941,7 @@ function boltStrike(b, e) {
   if (!b.crit && !b.storm && (player.dashCrits || 0) > 0 && G.powers.has('dashCrit')) { b.crit = true; player.dashCrits--; }
   if (!b.crit && G.powers.has('zealCrit') && rng() < fervorTier() * 0.05) b.crit = true;
   const sp = Math.hypot(b.vx, b.vy) || 1, [lo, hi] = T.crossbow.dmg;
-  let raw = Math.round(rand(lo, hi + 1) * (b.crit ? (G.powers.has('critX') ? 3 : 2) * (1 + (G.critD || 0) / 100) * (b.shard ? (sb('glass', 6) ? 1.5 : 1) * (sbw('glass') ? 1.5 : 1) : 1) * (1 + wound('heavy') * 0.5) * (1 + ts('heavy') / 100) : 1) * (b.great ? 3 : 1) * (b.dmgK || 1) * (b.melee && (e.boss || e.bound > 0) && tal('c_mcrush') ? 1.35 : 1) * sutK(b, e));
+  let raw = Math.round(rand(lo, hi + 1) * (b.crit ? (G.powers.has('critX') ? 3 : 2) * (1 + (G.critD || 0) / 100) * (b.shard ? (sb('glass', 6) ? 1.5 : 1) * (sbw('glass') ? 1.5 : 1) : 1) * (1 + wound('heavy') * 0.5) * (1 + ts('heavy') / 100) : 1) * (b.great ? 3 : 1) * (b.dmgK || 1) * (b.melee && tal('c_mcrush') ? (e.boss ? 2.5 : e.bound > 0 ? 1.7 : 1) : 1) * (b.melee && tal('c_mzeal') && fervorTier() > 2 ? 1.6 : 1) * sutK(b, e));
   const six = G.powers.has('sixthHit') && !b.splint && !b.rico && tallyHit(e); if (six) raw *= 6; // round 201, the Tallyman's Case
   HIT_BOLT = b; HIT_RITE = b.rite || null; hurtEnemy(e, raw, b.crit, b.vx / sp, b.vy / sp, b.storm ? 0 : b.cut ? 34 : b.melee ? 110 : 60, { kind: 'bolt' }); // round 118: a blade's cut barely pushes, so foes stay in reach
   if (b.melee && b.crit && !b.storm && G.powers.has('sixthCut')) tallyCut();
@@ -14248,8 +14255,8 @@ function mkCalling(hero, L, plain, legends) {
 const CALLING = {
   saint: mkCalling('saint', RITES, [['c_sdraw', 'STEADY DRAW', { quick: 2 }], ['c_sfletch', 'TRUE FLETCHING', { heavy: 6 }], ['c_svigil', 'LONG VIGIL', { vigour: 3 }], ['c_spsalm', 'PSALMIST', { piety: 4 }]],
     [['c_sbrand', 'BLESSED BOLTS', 'BOLTS DEAL 30% MORE TO BURNING FOES.'], ['c_scenser', 'SECOND CENSER', 'ONE MORE CENSER CIRCLES YOU.'], ['c_slong', 'LONG RECKONING', 'YOUR RECKONINGS LAST 25% LONGER.'], ['c_szeal', 'UNDYING ZEAL', 'ZEAL NEVER FALLS BELOW 25.']]),
-  mendicant: mkCalling('mendicant', MRITES, [['c_marm', 'STRONG ARM', { dmg: 5 }], ['c_mheft', 'HEFT', { heavy: 6 }], ['c_mgrit', 'ROAD GRIT', { vigour: 3 }], ['c_mtread', 'LONG TREAD', { feet: 3 }]],
-    [['c_mcrush', 'HAMSTRING', 'BLADE CRITS STUN THEIR FOE FOR 0.5 S. YOUR BLADES DEAL 35% MORE TO STUNNED FOES AND WARDENS.'], ['c_mbulwark', 'BULWARK', 'TAKE 12% LESS DAMAGE.'], ['c_mready', 'EVER READY', 'EACH DESCENT STARTS WITH YOUR RECKONING HALF CHARGED.'], ['c_mzeal', "KILLER'S FERVOUR", 'EVERY KILL GIVES 2 MORE ZEAL.']]),
+  mendicant: mkCalling('mendicant', MRITES, [['c_marm', 'STRONG ARM', { dmg: 10 }], ['c_mheft', 'HEFT', { heavy: 12 }], ['c_mgrit', 'ROAD GRIT', { vigour: 3 }], ['c_mtread', 'LONG TREAD', { feet: 3 }]],
+    [['c_mcrush', 'HAMSTRING', 'BLADE CRITS STUN THEIR FOE FOR 0.5 S. YOUR BLADES DEAL 70% MORE TO STUNNED FOES AND 150% MORE TO WARDENS.'], ['c_mbulwark', 'BULWARK', 'TAKE 12% LESS DAMAGE.'], ['c_mready', 'EVER READY', 'EACH DESCENT STARTS WITH YOUR RECKONING HALF CHARGED. YOUR BLADES AND RITE CUTS REACH 20% FARTHER.'], ['c_mzeal', "KILLER'S FERVOUR", 'EVERY KILL GIVES 2 MORE ZEAL. IN FRENZY YOUR BLADES DEAL 60% MORE.']]),
   anchoress: mkCalling('anchoress', ARITES, [['c_afacet', 'CUT FACETS', { crit: 1 }], ['c_ahone', 'HONED GLASS', { heavy: 6 }], ['c_aveil', 'THICK VEIL', { vigour: 3 }], ['c_alitany', 'LITANY', { devout: 1.5 }]],
     [['c_ashard', 'SEVENTH SHARD', '+1 RELIQUARY SHARD.'], ['c_aquick', 'QUICK GLASS', 'SHARDS FIRE 12% FASTER.'], ['c_award', 'CLOISTERED', 'TAKE 12% LESS DAMAGE WHILE A RITE IS RECHARGING.'], ['c_apierce', 'NEEDLE GLASS', 'SHARD BOLTS PIERCE ONE MORE FOE.']]),
 };
@@ -15500,6 +15507,7 @@ function maceDir(aim, range = 140) { if (aim) return aim.a; const t = bestCluste
 // One rite blow at (x, y): every foe within r takes a blade hit (boltStrike, so
 // it counts as a blow), knocked away from the Vesper (or toward him, o.pull).
 function maceHit(x, y, r, dmgK, o = {}) {
+  if (tal('c_mready')) r *= 1.2; // round 213, Ever Ready
   const out = [], crit = rng() < T.crossbow.crit + G.crit / 100;
   // Round 121: every rite blow lands as a flurry of cuts (two to four crossing slashes) and a burst; no shockwave or crack.
   const SR = shotRamp(), ns = r >= 70 ? 4 : r >= 45 ? 3 : 2, a0 = rng() * Math.PI;

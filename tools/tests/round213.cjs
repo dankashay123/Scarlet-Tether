@@ -1,4 +1,5 @@
 // Playwright check. Serve the repo on :8123 first (python3 -m http.server 8123).
+// odd (the strange places: laid on ten seeds a region, played to the end, paid once, still done after a resume; ids are regions)
 // Usage: node tools/tests/round213.cjs <outDir> [WxH] [parts] [ids]   parts: vows (the page, each vow broken and kept, the
 // pay, a resumed run, Auto Play), hud (the seals in play: photo), kin (the companion's page, every pick at work, the bond, a
 // resumed run, the Warden, a second prisoner), tale (each part of the three stories from the offer to its pay; ids are odo,merrin,tamsin)
@@ -58,5 +59,19 @@ const [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), PARTS = 
       for (let i = 0; i < n; i++) { await trip({ seed: 400 + k * 10 + i, region: rg, map: i % 2 ? 'open' : 'rooms' }); const at = await ev(`(() => { const M = (room.seeks || []).find((q) => q.k === 'kin_${id}_${k}'); if (!M) return null; enemies = []; player.x = M.x; player.y = M.y + 16; game.ally.x = M.x - 30; game.ally.y = M.y + 18; return [M.x, M.y]; })()`); ok(at, `${id} ${k}: found ${i + 1}`); if (!at) break; await wait(800); await shot(`tale_${id}_${k}_${i}`); await text(`tale ${id} ${k} ${i}`); await ev(`(() => { const M = room.seeks.find((q) => q.k === 'kin_${id}_${k}'), it = room.interact.find((q) => q.hunt && Math.hypot(q.x - M.x, q.y - M.y) < 12); it.use(); })()`); await wait(300); if (!i) { await wait(1500); await shot(`tale_${id}_${k}_say`); await text('say'); } await talkAll(); await wait(500); if (i === n - 1) await shot(`tale_${id}_${k}_after`); }
       ok(await ev(`qOf('${Q}').step === 1`), `${id} ${k} done down there`); await ev(`enterTown(false); 0`); await wait(900); const g0 = await ev(`SAVE.gold`); await ev(`talk('${id}'); 0`); await talkAll(); await wait(200); const g1 = await ev(`SAVE.gold`); ok(await ev(`qOf('${Q}').st === 'done'`) && g1 > g0, `${id} ${k} paid ${g1 - g0}`); }
     ok(await ev(`looks().own.some((t) => /hour|snuff|clay/.test(t)) && kinAnim('${id}') === '${id}2'`), `${id}: the look, and their own new one`); await ev(`openKin('${id}'); 0`); await wait(500); await shot(`tale_${id}_page`); await text('page told'); await ev(`kinTap(-1, -1); 0`); }
+  if (PARTS.includes('odd')) {
+    const PLAY = { moor: [['M.one.i.use()', 1600], ['M.boss.hp = 1; hurtEnemy(M.boss, 1e9, 1, 0, {})', 2600]],
+      fen: [['M.it.use()', 2200], ['M.s = M.L - 10; M.off = 0; enemies = []; M.g.x = M.pts[M.pts.length - 1][0]; M.g.y = M.pts[M.pts.length - 1][1]; P.x = M.g.x + 14; P.y = M.g.y + 12', 2600], ["room.interact.find((q) => q.label === 'OPEN' && !q.done && q.x === M.punt.x).use()", 900]],
+      ash: [["room.interact.find((q) => q.label === 'GUARD').use()", 3000], ['M.left = 0.1', 1600]],
+      salt: [["room.interact.find((q) => q.label === 'RING').use()", 3800], ['P.x = M.c[1].x; P.y = M.c[1].y + 8', 1400], ['M.t = 2.6 + 30 - 0.5; P.x = M.x; P.y = M.y + 110', 2600]],
+      isle: [["room.interact.find((q) => q.label === 'LISTEN').use()", 1700], ["for (const r of [0, 1, 2]) { M.round = r; M.st = 'play'; M.i = 0; for (const s of M.seqs[r]) ODD.isle.hit(M, M.b[s]); }", 3400]] };
+    const start = (rg, seed, k, more = '') => ev(`(() => { tut.on = false; DEV.god = true; game.dialog = game.banner = null; Object.assign(game, { nextRegion: '${rg}', nextSeed: ${seed}, nextOdd: true, nextDiff: 5, nextStory: null }); ${more} newRun(); game.state = 'play'; return !!room.odd; })()`);
+    for (const rg of (IDS || Object.keys(PLAY)).filter((q) => PLAY[q])) {
+      const n = await ev(`(() => { let n = 0, miss = []; for (let s = 1; s <= 10; s++) { Object.assign(game, { nextRegion: '${rg}', nextSeed: s * 37, nextOdd: true, nextDiff: 5, nextStory: null }); newRun(); if (room.odd) n++; else miss.push(s * 37); } return [n, miss]; })()`); console.log(`     ${rg}: laid on ${n[0]} of 10 seeds`, JSON.stringify(n[1])); ok(n[0] >= 9, `${rg}: there is room for it`);
+      await ev(`SAVE.odd = {}; 0`); if (!(await start(rg, 37)) && !(await start(rg, 74))) continue; await ev(`(() => { const M = room.odd; M.met = true; player.x = M.x + 30; player.y = M.y + (M.id === 'salt' ? 100 : 60); enemies = enemies.filter((e) => Math.hypot(e.x - player.x, e.y - player.y) > 500); camFollow(); })()`); await wait(600); await shot(`odd_${rg}`);
+      for (const [js, ms] of PLAY[rg]) { await ev(`(() => { const M = room.odd, P = player; game.run.level = 15; game.run.pending = 0; ${js}; })()`); await wait(ms); }
+      await ev(`game.run.pending = 0; if (game.state === 'stig') game.state = 'play'; 0`); await wait(500); const r = await ev(`[room.odd.st, (SAVE.odd || {})['${rg}'], drops.length + game.run.gold]`); ok(r[0] === 'done' && r[1] === 1 && r[2] > 0, `${rg}: done and paid ${JSON.stringify(r)}`); await shot(`odd_${rg}_end`);
+      await ev(`oddPay(room.odd, player.x, player.y, 1); 0`); ok(await ev(`SAVE.odd['${rg}'] === 1`), `${rg}: pays once`); }
+  }
   const E = [...errs, ...(await ev(`(HS.ERRS || []).map(String)`))]; console.log(bad.length ? `BAD ${bad.length}: ${bad.join('; ')}` : 'all ok'); console.log('errors', E.length, E.slice(0, 4)); await b.close();
 })();
