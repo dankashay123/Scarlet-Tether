@@ -2761,7 +2761,10 @@ const ARRIVE_SHARE = 0.65, ARR_FAR = 175, ARR_WAIT = { coffin: 0.75, drop: 0.7, 
 // lip is how high above its foot the opening sits, snd what is heard inside it, burst what flies when it gives way.
 const HIDE = { reeds: { lip: 5, snd: 'rustle', burst: 'life' }, hay: { lip: 5, snd: 'rustle', rate: 0.75, burst: 'gold' }, wreck: { lip: 5, snd: 'knock', rate: 0.85, burst: 'dust' }, well: { lip: 21, snd: 'welldeep', burst: 'dust' }, tomb: { lip: 21, snd: 'knock', rate: 0.6, burst: 'dust' },
   // round 198, the region elites': from: it starts as that thing itself (this far from its foot) and steps or falls off it; weave: it is put together out of the air over it
-  gibbet: { lip: 0, snd: 'chain', rate: 0.8, burst: 'iron', from: [8, -35] }, creel: { lip: 5, snd: 'rustle', rate: 0.7, burst: 'water' }, scarecrow: { lip: 5, snd: 'rustle', rate: 0.9, burst: 'gold', from: [0, 0] }, saltcairn: { lip: 6, snd: 'glass', rate: 0.6, burst: 'bone' }, lectern: { lip: 26, snd: 'rustle', rate: 1.4, burst: 'bone', weave: true } };
+  gibbet: { lip: 0, snd: 'chain', rate: 0.8, burst: 'iron', from: [8, -35] }, creel: { lip: 5, snd: 'rustle', rate: 0.7, burst: 'water' }, scarecrow: { lip: 5, snd: 'rustle', rate: 0.9, burst: 'gold', from: [0, 0] }, saltcairn: { lip: 6, snd: 'glass', rate: 0.6, burst: 'bone' }, lectern: { lip: 26, snd: 'rustle', rate: 1.4, burst: 'bone', weave: true },
+  // round 212, the season elites'
+  icehole: { lip: 7, snd: 'glass', rate: 0.7, burst: 'iron' }, keel: { lip: 6, snd: 'knock', rate: 0.75, burst: 'water' }, nameboard: { lip: 30, snd: 'rustle', rate: 1.2, burst: 'bone', weave: true }, ashheap: { lip: 6, snd: 'dig', rate: 0.9, burst: 'dust' } };
+const SEASON_HIDE = { skater: 'icehole', bargekeeper: 'keel', unnamed: 'nameboard', lastsweep: 'ashheap' };
 const REGION_HIDE = { moor: ['well', 'tomb'], fen: ['reeds'], ash: ['hay'], salt: ['wreck'], isle: ['tomb'] };
 function arrivalsBuild(seed) {
   if (tut.on || !SPR.arrive) return; const packs = new Map(); enemies.forEach((e) => { if (e.pack && !packs.has(e.pack)) packs.set(e.pack, e.sid); });
@@ -2885,15 +2888,15 @@ function drawNight(a) {
 function hideIn(mains, seed, sid, wild) {
   const L = REGION_HIDE[room.region], an = wild || L[Math.floor(whash(seed, sid, 22) * L.length)], m0 = mains[0], spots = [[0, 0], [-40, 0], [40, 0], [0, -36], [0, 36], [-48, -36], [48, 36], [48, -36], [-48, 36], [-88, 0], [88, 0], [0, -72], [0, 72], ...(wild ? [[-100, -60], [100, 60], [100, -60], [-100, 60], [-140, 0], [140, 0], [0, -110], [0, 110], [-170, 60], [170, -60]] : [])];
   for (const [dx, dy] of spots) {
-    const tx = Math.floor((m0.x + dx) / TILE), ty = Math.floor((m0.y + dy) / TILE); let ok = true; for (let yy = -2; yy <= 2; yy++) for (let xx = -3; xx <= 3; xx++) if (room.isSolid(tx + xx, ty + yy) || (an !== 'reeds' && an !== 'creel' && inWater((tx + xx + 0.5) * TILE, (ty + yy + 0.5) * TILE))) ok = false; if (!ok) continue;
-    const q = { kind: 'packhide', sheet: 'arrive', anim: an, x: (tx + 0.5) * TILE, y: (ty + 1) * TILE - 6, frame: 0, solid: false, tiles: [], flip: an !== 'tomb' && an !== 'lectern' && whash(seed, sid, 23) < 0.5 };
+    const tx = Math.floor((m0.x + dx) / TILE), ty = Math.floor((m0.y + dy) / TILE); let ok = true; for (let yy = -2; yy <= 2; yy++) for (let xx = -3; xx <= 3; xx++) if (room.isSolid(tx + xx, ty + yy) || (an !== 'reeds' && an !== 'creel' && an !== 'keel' && an !== 'icehole' && inWater((tx + xx + 0.5) * TILE, (ty + yy + 0.5) * TILE))) ok = false; if (!ok) continue;
+    const q = { kind: 'packhide', sheet: 'arrive', anim: an, x: (tx + 0.5) * TILE, y: (ty + 1) * TILE - 6, frame: 0, solid: false, tiles: [], flip: an !== 'tomb' && an !== 'lectern' && an !== 'nameboard' && whash(seed, sid, 23) < 0.5 };
     if (picHits(picOf(q), picsNear(q.x, q.y)) || room.interact.some((i) => Math.hypot(i.x - q.x, i.y - q.y) < 70) || (room.marks || []).some((k) => Math.hypot(k.x - q.x, k.y - q.y) < 60)) continue;
     room.props.push(q); mains.forEach((m, i) => { m.x = q.x + (i - (mains.length - 1) / 2) * 22; m.y = q.y + 12 + (i % 2) * 5; m.sleepAt = q; }); return true;
   }
   return false;
 }
 function arriveStart(pk) {
-  let i = 0; for (const m of pk.members) { const A = m.arr; if (!A || A.on || m.dead) continue; A.on = true; A.c = 0; A.i = i; if (!m.minion && A.kind !== 'mist' && !m.def.region) m.home = { k: A.kind, p: A.p, x: A.p ? A.p.x : m.x, y: A.p ? A.p.y : m.y }; A.wait = m.minion ? 0.9 + rand(0, 0.7) : ARR_WAIT[A.kind] + i++ * 0.32; m.spawnDelay = A.wait; m.t = 0; m.animT = rng(); }
+  let i = 0; for (const m of pk.members) { const A = m.arr; if (!A || A.on || m.dead) continue; A.on = true; A.c = 0; A.i = i; if (!m.minion && A.kind !== 'mist' && !m.def.region && !m.def.season) m.home = { k: A.kind, p: A.p, x: A.p ? A.p.x : m.x, y: A.p ? A.p.y : m.y }; A.wait = m.minion ? 0.9 + rand(0, 0.7) : ARR_WAIT[A.kind] + i++ * 0.32; m.spawnDelay = A.wait; m.t = 0; m.animT = rng(); }
 }
 // Round 197: a pack still hidden can be heard before it is seen. The nearest one within LURK_FAR makes its sound every few
 // seconds, louder as the Saint comes closer; what it hides in stirs with it.
@@ -2912,7 +2915,7 @@ function updateArrivals(dt) {
   for (const e of enemies) { const A = e.arr; if (!A || !A.on) continue; if (e.dead || e.state !== 'spawn') { e.arr = null; continue; }
     const c0 = A.c - A.wait; A.c += dt; const c = A.c - A.wait, at = (t) => c0 < t && c >= t, K = A.kind;
     if (K === 'place') { const p = A.p, H = HIDE[p.anim]; p.used = true; if (at(-0.6) || at(-0.3)) { sfxAt(H.snd === 'welldeep' ? 'knock' : H.snd, e.x, e.y, { rate: (H.rate || 1) * 1.25, vol: 1.2, gap: 0.1 }); p.frame = Math.max(p.frame, 1); p.lurk = 0.24; vemit(p.x, p.y - H.lip - 8, { n: 6, ramp: H.burst, sp: 30, up: 30, life: 0.6, grav: 90, spread: 14, glow: 0 }); }
-      if (at(0) && p.frame < 2) { p.frame = 2; p.lurk = 0; p.shx = 0; sfxAt('break', e.x, e.y, { rate: 0.75, vol: 1.1, gap: 0.05 }); if (p.anim === 'creel' || (p.anim === 'reeds' && inWater(p.x, p.y))) sfxAt('wave', e.x, e.y, { rate: 1.4, vol: 0.7 }); game.shake = Math.max(game.shake, 3.5); vemit(p.x, p.y - H.lip - 6, { n: 26, ramp: H.burst, sp: 90, up: 110, life: 0.8, grav: 200, spread: 16, glow: 0 }); for (const s of [-1, 1]) kickDust(p.x, p.y, s, 0, 7); } else if (at(0)) sfxAt('dig', e.x, e.y, { rate: 1.3, gap: 0.05 }); if (at(0.22)) p.frame = 3;
+      if (at(0) && p.frame < 2) { p.frame = 2; p.lurk = 0; p.shx = 0; sfxAt('break', e.x, e.y, { rate: 0.75, vol: 1.1, gap: 0.05 }); if (p.anim === 'creel' || p.anim === 'keel' || p.anim === 'icehole' || (p.anim === 'reeds' && inWater(p.x, p.y))) sfxAt('wave', e.x, e.y, { rate: 1.4, vol: 0.7 }); game.shake = Math.max(game.shake, 3.5); vemit(p.x, p.y - H.lip - 6, { n: 26, ramp: H.burst, sp: 90, up: 110, life: 0.8, grav: 200, spread: 16, glow: 0 }); for (const s of [-1, 1]) kickDust(p.x, p.y, s, 0, 7); } else if (at(0)) sfxAt('dig', e.x, e.y, { rate: 1.3, gap: 0.05 }); if (at(0.22)) p.frame = 3;
       if (H.from && at(0.34)) { sfxAt('mslam', e.x, e.y, { rate: H.from[1] ? 0.6 : 1, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, H.from[1] ? 7 : 3); for (const s of [-1, 1]) kickDust(e.x, e.y, s, 0, 7); if (H.from[1]) pfxCrack(e.x, e.y, 8, 'dust'); } }
     else if (K === 'coffin') { const p = A.p; if (at(-0.7) || at(-0.45) || at(-0.2)) { sfxAt('knock', e.x, e.y, { rate: 1.6, vol: 0.9, gap: 0 }); A.kn = 0.12; vemit(p.x, p.y - 40, { n: 5, ramp: 'dust', sp: 24, up: 6, life: 0.6, grav: 40, spread: 12, glow: 0 }); } A.kn = Math.max(0, (A.kn || 0) - dt); p.shx = A.kn > 0 ? Math.round(Math.sin(A.c * 70) * 1.5) : 0;
       if (at(-0.3)) { p.frame = 1; sfxAt('chain', e.x, e.y, { rate: 1.2, vol: 0.8, gap: 0 }); vemit(p.x, p.y - 38, { n: 8, ramp: 'iron', sp: 46, up: 24, life: 0.6, grav: 240, spread: 8, glow: 0 }); } if (at(0)) p.frame = 2; if (at(0.1)) p.frame = 3;
@@ -4555,6 +4558,8 @@ function guestBuild(seed) {
   const rs = room.rooms.filter((r) => r !== room.start && r.type === 'combat' && !r.rare && !(room.arena && room.arena.room === r)).map((r) => [whash(seed, r.id, 211), r]).sort((a, b) => a[0] - b[0]).map((v) => v[1]), taken = new Set([room.trade, room.captive, room.fed, ...(room.seeks || [])].filter(Boolean).map((z) => z.room)), r = rs.find((z) => !taken.has(z)) || rs[0]; if (!r) return;
   const was = rng, n0 = enemies.length; rng = seeded(seed + 211); try { const [x, y] = spawnPoint(r, 120); spawnPack(S.guest, 'elite', x, y, 1 + (curDiff().aff || 0), r.id); } finally { rng = was; }
   enemies.slice(n0).forEach((e, i) => { e.asleep = true; e.state = 'move'; e.spawnDelay = 0; e.sid = GUEST_SID + i; if (e.type === S.guest) { e.name = MON[S.guest].name; e.maxHp = e.hp = Math.round(e.hp * 1.5); } }); room.guest = enemies[n0];
+  const pk = room.guest.pack, mains = pk ? pk.members.filter((m) => !m.minion) : [], hid = mains.length && hideIn(mains, seed, GUEST_SID, SEASON_HIDE[S.guest]); // round 212: it waits in its own place, the ones with it under the floor
+  if (hid) for (const m of pk.members) { m.arr = { kind: m.minion ? 'mound' : 'place', p: m.sleepAt || null }; if (m.arr.p) m.arr.p.of = m; m.state = 'spawn'; m.spawnDelay = 1e6; delete m.sleepAt; }
 }
 function guestDown(e) { // killed: the quest, and glass of its season
   const S = SEASON_BY[e.def.season]; questBump(`sn_${S.id}_2`); if (e.gaol || game.yard) return; maybePane(e.x, e.y, 1, { least: 2 });
@@ -8124,6 +8129,45 @@ function devSpawn(id, o = {}) {
   const a = rng() * Math.PI * 2, P = player;
   return spawnMonster(id, P.x + Math.cos(a) * 70, P.y + Math.sin(a) * 45, { room: game.curRoom && game.curRoom.id, ...o });
 }
+// Round 212: the strongest whole build of each class, found by measuring (tools/tests/best.cjs; docs/BUILDS.md says how and what else was tried).
+// wear: slot -> a set's id or `#` and a Hallowed piece; ench: one a slot in SLOT_ORDER; altar: three powers; gems: five stats a stone;
+// glass: [colour, rarity, stat, shape, turn, x, y, rule or picture, piece]; rites with three Rubric kinds each; tal and call: what to learn, first
+// things first; pets: two that fight, two that find. Stats and cut lines need no list: with ten mythic pieces nearly every one reaches its cap.
+const BEST = {};
+const BEST_STATS = [['crit', 50], ['armor', 60], ['lok', 15], ['fervor', 120], ['dash', 50], ['speed', 40], ['cdr', 50], ['fervor', 1e9], ['gold', 1e9]], BEST_ADV = ['might', 'critd', 'elite', 'haste', 'echo', 'shard', 'vital', 'reck'], BEST_ULT = ['wrath', 'fury', 'aegis', 'litany', 'reaper', 'shards', 'tempest', 'flight'];
+const bestGlass = ([c, r, s, f, o, x, y, l, k], i) => ({ u: `best${i}`, c, r, s, q: 100, f, o, x, y, ...(k != null ? { m: l, k } : l ? { l } : {}) });
+// The ten pieces of a build, each stat at the top of its mythic range, two Graven and two Beatified lines a piece, enchants at tier II.
+function bestGear(B, il = MAX_STATION) {
+  const out = [], sum = { hp: 0 }, cut = { adv: {}, ult: {} };
+  for (const sl of SLOT_ORDER) { const w = B.wear[sl], leg = w[0] === '#' && LEGENDS.find((q) => q.id === w.slice(1)), it = leg ? makeItem(sl, 3, leg.name, undefined, il) : sl === 'bow' || sl === 'quiver' ? armsItem(w, sl, il) : makeItem(sl, 4, `${VSETS[w].piece} ${SLOTS[sl][0]}`, undefined, il);
+    if (leg) it.power = leg.id; else if (!it.wset) it.set = w; const top = (k) => qualRange(k, it.ri, 4)[1], base = SLOT_BASE[sl], keys = [base]; sum[base] = (sum[base] || 0) + top(base); it.t = 0; it.keys = keys; it.top = top; out.push(it); }
+  sum.cdr = (sum.cdr || 0) + AFF_CAP.ult.litany;
+  for (const it of out) for (const k of ['dmg', 'hp']) if (!it.keys.includes(k)) it.keys.push(k);
+  for (const [k, cap] of BEST_STATS) for (const it of out) if (it.keys.length < 4 && !it.keys.includes(k) && (sum[k] || 0) < cap) { it.keys.push(k); sum[k] = (sum[k] || 0) + it.top(k); }
+  out.forEach((it, i) => { it.stats = it.keys.map((k) => [k, it.top(k), 4]); delete it.keys; delete it.top; delete it.t; it.ench = B.ench[i]; it.enchT = 2; if (isAnch() && (it.slot === 'bow' || it.slot === 'quiver')) it.shards = 2; else delete it.shards;
+    for (const [t, L] of [['adv', BEST_ADV], ['ult', BEST_ULT]]) { it[t] = []; const P = AFF_TIER[t].pool; for (const k of [...L.filter((q) => (cut[t][q] || 0) < AFF_CAP[t][q]), ...L]) if (it[t].length < AFFIX_MAX && P[k] && (!P[k].hero || P[k].hero === heroId()) && !it[t].some((q) => q[0] === k)) { it[t].push([k, P[k].hi]); cut[t][k] = (cut[t][k] || 0) + P[k].hi; } } });
+  return out;
+}
+// Learns a list of talents, the first ones first, each to its full rank, as the web allows.
+function bestLearn(L, pts) { for (let go = true; go && pts > 0;) { go = false; for (const id of L) { const t = TAL_BY[id]; if (t && tal(id) < t.max && talOpen(t)) { SAVE.talents[id] = tal(id) + 1; pts--; go = true; break; } } } return pts; }
+const BEST_KEEP = ['equip', 'bag', 'altar', 'gems', 'gsock', 'win', 'rites', 'mrites', 'arites', 'rubrics', 'rsock', 'passives', 'talents', 'talPages', 'testaments', 'petEq', 'lvl', 'lxp', 'cleared', 'story', 'riteXp', 'censerDev'];
+// Puts a whole build on. `keep` notes what was there, for PUT BACK. The account is raised to what the build needs: Saint level 100, every Station cleared.
+function bestWear(B, keep = false) {
+  if (keep && !SAVE.bestWas) SAVE.bestWas = JSON.parse(JSON.stringify(Object.fromEntries(BEST_KEEP.map((k) => [k, SAVE[k] ?? null]))));
+  SAVE.lvl = MAX_SAINT; SAVE.lxp = 0; SAVE.cleared = MAX_STATION - 1; SAVE.story = STORY.length; SAVE.censerDev = true; SAVE.riteXp = Object.fromEntries(Object.keys(RITE_BY).map((id) => [id, RANK_AT[RANK_AT.length - 1]]));
+  SAVE.equip = {}; for (const it of bestGear(B)) { it.isNew = false; SAVE.equip[it.slot] = it; } bestParts(B, true);
+  SAVE.talents = {}; SAVE.testaments = TEST_MAX; bestLearn(B.tal, TAL_MAX_PTS); bestLearn(B.call, TEST_MAX); if (SAVE.talPages) SAVE.talPages[talPageNo()] = SAVE.talents; TS.t = -1;
+  applyGear(true); applyGear(true); persist();
+}
+// What is not worn: powers, gems, glass, Rubrics, rites, passives, pets. `on` also sets them in place; without it they are only owned.
+function bestParts(B, on) {
+  const A = altar(); for (const id of B.altar) if (!A.known.includes(id)) A.known.push(id); if (on) A.sockets = { s0: B.altar[0], s1: B.altar[1], s2: B.altar[2] };
+  SAVE.gems = gems().filter((q) => !String(q.u).startsWith('best')); B.gems.forEach((L, c) => { const u = `best${c}`; gems().push({ u, c, r: 4, s: L.map((k) => [k, 100]) }); if (on) gsock()[c] = u; });
+  winPanes(); SAVE.win.p = SAVE.win.p.filter((p) => !String(p.u).startsWith('best')); if (on) for (const p of SAVE.win.p) { delete p.x; delete p.y; } B.glass.forEach((q, i) => { const p = bestGlass(q, i); if (!on) { delete p.x; delete p.y; } SAVE.win.p.push(p); });
+  SAVE.rubrics = rubrics().filter((q) => !String(q.u).startsWith('best')); ['m1', 'm2', 'pen'].forEach((sl, i) => { const r = B.rites[i]; if (on) riteSave()[sl] = r; const S = B.rubs[i].map((k) => { const u = `best_${r}_${k}`; rubrics().push({ u, r, k, t: 3 }); return u; }); if (on) rsock()[r] = S; }); rubBuild();
+  SAVE.pets = [...new Set([...petsOwned(), ...B.pets.flat()])]; if (on) { SAVE.passives = B.pas.slice(); SAVE.petEq = { battle: B.pets[0].slice(), drop: B.pets[1].slice(), show: B.pets[0][0] }; }
+}
+function bestBack() { const W = SAVE.bestWas; if (!W) return false; for (const k of BEST_KEEP) if (W[k] == null) delete SAVE[k]; else SAVE[k] = W[k]; SAVE.bestWas = null; altar(); rubBuild(); TS.t = -1; applyGear(true); applyGear(true); persist(); return true; }
 // The rows of a tab. Each row is a gold label then up to three cells:
 // B(text, fn, { w: columns, on: toggle state, danger }) or L(text) for plain text.
 function devRows() {
@@ -11688,7 +11732,7 @@ function drawDrag(f) {
 }
 function bodyFalls(e, dirx, diry, executed) {
   if (e.home && !executed && dragStart(e, dirx, diry)) return; // round 197
-  if (e.def.region && !e.illusion && SPR[e.def.sheet].anims[`${e.type}_end`]) { falls.push({ e, dirx, diry, t: 0, y: e.y, we: true, fi: -1 }); return; } // round 198
+  if ((e.def.region || e.def.season) && !e.illusion && SPR[e.def.sheet].anims[`${e.type}_end`]) { falls.push({ e, dirx, diry, t: 0, y: e.y, we: true, fi: -1 }); return; } // round 198
   if (!executed && !e.boss && (e.elite || e.tier === 'elite' || e.tier === 'rare') && !e.illusion && crumbleRoom()) { const cr = startCrumble(e); if (cr) { falls.push({ e, dirx, diry, t: 0, y: e.y, cr }); dismember(e, dirx, diry, false, cr.kind); return; } }
   if (!executed && !e.boss && !e.illusion && e.type !== 'dummy' && goreStart(e, dirx, diry)) return; // round 180: eleven deaths
   if (!executed && e.def.die && SPR[e.def.sheet].anims[e.def.die]) falls.push({ e, dirx, diry, t: 0, y: e.y, wd: wardenDies(e) }); else dismember(e, dirx, diry, executed);
@@ -16419,6 +16463,11 @@ const WEND_FX = {
   fieldhand: (e, i) => { if (i === 0) sfxAt('burn', e.x, e.y, { rate: 0.8, vol: 1.3, gap: 0 }); if (i < 4) vemit(e.x, e.y - 70 + i * 16, { n: 12, ramp: 'fire', sp: 34, up: 80, life: 0.9, grav: -30, spread: 14 }); if (i === 2) { sfxAt('clatter', e.x, e.y, { rate: 1.2, gap: 0 }); goreDecal('s_scorch', 0, e.x, e.y, { a: 0.8 }); } if (i === 4) { sfxAt('ash', e.x, e.y, { vol: 0.8, gap: 0 }); vemit(e.x, e.y - 8, { n: 18, ramp: 'dust', sp: 26, up: 50, life: 1.3, grav: 0, spread: 16, glow: 0 }); } },
   saltbride: (e, i) => { if (i === 0) sfxAt('glass', e.x, e.y, { rate: 0.6, vol: 1.3, gap: 0 }); if (i < 4) vemit(e.x + (i > 1 ? 24 * (e.face < 0 ? -1 : 1) : 0), e.y - 44 + i * 13, { n: 12, ramp: 'bone', sp: 60, up: 40, life: 0.7, grav: 220, spread: 10, glow: 0 }); if (i === 2) { sfxAt('break_glass', e.x, e.y, { rate: 0.8, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 5); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 70, max: 0.45, ramp: 'bone', ground: true }); } if (i === 3) { sfxAt('ash', e.x, e.y, { rate: 1.2, vol: 0.8, gap: 0 }); vemit(e.x, e.y - 6, { n: 22, ramp: 'bone', sp: 80, up: 20, life: 0.9, grav: 40, spread: 20, glow: 0 }); } },
   bookbinder: (e, i, m) => { if (i === 0) { sfxAt('rustle', e.x, e.y, { rate: 1.2, vol: 1.4, gap: 0 }); if (m) gush(e.x, e.y, 40, 14, m, { sp: 60, up: 80 }); } if (i < 3) wendFly(e, 'wpage', 7, 150); if (i === 3) { sfxAt('lidslam', e.x, e.y, { rate: 1.1, vol: 1.3, gap: 0 }); game.shake = Math.max(game.shake, 6); for (const s of [-1, 1]) kickDust(e.x, e.y, s, 0, 8); if (m) goreDecal('s_blood', 1, e.x, e.y + 3, { a: 0.8 }); } },
+  // round 212, the season elites
+  skater: (e, i) => { if (i === 0) sfxAt('glass', e.x, e.y, { rate: 0.5, vol: 1.3, gap: 0 }); if (i < 4) vemit(e.x, e.y - 50 + i * 15, { n: 13, ramp: 'iron', sp: 70, up: 50, life: 0.7, grav: 220, spread: 14, glow: 0 }); if (i === 1) sfxAt('break_glass', e.x, e.y, { rate: 0.7, vol: 1.2, gap: 0 }); if (i === 3) { sfxAt('mslam', e.x, e.y, { rate: 1.1, vol: 1, gap: 0 }); sfxAt('break_glass', e.x, e.y, { rate: 1.1, vol: 1, gap: 0 }); game.shake = Math.max(game.shake, 6); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 80, max: 0.45, ramp: 'iron', ground: true }); pfxCrack(e.x, e.y, 8, 'iron'); } },
+  bargekeeper: (e, i, m) => { if (i === 0) { sfxAt('wave', e.x, e.y, { rate: 0.7, vol: 1.2, gap: 0 }); if (m) gush(e.x, e.y, 40, 10, m, { sp: 40, up: 60 }); } if (i < 4) vemit(e.x, e.y - 60 + i * 18, { n: 12, ramp: 'water', sp: 60, up: 30, life: 0.7, grav: 240, spread: 26, glow: 0 }); if (i === 3) { sfxAt('mslam', e.x, e.y, { rate: 0.7, vol: 1.3, gap: 0 }); sfxAt('wave', e.x, e.y, { rate: 1.1, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 7); vemit(e.x, e.y, { n: 26, ramp: 'water', sp: 130, up: 90, life: 0.8, grav: 240, spread: 30, glow: 0 }); for (const s of [-1, 1]) kickDust(e.x + s * 30, e.y, s, 0, 7); } },
+  unnamed: (e, i) => { if (i === 0) sfxAt('rustle', e.x, e.y, { rate: 0.9, vol: 1.4, gap: 0 }); if (i < 3) wendFly(e, 'wpage', 9, 170); if (i === 1) sfxAt('rustle', e.x, e.y, { rate: 1.4, vol: 1.2, gap: 0 }); if (i === 3) { sfxAt('burn', e.x, e.y, { rate: 1.3, vol: 0.9, gap: 0 }); vemit(e.x + 25 * (e.face < 0 ? -1 : 1), e.y - 10, { n: 16, ramp: 'fire', sp: 26, up: 70, life: 0.8, grav: -30, spread: 8 }); } if (i === 4) sfxAt('ash', e.x, e.y, { vol: 0.6, gap: 0 }); },
+  lastsweep: (e, i) => { if (i === 0) sfxAt('burn', e.x, e.y, { rate: 0.7, vol: 1.1, gap: 0 }); if (i < 4) { vemit(e.x, e.y - 56 + i * 16, { n: 14, ramp: 'dust', sp: 40, up: 26, life: 1.1, grav: 40, spread: 16, glow: 0 }); vemit(e.x, e.y - 30, { n: 6, ramp: 'fire', sp: 20, up: 70, life: 0.9, grav: -30, spread: 14 }); } if (i === 3) { sfxAt('clatter', e.x, e.y, { rate: 0.6, vol: 1.3, gap: 0 }); sfxAt('ash', e.x, e.y, { vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 4); goreDecal('s_scorch', 0, e.x, e.y, { a: 0.7 }); for (const s of [-1, 1]) kickDust(e.x, e.y, s, 0, 11); } },
 };
 function updateFalls(dt) {
   for (const f of falls) {
