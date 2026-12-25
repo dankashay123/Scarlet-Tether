@@ -540,6 +540,7 @@ const DASHES = [
   { id: 'wool', name: 'LOOSE WOOL', short: 'WOOL', earn: 'q:err_7', rgb: '232,224,204', bits: 'bone' }, // the lodging house (round 209)
   { id: 'tally', name: 'CAGED LIGHTS', short: 'LIGHTS', earn: 'q:tally', rgb: '232,190,110', bits: 'gold' }, // the sixth hunt (round 200)
   { id: 'ferry', name: 'THE FERRYMAN\'S WAKE', short: 'FERRY', earn: 'q:odd', rgb: '110,206,196', bits: 'water' }, // the five strange places (round 213)
+  { id: 'wax', name: 'BROKEN SEALS', short: 'SEALS', earn: 'q:vows', rgb: '214,52,58', bits: 'blood' }, // every vow kept once (round 213)
 ];
 // A tinted silhouette of a sheet (one canvas per sheet and colour, kept).
 function tintKey(sheet, rgb) {
@@ -1085,7 +1086,7 @@ function pointerDown(id, cx, cy) {
 // The auto icons by the minimap. Round 137: also called on release for a deferred tap (they have hold tips), since
 // onTap does not handle the play screen's own buttons.
 function hudIconTap(x, y) {
-  if (game.state !== 'play' || !autoHudShown()) return false;
+  if (game.state === 'play' && vowSealTap(x, y)) return true; if (game.state !== 'play' || !autoHudShown()) return false;
   const I = autoIcons(), hit = (c) => Math.hypot(x - c.x, y - c.y) < c.r + 5;
   if (hit(I.play)) { autoPlayTap(); return true; }
   if (hit(I.wounds)) { if (autoRun()) toast('AUTO WOUNDS ARE ALWAYS ON IN AUTO PLAY.', 1.8); else { autoW().on = !autoW().on; persist(); toast(autoW().on ? 'AUTO WOUNDS ON' : 'AUTO WOUNDS OFF', 1.4); } sfx('tap'); return true; }
@@ -1164,6 +1165,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && game.state === 'inv') { closeInventory(); return; }
   if (e.code === 'Escape' && game.state === 'altar' && game.altarPick) { game.altarPick = null; return; }
   if (game.state === 'news') { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { game.state = game.newsBack || 'play'; game.newsBack = null; } return; }
+  if (e.code === 'Escape' && game.state === 'vows') { vowsTap(-1, -1); return; }
   if (e.code === 'Escape' && ['descent', 'site', 'map', 'vigil', 'week', 'shop', 'forge', 'enchant', 'canonry', 'gift', 'cells', 'gaol', 'past', 'board', 'altar', 'plush', 'pool', 'martyr', 'roll', 'story'].includes(game.state)) { game.state = 'play'; return; }
   if (e.code === 'KeyM' && (game.scene === 'town' || game.scene === 'wound')) { if (game.state === 'play') game.state = 'map'; else if (game.state === 'map') game.state = 'play'; }
   if (game.state === 'descent' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { const D = game.descent; D.i = (D.i + (e.code === 'ArrowLeft' ? DIFF.length - 1 : 1)) % DIFF.length; }
@@ -3515,7 +3517,7 @@ const inLair = (e) => !!(room.arena && room.arena.room && !e.world && !game.yard
 function wardenSlain(e) {
   if (inLair(e)) { const n = lairPay(); room.arena.won = true; for (let k = 0; k < n; k++) drops.push({ kind: 'ember', x: e.x + rand(-24, 24), y: e.y + rand(4, 18), z: 10, vx: rand(-70, 70), vy: rand(-30, 40), vz: rand(110, 170), t: 0 }); later(2.2, () => { toast(`KILLED IN ITS OWN ROOM: ${n} MORE EMBERSTONE${n > 1 ? 'S' : ''}.`, 3); game.toastColor = PAL.gold1; }); }
   if (!e.world && (SAVE.lairs || {})[stratum()] === e.type && !(game.run && (game.run.story != null || game.run.vigil || game.run.week))) { delete SAVE.lairs[stratum()]; persist(); } // round 196
-  game.run.slain = e.type; if (!e.world && game.run.week) safe('week', weekDone, () => {}); const df = curDiff(); earnHalo(e);
+  game.run.slain = e.type; if (!e.world && game.run.week) safe('week', weekDone, () => {}); if (!e.world) safe('vows', vowsSettle, () => {}); const df = curDiff(); earnHalo(e);
   if (wardenTrophy(e, df)) later(3.5, () => toast(`NEW TROPHY: ${e.def.name}, STATION ${ROMAN[df.n - 1]}`, 3)); // round 84
   if (!e.world) pastCandle(); game.warden = null; game.run.reach = Math.max(game.run.reach || 0, 2); if (!e.world) game.storyWardenDown = true;
   if (!e.world && !(game.run && game.run.story != null) && !df.vigil && df.n >= MAX_STATION && !SAVE.ending) { SAVE.ending = 1; persist(); sceneSoon(ENDING, 4200, 'wound'); } // round 175: the bottom of the Stations // round 172: story waves (storyTick)
@@ -3584,6 +3586,7 @@ function updateFloor(dt) {
   if (game.warden && !game.warden.dead) { const wd = game.warden; wardenPhase(wd); seamErupt(wd, dt); if (wd.actQ && game.time > wd.actQ && !game.enter && wd.state !== 'spawn' && !(wd.spawnDelay > 0)) { wd.actQ = 0; actStart(wd); } } // round 196: its room acts at each phase
   // The Vigil's candle.
   const V = game.vigil;
+  if (game.run && game.run.vows) safe('vowtick', () => vowsTick(dt), () => {}); 
   if (V && !V.out && !game.waystone) { V.t -= dt; if (V.t <= 0) { V.t = 0; V.out = true; game.banner = { text: 'OUT OF TIME', sub: 'NO VIGIL LEVEL THIS TIME.', t: 0, color: PAL.blood0 }; sfx('gate_lock', { rate: 0.6 }); } }
   // Shrine of Judgement: holy lightning on the nearest foes.
   if (game.buff && game.buff.kind === 'judgement') { game.zapT = (game.zapT || 0) - dt; if (game.zapT <= 0) { game.zapT = 0.35; for (const e of nearestFoes(player.x, player.y, 2, 170)) { const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy) || 1; hurtEnemy(e, 14 + game.run.level * 1.5, rng() < 0.2, dx / d, dy / d, 30, { color: PAL.holy0 }); game.zaps.push({ x0: player.x, y0: player.y - 40, x1: e.x, y1: e.y - e.hy, t: 0 }); } if (game.zaps.length) sfx('chain', { rate: 1.8, vol: 0.4, gap: 0.2 }); } }
@@ -3674,7 +3677,7 @@ function bankRun(died) {
   for (const it of SAVE.bag) it.run = false;
   R.lostItems = lost.length;
   SAVE.bestLevel = Math.max(SAVE.bestLevel || 1, R.level);
-  game.receipt = { region: room.region ? { name: room.name, marks: (room.marks || []).filter((m) => m.found).length, of: (room.marks || []).length, lore: (room.interact || []).filter((q) => q.lore && (SAVE.lore || {})[q.lore]).length, loreOf: (room.interact || []).filter((q) => q.lore).length } : null, kills: game.kills, fervor: Math.round(game.best), perfects: game.perfects, time: game.time, gold: R.gold, tithe: R.tithe, items: R.items, lostItems: R.lostItems, rooms: room.rooms.filter((q) => q.state === 'clear').length, total: room.rooms.length, vigil: !!R.vigil, pool, martyr: !!R.martyr, auto: R.auto ? { gold: Math.round(R.autoGold || 0), gear: Math.round(R.autoGear || 0), sold: R.autoSold || 0, soldGold: R.autoSoldGold || 0 } : null, recap: died && !R.cell ? deathRecap(R) : null, where: R.vigil ? (R.vigilResult ? (R.vigilResult.up ? `${R.vigil} KEPT, +${R.vigilResult.up}` : `${R.vigil}, CANDLE OUT`) : `${R.vigil}, FALLEN`) : `${DIFF[R.diff].rn}${R.martyr ? ', VOW' : ''}${R.omens && R.omens.length ? ` +${R.omens.length} OMEN${R.omens.length > 1 ? 'S' : ''}` : ''}` };
+  game.receipt = { vows: R.vows && R.vows.done ? { n: R.vows.kept, of: R.vows.l.length, gold: (R.vows.pay || {}).gold || 0, embers: (R.vows.pay || {}).embers || 0 } : null, region: room.region ? { name: room.name, marks: (room.marks || []).filter((m) => m.found).length, of: (room.marks || []).length, lore: (room.interact || []).filter((q) => q.lore && (SAVE.lore || {})[q.lore]).length, loreOf: (room.interact || []).filter((q) => q.lore).length } : null, kills: game.kills, fervor: Math.round(game.best), perfects: game.perfects, time: game.time, gold: R.gold, tithe: R.tithe, items: R.items, lostItems: R.lostItems, rooms: room.rooms.filter((q) => q.state === 'clear').length, total: room.rooms.length, vigil: !!R.vigil, pool, martyr: !!R.martyr, auto: R.auto ? { gold: Math.round(R.autoGold || 0), gear: Math.round(R.autoGear || 0), sold: R.autoSold || 0, soldGold: R.autoSoldGold || 0 } : null, recap: died && !R.cell ? deathRecap(R) : null, where: R.vigil ? (R.vigilResult ? (R.vigilResult.up ? `${R.vigil} KEPT, +${R.vigilResult.up}` : `${R.vigil}, CANDLE OUT`) : `${R.vigil}, FALLEN`) : `${DIFF[R.diff].rn}${R.martyr ? ', VOW' : ''}${R.omens && R.omens.length ? ` +${R.omens.length} OMEN${R.omens.length > 1 ? 'S' : ''}` : ''}` };
   persist();
 }
 function renderRoomStatus() {
@@ -4121,8 +4124,8 @@ function newRun() {
   applyGear(true); // after the run reset, so last run's Stigmata are gone
   // Shrines and chests are things to use.
   for (const r of room.rooms) {
-    if (r.shrine) { const p = r.shrine; room.interact.push({ x: p.x, y: p.y + 4, r: 26, label: 'PRAY', icon: 'talk', use() { useShrine(p); this.done = true; } }); }
-    if (r.chest) { const p = r.chest, it = { x: p.x, y: p.y + 4, r: 34, label: 'OPEN', icon: 'talk', use() { openChest(p); this.done = true; } }; spotReach(it); room.interact.push(it); }
+    if (r.shrine) { const p = r.shrine; room.interact.push({ x: p.x, y: p.y + 4, r: 26, label: 'PRAY', icon: 'talk', use() { if (vowTry('closed')) return; useShrine(p); this.done = true; } }); }
+    if (r.chest) { const p = r.chest, it = { x: p.x, y: p.y + 4, r: 34, label: 'OPEN', icon: 'talk', use() { if (vowTry('closed')) return; openChest(p); this.done = true; } }; spotReach(it); room.interact.push(it); }
   }
   game.warden = null; game.enter = null; game.event = null; game.zaps = []; game.later = [];
   const R0 = game.run;
@@ -4146,6 +4149,7 @@ function newRun() {
   game.cell = null;
   if (R0.story != null) { R0.auto = false; R0.martyr = false; }
   R0.region = game.buildRegion; game.buildRegion = null; if (R0.region) { R0.auto = false; R0.martyr = false; }
+  vowsBegin(game.nextVows, resume && resume.vows); game.nextVows = null;
   populate(); if (R0.under) { room.name = 'THE SIXTH GRAVE'; if (!resume) setTimeout(() => { if (game.run === R0 && game.state === 'play') { toast(UNDER_MIX[R0.mix].say, 4); game.toastColor = PAL.gold1; } }, 3800); }
   if (R0.region) { game.toll = null; if (R0.region !== 'acre') setTimeout(() => { if (regionRun() && game.state === 'play') { toast('FIND THE LANDMARKS. THE WAYSTONE AT THE CAMP TAKES YOU HOME.', 4); game.toastColor = PAL.gold1; } }, 3800); }
   enemies.forEach((e, i) => { e.sid = i; });
@@ -6487,7 +6491,7 @@ function renderPlush() {
     ctx.save(); ctx.beginPath(); ctx.rect(C.x, C.y, C.w, C.h); ctx.clip(); ctx.strokeStyle = `rgba(${c0},0.7)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - 34, by); ctx.stroke(); ctx.fillStyle = `rgb(${c0})`; ctx.fillRect(bx - 2, by - 2, 6, 4); ctx.fillStyle = PAL.white; ctx.fillRect(bx + 2, by - 1, 2, 2); ctx.restore(); }
   const c = (P.sel && list.find((q) => q.id === P.sel)) || null, own = c && plushOwn(P.tab, c.id), worn = c && plushWorn(P.tab) === c.id;
   text(c ? fitText(c.name, C.w - 16, c.short) : 'TRY ON A LOOK', C.x + 8, C.y + 8, c ? PAL.gold1 : PAL.stone1, small);
-  const note = c && c.earn && !own ? (c.earn.startsWith('lv') ? `EARNED AT SAINT LEVEL ${c.earn.slice(2)}.` : c.earn.startsWith('q:h_') ? `EARNED BY THE HUNT ${c.earn === 'q:h_isle' ? 'ON' : 'IN'} ${REGIONS[c.earn.slice(4)].name}.` : c.earn.startsWith('q:sn_') ? `EARNED DURING ${SEASON_BY[c.earn.slice(5)].name} IN VAEL.` : c.earn === 'q:leech' ? 'EARNED BY FEEDING THE THIRSTY ONES FOR THE LEECHWIFE.' : c.earn.startsWith('q:') ? 'EARNED BY FINISHING A QUEST FOR SOMEONE IN VAEL.' : c.earn === 'martyr' ? "EARNED BY DYING UNDER THE MARTYR'S VOW WITH THE TOLL AT 50% OR MORE." : `EARNED BY KILLING ${MON[c.earn].name} AT STATION ${ROMAN[EARN_FROM - 1]}+.`) : c && c.earn ? 'EARNED.' : ['COSMETIC.', 'COSMETIC. SET SKINS KEEP THEIR OWN HEADWEAR.', 'BOLT TRAIL. COSMETIC.', 'DASH TRAIL. COSMETIC.'][P.tab];
+  const note = c && c.earn && !own ? (c.earn.startsWith('lv') ? `EARNED AT SAINT LEVEL ${c.earn.slice(2)}.` : c.earn.startsWith('q:h_') ? `EARNED BY THE HUNT ${c.earn === 'q:h_isle' ? 'ON' : 'IN'} ${REGIONS[c.earn.slice(4)].name}.` : c.earn.startsWith('q:sn_') ? `EARNED DURING ${SEASON_BY[c.earn.slice(5)].name} IN VAEL.` : c.earn === 'q:leech' ? 'EARNED BY FEEDING THE THIRSTY ONES FOR THE LEECHWIFE.' : c.earn === 'q:odd' ? 'EARNED BY FINISHING THE STRANGE PLACE OF EVERY REGION.' : c.earn === 'q:vows' ? 'EARNED BY KEEPING EACH OF THE TEN VOWS ONCE.' : c.earn.startsWith('q:') ? 'EARNED BY FINISHING A QUEST FOR SOMEONE IN VAEL.' : c.earn === 'martyr' ? "EARNED BY DYING UNDER THE MARTYR'S VOW WITH THE TOLL AT 50% OR MORE." : `EARNED BY KILLING ${MON[c.earn].name} AT STATION ${ROMAN[EARN_FROM - 1]}+.`) : c && c.earn ? 'EARNED.' : ['COSMETIC.', 'COSMETIC. SET SKINS KEEP THEIR OWN HEADWEAR.', 'BOLT TRAIL. COSMETIC.', 'DASH TRAIL. COSMETIC.'][P.tab];
   wrapW(note, C.w - 16, true).forEach((l, j) => text(l, C.x + 8, C.y + 20 + j * 9, c && c.earn && !own ? PAL.rose1 : PAL.stone2, small));
   if (c && !(c.earn && !own)) invButton(Gm.btn, worn ? 'WORN' : own ? 'WEAR' : `BUY ${c.price}`, worn ? PAL.ink3 : own ? PAL.crimson3 : PAL.gold3, !worn && (own || (SAVE.gold || 0) >= c.price));
 }
@@ -7920,7 +7924,7 @@ function snapRun() {
   const R = game.run;
   if (game.scene === 'wound' && R && (R.region || R.vigil) && !R.yard && player && player.hp > 0 && !['dead', 'tally'].includes(game.state)) { if (SAVE.tripGold !== R.gold) { SAVE.tripGold = R.gold; persist(); } return; } // round 207: a trip or a Vigil cannot be taken up again, but its gold is not lost with it
   if (game.scene !== 'wound' || !R || R.vigil || R.cell || R.hall || R.yard || R.region || tut.on || game.state === 'dead' || game.state === 'tally' || !player || player.hp <= 0) return;
-  SAVE.suspend = { week: R.week || 0, weekT: R.week ? weekTime() : 0, weekEnd: R.weekEnd || 0, seed: R.seed, map: room.open ? 'open' : 'rooms', diff: R.diff, stratum: R.stratum, omens: R.omens, gold: R.gold, level: R.level, xp: R.xp, pending: R.pending, wounds: R.wounds, kills: game.kills,
+  SAVE.suspend = { vows: R.vows || null, week: R.week || 0, weekT: R.week ? weekTime() : 0, weekEnd: R.weekEnd || 0, seed: R.seed, map: room.open ? 'open' : 'rooms', diff: R.diff, stratum: R.stratum, omens: R.omens, gold: R.gold, level: R.level, xp: R.xp, pending: R.pending, wounds: R.wounds, kills: game.kills,
     martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, rare: R.rare || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, seek: R.seek || null, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
     px: Math.round(player.x), py: Math.round(player.y), hpK: player.hp / player.maxHp, dead: R.dead, seen: room.seen ? rle(room.seen) : '', used: room.rooms.flatMap((q, i) => [q.chest && q.chest.open ? `c${i}` : 0, q.shrine && q.shrine.used ? `s${i}` : 0]).filter(Boolean), items: SAVE.bag.filter((it) => it.run).map((it) => it.id), at: Date.now() };
   persist();
@@ -9237,6 +9241,7 @@ const HEARSAY = {
   early: { odile: ['THAT WAS A SHORT ONE. SIT FOR A WHILE.'], barkeep: ['YOU WERE BACK BEFORE THE FOAM SETTLED.'], hollis: ['I HAD NOT EVEN PUT THE HAMMER DOWN.'], guard: ['BACK ALREADY.'], pell: ['SHORT TRIP! I SELL SHORTER ONES!'], beggar: ['THE FIRST STEP IS THE STEEP ONE.'], bark: ['HE WAS DOWN THERE LONG ENOUGH TO SNEEZE.', 'THAT WAS QUICK.'] },
   fell: { odile: ['$K DID THIS TO YOU. I WASHED THE BLOOD OUT. MOST OF IT.', 'I SAT WITH YOU UNTIL YOU STARTED BREATHING AGAIN. IT TOOK LONGER THIS TIME.'], vane: ['YOU FELL AT $S. THE CHOIR HAS WRITTEN IT DOWN. THEY WRITE EVERYTHING DOWN.', '$K DOES NOT HATE YOU. IT ONLY DOES WHAT IT IS THERE FOR.'], barkeep: ['I HAD MONEY ON $K. YOUR NEXT DRINK IS FREE.', 'NOBODY HAD $S. THE POT ROLLS OVER.'], hollis: ['$K WENT STRAIGHT THROUGH THE SEAM. I KNOW THE SEAM. I WILL FIX IT.'], pell: ['PIECES OF THE SAINT! FRESH FROM $S! OH. HELLO.'], enchanter: ['YOU LEFT SOME OF YOURSELF AT $S. IT WILL BE THERE WHEN YOU COME BY.'], plushseller: ['NEW! $K, IN PLUSH! THE CHILDREN ASKED FOR IT!'], guard: ['THEY CARRIED YOU PAST ME. YOU WAVED. I DO NOT THINK YOU MEANT TO.'], beggar: ['$K. HM. IT WAS SMALLER IN MY DAY.'], cinder: ['ASH ON YOUR SLEEVES, AND NONE OF IT YOURS. YOU WERE LUCKY.'], priest: ['WE PRAYED FOR YOU AT $S. IT WAS OUR LUNCH HOUR.'], peasant: ['$K, WAS IT? MY COUSIN SAYS YOU SHOULD HAVE GONE LEFT.'], peasant2: ['I WATCHED IT IN THE POOL. I LOOKED AWAY AT THE END.'], lamplighter: ['I LEFT ONE BURNING FOR YOU. IT WENT OUT WHEN YOU DID.'], odo: ['YOU SHOULD HAVE HAD ME IN FRONT OF YOU.'], merrin: ['IF I HAD BEEN THERE $K WOULD BE BURNING.'], tamsin: ['I WOULD HAVE DUG YOU A WAY OUT.'], bark: ['$K GOT THE SAINT.', 'HE FELL AT $S, THEY SAY.', 'I HEARD HIM COME UP LAST NIGHT. HE WAS SHOUTING.'] },
   first: { odile: ['$W. NOBODY HAS EVER COME UP AND SAID THAT NAME BEFORE.'], vane: ['$W IS DOWN. I BURIED FOUR SAINTS WHO TRIED THAT.'], barkeep: ['$W! AT FORTY TO ONE! DO YOU KNOW WHAT YOU COST ME?'], hollis: ['SO $W COULD BE HURT AFTER ALL. WHAT DID IT SOUND LIKE?'], pell: ['GENUINE RELIC OF $W! IT IS A SPOON! IT WAS NEAR THE PLACE!'], enchanter: ['$W HAD A SECOND NAME TOO. I HEARD IT STOP.'], plushseller: ['$W, IN PLUSH! WITH A HOLE WHERE YOU HIT IT!'], crier: ['HEAR YE! $W IS DEAD! FOR THE FIRST TIME!'], guard: ['$W. YOU. HM. GO THROUGH, SAINT.'], beggar: ['I NEVER GOT PAST $W. I NEVER TOLD ANYBODY.'], bark: ['$W IS DEAD! WHO WOULD HAVE THOUGHT!', 'MY GRANDMOTHER USED TO SCARE US WITH $W.'] },
+  sworn: { odile: ['YOU SAID WHAT YOU WOULD NOT DO, AND YOU DID NOT DO IT. IT IS RARER THAN YOU THINK.'], vane: ['YOU KEPT YOUR WORD DOWN THERE. THE CHOIR NEVER HAS.'], barkeep: ['$N VOWS KEPT. PEOPLE BET ON THE FIRST ONE BREAKING ON THE STAIRS.'], hollis: ['A SMITH KNOWS WHAT A PROMISE WEIGHS. YOU CARRIED $N.'], pell: ['BLANK VOWS! WAX INCLUDED! SWEAR NOW, READ LATER!'], cinder: ['YOUR SEALS CAME BACK WHOLE. I WILL MELT THEM FOR THE NEXT ONES.'], bark: ['NOT ONE SEAL BROKEN, THEY SAY.'] },
   oath: { odile: ['YOU SWORE, AND YOU KEPT IT. DO NOT MAKE A HABIT OF IT.'], vane: ['ONE LIFE, AND YOU BROUGHT IT BACK. THE CHOIR IS A LITTLE DISAPPOINTED.'], barkeep: ['A MARTYR WHO LIVES. THERE IS NO COLUMN FOR THAT IN MY BOOK.'], bark: ['HE TOOK THE VOW AND CAME BACK!'] },
   bled: { odile: ['HOW ARE YOU STANDING? THERE IS HARDLY ANYTHING LEFT IN YOU.'], hollis: ['YOU CAME UP HELD TOGETHER BY THE STITCHES. MY STITCHES.'], barkeep: ['ONE BREATH LEFT, AND YOU STILL WIN. I CANNOT PRICE THAT.'], cinder: ['YOUR CANDLE IS A FINGER HIGH. IT BURNS WELL, THOUGH.'], guard: ['YOU ARE DRIPPING ON THE GATE.'], bark: ['DID YOU SEE HIM? THERE WAS MORE BLOOD OUT THAN IN.'] },
   week: { barkeep: ['$T FOR THE WEEK\'S DESCENT. IT IS ON THE WALL. SOMEBODY WILL TRY TO BEAT IT, AND IT WILL BE YOU.'], crier: ['HEAR YE! THE WEEK\'S DESCENT IN $T!'], guard: ['$T, THEY SAY. I HAVE HAD LONGER SNEEZES.'], bark: ['$T! ALL THE WAY DOWN!'] },
@@ -9255,7 +9260,7 @@ function newsNote(R0, died) {
   if (died) { if (killer) { M.k[killer] = (M.k[killer] || 0) + 1; if (M.k[killer] >= 3 && SAVE.news && SAVE.news.k === killer) f.push('again'); N.n = M.k[killer]; } M.row = Math.min(0, M.row) - 1; if (game.warden && !game.warden.dead && game.warden.hp < game.warden.maxHp * 0.15) f.push('close'); else if (!R0.region && !R0.vigil && game.toll && game.toll.v < game.toll.max * 0.25) f.push('early'); if (killer) f.push('fell'); }
   else if (R0.region) { if (R0.slain) { M.w[R0.slain] = (M.w[R0.slain] || 0) + 1; f.push('boss'); } f.push('road'); }
   else if (R0.vigil) { N.n = R0.vigil; f.push('vigil'); }
-  else if (R0.slain) { M.w[w] = (M.w[w] || 0) + 1; M.row = Math.max(0, M.row) + 1; N.n = Math.max(M.w[w], ((SAVE.trophies || {})[w] || {}).n || 0); if (M.w[w] === 1 && !((SAVE.trophies || {})[w] && SAVE.trophies[w].n > 1)) f.push('first'); if (R0.martyr) f.push('oath'); if (player && player.hp < player.maxHp * 0.15) f.push('bled'); if (R0.week && R0.weekEnd) f.push('week'); if (M.row >= 5 && M.row % 5 === 0) { f.push('row'); N.n = M.row; } else if (N.t && N.t < 150) f.push('fast'); f.push('won'); if (f[0] !== 'row' && f.includes('row')) f.splice(f.indexOf('row'), 1); }
+  else if (R0.slain) { M.w[w] = (M.w[w] || 0) + 1; M.row = Math.max(0, M.row) + 1; N.n = Math.max(M.w[w], ((SAVE.trophies || {})[w] || {}).n || 0); if (M.w[w] === 1 && !((SAVE.trophies || {})[w] && SAVE.trophies[w].n > 1)) f.push('first'); if (R0.martyr) f.push('oath'); if (R0.vows && R0.vows.kept >= 2) { f.push('sworn'); N.n = R0.vows.kept; } if (player && player.hp < player.maxHp * 0.15) f.push('bled'); if (R0.week && R0.weekEnd) f.push('week'); if (M.row >= 5 && M.row % 5 === 0) { f.push('row'); N.n = M.row; } else if (N.t && N.t < 150) f.push('fast'); f.push('won'); if (f[0] !== 'row' && f.includes('row')) f.splice(f.indexOf('row'), 1); }
   if (f.length) { N.f = f; SAVE.news = N; }
 }
 const newsFill = (s) => { const N = SAVE.news, nm = (id) => { const m = id && MON[id]; return !m ? 'IT' : m.warden || m.region || m.season || /^THE /.test(m.name) ? m.name : `${/^[AEIOU]/.test(m.name) ? 'AN' : 'A'} ${m.name}`; }; if (isAnch()) s = s.replace(/\bHE\b/g, 'SHE').replace(/\b(HIS|HIM)\b/g, 'HER'); return s.replace(/\$W/g, nm(N.w)).replace(/\$K/g, nm(N.k)).replace(/\$S/g, `STATION ${ROMAN[N.s - 1]}`).replace(/\$T/g, clockOf(N.t)).replace(/\$I/g, N.r === 'fen' || N.r === 'ash' ? 'IN' : 'ON').replace(/\$R/g, (REGIONS[N.r] || {}).name || 'THE ROAD').replace(/\$N/g, String(N.n)); };
@@ -10526,6 +10531,93 @@ const WEEK_T = [0, 360, 240], clockOf = (t) => `${Math.floor(t / 60)}:${String(M
 const weekOf = (k = weekKey()) => { const h = (n) => whash(k % 100003, n, 212), st = 1 + Math.floor(h(1) * 3), pool = Object.keys(MON).filter((q) => MON[q].warden && !MON[q].grave && !MON[q].story && (MON[q].stratum || 1) === st), rule = WEEK_RULES[Math.floor(h(2) * WEEK_RULES.length)], om = OMENS.map((o) => o.id).filter((o) => !rule.not.includes(o)), a = om.splice(Math.floor(h(3) * om.length), 1)[0], b = om[Math.floor(h(4) * om.length)];
   return { k, stratum: st, warden: pool[Math.floor(h(5) * pool.length)], map: h(6) < 0.6 ? 'open' : 'rooms', rule, omens: [a, b], seed: 1 + Math.floor(h(7) * 2 ** 30) }; };
 const weekS = () => { const k = weekKey(), S = SAVE.week; if (!S || S.k !== k) { if (S && Object.keys(S.best || {}).length) { const i = Math.max(...Object.keys(S.best).map(Number)); SAVE.weeks = [{ k: S.k, i, t: S.best[i], m: S.m.filter(Boolean).length }, ...(SAVE.weeks || [])].slice(0, 8); } SAVE.week = { k, m: [0, 0, 0], best: {}, n: 0 }; persist(); } return SAVE.week; };
+// ------------------------------------------------------- vows (round 213) ---
+// Promises made before a descent: up to three of ten, chosen from the Descent panel (state `vows`, `SAVE.vowSel`). A run
+// carries them in `run.vows` ({ l: [{ id, b }], t, hits }); `vowTry(id)` stands before a deed that would break one (the first
+// time in 1.5 s it only warns), `vowBreak` breaks it. They end when the Warden falls (`vowsSettle`): what still holds pays,
+// and several held together pay much more. The order is VOW_G's in glyphs.mjs and VOW_WAX's in props.mjs.
+const VOWS = [
+  { id: 'feet', p: 3, name: 'I WILL NOT DASH', bar: 'NO DASHING', text: 'RITES THAT CARRY YOU ARE ALLOWED.', warn: 'DASHING BREAKS YOUR VOW. DASH AGAIN TO DO IT.' },
+  { id: 'hush', p: 1, name: 'I WILL NOT CALL A RECKONING', bar: 'NO RECKONING', text: 'YOUR OTHER TWO RITES ARE ALLOWED.', warn: 'A RECKONING BREAKS YOUR VOW. PRESS AGAIN TO CAST IT.' },
+  { id: 'rites', p: 2, name: 'I WILL USE NO RITES', bar: 'NO RITES', text: 'YOUR RECKONING IS ALLOWED.', warn: 'A RITE BREAKS YOUR VOW. PRESS AGAIN TO CAST IT.' },
+  { id: 'fast', p: 2, name: 'I WILL TAKE NO HEALTH ORB', bar: 'NO HEALTH ORBS', text: 'STANDING ON ONE FOR A MOMENT TAKES IT.' },
+  { id: 'whole', p: 3, name: 'I WILL NEVER FALL UNDER HALF', bar: 'NEVER UNDER HALF HEALTH', text: 'YOUR HEALTH STAYS AT 50% OR MORE.' },
+  { id: 'closed', p: 1, name: 'I WILL OPEN NOTHING', bar: 'NO CHESTS OR SHRINES', text: 'EVERY CHEST AND SHRINE STAYS UNTOUCHED.', warn: 'THIS BREAKS YOUR VOW. PRESS AGAIN TO DO IT.' },
+  { id: 'haste', p: 1, name: 'I WILL BE QUICK', bar: 'THE WARDEN WITHIN 6 MINUTES', text: 'THE WARDEN IS DEAD WITHIN 6 MINUTES.' },
+  { id: 'cull', p: 1, name: 'I WILL LEAVE NO ELITE ALIVE', bar: 'EVERY ELITE BEFORE THE WARDEN', text: 'KILL EVERY ELITE BEFORE THE WARDEN DIES.' },
+  { id: 'bare', p: 3, name: 'I WILL CARRY NO WOUNDS', bar: 'NO WOUNDS', text: 'LEVELS GIVE NO WOUND WHILE THIS HOLDS.' },
+  { id: 'blows', p: 2, name: 'IT WILL NOT TOUCH ME', bar: 'FIVE BLOWS FROM THE WARDEN', text: 'THE WARDEN HITS YOU AT MOST 5 TIMES.' },
+];
+const VOW_BY = Object.fromEntries(VOWS.map((v, i) => [v.id, { ...v, i }])), VOW_MAX = 3, VOW_TIME = 360, VOW_HITS = 5, VOW_K = [0, 1, 1.5, 2];
+const vowSel = () => (SAVE.vowSel = (SAVE.vowSel || []).filter((id) => VOW_BY[id]).slice(0, VOW_MAX)), vowKept = () => (SAVE.vowK = SAVE.vowK || {});
+// What keeping these pays at Station i (0 is the first).
+function vowPay(ids, i) { const q = ids.reduce((a, id) => a + VOW_BY[id].p, 0) * VOW_K[Math.min(VOW_MAX, ids.length)]; return { q, gold: Math.round(q * 8), embers: Math.round(q * 0.8 * (1 + (i + 1) / 15)), gear: Math.floor(q / 4), gem: q >= 4, glass: q >= 7 && i + 1 >= WIN_FROM, tear: q >= 14 }; }
+const vowPayText = (P) => [`+${P.gold}% GOLD`, `${P.embers} EMBERSTONE${P.embers === 1 ? '' : 'S'}`, P.gear ? `${P.gear} GEAR` : '', P.gem ? 'A GEM' : '', P.glass ? 'GLASS' : '', P.tear ? 'A RELIQUARY TEAR' : ''].filter(Boolean).join(', ');
+const vowsOn = () => { const V = game.scene === 'wound' && game.run && game.run.vows; return V && !V.done ? V : null; };
+const vowOn = (id) => { const V = vowsOn(); return !!V && V.l.some((q) => q.id === id && !q.b); };
+function vowBreak(id, quiet) {
+  const V = vowsOn(), q = V && V.l.find((k) => k.id === id && !k.b); if (!q) return; q.b = 1; q.at = game.real; const left = V.l.filter((k) => !k.b).length;
+  if (quiet) return; sfx('crit', { vol: 0.5, rate: 0.6, gap: 0 }); sfx('break_pot', { vol: 0.8, rate: 1.3, gap: 0 }); game.shake = Math.max(game.shake, 2); toast(`VOW BROKEN: ${VOW_BY[id].bar}.${left ? ` ${left} STILL HOLD${left === 1 ? 'S' : ''}.` : ''}`, 3); game.toastColor = PAL.blood0;
+  if (id === 'bare' && game.run.pending > 0) game.stigAt = game.real + 1.2;
+}
+// Before a deed that would break a vow: true stops it. The first press only warns, a second within 1.5 s goes through.
+function vowTry(id) { if (!vowOn(id)) return false; const V = vowsOn(); if (V.w === id && game.real - V.wt < 1.5 && game.real - V.wt > 0.12) { vowBreak(id); return false; } if (!(V.w === id && game.real - V.wt <= 0.12)) { V.w = id; V.wt = game.real; sfx('deny', { vol: 0.7, gap: 0.1 }); toast(VOW_BY[id].warn, 1.6); game.toastColor = PAL.gold1; } return true; }
+function vowsBegin(ids, was) {
+  const R0 = game.run; R0.vows = null; if (was) { R0.vows = { l: was.l.filter((q) => VOW_BY[q.id]).map((q) => ({ ...q })), t: was.t || 0, hits: was.hits || 0, done: was.done || 0 }; if (!R0.vows.l.length) R0.vows = null; return; }
+  if (!ids || !ids.length || tut.on || R0.story != null || R0.region || R0.vigil || R0.under || R0.cell || R0.yard || R0.hall || R0.week || R0.auto) return;
+  R0.vows = { l: ids.map((id) => ({ id, b: 0 })), t: 0, hits: 0, done: 0 };
+  setTimeout(() => { if (game.run === R0 && game.state === 'play' && R0.vows && !R0.martyr) { game.banner = { text: ids.length > 1 ? 'YOUR VOWS HOLD' : 'YOUR VOW HOLDS', sub: ids.map((id) => VOW_BY[id].bar).join('. '), t: 0, color: PAL.gold0 }; sfx('gate_lock', { rate: 0.7 }); } }, 1500);
+}
+const vowElites = () => enemies.filter((e) => e.elite && !e.dead && !e.boss && !e.illusion).length;
+function vowsTick(dt) {
+  const V = vowsOn(); if (!V || !player) return; if (!game.waystone) V.t += dt;
+  if (V.t > VOW_TIME) vowBreak('haste'); if (player.hp > 0 && player.hp < player.maxHp * 0.5 - 0.5) vowBreak('whole');
+  if (vowOn('bare') && Object.values(game.run.wounds || {}).some((n) => n > 0)) vowBreak('bare');
+}
+function vowsSettle() {
+  const V = vowsOn(), R0 = game.run; if (!V) return; if (vowElites()) vowBreak('cull', true); const kept = V.l.filter((q) => !q.b).map((q) => q.id); V.done = 1; V.kept = kept.length; if (!kept.length) return;
+  const P = vowPay(kept, R0.diff || 0), gold = Math.round(R0.gold * P.gold / 100), K = vowKept(), first = kept.filter((id) => !K[id]); for (const id of kept) K[id] = (K[id] || 0) + 1; SAVE.vowBest = Math.max(SAVE.vowBest || 0, kept.length);
+  V.pay = { gold, embers: P.embers }; R0.gold += gold; SAVE.embers = embers() + P.embers; if (P.tear) SAVE.tears = tears() + 1; if (P.gem) pickGem(gemMake(Math.min(3, gemRarity(Math.max(2, (R0.diff || 0) + 1))))); if (P.glass) pickPane(paneMake(winRarity((R0.diff || 0) + 1)));
+  for (let k = 0; k < P.gear; k++) { const it = rollItem(2 + P.q * 0.1, curDiff().il || bestIl()); it.run = true; drops.push({ x: player.x, y: player.y - 4, z: 8, vx: rand(-50, 50), vy: rand(-40, 40), vz: rand(90, 130), t: 0, kind: 'item', item: it, vac: true }); }
+  persist(); later(3.4, () => { game.banner = { text: kept.length === V.l.length ? kept.length > 1 ? 'EVERY VOW KEPT' : 'VOW KEPT' : `${kept.length} OF ${V.l.length} VOWS KEPT`, sub: vowPayText(P), t: 0, color: PAL.gold0 }; sfx('legend', { gap: 0.2 }); });
+  const n = VOWS.filter((v) => K[v.id]).length; if (first.length) later(7, () => { toast(n < VOWS.length ? `${n} OF ${VOWS.length} VOWS KEPT AT LEAST ONCE.` : 'YOU HAVE KEPT EVERY VOW THERE IS.', 3.6); game.toastColor = PAL.gold1; if (n === VOWS.length && !looks().own.includes('s:wax')) lookGrant('s:wax'); });
+}
+// The wax seals in the play screen, one a vow, under the Zeal bar: whole or split. Hold one for its words.
+function vowSeals(X, y) {
+  const V = game.scene === 'wound' && game.run && game.run.vows; if (!V || V.done && !V.kept) return 0;
+  V.l.forEach((q, i) => { const D = VOW_BY[q.id], x = X + i * 19, age = q.b ? game.real - (q.at ?? -9) : 9, warn = V.w === q.id && !q.b && game.real - V.wt < 1.5, jit = age < 0.35 ? Math.round(Math.sin(game.real * 60) * 2) : warn ? Math.round(Math.sin(game.real * 40)) : 0;
+    if (q.b) ctx.globalAlpha = 0.75; spr('ui', 'vow_s', D.i * 2 + (q.b ? 1 : 0), x + 7 + jit, y + 14); ctx.globalAlpha = 1; let n = '', low = false; if (!q.b && !V.done) { if (q.id === 'haste') { const l = Math.max(0, VOW_TIME - V.t); n = l > 99 ? `${Math.ceil(l / 60)}M` : String(Math.ceil(l)); low = l < 45; } if (q.id === 'blows') { n = String(VOW_HITS - V.hits); low = V.hits >= VOW_HITS - 1; } if (q.id === 'cull') n = String(vowElites() || ''); if (q.id === 'bare' && game.run.pending) n = String(game.run.pending); }
+    if (n) text(n, x + 17, y + 7, low ? PAL.blood0 : PAL.white, { small: true, align: 'right' });
+    const more = q.b ? 'BROKEN. IT PAYS NOTHING NOW.' : V.done ? 'KEPT.' : q.id === 'haste' ? `${clockOf(Math.max(0, VOW_TIME - V.t))} LEFT.` : q.id === 'blows' ? `${V.hits} OF ${VOW_HITS} BLOWS TAKEN.` : q.id === 'cull' ? `${vowElites()} STILL ALIVE.` : q.id === 'bare' && game.run.pending ? `${game.run.pending} WAITING. TAP THE SEAL TO BREAK THE VOW AND CHOOSE THEM.` : 'IT HOLDS.';
+    BUFF_TIPS.push({ x: x - 1, y: y - 1, w: 18, h: 17, defer: true, below: true, title: D.bar, text: `${D.text} ${more}` }); if (q.id === 'bare' && !q.b && !V.done) V.bx = { x: x - 1, y: y - 1, w: 18, h: 17, t: game.real }; });
+  return 18;
+}
+function vowSealTap(x, y) { const V = vowsOn(); if (!V || !V.bx || game.real - V.bx.t > 0.3 || !inRect(V.bx, x, y) || !vowOn('bare') || !(game.run.pending > 0)) return false; const n = game.run.pending; ask(`BREAK YOUR VOW AND CHOOSE ${n} WOUND${n > 1 ? 'S' : ''}?`, () => vowBreak('bare'), 'BREAK IT'); return true; }
+// The page: a writ on parchment. Each vow is a line to seal.
+function openVows() { game.state = 'vows'; game.vowT = {}; sfx('page', { gap: 0 }); }
+function vowsLayout() { const L = descentLayout(), B = L.body, cw = Math.floor((B.w - 26) / 2), rh = Math.floor((B.h - 26) / 5); return { L, B, cw, rh, box: (i) => ({ x: B.x + 9 + (i % 2) * (cw + 8), y: B.y + 8 + (i >> 1) * rh, w: cw, h: rh }) }; }
+function renderVows() {
+  const G0 = vowsLayout(), { L, B } = G0, sel = vowSel(), i0 = game.descent ? game.descent.i : SAVE.diff || 0, K = vowKept(), ink = { small: true, outline: null };
+  ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H); panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26); text('VOWS', L.x0 + 12, L.y0 + 9, PAL.gold1); { const n = VOWS.filter((v) => K[v.id]).length, s = `KEPT AT LEAST ONCE: ${n} OF ${VOWS.length}`; text(s, L.close.x - 18, L.y0 + 10, n === VOWS.length ? PAL.gold1 : PAL.stone1, { small: true, align: 'right' }); } sprC('ui', 'close', 0, L.close.x, L.close.y);
+  parchment(B.x, B.y, B.w, B.h, { torn: 4, seed: 12, folds: false });
+  VOWS.forEach((v, i) => { const b = G0.box(i), on = sel.includes(v.id), cy = b.y + 14, tx = b.x + 32, a = Math.min(1, (game.real - (game.vowT[v.id] ?? -9)) / 0.16);
+    if (on) { ctx.fillStyle = 'rgba(138,47,47,0.10)'; ctx.fillRect(b.x, b.y, b.w, b.h - 3); }
+    ctx.save(); ctx.translate(b.x + 15, cy); if (on && a < 1) { const k = 1.7 - 0.7 * a; ctx.scale(k, k); ctx.globalAlpha = 0.4 + 0.6 * a; } spr('ui', 'vow', i * 3 + (on ? 0 : 2), 0, 13); ctx.restore();
+    text(fitText(`${v.name}.`, b.w - 74, v.bar), tx, b.y + 2, on ? INK.red : INK.line, { outline: null }); text(`+${v.p * 8}% GOLD`, b.x + b.w - 4, b.y + 3, INK.gold, { ...ink, align: 'right' }); const kept = K[v.id] ? ` KEPT ${K[v.id]} TIME${K[v.id] > 1 ? 'S' : ''}.` : '';
+    wrapW(v.text + (b.h > 40 ? '' : ''), b.w - 34, true).slice(0, Math.max(1, Math.floor((b.h - 15) / 9))).forEach((l, j) => text(l, tx, b.y + 13 + j * 9, INK.soft, ink)); if (kept && b.h >= 32) { const n = wrapW(v.text, b.w - 34, true).length; if (b.y + 13 + n * 9 + 8 < b.y + b.h) text(kept.trim(), tx, b.y + 13 + n * 9, INK.gold, ink); }
+    HOLD_TIPS.push({ ...b, defer: true, title: v.bar, text: `${v.text} ALONE IT PAYS ${vowPayText(vowPay([v.id], i0))}.${kept}` }); });
+  const fy = B.y + B.h - 16; ctx.fillStyle = INK.faint; ctx.fillRect(B.x + 10, fy - 4, B.w - 20, 1);
+  const auto = SAVE.autoPlay && autoCan(i0); text(fitText(sel.length ? `KEEP ${sel.length > 1 ? 'THEM ALL' : 'IT'}: ${vowPayText(vowPay(sel, i0))}.` : 'CHOOSE UP TO THREE. TWO KEPT TOGETHER PAY HALF AS MUCH AGAIN, THREE PAY DOUBLE.', B.w - 20), B.x + 11, fy, sel.length ? INK.green : INK.soft, ink);
+  { const w0 = L.back.x - 8 - (L.x0 + 12), s = auto ? 'AUTO PLAY IS ON: YOUR VOWS DO NOT COUNT.' : 'A BROKEN VOW COSTS ONLY ITS OWN PAY.'; wrapW(s, w0, true).slice(0, 2).forEach((l, j, a) => text(l, L.x0 + 12, L.go.y + (a.length > 1 ? 2 : 7) + j * 9, auto ? PAL.blood0 : PAL.stone1, { small: true })); }
+  invButton(L.back, 'CLEAR', PAL.stone4, sel.length > 0); invButton(L.go, sel.length ? 'SWEAR' : 'BACK', sel.length ? PAL.crimson3 : PAL.stone4);
+}
+function vowsTap(x, y) {
+  const G0 = vowsLayout(), L = G0.L, sel = vowSel(), back = () => { persist(); if (game.descent) game.state = 'descent'; else openDescent(); };
+  if (x < 0 || Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6 || !inRect({ x: L.x0, y: L.y0, w: L.pw, h: L.ph }, x, y)) { sfx('tap'); back(); return; }
+  if (inRect(L.go, x, y)) { if (sel.length) sfx('gate_lock', { rate: 0.7 }); else sfx('tap'); back(); return; }
+  if (inRect(L.back, x, y)) { SAVE.vowSel = []; persist(); sfx('tap'); return; }
+  VOWS.forEach((v, i) => { if (!inRect(G0.box(i), x, y)) return; if (sel.includes(v.id)) { SAVE.vowSel = sel.filter((q) => q !== v.id); sfx('tap'); } else if (sel.length >= VOW_MAX) { toast('THREE VOWS AT MOST. TAP ONE TO TAKE IT BACK.', 2); sfx('deny', { vol: 0.6 }); } else { sel.push(v.id); game.vowT[v.id] = game.real; sfx('knock', { vol: 0.8, rate: 0.8, gap: 0 }); } persist(); });
+}
 const weekRule = (id) => !!(game.run && game.run.week && game.scene === 'wound' && weekOf(game.run.week).rule.id === id), weekTime = () => ((game.run && game.run.weekT0) || 0) + game.time;
 const weekDf = (df, k) => { const R0 = weekOf(k).rule, o = { ...df }; for (const q of ['hp', 'dmg', 'dens', 'speed']) if (R0[q]) o[q] = (o[q] || 1) * R0[q]; return o; };
 // What a mark pays at Station n (from 1).
@@ -10586,6 +10678,7 @@ function beginDescent(i) {
   game.nextOmens = (game.descent && game.descent.omens) || [];
   game.nextDiff = i; SAVE.diff = i; persist(); game.nextMartyr = !!SAVE.vow && !tut.on;
   game.nextAuto = !!SAVE.autoPlay && autoCan(i) && !tut.on; // round 108
+  game.nextVows = vowSel().slice(); // round 213
   game.state = 'loading'; game.loadT = 0;
   game.loadOdds = ODDS[Math.floor(Math.random() * ODDS.length)];
 }
@@ -10634,7 +10727,8 @@ function drawPit(B, D) {
 function descentTap(x, y) {
   const L = descentLayout(), D = game.descent;
   if (x < 0) { if (diffOpen(D.i)) beginDescent(D.i); return; } // Enter
-  if (Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6 || inRect(L.back, x, y) || !inRect({ x: L.x0, y: L.y0, w: L.pw, h: L.ph }, x, y)) { game.state = 'play'; sfx('tap'); return; }
+  if (Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6 || !inRect({ x: L.x0, y: L.y0, w: L.pw, h: L.ph }, x, y)) { game.state = 'play'; sfx('tap'); return; }
+  if (inRect(L.back, x, y)) { openVows(); return; } // round 213
   if (Math.hypot(x - L.prev.x, y - L.prev.y) < L.prev.r + 8) { D.i = (D.i + DIFF.length - 1) % DIFF.length; sfx('tap', { vol: 0.5 }); return; }
   if (Math.hypot(x - L.next.x, y - L.next.y) < L.next.r + 8) { D.i = (D.i + 1) % DIFF.length; sfx('tap', { vol: 0.5 }); return; }
   if (inRect(L.vig, x, y)) { openVigil(); return; }
@@ -10742,7 +10836,7 @@ function renderDescent() {
   { const wide = L.omen.w >= 140, auto = !!SAVE.autoPlay && autoCan(D.i);
     invButton(L.omen, wide ? (om.length === 2 ? 'TWO OMENS (TAP TO CLEAR)' : om.length ? 'ONE OMEN (TAP FOR TWO)' : 'TAKE AN OMEN') : ['NO OMEN', 'ONE OMEN', 'TWO OMENS'][om.length], PAL.violet3 || PAL.ink3, true);
     invButton(L.auto, L.auto.w >= 96 ? `Auto Play: ${auto ? 'On' : 'Off'}` : `Auto: ${auto ? 'On' : 'Off'}`, auto ? PAL.gold3 : PAL.stone4, autoCan(D.i)); }
-  invButton(L.back, 'CANCEL', PAL.stone4);
+  { const n = vowSel().length; invButton(L.back, n ? `VOWS: ${n}` : 'VOWS', n ? PAL.gold3 : PAL.stone4); } // round 213
   invButton(L.go, open ? 'DESCEND' : 'LOCKED', PAL.crimson3, open);
 }
 
@@ -11804,6 +11898,7 @@ function damagePlayer(src, dmg, contacts, how) {
   if ((dmg = gemVeil(dmg)) <= 0) { player.iframes = T.hurtIframes; return; }
   dmg = Math.round(dmg); noteHurt(src, how, dmg); { const all = dmg; dmg = gemHurt(dmg); if (dmg < all) nums.push({ x: player.x + 12, y: player.y - 44, v: `${all - dmg} OVER 4 S`, t: 0, color: PAL.blood1, small: true }); }
   if (pet('cherub') && game.time - (player.cherubT ?? -9) > 1.5) { player.cherubT = game.time; sfx('block', { vol: 0.25, rate: 1.35, gap: 1 }); rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.3, r: 22, color: '178,184,196' }); } // round 137: the Stone Cherub takes the edge off a hit
+  if (isWardenSrc(src)) { const V = vowsOn(); if (V && vowOn('blows') && ++V.hits > VOW_HITS) vowBreak('blows'); }
   player.hp -= dmg; player.iframes = T.hurtIframes; player.hurt = 0.3; picHurt(); if (pas('ironvigil')) player.ivT = game.time + 2; game.lastHit = src.type; sfx('hurt'); buzz(35);
   if (G.powers.has('ashRing') && (player.ashT || 0) < game.time) { player.ashT = game.time + 2; fireRing(60); }
   game.shake = Math.max(game.shake, 4); game.hitstop = 0.05;
@@ -13141,6 +13236,7 @@ function updateDrops(dt) {
     const dist = Math.hypot(d.x - player.x, d.y - player.y);
     if (!d.vac && d.kind !== 'globe' && autoRun()) d.vac = true; // round 112: an auto run draws in gold and every other drop as it falls (health orbs stay)
     const magnet = (1 + gm('reach') / 100) * (d.kind === 'gold' ? 60 : d.kind === 'knell' ? 80 : d.kind === 'globe' || d.kind === 'chrism' || d.kind === 'vkey' || d.kind === 'ember' || d.kind === 'ingr' || d.kind === 'rtear' || d.kind === 'rubric' || d.kind === 'testament' || d.kind === 'indul' || d.kind === 'gem' || d.kind === 'pane' ? 40 : 0);
+    if (d.kind === 'globe' && d.t > 0.4 && vowOn('fast')) { d.vac = false; if (dist < 10) { d.vk = (d.vk || 0) + dt; if (d.vk > 0.7) vowBreak('fast'); } else d.vk = 0; if (vowOn('fast')) continue; } // round 213
     let full = d.kind === 'item' && SAVE.bag.length >= BAG_SIZE && SAVE.equip[d.item.slot];
     if (full && autoSellMax() >= 0 && autoSellFor(d.item)) full = false; // round 113: an auto run may sell a weak piece to make room
     if (d.t > 0.4 && dist > 0.5 && (dist < magnet || (d.vac && !full))) { const s = (d.vac ? (autoRun() ? Math.max(330, dist * 2) : 330) : 210) * dt; /* an auto run draws them in within a second or two */ d.x += (player.x - d.x) / dist * Math.min(dist, s); d.y += (player.y - d.y) / dist * Math.min(dist, s); }
@@ -15686,9 +15782,9 @@ function updateAbilities(dt) {
   if (ts('mend') && p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.01 * ts('mend') * dt);
   if (pas('secondwind') && p.hp > 0 && p.hp < p.maxHp * 0.3 && (p.swT || 0) <= game.time) { p.swT = game.time + 60; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); rings.push({ x: p.x, y: p.y - 16, t: 0, max: 0.5, r: 50, color: '95,220,108' }); nums.push({ x: p.x, y: p.y - 60, v: 'SECOND WIND', t: 0, color: PAL.flame1, crit: true }); sfx('heal'); }
   const votive6 = () => { if (isAnch() && sb('reliquary', 6)) { p.votives = (p.votives || []).filter((t) => t > game.time); for (let k = 0; k < 2 && p.votives.length < 12; k++) p.votives.push(game.time + 6); } }; // the Shattered Reliquary at 6
-  if (input.m1) { input.m1 = false; if (p.m1cd <= 0) { riteCast(riteOf('m1').id, () => castM1(aim && aim.k === 'm1' ? aim : null)); if (p.m1cd > 0) { bumpRite(riteOf('m1').id); riteFlare(riteOf('m1').id); votive6(); rubricCast(riteOf('m1').id, 'm1'); } else noFoe(); tut.flags.m1 = true; lucky('m1cd'); } }
-  if (input.m2) { input.m2 = false; if (p.m2cd <= 0) { riteCast(riteOf('m2').id, () => castM2(aim && aim.k === 'm2' ? aim : null)); if (p.m2cd > 0) { bumpRite(riteOf('m2').id); riteFlare(riteOf('m2').id); votive6(); rubricCast(riteOf('m2').id, 'm2'); } else noFoe(); if (p.m2cd > 0) tut.flags.m2 = true; lucky('m2cd'); } }
-  if (input.pen) { input.pen = false; if (p.penance >= T.penance.charge && p.rainT <= 0) { riteCast(riteOf('pen').id, () => castPenance(aim && aim.k === 'pen' ? aim : null)); rubricCast(riteOf('pen').id, 'pen'); tut.flags.pen = true; questBump('pen'); if (tal('choir')) { p.m1cd = 0; p.m2cd = 0; } } else if (p.rainT <= 0) noFoe(`${titleWords(riteOf('pen').name, true)} is not charged yet. Kills charge it.`); } // round 100
+  if (input.m1) { input.m1 = false; if (p.m1cd <= 0 && vowTry('rites')) ; else if (p.m1cd <= 0) { riteCast(riteOf('m1').id, () => castM1(aim && aim.k === 'm1' ? aim : null)); if (p.m1cd > 0) { bumpRite(riteOf('m1').id); riteFlare(riteOf('m1').id); votive6(); rubricCast(riteOf('m1').id, 'm1'); } else noFoe(); tut.flags.m1 = true; lucky('m1cd'); } }
+  if (input.m2) { input.m2 = false; if (p.m2cd <= 0 && vowTry('rites')) ; else if (p.m2cd <= 0) { riteCast(riteOf('m2').id, () => castM2(aim && aim.k === 'm2' ? aim : null)); if (p.m2cd > 0) { bumpRite(riteOf('m2').id); riteFlare(riteOf('m2').id); votive6(); rubricCast(riteOf('m2').id, 'm2'); } else noFoe(); if (p.m2cd > 0) tut.flags.m2 = true; lucky('m2cd'); } }
+  if (input.pen) { input.pen = false; if (p.penance >= T.penance.charge && p.rainT <= 0 && vowTry('hush')) ; else if (p.penance >= T.penance.charge && p.rainT <= 0) { riteCast(riteOf('pen').id, () => castPenance(aim && aim.k === 'pen' ? aim : null)); rubricCast(riteOf('pen').id, 'pen'); tut.flags.pen = true; questBump('pen'); if (tal('choir')) { p.m1cd = 0; p.m2cd = 0; } } else if (p.rainT <= 0) noFoe(`${titleWords(riteOf('pen').name, true)} is not charged yet. Kills charge it.`); } // round 100
   enchAuras(dt); updateRelics(dt); if (game.scene === 'wound') { gemTick(dt); winTick(dt); picTick(dt); }
   updateThurible(dt);
 
@@ -15896,7 +15992,7 @@ function updatePlayer(dt) {
   if (p.charges < G.charges) { p.recharge += dt; if (p.recharge >= T.dash.recharge * G.dashK * (isMelee() ? MELEE.dashK : 1)) { p.recharge = 0; p.charges++; } }
   if (input.dash) {
     input.dash = false;
-    if (p.charges > 0 && p.dashT <= 0) { p.charges--; startDash(p); }
+    if (p.charges > 0 && p.dashT <= 0 && !(p === player && vowTry('feet'))) { p.charges--; startDash(p); }
   }
   let vx, vy;
   if (p.dashT > 0) {
@@ -16014,7 +16110,7 @@ function update(realDt) {
     { const nb = bolts.length; safe('crossbow', () => updateCrossbow(dt)); // round 139: bolts and shards the weapon fires during the Hundredfold or the Hundred Splinters count as that Reckoning (Rubrics, the Calling, the kill tally)
       if (player.rainT > 0 && player.penKind === 'volley') for (let j = nb; j < bolts.length; j++) if (!bolts[j].rite) bolts[j].rite = player.penRite; }
     safe('skills', () => updateSkills(dt)); HIT_RITE = null;
-    if (game.run.pending > 0 && game.state === 'play' && game.real >= (game.stigAt || 0) && !falls.some((f) => (f.wd && f.t < SPR[f.e.def.sheet].anims[f.e.def.die].length * WDIE.step + 0.4) || (f.cr && f.t < CRUMBLE_T[f.cr.kind]))) openStigmata(); // round 158: not over a Warden's death; round 166: nor an elite's
+    if (game.run.pending > 0 && !vowOn('bare') && game.state === 'play' && game.real >= (game.stigAt || 0) && !falls.some((f) => (f.wd && f.t < SPR[f.e.def.sheet].anims[f.e.def.die].length * WDIE.step + 0.4) || (f.cr && f.t < CRUMBLE_T[f.cr.kind]))) openStigmata(); // round 158: not over a Warden's death; round 166: nor an elite's
     safe('floor', () => updateFloor(dt)); safe('enter', () => updateEnter(dt)); safe('arrivals', () => updateArrivals(dt)); if (room.after && room.after.length) safe('after', () => updateAfter(dt)); // rounds 195, 196
     // A monster whose update throws is removed rather than freezing the game.
     // Sleepers wake when the Saint comes near or when they are hurt; a
@@ -16428,6 +16524,7 @@ function render() {
   if (game.state === 'site') renderSite();
   if (game.state === 'vigil') renderVigil();
   if (game.state === 'week') renderWeek();
+  if (game.state === 'vows') renderVows();
   if (game.state === 'shop') renderShop();
   if (game.state === 'forge') renderForge();
   if (game.state === 'store') renderStore();
@@ -17934,7 +18031,7 @@ function renderHud() {
     else if (ca < 2.4) { const a = Math.min(1, (2.4 - ca) / 0.4, ca / 0.12), y = plate(a, true); plateTip(y);
       if (a > 0.3) { text(`CARNAGE ${C.n}`, X + 6, y + 2, PAL.white, { small: true }); text(`+${C.bonus} GOLD`, X + zw - 4, y + 2, PAL.gold1, { small: true, align: 'right' }); }
       hudY = y + 16; }
-    { const bh = drawBuffs(X, hudY, zw); if (bh) hudY += bh + 2; }
+    { const vh = vowSeals(X, hudY); if (vh) hudY += vh; const bh = drawBuffs(X, hudY, zw); if (bh) hudY += bh + 2; }
   }
   hudY = drawQuestTracker(X, hudY); // round 151
   // Top-right: minimap and pause.
@@ -18079,6 +18176,7 @@ const autoHudShown = () => game.scene === 'wound' && !!game.run && !game.run.yar
 // auto run (run.auto stays set; turning the pilot off only pauses it), so it asks first.
 function autoPlayTap() {
   const R = game.run; sfx('tap'); if (R.week) { toast("AUTO PLAY IS OFF IN THE WEEK'S DESCENT.", 2.2); return; }
+  if (!R.auto && vowsOn() && vowsOn().l.some((q) => !q.b)) { ask('AUTO PLAY BREAKS THE VOWS YOU HOLD. TURN IT ON?', () => { for (const q of vowsOn().l) if (!q.b) vowBreak(q.id, true); autoPlayTap(); }, 'AUTO PLAY'); return; } // round 213
   if (R.auto) { R.autoOff = !R.autoOff; toast(R.autoOff ? (AUTO_CUT ? 'AUTO PLAY PAUSED. PAY STAYS REDUCED.' : 'AUTO PLAY PAUSED') : 'AUTO PLAY ON', 2); return; }
   if (!autoCan(R.diff || 0)) { toast("KILL THIS STATION'S WARDEN ONCE TO AUTO PLAY IT.", 2.2); return; }
   if (!AUTO_CUT) { R.auto = true; R.autoOff = false; AP.field = null; AP.goal = ''; toast('AUTO PLAY ON', 1.6); return; }
@@ -18623,7 +18721,8 @@ function renderReceipt(survived = false) {
   const best = [...r.items].sort((a, b) => b.ri - a.ri)[0];
   if (best) text(fitText(best.name, w - 16, null, false), mid, y + 138 + dy, RARITY[best.ri].color, { align: 'center', glow: best.ri >= 3 });
   goldRule(x + 10, y + 107, w - 20, '200,212,232', false);
-  if (survived) { line(r.auto && AUTO_CUT ? fitText(`Auto Play cost about ${r.auto.gold.toLocaleString('en-US')} gold and ${r.auto.gear} gear.`, w - 16, `Auto Play cost ${r.auto.gold.toLocaleString('en-US')} gold.`, false) : 'YOU KEPT EVERYTHING YOU FOUND.', 113, PAL.flame1); }
+  if (survived && r.vows) line(fitText(r.vows.n ? `${r.vows.n} OF ${r.vows.of} VOWS KEPT: +${r.vows.gold.toLocaleString('en-US')} GOLD, ${r.vows.embers} EMBERSTONES.` : r.vows.of > 1 ? 'NONE OF YOUR VOWS WAS KEPT.' : 'YOUR VOW WAS NOT KEPT.', w - 16, `${r.vows.n} OF ${r.vows.of} VOWS KEPT.`), 113, r.vows.n ? PAL.gold1 : PAL.stone1);
+  else if (survived) { line(r.auto && AUTO_CUT ? fitText(`Auto Play cost about ${r.auto.gold.toLocaleString('en-US')} gold and ${r.auto.gear} gear.`, w - 16, `Auto Play cost ${r.auto.gold.toLocaleString('en-US')} gold.`, false) : 'YOU KEPT EVERYTHING YOU FOUND.', 113, PAL.flame1); }
   else { line(r.martyr ? 'VOW BROKEN. EVERYTHING YOU FOUND IS LOST.' : 'YOU LOST HALF YOUR GOLD AND FINDS.', 113, PAL.blood0); }
   if (best) line('BEST FIND', 126 + dy, PAL.stone2, 'center', { small: true });
   if (sold) text(fitText(`Auto Sell sold ${r.auto.sold} pieces for ${r.auto.soldGold.toLocaleString('en-US')} gold.`, w - 16, `Auto Sell: ${r.auto.sold} for ${r.auto.soldGold.toLocaleString('en-US')} gold.`), mid, y + 125, PAL.gold1, { align: 'center', small: true, outline: null }); // round 115
@@ -19278,7 +19377,7 @@ function renderSaintBar() {
   // new level shows over it (above the run's LEVEL UP! when that is up too).
   { const U = game.saintUp, a = U ? (game.real - U.t) : 99; if (a < 2.4) { const f = a < 0.25 ? a / 0.25 : Math.max(0, 1 - (a - 0.25) / 2.15), blink = Math.floor(a * 6) % 2 === 0;
     ctx.fillStyle = `rgba(255,244,176,${0.75 * f})`; ctx.fillRect(x0, y, bw, th); glowRGB(W / 2, y + 1, bw * 0.6, '255,209,85', 0.35 * f, ctx);
-    if (!town) text(`SAINT LEVEL ${U.lv}!`, W / 2, y - (game.run && game.run.pending > 0 ? 44 : 33), blink ? PAL.gold0 : PAL.white, { align: 'center', small: true }); } }
+    if (!town) text(`SAINT LEVEL ${U.lv}!`, W / 2, y - (game.run && game.run.pending > 0 && !vowOn('bare') ? 44 : 33), blink ? PAL.gold0 : PAL.white, { align: 'center', small: true }); } }
   const toNext = max ? `SAINT LEVEL ${lv} IS THE HIGHEST.` : `SAINT LEVEL ${lv}: ${xp.toLocaleString('en-US')} OF ${need.toLocaleString('en-US')} XP TO LEVEL ${lv + 1}.`;
   // Round 170: in Vael the tip also names the next two things a level opens (a rite, a passive slot, a gift, a title).
   const nextUp = () => { const R0 = max ? [] : saintLvRows(lv, Math.min(MAX_SAINT, lv + 50)).slice(0, 2); return R0.length ? ` Next: ${R0.map((r) => `level ${r.lv} opens ${r.rite ? `the rite ${caseOf(RITE_BY[r.rite].name)}` : r.text.charAt(0).toLowerCase() + r.text.slice(1)}`).join(', and ')}.` : ''; };
@@ -19291,7 +19390,7 @@ function renderXpBar() {
   const bw = Math.round(W * 0.25), x0 = Math.round(W / 2 - bw / 2), y = H - 8, max = R.level >= MAX_LEVEL, k = max ? 1 : Math.min(1, R.xp / xpNeed(R.level));
   text(max ? `LEVEL ${R.level} (MAX)` : `LEVEL ${R.level} (${Math.floor(k * 100)}%)`, W / 2, y - 11, PAL.cloth0, { align: 'center', small: true });
   gauge(x0, y - 1, bw, 3, k, 'ember');
-  if (R.pending > 0 && game.state === 'play') text('LEVEL UP!', W / 2, y - 22, Math.floor(game.real * 4) % 2 ? PAL.gold0 : PAL.white, { align: 'center' });
+  if (R.pending > 0 && !vowOn('bare') && game.state === 'play') text('LEVEL UP!', W / 2, y - 22, Math.floor(game.real * 4) % 2 ? PAL.gold0 : PAL.white, { align: 'center' });
 }
 
 // ------------------------------------------------------- the inventory ---
@@ -20049,6 +20148,7 @@ function onTap(x, y) {
     case 'site': sfx('tap'); game.state = 'play'; return true;
     case 'vigil': vigilTap(x, y); return true;
     case 'week': weekTap(x, y); return true;
+    case 'vows': vowsTap(x, y); return true;
     case 'shop': shopTap(x, y); return true;
     case 'forge': forgeTap(x, y); return true;
     case 'store': storeTap(x, y); return true;

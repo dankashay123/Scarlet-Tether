@@ -1,0 +1,35 @@
+// Playwright check. Serve the repo on :8123 first (python3 -m http.server 8123).
+// Usage: node tools/tests/round213.cjs <outDir> [WxH] [parts] [ids]   parts: vows (the page, each vow broken and kept, the
+// pay, a resumed run, Auto Play), hud (the seals in play: photo)
+const { chromium, devices } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
+const fs = require('fs'), path = require('path');
+const OUT = path.join(process.argv[2] || '.', 'shots'); fs.mkdirSync(OUT, { recursive: true });
+const [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), PARTS = (process.argv[4] || 'vows,hud').split(','), IDS = process.argv[5] ? process.argv[5].split(',') : null;
+(async () => {
+  const b = await chromium.launch(), p = await (await b.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: VW, height: VH } })).newPage(), errs = [];
+  p.on('pageerror', (e) => errs.push(String(e.stack || e)));
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(700);
+  const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms), shot = (n) => p.screenshot({ path: path.join(OUT, `${n}_${VW}.png`) });
+  const bad = []; const ok = (c, s) => { console.log(`${c ? 'ok  ' : 'BAD '} ${s}`); if (!c) bad.push(s); };
+  const text = async (n) => { const t = await ev(() => HS.textProblems()); if (t.length) { console.log('  text', n, JSON.stringify(t).slice(0, 400)); bad.push(`text ${n}`); } };
+  await ev(`SAVE.story = 10; SAVE.ending = 1; SAVE.cleared = 20; SAVE.lvl = 60; SAVE.autoPlay = false; SAVE.vowK = {}; game.state = 'play'; persist(); 0`);
+  // Starts a descent with these vows and waits until it can be played.
+  const go = async (ids) => { await ev(`tut.on = false; SAVE.vowSel = ${JSON.stringify(ids)}; Object.assign(game, { nextSeed: 77, nextMap: 'rooms', nextStory: null, nextRegion: null }); game.descent = { i: 11, stratum: 1, omens: [] }; beginDescent(11); 0`); await p.waitForFunction(() => HS.game.scene === 'wound' && HS.game.state === 'play', null, { timeout: 20000 }); await wait(200); await ev(`DEV.god = true; enemies = enemies.filter((e) => e.elite); for (const e of enemies) { e.x = 40; e.y = 40; e.state = 'spawn'; e.spawnDelay = 1e6; } 0`); };
+  const held = (id) => ev(`!!(game.run.vows && game.run.vows.l.some((q) => q.id === '${id}' && !q.b))`);
+  if (PARTS.includes('vows')) {
+    await ev(`openDescent(); 0`); await wait(300); await text('descent'); await ev(`openVows(); 0`); await wait(300); await shot('vows_empty'); await text('page');
+    await ev(`SAVE.vowSel = ['feet', 'bare', 'cull']; SAVE.vowK = { feet: 3, haste: 1 }; 0`); await wait(300); await shot('vows_three'); await text('page three'); await ev(`SAVE.vowK = {}; vowsTap(vowsLayout().box(0).x + 9, vowsLayout().box(0).y + 9); 0`); ok(!(await ev(`vowSel().includes('feet')`)), 'a tap takes a vow back'); await ev(`vowsTap(vowsLayout().L.go.x + 5, vowsLayout().L.go.y + 5); 0`); ok(await ev(`game.state === 'descent'`), 'SWEAR goes back to the Descent panel'); await wait(200); await shot('vows_descent'); await text('descent two');
+    // What breaks each: a first press warns, the second breaks.
+    const BREAK = { feet: [`player.charges = 2; player.dashT = 0; input.dash = true; 0`, 2], hush: [`player.penance = 1e4; player.rainT = 0; input.pen = true; 0`, 2], rites: [`player.m1cd = 0; input.m1 = true; 0`, 2], fast: [`drops.push({ kind: 'globe', x: player.x, y: player.y, z: 0, vx: 0, vy: 0, vz: 0, t: 1 }); 0`, 1, 1600], whole: [`player.hp = player.maxHp * 0.4; 0`, 1], closed: [`const R1 = room.interact.find((q) => q.label === 'OPEN' || q.label === 'PRAY'); R1.use(); 0`, 2], haste: [`game.run.vows.t = 400; 0`, 1], bare: [`game.run.wounds.might = 1; 0`, 1], blows: [`DEV.god = false; player.hp = player.maxHp; for (let k = 0; k < 6; k++) { player.iframes = 0; damagePlayer({ type: 'ladyOfNails', x: player.x + 20, y: player.y }, 0.001, [[player.x, player.y]], 'hit'); } 0`, 1], cull: [null] };
+    for (const id of IDS || Object.keys(BREAK)) { await go([id, id === 'hush' ? 'haste' : 'hush']); ok(await held(id), `${id} holds at the start`); const B = BREAK[id]; if (!B[0]) { await ev(`const E1 = enemies[0] || spawnAt('ossuarch', player.x, player.y); vowsSettle(); 0`).catch((e) => console.log('  ', String(e).slice(0, 200))); ok(!(await held(id)), `${id} breaks`); continue; }
+      const run = (s) => ev(`(() => { ${s.replace(/; 0$/, ';')} })()`); await run(B[0]); await wait(B[2] || 350); if (B[1] === 2) { ok(await held(id), `${id}: the first press only warns`); await run(B[0]); await wait(350); } ok(!(await held(id)), `${id} breaks`); }
+    // Kept: all three pay, once.
+    await go(['feet', 'fast', 'haste']); const w0 = await ev(`(() => { enemies = []; game.run.gold = 1000; const e0 = embers(); vowsSettle(); vowsSettle(); return { gold: game.run.gold, em: embers() - e0, k: SAVE.vowK, n: game.run.vows.kept, pay: vowPay(['feet', 'fast', 'haste'], 11) }; })()`); console.log('  ', JSON.stringify(w0)); ok(w0.n === 3 && w0.gold === 1000 + 10 * w0.pay.gold && w0.em === w0.pay.embers, 'three kept vows pay once');
+    await wait(3700); await shot('vows_kept');
+    await go(['whole', 'bare']); await ev(`game.run.pending = 3; 0`); await wait(900); ok(await ev(`game.state === 'play'`), 'no Wound is offered under the vow'); await ev(`vowSealTap(game.run.vows.bx.x + 4, game.run.vows.bx.y + 4); 0`); await wait(150); await shot('vows_ask'); await ev(`vowBreak('bare'); game.ask = null; 0`); await wait(2200); ok(await ev(`game.state !== 'play' || game.run.pending < 3`), 'breaking it offers the Wounds that waited');
+    await go(['rites', 'blows']); await ev(`game.run.vows.hits = 2; game.run.vows.t = 50; vowBreak('rites'); snapRun(); game.resumeRun = SAVE.suspend; SAVE.suspend = null; Object.assign(game, { nextDiff: 11, nextStratum: 1, state: 'loading', loadT: 0, loadOdds: ODDS[0] }); 0`); await wait(600); await p.waitForFunction(() => HS.game.scene === 'wound' && HS.game.state === 'play', null, { timeout: 20000 }); console.log('  ', await ev(`JSON.stringify(game.run.vows)`)); ok(await held('blows') && !(await held('rites')) && (await ev(`game.run.vows.hits`)) === 2, 'a resumed descent keeps its vows as they were');
+    await ev(`SAVE.autoPlay = true; 0`); await go(['feet']); ok(!(await ev(`!!game.run.vows`)), 'no vows with Auto Play on'); await ev(`SAVE.autoPlay = false; 0`);
+  }
+  if (PARTS.includes('hud')) { await go(['haste', 'bare', 'blows']); await ev(`game.run.pending = 4; game.run.vows.hits = 3; vowBreak('haste'); 0`); await wait(900); await shot('hud'); await text('hud'); await ev(`spawnWarden('ossuarch'); 0`).catch(() => {}); await wait(3500); await shot('hud_warden'); await text('hud warden'); }
+  const E = [...errs, ...(await ev(`(HS.ERRS || []).map(String)`))]; console.log(bad.length ? `BAD ${bad.length}: ${bad.join('; ')}` : 'all ok'); console.log('errors', E.length, E.slice(0, 4)); await b.close();
+})();

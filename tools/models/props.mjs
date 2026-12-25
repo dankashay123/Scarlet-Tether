@@ -5,7 +5,7 @@
 // the frame floor. Also the leftovers from the old hand-drawn art: floor
 // splats, spawn mounds, candles, gibs, cobwebs and the HUD buttons.
 import { mir } from '../mirror.mjs';
-import { medal, badge, HUD_G, TILE_G, RITE_G, PASS_G, TAL_G } from './glyphs.mjs';
+import { medal, badge, HUD_G, TILE_G, RITE_G, PASS_G, TAL_G, VOW_G, seal } from './glyphs.mjs';
 import { getModelK } from '../sdf.mjs';
 import { blobs } from './vfx.mjs';
 import { IDX, FINE } from '../palette.mjs';
@@ -117,6 +117,7 @@ function ring() {
   return f;
 }
 
+const VOW_WAX = ['gold', 'crimson', 'violet', 'violet', 'gold', 'crimson', 'crimson', 'crimson', 'gold', 'violet']; // the wax says how hard it is to keep: 1 crimson, 2 violet, 3 gold
 export default {
   loot: {
     web: () => [web()],
@@ -128,6 +129,7 @@ export default {
     ...Object.fromEntries(Object.entries(RITE_SET).flatMap(([set, ids]) => ids.split(' ').map((id) => [id, () => [medal(PEN.has(id) ? 44 : 40, RITE_G[id], set)]]))),
     badge: () => MAP_BADGES.map(([g, ramp]) => badge(15, ramp, g)), badgeBig: () => MAP_BADGES.map(([g, ramp]) => badge(23, ramp, g)),
     ...Object.fromEntries(SET_BADGES.map(([g, ramp]) => [`set_${g}`, () => [badge(23, ramp, g)]])),
+    vow: () => VOW_G.flatMap((g, i) => [0, 1, 2].map((k) => seal(26, g, VOW_WAX[i], k))), vow_s: () => VOW_G.flatMap((g, i) => [0, 1].map((k) => seal(15, g, VOW_WAX[i], k))), // round 213
     passive: () => PASS_ICONS.map(([id, ramp]) => medal(23, PASS_G[id], ramp)),
     talent: () => TAL_ICONS.map(([id, ramp]) => medal(29, TAL_G[id], ramp)),
     talcall: () => CALL_ICONS.map(([id, ramp]) => medal(29, TAL_G[id], ramp)),

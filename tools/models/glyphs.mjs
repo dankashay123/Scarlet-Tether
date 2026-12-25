@@ -326,6 +326,37 @@ function raise(f, q, size, rampOf, small) {
     let t = h < 3 ? (up ? 3.4 : 1.4) : up === 0 ? 0.6 : dn === 0 ? 5.6 : up === 1 ? 2 : dn === 1 && !small ? 4.6 : 3; if (side && up && dn) t += 0.8; t += (y / size - 0.5) * 1.2;
     if (rp === 'holy') t = t * 0.8 + 1.8; put(f, x, y, tone(rp, min(t, 6.6))); }
 }
+// Round 213: the vows, each a picture pressed into wax (order of VOWS in index.html): no dash, no Reckoning, no rites, no orb,
+// never under half, nothing opened, in time, no elite left, no Wound, few blows.
+export const VOW_G = [
+  (a, v) => S([1, EL(a, v, 0.34, 0.3, 0.2, 0.4) || EL(a, v, 0.37, -0.08, 0.24, 0.26)], [1, D(a, v, 0.24, -0.5, 0.13) || D(a, v, 0.46, -0.44, 0.1) || D(a, v, 0.6, -0.3, 0.08)]),
+  (a, v) => S([1, sun(a, v, 0, 0.44, 0.84, 0.09) || D(a, v, 0, 0, 0.34)], [0, B(a, v, 0, 0, 1, 0.21)], [2, B(a, v, 0, 0, 0.9, 0.11)]),
+  (a, v) => S([1, B(a, v, 0, 0, 0.56, 0.68)], [3, B(a, v, 0.44, 0, 0.04, 0.66)], [3, B(a, v, 0, 0, 0.3, 0.44)], [2, B(a, v, 0, 0, 0.62, 0.1)], [2, D(a, v, 0, 0, 0.2)]),
+  (a, v) => S([1, plus(a, v, -0.02, 0.62, 0.22)], [0, L(a, v, 0, -0.02, 0.6, 0.58, 0.16) || L(a, v, 0, -0.02, 0.6, -0.62, 0.16)], [2, L(a, v, 0, -0.02, 0.66, 0.64, 0.085) || L(a, v, 0, -0.02, 0.66, -0.68, 0.085)]),
+  (a, v) => S([1, heart(a, v, 1.3)], [3, v > 0.02 && v < 0.12 && heart(a, v, 1.1)]),
+  (a, v) => { const k = HUD_G.lock(a, v); return k; },
+  glassHour,
+  (a, v) => XK(a, v, 0.12, 0.13),
+  (a, v) => S([1, DR(a, v, 0, 0.3, 0.42)], [0, B(a, v, 0, 0.24, 0.7, 0.2)], [2, B(a, v, 0, 0.24, 0.72, 0.1)]),
+  (a, v) => S([1, shield(a, v, 1.2)], [3, [-0.36, -0.08, 0.2].some((y) => L(a, v, 0, y + 0.1, 0.34, y - 0.08, 0.05))]),
+];
+// kind 0 the seal, 1 the seal broken, 2 only drawn in ink (a vow not taken).
+export function seal(size, glyph, ramp, kind) {
+  const f = { w: size, h: size, px: new Int16Array(size * size).fill(-1) }, c = size / 2, big = size > 18, R = c - (big ? 2.4 : 1.6), q = cells(size, glyph, R * (big ? 0.8 : 0.86)), at = (x, y) => (x >= 0 && y >= 0 && x < size && y < size ? q[y * size + x] : 0);
+  if (kind === 2) { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const d = hypot(x + 0.5 - c, y + 0.5 - c), k = at(x, y); if (abs(d - R + 0.4) < 0.5 && (Math.round(Math.atan2(y + 0.5 - c, abs(x + 0.5 - c)) * 7) & 1)) put(f, x, y, 'earth3'); if (k === 1 || k === 2) put(f, x, y, [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([u, w]) => !(at(x + u, y + w) % 3)) ? 'earth5' : 'earth3'); } return f; }
+  const edge = (an) => R + (big ? 0.9 : 0.4) * sin(an * 5 + 1.1) + (big ? 0.5 : 0.2) * cos(an * 9), inn = R * 0.8; // wax pressed out past the stamp, uneven
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = abs(x + 0.5 - c), dy = y + 0.5 - c, d = hypot(dx, dy), e = edge(Math.atan2(dy, dx)); if (d > e + 0.5) continue; if (d > e - 0.5) { put(f, x, y, 'outline'); continue; }
+    let t = d > inn ? 2.4 + dy / R * 2.6 : d > inn - 1 ? 5.4 - dy / R * 1.6 : 4 + dy / R * 0.9, k = at(x, y);
+    if (d <= inn - 0.6 && k % 3) { t = !(at(x, y - 1) % 3) ? 0.8 : !(at(x, y + 1) % 3) ? 4 : 2; }
+    else if (d <= inn - 0.6 && (at(x, y - 1) % 3 || (big && at(x, y - 2) % 3))) t = 6.6;
+    if (kind === 1) t += 1.6;
+    put(f, x, y, tone(ramp, t));
+  }
+  if (kind === 1) { // split down the middle, the halves a little apart, and a wedge gone from the foot
+    const g = f.px.slice(); for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const m = x + 0.5 - c, s0 = m < 0 ? -1 : 1, gap = big && y > c ? 1 : 0, X = x - s0 * gap, a0 = abs(m), z = (y % 4 < 2 ? 0 : big ? 1 : 0); let v = X >= 0 && X < size ? g[y * size + X] : -1; if (a0 < gap + z + 0.6) v = -1; else if (big && a0 < gap + z + 1.6 && v >= 0) v = IDX.outline; if (v >= 0 && y > c + R * 0.45 && a0 < (y - c - R * 0.45) * 0.9 + gap) v = -1; f.px[y * size + x] = v; } }
+  return f;
+}
 // A flat badge for maps, signs and set stamps: a coloured disc, the glyph in cream.
 export function badge(size, ramp, id) {
   const glyph = BADGE_G[id], f = { w: size, h: size, px: new Int16Array(size * size).fill(-1) }, r = size / 2 - 1, c = size / 2, q = cells(size, glyph, r - 1.2), at = (x, y) => (x >= 0 && y >= 0 && x < size && y < size ? q[y * size + x] : 0);
