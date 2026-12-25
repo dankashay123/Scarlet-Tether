@@ -1,9 +1,8 @@
 // Round 216: grafts (sheet `graft`): what is cut from a killed elite and sewn onto a piece of gear. `part`: the ten of them, drawn the same
-// on both sides (order of GRAFTS in index.html); `worn`: the same ten on the Saint's back, four frames each (part * 4 + frame), moving a
-// little by themselves; `table`: the needle table in Vael, where the needle works and nobody holds it (8 frames).
+// on both sides (order of GRAFTS in index.html); `back` and `front`: the same ten on the body, behind it and over it, four frames each (part * 4 + frame); `table`: the needle table in Vael, where the needle works and nobody holds it (8 frames).
 import { Fig, chain, ell, poly, mat, C, glow, join, stage, sin, cos } from './kit.mjs';
 import { mir } from '../mirror.mjs';
-const FL = mat('skin', 1, 2, 3, 5, 6), FLD = mat('skin', 3, 4, 5, 6, 7), RAW = mat('blood', 0, 2, 3, 5, 6), RAWD = mat('blood', 3, 4, 5, 6, 7), BONE = mat('bone', 0, 1, 3, 5, 6), BONED = mat('bone', 3, 4, 5, 7, 8), WING = mat('shroud', 1, 2, 3, 5, 6), WINGD = mat('shroud', 3, 4, 5, 6, 7), VEN = mat('moss', 0, 1, 2, 4, 5, { bright: true }), VEIL = mat('holy', 0, 1, 2, 4, 6), HIDE = mat('ink', 4, 5, 6, 7, 8), GO = C.gold, WAX = mat('bone', 0, 0, 1, 3, 4);
+const FL = mat('skin', 1, 2, 3, 5, 6), FLD = mat('skin', 3, 4, 5, 6, 7), RAW = mat('blood', 0, 2, 3, 5, 6), RAWD = mat('blood', 3, 4, 5, 6, 7), BONE = mat('bone', 0, 1, 3, 5, 6), BONED = mat('bone', 3, 4, 5, 7, 8), WING = mat('shroud', 0, 1, 2, 4, 6), WINGD = mat('shroud', 2, 3, 4, 6, 7), VEN = mat('moss', 0, 1, 2, 4, 5, { bright: true }), VEIL = mat('holy', 0, 1, 2, 4, 6), HIDE = mat('ink', 4, 5, 6, 7, 8), GO = C.gold, WAX = mat('bone', 0, 0, 1, 3, 4);
 const stitch = (F, x, y, n, c = 'ink7') => { for (let i = 0; i < n; i++) { F.dot(x - 1, y + i * 3, c); F.dot(x + 1, y + i * 3, c); F.dot(x, y + i * 3, 'crimson2'); } };
 // Everything is drawn round x = 0 and mirrored by hand: a part has a left and a right, so it sits straight in its socket.
 const both = (fn) => { for (const s of [-1, 1]) fn(s); };
@@ -31,21 +30,56 @@ const P = [
 ];
 function part(i) { const F = new Fig(40, 44); P[i](F, 20, 21); return mir(F.frame(20, 22)); }
 
-// On the back, behind the Saint, who faces right: the part comes over the far shoulder or hangs between the shoulder blades. (0, 0) is where
-// it is sewn on; x runs behind the back (to the left).
-const W = [
-  (F, x, y, t) => { const a = sin(t) * 3, b = sin(t + 1) * 1.6; F.limb(() => { F.piece(chain([[x + 3, y + 3, 2.6], [x - 6, y - 5, 2.4], [x - 5 + a * 0.4, y - 14, 1.9]]), FL); F.piece(ell([x - 4 + a * 0.6, y - 17], 2.8, 2.6), FL); for (const [dx, dy] of [[-5, -4], [-2, -7], [1.5, -7], [4.5, -4.4]]) F.piece(chain([[x - 4 + a * 0.6 + dx * 0.4, y - 18, 1.2], [x - 4 + a + dx, y - 18 + dy * 0.7 + b * 0.4, 1], [x - 4 + a * 1.3 + dx * 1.25, y - 18 + dy + b, 0.8]]), FL); }); stitch(F, x - 2, y - 4, 3); },
-  (F, x, y, t) => { const k = 1 + 0.12 * Math.max(0, sin(t * 2)); for (const [dx, dy] of [[4, -7], [6, 4]]) F.piece(chain([[x - 5, y, 1.5], [x + dx, y + dy, 1.2]]), RAWD); F.piece(ell([x - 7, y + 1], 6 * k, 7 * k, -0.4), RAW); F.line([[x - 13, y], [x - 7, y + 2], [x - 1, y]], 'iron2'); F.line([[x - 10, y - 5], [x - 6, y + 7]], 'iron3'); },
-  (F, x, y, t) => { let px = x + 1, py = y - 9; for (let i = 0; i < 8; i++) { const a = 1.9 + i * 0.1 + sin(t + i * 0.6) * 0.09, nx = px + cos(a) * 4.6, ny = py + sin(a) * 4.6; F.piece(poly([[px - 5 + i * 0.4, py - 3], [px - 1, py - 1.5], [px, py + 1.6]]), BONED); F.piece(ell([px, py], 2.6 - i * 0.16, 2.1), BONE); px = nx; py = ny; } F.piece(chain([[px + 0.6, py - 2, 1.2], [px - 1, py + 3, 0.7]]), BONED); },
-  (F, x, y, t) => { const o = sin(t) * 0.8; for (let i = 0; i < 4; i++) { const Y = y - 9 + i * 5; F.piece(chain([[x + 4, Y - 1, 1.6], [x - 6 - o, Y - 4, 1.5], [x - 12 - o * 1.6, Y, 1.3], [x - 11 - o * 1.6, Y + 5, 1]]), i % 2 ? BONED : BONE); } },
-  (F, x, y, t) => { const s = (k) => sin(t - k) * 2.4; F.piece(poly([[x + 4, y - 9], [x - 4, y - 8], [x - 10 + s(0.3), y + 2], [x - 16 + s(0.9), y + 14], [x - 20 + s(1.5), y + 26], [x - 14 + s(1.4), y + 22], [x - 11 + s(1.7), y + 30], [x - 6 + s(1.2), y + 20], [x + 1, y + 24], [x + 4, y + 8]], { smooth: 3 }), VEIL); F.fold([[x - 2, y - 5], [x - 7 + s(0.4), y + 6], [x - 12 + s(1), y + 20]], 1); F.fold([[x + 1, y - 2], [x - 3 + s(0.6), y + 16]], 1); },
-  (F, x, y, t) => { const s = sin(t) * 1.6; F.piece(chain([[x + 3, y - 8, 1.4], [x - 5, y - 14, 1.2], [x - 10 + s * 0.4, y - 10, 1], [x - 11 + s, y - 5, 1]]), FLD); F.piece(ell([x - 11 + s, y + 1], 5, 6), mat('rot', 0, 1, 2, 4, 5)); F.piece(ell([x - 11 + s, y + 2], 2.8, 3.4), C.flame, { cast: 0 }); F.piece(ell([x - 11 + s, y + 2.4], 1.3, 1.8), C.hot, { cast: 0 }); },
-  (F, x, y, t) => { const f = [0, 0.5, 1, 0.5][Math.round(t / (Math.PI / 2)) % 4], w = (k, M, dx, dy) => { const p = F.piece(poly([[x + 2 + dx, y + 1 + dy], [x - 3 + dx, y - 14 + f * 7 * k + dy], [x - 15 + f * 5 + dx, y - 20 + f * 12 * k + dy], [x - 19 + f * 6 + dx, y - 13 + f * 11 * k + dy], [x - 14 + f * 4 + dx, y - 3 + f * 6 * k + dy], [x - 17 + f * 5 + dx, y + 3 + f * 3 + dy], [x - 6 + dx, y + 6 + dy]], { smooth: 3 }), M); F.fold([[x, y + dy], [x - 14 + f * 4 + dx, y - 14 + f * 10 * k + dy]], 1, p); F.fold([[x, y + 1 + dy], [x - 14 + f * 4 + dx, y + 1 + f * 3 + dy]], 1, p); return p; }; w(0.8, WINGD, 6, -4); w(1, WING, 0, 0); for (const q of [0, 4]) F.line([[x - 7 + f * 2 - q, y - 15 + f * 8 + q * 0.4], [x - 10 + f * 3 - q, y - 9 + f * 8 + q * 0.3], [x - 9 + f * 3 - q, y - 2 + f * 5]], q ? 'sand2' : 'shroud0'); },
-  (F, x, y, t) => { const k = 1 + 0.08 * sin(t); F.piece(chain([[x + 2, y - 7, 1.6], [x - 6, y - 4, 1.4], [x - 7, y + 10, 1.1]]), FLD); F.piece(ell([x - 9, y - 3], 5.4 * k, 6.4 * k, 0.3), VEN); F.piece(ell([x - 3, y + 5], 4 * k, 5 * k), VEN); F.piece(ell([x - 10.4, y - 5.6], 1.3, 1), mat('moss', 0, 0, 0, 1, 2, { bright: true }), { cast: 0 }); F.dot(x - 7.5, y + 12 + Math.round((t / 1.57) * 1.5), 'moss1'); },
-  (F, x, y, t) => { F.piece(chain([[x + 4, y - 8, 0.9], [x - 5, y - 6, 0.9], [x - 11, y + 1, 0.9]]), C.rope); for (const [i, [dx, dy]] of [[-1, -6], [-5, -4], [-9, -1]].entries()) { const s = sin(t + i) * 1.4; F.piece(chain([[x + dx, y + dy, 1.7], [x + dx + s * 0.5, y + dy + 5, 1.8], [x + dx + s, y + dy + 10, 1.3]]), i % 2 ? FLD : FL); F.piece(ell([x + dx + s * 0.4, y + dy + 4], 2.3, 1.1), GO); } },
-  (F, x, y, t) => { const q = sin(t) * 0.05; F.piece(ell([x - 4, y - 5], 11, 4.6, -0.35 + q), C.woodD); F.piece(ell([x - 4, y - 5.6], 7.6, 2, -0.35 + q), HIDE, { cast: 0 }); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + q, X = x - 4 + cos(a) * 11, Y = y - 5 + sin(a) * 5 - cos(a) * 3.6; F.piece(poly([[X - 1.2, Y], [X + cos(a) * 5, Y + sin(a) * 4 - 1.4], [X + 1.2, Y + 0.6]]), C.wood); } },
+// On the body (round 217). (0, 0) is the ground between the feet of somebody standing still who faces right; the head's middle is about
+// (4, -42), the chest (1, -26), the back's edge x -9, the hip y -16. Each part is drawn twice: `B` behind the body, `W` over it (either may
+// be left out), so it goes round the body and never lies on it like a sticker. t runs once round in the four frames.
+const B = [
+  // a whole arm, sewn on behind the far shoulder, reaching up past the head; its fingers open and close
+  (F, t) => { const a = sin(t) * 1.6, o = 1.05 + 0.16 * sin(t + 1), X = -14 + a, Y = -55; F.limb(() => { F.piece(chain([[-5, -29, 3], [-15, -32, 3], [-20, -39, 2.7]]), FLD); F.piece(chain([[-20, -39, 2.8], [-18 + a * 0.4, -47, 2.4], [X, Y, 1.9]]), FL); F.piece(ell([X + 0.4, Y - 3], 3.2, 3.2), FL); for (const [dx, dy] of [[-6.5, -5], [-3, -9.5], [1, -10], [5, -7.5]]) F.piece(chain([[X + dx * 0.4, Y - 4, 1.5], [X + dx * 0.8 * o, Y - 3 + dy * 0.7, 1.2], [X + dx * o, Y - 3 + dy, 0.9]]), FL); F.piece(chain([[X + 2, Y - 2, 1.4], [X + 6.5, Y - 2.5, 1.1]]), FL); }); F.line([[-17, -45], [-22, -43]], 'crimson2'); F.dot(-19, -46, 'ink7'); F.dot(-20, -43, 'ink7'); },
+  null,
+  null,
+  // the cage behind the back; its ends come round in front
+  (F, t) => { const o = sin(t) * 1.1; for (let i = 0; i < 3; i++) { const Y = -34 + i * 7.6; F.piece(chain([[0, Y - 3, 1.2], [-9, Y - 4.4, 1.5], [-17 - o * 1.4, Y - 1.4, 1.7], [-18 - o * 1.6, Y + 3, 1.5], [-11, Y + 4, 1.1]]), BONE); } F.piece(chain([[-14 - o, -38, 1.8], [-16 - o, -14, 1.5]]), BONED); },
+  // the veil: from both shoulders, blowing back from the body although nothing blows
+  (F, t) => { const s = (k) => sin(t - k) * 2.6; const v = F.piece(poly([[2, -38], [-9, -38], [-17 + s(0.3) * 0.3, -31], [-23 + s(0.9) * 0.8, -20], [-34 + s(1.6), -9 + s(1)], [-27 + s(1.4), -8], [-29 + s(2), 0 + s(1.3) * 0.4], [-21 + s(1.5) * 0.7, -4], [-18 + s(1.9) * 0.6, 4], [-10, -5], [0, -20]], { smooth: 3 }), VEIL); F.fold([[-11, -35], [-17 + s(0.6) * 0.5, -22], [-27 + s(1.4), -8]], 1, v); F.fold([[-8, -30], [-15, -16], [-20 + s(1.6) * 0.5, -3]], 1, v); },
+  // the lamp: its stalk comes out of the neck and bends over the head
+  (F, t) => { const s = sin(t) * 1.3; F.piece(chain([[-6, -31, 2.6], [-14, -42, 2.3], [-13 + s * 0.3, -56, 2], [-3 + s * 0.6, -66, 1.7], [9 + s * 0.8, -66, 1.4], [16 + s, -58, 1.1]]), FLD); for (const [x, y] of [[-14, -46], [-11.6, -57], [-4, -65]]) F.dot(x, y, 'ink7'); },
+  // the wings: the near one spread wide, the far one behind it
+  (F, t) => { const f = [0, 0.5, 1, 0.5][Math.round(t / (Math.PI / 2)) % 4], w = (k, M, dx, dy) => { const p = F.piece(poly([[-3 + dx, -28 + dy], [-7 + dx, -44 + f * 5 * k + dy], [-20 + f * 4 + dx, -56 + f * 12 * k + dy], [-31 + f * 5 + dx, -53 + f * 14 * k + dy], [-28 + f * 4 + dx, -40 + f * 9 * k + dy], [-23 + f * 2 + dx, -33 + f * 5 * k + dy], [-28 + f * 3 + dx, -25 + f * 3 + dy], [-22 + dx, -15 + dy], [-11 + dx, -19 + dy]], { smooth: 3 }), M); for (const [a, b] of [[-29, -51], [-26, -39], [-25, -24], [-17, -18]]) F.fold([[-5 + dx, -28 + dy], [(a - 5) / 2 + dx, (b - 28) / 2 + f * 4 * k + dy], [a + f * 4 + dx, b + (b < -35 ? f * 11 * k : 1) + dy]], 1, p); return p; }; w(0.6, WINGD, 9, -8); const p = w(1, WING, 0, 0); F.line([[-28 + f * 4, -48 + f * 12], [-22 + f * 3, -43 + f * 9], [-15 + f * 2, -46 + f * 7]], 'shroud6'); F.line([[-26 + f * 3, -44 + f * 11], [-21 + f * 3, -39 + f * 8], [-14 + f * 2, -41 + f * 6]], 'shroud2'); F.line([[-24 + f * 2, -23 + f * 2], [-17, -21], [-12, -24]], 'shroud6'); },
+  // the venom: two swollen sacs under the shoulder blade, a duct that drips
+  (F, t) => { const k = 1 + 0.09 * sin(t); F.piece(chain([[-6, -33, 1.8], [-15, -36, 1.6], [-20, -28, 1.4]]), FLD); F.piece(chain([[-14, -15, 1.6], [-19, -9, 1.2], [-20, -5, 0.9]]), FLD); const a = F.piece(ell([-16, -28], 7.4 * k, 8.6 * k, 0.25), VEN); F.fold([[-19, -34], [-20, -27], [-17, -21]], 1, a); const b = F.piece(ell([-13, -16], 5.6 * k, 6.4 * k), VEN); F.fold([[-15, -20], [-16, -15], [-13, -11]], 1, b); F.piece(ell([-18.6, -32], 1.8, 1.4), mat('moss', 0, 0, 0, 1, 2, { bright: true }), { cast: 0 }); F.dot(-20, -3 + Math.round(t / 1.57) * 1.4, 'moss1'); F.dot(-20, -2 + Math.round(t / 1.57) * 1.4, 'moss2'); },
+  null,
+  // the crown's far half, behind the hood
+  (F, t) => { ring(F, t, true); },
 ];
-function worn(i, k) { const F = new Fig(56, 72); W[i](F, 36, 34, k * Math.PI / 2); return F.frame(36, 34); }
+function ring(F, t, back) {
+  const q = sin(t) * 0.04, at = (a) => [2.6 + cos(a) * 12, -49 - sin(a) * 3.4 - cos(a) * 1.2], A = back ? [0.1, Math.PI - 0.1] : [Math.PI - 0.1, Math.PI * 2 + 0.1], pts = []; for (let i = 0; i <= 8; i++) pts.push([...at(A[0] + (A[1] - A[0]) * i / 8), 1.3]); F.piece(chain(pts), back ? C.woodD : C.wood);
+  for (const [u, l, dn] of back ? [[0.2, 4], [0.5, 5], [0.8, 4]] : [[0.03, 5], [0.24, 4, 1], [0.42, 6], [0.62, 4, 1], [0.78, 6], [0.97, 5]]) { const a = A[0] + (A[1] - A[0]) * u + q, [x, y] = at(a), o = cos(a) * 3.4; F.piece(poly([[x - 1.3, y], [x + o, y + (dn ? l : -l - 1)], [x + 1.3, y]]), C.wood); }
+}
+const W = [
+  // the arm's stitches, over the shoulder
+  (F) => { F.piece(chain([[-8, -31, 2.2], [-3, -32, 2]]), FLD); for (const x of [-7, -4.6, -2.2]) { F.line([[x, -34], [x + 0.6, -29]], 'crimson2'); } },
+  // the heart: hung in front of the chest from two cut vessels, wired in, beating
+  (F, t) => { const b = Math.max(0, sin(t * 2 + 0.4)), k = 1 + 0.14 * b; F.piece(poly([[2, -34], [7, -30], [8.6, -23], [6, -16], [1.6, -12.6], [-3, -16.6], [-5.4, -23], [-3.4, -30]], { smooth: 3 }), HIDE, { flat: true, cast: 0 }); for (const [x, y] of [[-5, -28], [-6.6, -22], [-4.6, -16.4], [8.4, -28], [9.6, -22], [7.4, -16.4]]) { F.line([[x - 1, y], [x + 1.4, y]], 'bone4'); } F.piece(chain([[-0.6, -31.6, 1.1], [0.4, -27, 1.4]]), RAWD); F.piece(chain([[4.4, -32, 1.1], [3.6, -27, 1.4]]), FLD); const h = F.piece(poly([[-1.8, -27.4], [2, -28.2], [5.4 * k, -26.4], [6.2 * k, -22.4], [4, -18.4], [1, -15.6 + b], [-1.8, -18.8], [-3.2 * k, -23]], { smooth: 4 }), mat('blood', 0, 1, 2, 4, 5)); F.fold([[2.4, -26], [0.6, -22], [2, -18]], 1, h); F.piece(ell([-0.6, -25], 1.4, 1), mat('blood', 0, 0, 0, 1, 2), { cast: 0 }); F.line([[-4, -21], [1.4, -20], [7, -21.6]], 'iron1'); },
+  // the spine: sewn on from the nape down the back's edge, then away from the body, its last bones raised
+  (F, t) => { const K = [[-6, -41], [-10, -36], [-12.6, -30], [-14, -24], [-15.4, -18], [-17.6, -12.4], [-21, -8], [-25.4, -6], [-29.8, -7.4], [-33, -10.8], [-35, -15]], P = K.map(([x, y], i) => { const u = Math.max(0, i - 3) / 7, s = sin(t - i * 0.45) * 2.4 * u; return [x + s * 0.4, y + s]; }), n = P.length - 1;
+    for (let i = n; i >= 0; i--) { const [x, y] = P[i], [a, b] = P[Math.max(0, i - 1)], [c, d] = P[Math.min(n, i + 1)], L = Math.hypot(c - a, d - b) || 1, ux = (c - a) / L, uy = (d - b) / L, w = 6.4 - i * 0.3; F.piece(poly([[x - ux * 1.4, y - uy * 1.4], [x - uy * w, y + ux * w + uy * 1.6], [x + ux * 1.6, y + uy * 1.6]]), BONED); F.piece(ell([x, y], 3 - i * 0.13, 2.8 - i * 0.13), BONE); if (i < 4) F.dot(x + 3, y, 'crimson2'); } const [x, y] = P[n]; F.piece(poly([[x - 1.6, y + 0.6], [x - 1, y - 7], [x + 1.8, y]]), BONE); },
+  // the ribs' ends, closed over the chest like fingers
+  (F, t) => { const o = sin(t) * 0.8; for (let i = 0; i < 3; i++) { const Y = -31 + i * 7.6, r = [7, 9, 7][i]; F.piece(chain([[-12, Y + 0.6, 1.3], [-6, Y - 1.4 - o * 0.3, 1.5], [r - 4, Y - 0.4, 1.3], [r - 1 + o * 0.5, Y + 2, 1], [r + o, Y + 5, 0.6]]), BONE); } },
+  // the veil's knot at the throat
+  (F, t) => { F.piece(poly([[-15, -34], [-10, -38], [-2, -36.4], [8, -33], [6.4, -30], [-1, -32.6], [-10, -31.6], [-16, -27]], { smooth: 2 }), VEIL); F.piece(poly([[4, -32], [7.4, -31], [6.6 + sin(t) * 0.8, -20], [3.6 + sin(t) * 0.8, -22.6]]), VEIL); },
+  // the light itself, hanging before the face
+  (F, t) => { const s = sin(t) * 1.3; F.piece(chain([[14 + s * 0.9, -61, 1.2], [17 + s, -56, 1.1]]), FLD); F.piece(poly([[17 + s, -57], [21 + s, -52], [22.4 + s, -46], [19.6 + s, -41.6], [14.4 + s, -41.6], [11.6 + s, -46], [13 + s, -52]], { smooth: 3 }), FL); F.piece(poly([[17 + s, -53], [20 + s, -47], [18.6 + s, -42.6], [15.4 + s, -42.6], [14 + s, -47]], { smooth: 3 }), C.flame, { cast: 0 }); for (const d of [-2.2, 2.2]) F.line([[17 + s, -56], [17 + s + d, -49], [17 + s + d * 0.8, -42]], 'skin5'); },
+  null,
+  // the duct, over the shoulder and into the arm
+  (F, t) => { F.piece(chain([[-9, -34, 1.5], [-2, -34, 1.4], [3, -29, 1.3], [6, -25, 1.2]]), mat('moss', 1, 2, 3, 5, 6)); F.piece(ell([6.4, -24.4], 1.8, 1.5), RAW); F.dot(3 - Math.round(t / 1.57), -30 - Math.round(t / 1.57), 'moss0'); },
+  // the fingers: a cord of them round the hip, a ring on each, never still
+  (F, t) => { F.piece(chain([[-10, -20, 0.9], [-3, -17.4, 0.9], [4, -17.6, 0.9], [9, -20, 0.9]]), C.rope); [[-8.8, -19, 9], [-3.4, -17.4, 11.6], [2.4, -17.2, 11], [7.6, -18.8, 9]].forEach(([x, y, l], i) => { const s = sin(t + i * 1.7) * 1.4; F.piece(chain([[x, y + 0.6, 1.5], [x + s * 0.3, y + l * 0.55, 1.8], [x + s, y + l, 1.2]]), i === 3 ? FLD : FL); F.piece(ell([x + s * 0.25, y + l * 0.4], 2.3, 1.1), GO); F.dot(x + s, y + l + 0.8, 'ink7'); }); },
+  // the crown's near half, over the brow
+  (F, t) => { ring(F, t, false); },
+];
+// 92 wide with the middle at 44, as the heroes' frames (116 and 56): turned round, a frame moves by the same 4 pixels as theirs.
+function worn(L, i, k) { const F = new Fig(92, 88); F.pose = { rot: 0, pivot: [0, 0], dx: 44, dy: 73 }; if (L[i]) L[i](F, k * Math.PI / 2); return Object.assign(F.frame(44, 78), { posed: false }); }
 
 // The needle table: a heavy board on trestles, what is being worked on under a cloth, and parts on hooks. The needle is held by nobody.
 function table(k) {
@@ -79,4 +113,4 @@ function bundle(g, k) {
   const b = F.piece(poly([[x - 11, y - 2], [x - 11, y - 8], [x - 5, y - 14 - k], [x + 3, y - 13 - k], [x + 10, y - 8], [x + 11, y - 2], [x + 4, y + 1], [x - 6, y + 1]], { smooth: 4 }), L); F.fold([[x - 7, y - 11], [x - 4, y - 5], [x - 7, y]], 1, b); F.fold([[x + 4, y - 11], [x + 3, y - 4], [x + 6, y]], 1, b);
   F.piece(ell([x - 3, y - 4], 3.4, 2.4), RAWD, { cast: 0 }); F.line([[x - 11, y - 6], [x - 1, y - 8], [x + 10, y - 6]], 'sand3'); F.line([[x - 1, y - 13], [x - 1, y]], 'sand4'); return F.frame(x, y);
 }
-export default { graft: { drop: () => [0, 1, 2].flatMap((g) => [bundle(g, 0), bundle(g, 1)]), part: () => P.map((_, i) => part(i)), worn: () => W.flatMap((_, i) => [0, 1, 2, 3].map((k) => worn(i, k))), table: () => [0, 1, 2, 3, 4, 5, 6, 7].map(table) } };
+export default { graft: { drop: () => [0, 1, 2].flatMap((g) => [bundle(g, 0), bundle(g, 1)]), part: () => P.map((_, i) => part(i)), back: () => B.flatMap((_, i) => [0, 1, 2, 3].map((k) => worn(B, i, k))), front: () => W.flatMap((_, i) => [0, 1, 2, 3].map((k) => worn(W, i, k))), table: () => [0, 1, 2, 3, 4, 5, 6, 7].map(table) } };

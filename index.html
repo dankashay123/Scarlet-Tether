@@ -8332,7 +8332,7 @@ const OPT_ROWS = [
   { sec: 0, k: 'nums', name: 'DAMAGE NUMBERS', vals: ['all', 'crits', 'taken', 'off'], seg: ['ALL', 'CRITS', 'TAKEN', 'OFF'], show: (v) => (v === 'taken' ? 'DAMAGE TAKEN' : v === 'off' ? 'OFF (NONE)' : v.toUpperCase()) },
   { sec: 0, k: 'gore', name: 'GORE', vals: ['full', 'less', 'off'], seg: ['FULL', 'LESS', 'OFF'], show: (v) => (v === 'off' ? 'OFF (DUST)' : v.toUpperCase()) }, // round 181
   { sec: 0, k: 'light', name: 'BRIGHTNESS', vals: ['dark', 'normal', 'bright'], seg: ['DARK', 'NORMAL', 'BRIGHT'], show: (v) => v.toUpperCase() }, // round 194
-  { sec: 0, k: 'graftshow', name: 'GRAFT ON YOUR BACK', vals: [false, true], seg: ['OFF', 'ON'], show: (v) => (v ? 'ON' : 'OFF') }, // round 216
+  { sec: 0, k: 'graftshow', name: 'GRAFTS ON YOUR BODY', vals: [false, true], seg: ['OFF', 'ON'], show: (v) => (v ? 'ON' : 'OFF') }, // round 216
   { sec: 0, k: 'gemring', name: 'GEMS AROUND YOU', vals: [false, true], seg: ['OFF', 'ON'], show: (v) => (v ? 'ON' : 'OFF') }, // round 210
   { sec: 0, k: 'text', name: 'TEXT SIZE', vals: ['small', 'normal', 'large'], seg: ['SMALL', 'NORMAL', 'LARGE'], show: (v) => v.toUpperCase() },
   { sec: 1, k: 'music', name: 'MUSIC', vals: [0, 1, 2, 3], seg: VOL_SEG, show: (v) => (v ? '#'.repeat(v) : 'OFF') },
@@ -15902,12 +15902,25 @@ function graftTick(dt) {
   if (!gf('lamp') || game.scene !== 'wound' || player.hp <= 0 || (player.lampT = (player.lampT || 0) - dt) > 0) return; player.lampT = 0.5; const [lo, hi] = T.crossbow.dmg;
   for (const e of nearestFoes(player.x, player.y, 12, 74 * WS)) if (!e.dead && !(e.spawnDelay > 0)) { hurtEnemy(e, rand(lo, hi) * gf('lamp') / 200, false, 0, 0, 0, { kind: 'graft', status: true }); if (!LOWFX) vemit(e.x + rand(-6, 6), e.y - 6, { n: 2, ramp: 'fire', sp: 14, up: 40, life: 0.4, size: 2, glow: 3 }); }
 }
-// On the Saint: the best one at work, sewn to the back; it moves by itself.
-function drawGraft(lit) {
-  const p = player, B = G && G.grafts && G.grafts[0]; if (!B || !opt('graftshow') || p.hp <= 0 || game.state === 'dead' || (isMelee() && (p.spinUntil || 0) > game.time)) return; const D = GRAFT_BY[B[0]], dash = p.anim === 'dash', run = p.anim === 'run';
-  const x = Math.round(p.x + D.at[0] * p.face - (dash ? 5 * p.face : 0)), y = Math.round(p.y + D.at[1] + (dash ? 4 : run ? Math.round(Math.abs(Math.sin(p.animT * 12)) * -1.4) : 0)), rate = D.id === 'wings' ? (run || dash ? 13 : 5) : D.id === 'heart' ? 5 : run ? 7 : 3.4;
-  if (lit) { if (D.id === 'lamp') glowRGB(x - 11 * p.face, y + 2, 26 + Math.sin(game.time * 6) * 2, D.rgb, 0.55); return; }
-  if (SPR.graft) spr('graft', 'worn', D.i * 4 + Math.floor(game.time * rate) % 4, x, y, { flip: p.face < 0 });
+// Round 217: on the body. Each part has a picture behind the body and one over it (`back`, `front`), drawn for somebody standing still;
+// bodyShift finds how far the head and the chest of any frame have moved from that, by laying the standing frame's own pixels over it.
+const BODY_AT = {}, GRAFT_SPOT = { lamp: 0, crown: 0, spine: 1, hand: 1 }; // 0: goes with the head, else with the chest
+function framePix(sheet, f) { const c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(IMG[sheet], f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); return g.getImageData(0, 0, f.w, f.h).data; }
+function bodyShift(sheet, anim, i) {
+  const key = `${sheet} ${anim} ${i}`; if (key in BODY_AT) return BODY_AT[key]; const A = SPR[sheet], f0 = A.anims.idle[0], f = frameOf(sheet, anim, i); if (f === f0) return (BODY_AT[key] = [0, 0, 0, 0]);
+  let P0, P1; try { P0 = framePix(sheet, f0); P1 = framePix(sheet, f); } catch { return (BODY_AT[key] = [0, 0, 0, 0]); }
+  const a0 = [f0.ax ?? Math.floor(f0.w / 2), f0.ay ?? f0.h], a1 = [f.ax ?? Math.floor(f.w / 2), f.ay ?? f.h], fit = (x0, y0, x1, y1, gx, gy) => {
+    const T = []; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const X = x + a0[0], Y = y + a0[1], k = (Y * f0.w + X) * 4; if (X >= 0 && Y >= 0 && X < f0.w && Y < f0.h && P0[k + 3] > 99) T.push([x, y, P0[k], P0[k + 1], P0[k + 2]]); }
+    let best = [0, 0], bs = 1e9; for (let dy = gy - 9; dy <= gy + 12; dy++) for (let dx = gx - 12; dx <= gx + 16; dx++) { let n = (Math.abs(dx - gx) + Math.abs(dy - gy)) * T.length * 0.4; for (const [x, y, r, g, b] of T) { const X = x + dx + a1[0], Y = y + dy + a1[1], k = (Y * f.w + X) * 4; n += X < 0 || Y < 0 || X >= f.w || Y >= f.h || P1[k + 3] < 99 ? 260 : Math.abs(P1[k] - r) + Math.abs(P1[k + 1] - g) + Math.abs(P1[k + 2] - b); if (n > bs) break; } if (n < bs) { bs = n; best = [dx, dy]; } }
+    return best; };
+  const h = fit(-6, -56, 14, -38, 0, 0), t = fit(-7, -36, 8, -20, Math.round(h[0] * 0.6), Math.round(h[1] * 0.7)); return (BODY_AT[key] = [...h, ...t]);
+}
+// lay: 'back', 'front' or 'lit'. The parts at work, each where it is sewn on.
+function drawGraft(lay, c = player.cast) {
+  const p = player, B = G && G.grafts; if (!B || !B.length || !c || !opt('graftshow') || p.hp <= 0 || c[1] === 'die' || c[1] === 'spin') return; const [sheet, anim, i, flip, , dx] = c, S = bodyShift(sheet, anim, i), d = flip ? -1 : 1, fast = p.anim === 'run' || p.anim === 'dash';
+  for (const [id] of B) { const D = GRAFT_BY[id], q = GRAFT_SPOT[id] === 0 ? 0 : 2, x = Math.round(p.x + dx + S[q] * d), y = Math.round(p.y + S[q + 1]), rate = id === 'wings' ? (fast ? 13 : 5) : id === 'heart' ? (p.hp < p.maxHp * 0.35 ? 9 : 5) : fast ? 7 : 3.4;
+    if (lay === 'lit') { if (id === 'lamp') glowRGB(x + 17 * d, y - 50, 34 + Math.sin(game.time * 6) * 2, D.rgb, 0.6); else if (id === 'heart') glowRGB(x + 2 * d, y - 26, 13 + Math.max(0, Math.sin(game.time * rate * Math.PI)) * 6, D.rgb, 0.4); else if (id === 'venom') glowRGB(x - 15 * d, y - 28, 15, D.rgb, 0.28); continue; }
+    if (SPR.graft) spr('graft', lay, D.i * 4 + Math.floor(game.time * rate) % 4, x, y, { flip }); }
 }
 // On a piece's tile: stitches over its lower corner, one knot a grade.
 function graftMark(r, it) {
@@ -17347,7 +17360,7 @@ function render() {
     for (const r of room.rooms) if (r.shrine && !r.shrine.used) glowRGB(r.shrine.x, r.shrine.y - 26, 26, SHRINES[r.shrine.shrineKind].rgb, 0.4);
   }
   drawAbilitiesGlow();
-  drawFloatBowGlow(); drawSwingGlow(); drawVDaggerGlow(); drawPfxGlow(); drawRelicGlow(); gemRing(false, true); candleRing(false, true); drawGraft(true);
+  drawFloatBowGlow(); drawSwingGlow(); drawVDaggerGlow(); drawPfxGlow(); drawRelicGlow(); gemRing(false, true); candleRing(false, true); drawGraft('lit');
   if (game.scene === 'wound') { drawSkillsGlow(); drawGlassGlow(); }
   glowVparts();
   const BF = boltFx();
@@ -17678,7 +17691,7 @@ function gemRing(front, glowOnly) {
   if (low === 4 && !LITE) for (let c = 0; c < 4; c++) { const A = P[c], B = P[(c + 1) % 4], n = 9; for (let k = 1; k < n; k++) { const u = k / n, a = t + (c + u) * Math.PI / 2, s = Math.sin(a); if (s >= 0 !== front || (Math.floor(game.time * 14) + k + c * 3) % 5 === 0) continue; px2(player.x + Math.cos(a) * 25, player.y - 20 + s * 8 + (1 - u) * (A.y - player.y + 20 - A.s * 8) + u * (B.y - player.y + 20 - B.s * 8), GEM_STONES[u < 0.5 ? c : (c + 1) % 4].rgb, 0.75, 1); } }
   for (const o of P) if (o.s >= 0 === front) sprC('gems', 'gem_mote', o.c * 5 + o.q.r, o.x, o.y);
 }
-function drawPlayer() { gemRing(false); candleRing(false); drawGraft(); drawSaint(); gemRing(true); candleRing(true); }
+function drawPlayer() { gemRing(false); candleRing(false); drawSaint(); gemRing(true); candleRing(true); }
 function drawSaint() {
   const p = player; drawSkinAura(p);
   const fps = p.anim === 'dash' ? 18 : p.anim === 'run' ? 16 : 6;
@@ -17704,7 +17717,7 @@ function drawSaint() {
   // Round 194: a blow shoves the whole body back a step; the crossbow's kick rocks it a pixel.
   const shove = anim === 'hit' ? (i === 0 ? 3 : i === 1 ? 2 : 1) : anim === 'idle' && p.xb && p.xb.recoil > 0.55 ? 1 : 0;
   p.cast = [saintSheet(), anim, i, flip, 1, -p.face * shove]; // round 203
-  spr(saintSheet(), anim, i, p.x - p.face * shove, p.y, { flip, white: anim !== 'die' && (p.hurt > 0.25 || blink) });
+  drawGraft('back'); spr(saintSheet(), anim, i, p.x - p.face * shove, p.y, { flip, white: anim !== 'die' && (p.hurt > 0.25 || blink) }); drawGraft('front'); // round 217
   if (anim === 'die' && game.state === 'dead') { // round 183: the fallen Saint washes gold and his halo lifts away
     const t = game.deathT || 0, tk = tintKey(saintSheet(), '255,209,85'); if (tk && t > 0.3) spr(saintSheet(), anim, i, p.x, p.y, { flip, tint: tk, alpha: Math.min(0.55, (t - 0.3) * 1.1) });
     const u = Math.min(1, Math.max(0, (t - 0.2) / 1.3)); if (u > 0 && u < 1) { ctx.globalAlpha = 1 - u; pxRing(p.x, p.y - 30 - u * 46, 9 - u * 2, dimR('gold'), 1, 0.35, 0, 1); ctx.globalAlpha = 1; } }
