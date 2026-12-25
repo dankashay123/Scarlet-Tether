@@ -951,7 +951,9 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   class ... and add an option for each saint to obtain/equip the entire set in the dev menu". (1) Vael's buildings are solid only at their foot; what hides the Saint turns to glass.
   (2) The best build of each class, searched by measuring one system at a time at Vigil 200 (`best.cjs`, `docs/BUILDS.md`), and the dev BUILD tab. (3) The Window over a long stretch of play (`glass.cjs`):
   the glass fills it after about 20 descents, the first whole picture came after 61 and now after 46; the Drowned Bell, the Black Sun and the Last Sheaf did almost nothing (4 to 8%) and now give 15 to 20%, or a sixth less
-  damage taken. (4) Season elites hide and die in their own way. (5) The seasons reach the five regions. (6) The week's descent. (7) Vael talks about the last run. Fixed: THE RESTLESS added no foes from about Station XII.
+  damage taken. (4) Season elites hide and die in their own way. (5) The seasons reach the five regions. (6) The week's descent. (7) Vael talks about the last run. Fixed: THE RESTLESS added no foes from about Station XII. The foes of the Weeping Reliquary were
+  invisible since round 208 (they carry `relic: true`, and the draw list used the same key for the enchants' figures: keep its keys unlike any a monster carries). Loot names keep off people's names
+  (`NAMES_UP`). For the Vesper the fixed test and real play disagreed (Shadow Rush): check rites with `bestplay.cjs`.
 
 - **Round 211:** the owner: "Can you make The Window pieces not the same shapes as torchlight? Like ideally broken pieces of stained glass", three of
   round 210's suggestions, "a pass on the whole game for bugs, code that's not used anymore, issues with anything gameplay related, polishing, etc.",
