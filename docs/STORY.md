@@ -265,6 +265,27 @@ Round 213: once in Vael, one of them can come along, and each tells a story in t
   spade has a second name cut in it, Tamsin's; and finds their own coat, boots and spade in the last open grave. They got up and went
   on working, and did not notice.
 
+## Who the Seamstress sews shut (round 217)
+
+She sewed for the Choir at the needle table in Vael, with an apprentice, Tack, who held the lamp. Each time the Saint died a new body
+came up through the floor and left a hole; the dead use any door, so she closed it. Then the Choir laid the Saint on her table and she
+closed the Saint as well, with red cotton over the heart, forty-four times. She was told it was so that the Saint would not hurt. It was
+so that the Saint would not hear Osanne calling. The last time she left it open, one finger wide, took her needle and went down before
+anybody could look. That is why this Saint remembers. Told in three parts (`SIDE.seam0` to `seam2`): her thimble with 44 scratched in it,
+the papers on the hanging robes, and Tack's shears, with which the Saint cuts the last thread.
+
+## The other Saints (round 217)
+
+Vael is not the only town with a Saint. Three of them come down the same stairs:
+
+- **Corvin the Unsent**: nobody sent them. A robe of flour sacks, a halo from a barrel. Wants to be written down as a Saint.
+- **Bera of the Harbour**: an oilskin, a net and two hooks; paid by the head. Pulled nine Saints out of the water last winter, all in
+  the same robe: earlier bodies of ours.
+- **Ilse who keeps the glass**: wears the leads of a drowned church's last window. Each Warden has a piece of it, and the hooded figure
+  in the window holds its head the way the Saint does.
+
+They are neither good nor bad. They remember how the Saint treated them.
+
 ## Older characters
 
 Characters that finished today's story keep everything. The gate is open for them from the

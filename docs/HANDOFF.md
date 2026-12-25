@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-25, after round 216 (build 216 on `master`). Read
+Last updated 2026-12-25, after round 217 (build 217 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -378,6 +378,8 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## Next steps (ideas, building on what is there)
 
+- **After round 217:** (1) ask the owner how often another Saint turns up (17% of descents from Station IV, `RIVAL.share`) and whether the race is close: the pilot ends within a few percent of them, first about two times in three; (2) ask whether the last stands from Station XX are fair (14 to 32 s, `laststand.cjs`); (3) the three other Saints have no story of their own yet
+  beyond a look at trust 3; two of them could meet, or one could be found in Vael; (4) the pilot never talks to them (auto play treats them as a race and nothing is stolen); (5) `AUTO_CUT` is still false at the owner's wish: reminded in round 217, remind again by round 220.
 - **After round 216:** (1) ask the owner how a seam feels by hand: the pilot reaches the workroom in 10 to 27 s with the needle at `SEAM.speed` 33 px a second, so a player who fights every pack has about 35; (2) ask whether the ten grafts' costs are felt
   (they are fixed, the powers grow by grade) and whether three at once is the right limit; (3) the Seamstress could have a quest or a word with the player: nobody in Vael speaks of her yet; (4) `BEST` builds do not wear grafts, and `mightParts` does not count them on purpose for the ones with a fight-only effect: check both;
   (5) `AUTO_CUT` is still false at the owner's wish: remind the owner in round 217 or 218.
@@ -963,6 +965,8 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 
 ## History by round
 
+- **Round 217:** the owner: "All" (round 216's five ideas). (1) Grafts: all ten show on the body, their costs are felt and seen. (2) The best builds wear their best three grafts (`best.cjs` stage `graft`: +36% for the Saint, +23% the Vesper, +17% the Anchoress), also in the dev BUILD tab. (3) The Seamstress's story: Tack, her apprentice, at the needle table, three quests, the red thread as a look.
+  (4) Last stands: from Station XX each of the twelve Wardens gets up once more with an attack of its own. (5) Another Saint: Corvin the Unsent, Bera of the Harbour and Ilse who keeps the glass come down too, fill their own Toll, and can be joined, robbed, fought or beaten to the bell; they remember it. New: `rival.mjs`, `round217.cjs`, `race.cjs`, `laststand.cjs`.
 - **Round 216:** the owner: "All" (five suggestions). (1) Empty House: each candle's experience is paid over seconds (`runXp`), at most three levels a candle; the dust sheets change place while nobody looks, and what walks there gets up from under one. (2) Messages in menus find a free place (`noteSpot`).
   (3) Measured with `keeps.cjs`: the Offering Wall reaches its marks after about 17, 42, 75 and 116 descents, left as it was; omen cards ranked too slowly, so laid cards are favoured and ranks need 1, 3 and 5 copies (first rank II after 17 descents, first rank III after 49). (4) Grafts: ten pieces of elites, sewn on at the needle table in the north of Vael, each a power and a cost.
   (5) Seams: a sewn cut in the floor that tears open with the Toll; behind it a passage 90 tiles long that is sewn shut behind the Saint, the Seamstress at its end, one of three things to take, sometimes a deeper one behind it. Also: the death screen no longer says FROM ITS THE TIDE. Four sounds (`seam_*`).
