@@ -12,7 +12,7 @@ const out = {};
   for (let i = 0; i < 12 && await p.evaluate(() => HS.game.state === 'dialog'); i++) { await p.mouse.click(400, 200); await p.waitForTimeout(120); }
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.story = HS.STORY.length; HS.SAVE.eliteKills = 10; HS.ensureQuests(); HS.SAVE.crierDay = 0; HS.SAVE.name = 'MARA'; });
   // News: Station III's Warden killed (opens the Drowned Nave) and a Vigil record since the Crier last called.
-  await p.evaluate(() => { HS.SAVE.crierSeen = { c: 1, v: 3 }; HS.SAVE.cleared = 2; HS.SAVE.vigilBest = 7; const Q = HS.SAVE.q, ids = HS.dailyIds().sort(); Q[ids[0]].st = 'done'; });
+  await p.evaluate(() => { HS.SAVE.crierSeen = { c: 1, v: 3 }; HS.SAVE.cleared = 2; HS.SAVE.vigilBest = 7; HS.SAVE.story = 10; HS.SAVE.eliteKills = 40; window.eval('ensureDailies()'); const Q = HS.SAVE.q, ids = HS.dailyIds().sort(); Q[ids[0]].st = 'done'; });
   out.pending = await p.evaluate(() => HS.crierEvents(false));
   out.bell = await p.evaluate(() => !!HS.crierNews());
   const cr = await p.evaluate(() => { const n = HS.room.npcs.find((m) => m.talk === 'crier'); return { x: n.x, y: n.y }; });

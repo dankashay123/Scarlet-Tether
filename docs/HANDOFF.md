@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-26, after round 222 (build 222 on `master`). Read
+Last updated 2026-12-26, after round 223 (build 223 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -11,7 +11,7 @@ see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
 
 **Rounds 219 to 228 are polish only: suggest nothing new until they are done.** The rule and the plan for
-all ten rounds are in "Rounds 219 to 228" below. The next round is 223.
+all ten rounds are in "Rounds 219 to 228" below. The next round is 224.
 
 **Build 206 (fixes the owner reported while round 207 was being made):** dry-stone walls and stones could close off parts of a region,
 with landmarks behind them: `clearWays` in `makeRegion` now takes away what blocks a way (`tools/tests/ways.cjs` and `marks.cjs`, keep both
@@ -427,7 +427,7 @@ Tarmouth). What was seen is written as seen; what still has to be checked says s
 4. The Gaol and Those Before You: the list as cell doors and robes on hooks, in the style of their halls.
 5. The altar's memory (locked powers are too dark to read), Settings and the pause screen.
 
-**Round 223: fewer taps, less to read**
+**Round 223: fewer taps, less to read** (done, build 223, with two things the owner asked for: the flashing planter and the Ashen Altar's burning. Left over: the smallest phones have no room for the gear page's tiles)
 1. The bag has ten tabs in one row: group them, and keep what is used most in reach of the thumb.
 2. An advanced save has about 20 quests open at once (a tracker read "17 more in quests"): sort them by place, show what can be done here, and say what each pays.
 3. The Descent panel shows about 25 numbers: first what matters for the choice, the rest behind one tap.
@@ -1068,6 +1068,7 @@ Until round 228 is done the plan above decides; ideas for new things in these no
 ## History by round
 
 - **Round 222:** the owner: "All" (the last old windows). (1) The Martyr's vow moved onto the Vows page: its own writ on red cloth with a wax seal beside the ten, a button at the foot on the smallest phone; its place in Vael opens that page, the old page is gone. (2) The Scrying Pool is a pool: three ledges, one a mark, the bet shown in the water, the stake as coins on the rim and in the water once it stands. The Vigil Roll: a scroll on its rods and a wall of 13 niches with redrawn halo stands (an upright ring on a forked post); a tap says how a halo is earned. (3) Plush Stall: tiles with pictures for all 77 looks, the figure at twice its size in the alcove, bolts and dashes shown moving; the shop's pets and skins the same way. (4) The Gaol: cell doors with the elite behind wide bars, lit from behind, the grille drawn up when picked; Those Before You: robes on hooks, a tap shows who wore it. (5) Altar's memory: grey stone copies of the powers not learned yet, names readable, text on parchment; Settings on plates with the notes on a slip; pause: the word on an iron plate, RESUME fills its row.
+- **Round 223:** the owner: "All" (fewer taps, less to read), and two of their own: a stone box flashing through different pictures, and a better animation of the Ashen Altar. (1) The stone planter had three pictures to choose from and the game played them as frames; now only what is listed in `MOVES` moves, and `still.cjs` watches every map for it. (2) The bag's ten tabs are four groups, each with a dot when something in it waits and opening the page last used; the empty card of the gear page holds tiles to the other pages. (3) The quest log is sorted by place, this one first, every quest says what it pays, and the tracker shows what can be done here. (4) The Descent panel shows three cards (the Warden, the foes, the pay); the old tables are behind DETAILS. (5) The altar: the piece is laid down, catches, chars and glows; then its power rises into its socket, or it falls to ash; grinding melts three into a vial; a tap runs ahead. (6) Vael's messages wait for each other and for the menu to close; no loot names under a talk. (7) Every line of 87 windows was read: `WHERE` rows shortened and doubled ones joined, five guide entries cut, the town map's list laid out again (its names were cut off on the smallest phone). `round223.cjs` part `words` finds cut-off text from now on.
   Found on the way: a dye looked for red on every class, so on the Vesper and the Anchoress it changed 6 to 29 pixels a frame; now it dyes their own cloth (`clothOf`). Test: `round222.cjs` (photos, taps, dyes, pause).
 - **Round 221:** the owner: "All" (the Wardens), and while it was made: "When the warden appears and the toll is full, the toll bar should disappear and be replaced with the warden hp bar". (1) `fightLean` moves the view; the share of a Warden hidden behind its bar or off the screen went from 13-52% to 0-10% (`round221.cjs seen`). (2) Nine attack frames for all twelve; warnings run on one
   clock (`windOf`): from the second phase on the marks had been a fifth too slow. A bound Warden that broke loose struck while drawn standing still; repeated charges had no mark; the chain pull followed the Saint until 0.19 s before it struck. No new attacks. (3) One bar, in the Toll's place from the moment the Warden is called. (4) Torn bodies for phases two and three (`worn.mjs`, 24 small sheets loaded when needed).
