@@ -110,9 +110,10 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // BUILD names this version. Raise it whenever a round ships: assets load
 // with it in their URL (so phones never keep stale sheets), and a running
 // game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '220';
+const BUILD = '221';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '221': ['WARDENS SHOW WHAT YOU DO TO THEM. AT EACH PHASE ROBES TEAR, ARMOUR BREAKS AND PIECES FALL OFF.', 'A WARDEN HAS ONE HEALTH BAR. IT TAKES THE PLACE OF THE TOLL AS SOON AS THE WARDEN IS ON ITS WAY, AND IT TELLS YOU WHEN THE WARDEN IS ENRAGED.', 'THE VIEW MOVES IN A WARDEN FIGHT, SO MORE OF THE WARDEN SHOWS BELOW ITS BAR.', 'WARDENS STRIKE IN NINE STEPS. THEIR WARNINGS LAST AS LONG AS THEY SAY, REPEATED CHARGES ARE MARKED, AND BEAMS SHOW WHERE THEY WILL START.', 'A WARDEN THAT BREAKS FREE OF YOUR CHAINS IS NOW SEEN ATTACKING. BEFORE, IT STRUCK WHILE IT SEEMED TO STAND STILL.'],
   '220': ['FOES FIGHT MORE SMOOTHLY. EVERY COMMON, RARE AND ELITE FOE NOW WINDS UP, STRIKES AND RECOVERS IN NINE STEPS, SO A BLOW IS EASIER TO SEE COMING.', 'CROWDS STAND AS SEPARATE FIGURES. THEY FACE DIFFERENT WAYS, BREATHE, SHIFT THEIR WEIGHT AND COME AT YOU IN A LOOSE LINE.', 'ALL THREE CLASSES DASH, FLINCH AND FALL MORE SMOOTHLY.', 'PETS WALK, HOP AND FLY PROPERLY, AND REST WHEN YOU STAND STILL. BIRDS LAND.'],
   '219': ['THE HOLLOW MOOR, THE SALLOW FEN, THE ASHFIELDS AND THE SALTREACH ARE LAID OUT AGAIN. EVERY LANDMARK LOOKS LIKE THE PLACE IT IS NAMED AFTER.', 'SNOW AND ASH NOW DRIFT AGAINST BANKS AND ROADS, AND THE GROUND OF EACH REGION SHOWS BETWEEN THEM.', 'THE NAME OF A LANDMARK YOU FIND SHOWS ON A SMALL PLATE AT THE TOP. IT NO LONGER COVERS THE FIGHT.', 'ERRANDS OUT IN THE REGIONS SAY CLEARLY WHERE TO GO, AND THEY PAY MORE. PAST STATION VI THE PAY GROWS WITH YOUR DEEPEST STATION.'],
   '218': ['TARMOUTH, BERA\'S HARBOUR, IS A NEW REGION. THE WEST GATE LEADS THERE ONCE THE STORY IS DONE AND STATION VI IS CLEARED. IT HAS A CAMP, LANDMARKS, A HUNT, A NIGHT PROCESSION AND ITS OWN ELITE.', 'CORVIN, BERA AND ILSE EACH HAVE A STORY TO FINISH ONCE THEY TRUST YOU. NOW AND THEN TWO OF THEM QUARREL IN ONE DESCENT.', 'THE SIXTH GRAVE HAS THREE NEW ROOMS. AFTER THREE KILLS THE TALLYMAN CAN COUNT YOU TWICE: A MUCH HARDER FIGHT THAT PAYS MORE.', 'NEW CHARACTERS SEE ONE NEW THING AT A TIME IN THE FIRST HOUR.', 'LAST STANDS ARE CLOSER TO EACH OTHER IN LENGTH, AND A WARDEN TIRES IF ONE GOES ON TOO LONG.'],
@@ -374,13 +375,28 @@ addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild();
 let SPR, PAL, IMG = {}, WHITE = {}, TINT = {};
 // Coloured silhouettes: the rare (blue), elite (gold) and illusion (violet) auras. Round 220: made when a sheet is first drawn
 // with one (populate asks ahead), as each is a whole copy of the sheet in memory.
-const AURA = { blue: '#5ab4ff', gold: '#ffd155', violet: '#b07aff' };
+const AURA = { blood: '#ff3038', blue: '#5ab4ff', gold: '#ffd155', violet: '#b07aff' };
 function silhouette(im, col) { const t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const x = t.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, t.width, t.height); return t; }
 function auraOf(k, sheet) { const T0 = (TINT[k] = TINT[k] || {}); if (!T0[sheet] && AURA[k] && IMG[sheet]) T0[sheet] = silhouette(IMG[sheet], AURA[k]); return T0[sheet]; }
+// Round 221: a Warden shows on its body how the fight goes: sheets `mon_w1_<id>` and `mon_w2_<id>` hold what it looks like in its
+// second and third phase, loaded when that Warden is known (its room is laid, or it is called), and `mon_w0_<id>` is its own
+// part of the big sheet. Only one or two Wardens are kept, so their silhouettes stay small. Until a sheet is there, the one before it is drawn.
+const WART = [];
+function wardenArt(id) {
+  if (!SPR || !SPR[`mon_w1_${id}`] || WART[WART.length - 1] === id) return; const at = WART.indexOf(id); if (at >= 0) { WART.splice(at, 1); WART.push(id); return; }
+  WART.push(id); while (WART.length > 2) { const old = WART.shift(); for (const n of [0, 1, 2]) { const k = `mon_w${n}_${old}`; delete IMG[k]; delete WHITE[k]; for (const t in TINT) delete TINT[t][k]; if (!n) delete SPR[k]; } }
+  const A = SPR.mon_warden.anims, own = Object.keys(A).filter((k) => k.startsWith(`${id}_`)), fs = own.flatMap((k) => A[k].map((f, i) => [k, i, f])).sort((a, b) => b[2].h - a[2].h), W0 = 1100, anims = {}; let x = 0, y = 0, h = 0;
+  for (const [k, i, f] of fs) { if (x + f.w > W0) { x = 0; y += h; h = 0; } (anims[k] ||= [])[i] = { ...f, x, y, from: f }; x += f.w; h = Math.max(h, f.h); }
+  const c = document.createElement('canvas'); c.width = W0; c.height = y + h; const g = c.getContext('2d'); for (const k in anims) for (const f of anims[k]) { g.drawImage(IMG.mon_warden, f.from.x, f.from.y, f.w, f.h, f.x, f.y, f.w, f.h); delete f.from; }
+  const k0 = `mon_w0_${id}`; SPR[k0] = { ...SPR.mon_warden, anims }; IMG[k0] = c; WHITE[k0] = silhouette(c, '#fff');
+  for (const n of [1, 2]) { const k = `mon_w${n}_${id}`, im = new Image(); let tries = 0; const src = () => `assets/sprites/${SPR[k].image}?v=${BUILD}${tries ? `&r=${tries}` : ''}`; im.onload = () => { if (WART.includes(id)) { WHITE[k] = silhouette(im, '#fff'); IMG[k] = im; } }; im.onerror = () => { if (++tries < 5) setTimeout(() => { im.src = src(); }, 600 * tries); }; im.src = src(); }
+}
+// The sheet a foe is drawn from now.
+function lookOf(e) { const s = e.def.sheet; if (s !== 'mon_warden') return s; for (let n = Math.min(2, e.phase || 0); n >= 0; n--) { const k = `mon_w${n}_${e.type}`; if (IMG[k]) return k; } return s; }
 async function loadAssets() {
   SPR = await (await fetch(`assets/sprites/sprites.json?v=${BUILD}`)).json();
   PAL = SPR.palette;
-  await Promise.all(Object.keys(SPR).filter((k) => k !== 'palette').map((name) => new Promise((ok, fail) => {
+  await Promise.all(Object.keys(SPR).filter((k) => k !== 'palette' && !/^mon_w\d_/.test(k)).map((name) => new Promise((ok, fail) => {
     const im = new Image();
     im.onload = () => {
       IMG[name] = im;
@@ -388,7 +404,8 @@ async function loadAssets() {
       const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
       const x = c.getContext('2d'); x.drawImage(im, 0, 0);
       x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-      WHITE[name] = c;
+      if (name === 'mon_warden') Object.defineProperty(WHITE, name, { configurable: true, get: () => { Object.defineProperty(WHITE, name, { value: silhouette(im, '#fff') }); return WHITE[name]; } }); // round 221: all twelve Wardens are one big sheet; the one in the fight is drawn from small copies (wardenArt)
+      else WHITE[name] = c;
       if (name === 'town2') (TINT.black = TINT.black || {}).town2 = silhouette(im, '#07040b');
       ok();
     };
@@ -3515,7 +3532,7 @@ function arenaBuild(resume) {
   room.arena = null; const R0 = game.run; if (!R0 || tut.on || R0.story != null || R0.region || R0.cell || R0.hall || R0.yard || omenOn('mirror')) return;
   const HU = hunterOut(), pool0 = wardenPool().filter((q) => q !== HU), pool = pool0.length ? pool0 : wardenPool(), id = game.nextArena || (R0.under ? 'tallyman' : resume ? resume.arena : !R0.vigil && lairOf(stratum(), curDiff().n) !== HU && lairOf(stratum(), curDiff().n)) || (stratum() === 4 && storyN() >= 10 && arenaHash(1) < 0.4 ? 'hollowSaint' : pool[Math.floor(arenaHash(2) * pool.length)]); game.nextArena = null; if (!id || !ARENA[id]) return;
   let best = null, bs = -99; room.rooms.forEach((r, i) => { if (r.type === 'start' || r.type === 'exit' || r.rare) return; const x = (r.cx + 0.5) * TILE, y = (r.cy + 0.5) * TILE; if (room.isSolid(r.cx, r.cy)) return; const soft = room.props.filter((p) => p.breakable && Math.abs(p.x - x) < 190 && Math.abs(p.y - y) < 170); softOff(soft, true); let ps = arenaFit(id, x, y, [], false); softOff(soft, false); if (ps.length < 3) ps = arenaFit(id, x, y); let shut = 0; for (let yy = -2; yy <= 2; yy++) for (let xx = -3; xx <= 3; xx++) if (room.isSolid(r.cx + xx, r.cy + yy)) shut++; const v = Math.min(6, ps.length) - Math.min(4, shut * 0.4) + (r.type === 'combat' || r.type === 'elite' ? 1 : -4) + arenaHash(10 + i) * 0.9; if (ps.length >= 3 && v > bs) { bs = v; best = { id, x, y, room: r, ps }; } });
-  room.arena = { id, x: 0, y: 0, room: null, seen: false }; if (!best) return;
+  room.arena = { id, x: 0, y: 0, room: null, seen: false }; wardenArt(id); if (!best) return;
   Object.assign(room.arena, { x: best.x, y: best.y, room: best.room }); for (const p of room.props.filter((q) => q.breakable && picHits(picOf(q), best.ps.map((o) => picOf(o))))) { for (const [x, y] of p.tiles) room.solid[y][x] = false; room.props.splice(room.props.indexOf(p), 1); } arenaLay(id, best.x, best.y, best.ps, false);
 }
 // Round 195: a Warden's entrance uses its room. Before it rises its things act one after another (frames 1 and 2 of
@@ -3636,7 +3653,7 @@ function spawnWarden(force, o = {}) {
   // The tutorial's Warden is gentler; every other one is meant to punish.
   const soft = tut.on || (game.run && game.run.story != null && game.run.story < 2);
   const e = spawnMonster(id, x, y, { tier: 'elite', affixes, room: r.id, name: d.name, hpK: (soft ? 1.1 : WARDEN.hpK) * (o.hunter ? HUNTER.hpK * Math.min(1.5, 1 + 0.15 * (o.hunter.n - 1)) : o.world ? WORLD_HP : 1) });
-  e.boss = true; e.title = o.world ? 'A WORLD BOSS' : d.story && game.run && game.run.story != null ? d.storyTitle || 'BELOW THE THIRTIETH STATION' : d.grave ? 'UNDER THE SIXTH GRAVE' : `WARDEN OF ${df.name}`; e.world = !!o.world; e.phase = 0; e.dmgK *= soft ? 1.1 : WARDEN.dmgK; e.bornT = game.time + (soft ? 50 : 0) + (EN ? EN.wait : 0); if (EN) { EN.e = e; e.spawnDelay = EN.wait; game.enter = EN; }
+  wardenArt(id); e.boss = true; e.title = o.world ? 'A WORLD BOSS' : d.story && game.run && game.run.story != null ? d.storyTitle || 'BELOW THE THIRTIETH STATION' : d.grave ? 'UNDER THE SIXTH GRAVE' : `WARDEN OF ${df.name}`; e.world = !!o.world; e.phase = 0; e.comeT = EN ? EN.wait : 0; e.dmgK *= soft ? 1.1 : WARDEN.dmgK; e.bornT = game.time + (soft ? 50 : 0) + (EN ? EN.wait : 0); if (EN) { EN.e = e; e.spawnDelay = EN.wait; game.enter = EN; }
   if (id === 'tallyman' && game.run && game.run.count2 && !o.world) { e.two = true; e.strokes = []; e.title = 'THE SECOND COUNT'; e.hp = e.maxHp *= TWO.hp; e.dmgK *= TWO.dmg; const at = (k) => d.attacks.find((a) => a.type === k); e.base = [at('slam'), at('tally'), { type: 'recount', range: 320, windup: 0.9, cd: 10, dmg: 13 * MON_DMG }, { type: 'five', range: 300, windup: 0.8, cd: 9, dmg: 14 * MON_DMG }, at('spread'), at('summon')]; e.def = { ...e.def, attacks: e.base }; }
   if (id === 'mirror') mirrorDress(e); if (o.hunter) hunterRise(e, o.hunter); if (game.run && (!o.world || o.hunter)) game.run.wf = { r: 0, w: 0, o: 0, d: 0, t: e.bornT };
   e.cds = e.def.attacks.map(() => rand(1, 2.5));
@@ -3647,6 +3664,7 @@ function spawnWarden(force, o = {}) {
       for (let j = 0; j < 9; j++) { a += rand(-0.5, 0.5); const nx = px + Math.cos(a) * 18, ny = py + Math.sin(a) * 12; if (room.isSolid(Math.floor(nx / TILE), Math.floor(ny / TILE))) break; px = nx; py = ny; pts.push([Math.round(px) & ~1, Math.round(py) & ~1]); }
       if (pts.length > 2) room.veins.push(pts); }
     rings.push({ x, y, t: 0, max: 1.2, r: 110, color: '170,120,255' }); if (!LOWFX) vemit(x, y - 10, { n: 24, ramp: 'violet', sp: 50, up: 60, life: 1.2, grav: -10 }); game.shake = Math.max(game.shake || 0, 8); }
+  if (game.toast && game.toast.low) game.toast = null; // round 221: what its room says has come true
   game.banner = { text: e.name, sub: e.title, t: 0, color: PAL.blood0, foe: e }; if (EN && !talk) { EN.banner = game.banner; game.banner = null; } // round 195: its name shows as it rises
   if (!game.yard && !o.world && !EN && id !== 'mirror') toast('THE TOLL IS FULL. THE WARDEN COMES.', 2.5); // round 196: with an entrance the Toll bar says so (renderHud), clear of the room
   game.shake = 8; game.flash = 0.12; sfx('elite', { rate: 0.6, vol: 1.4, gap: 0 }); if (!EN) sfx(id === 'mirror' ? 'break_glass' : AUDIO.has(`roar_${id}`) ? `roar_${id}` : 'roar', { gap: 0 }); sfx('sting_warden', { gap: 0 }); AUDIO.duck(5);
@@ -3678,21 +3696,20 @@ function seamErupt(e, dt) {
 function agoText(t) { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 2) return 'JUST NOW'; if (m < 60) return `${m} MINUTES AGO`; const h = Math.round(m / 60); if (h < 24) return h === 1 ? 'AN HOUR AGO' : `${h} HOURS AGO`; const d = Math.round(h / 24); return d === 1 ? 'YESTERDAY' : `${d} DAYS AGO`; }
 function wardenPhase(e) {
   if (!e.enraged && game.time - e.bornT > WARDEN.enrage) {
-    e.enraged = true; e.dmgK *= 2; e.cdK *= 0.6; e.speedK *= 1.25;
-    game.banner = { text: e.world ? `${e.name} IS ENRAGED` : 'THE WARDEN IS ENRAGED', sub: 'IT NOW DEALS DOUBLE DAMAGE.', t: 0, color: PAL.blood0, foe: e };
-    game.shake = 8; sfx('elite', { rate: 0.5, vol: 1.4, gap: 0 });
+    e.enraged = true; e.madT = game.time; e.dmgK *= 2; e.cdK *= 0.6; e.speedK *= 1.25; // round 221: its bar and its red rim say so, no banner across the fight
+    game.shake = 5; sfx('elite', { rate: 0.5, vol: 1.1, gap: 0 }); rings.push({ x: e.x, y: e.y - e.hy, t: 0, max: 0.7, r: 80, color: '224,32,46' });
   }
   if (e.world && !e.hunter && !e.called && e.hp / e.maxHp <= 0.5) worldCall(e); // round 177: a world boss's second phase
   if (e.last) return; // round 217: its last stand has its own clock
   const want = e.hp / e.maxHp <= 0.33 ? 2 : e.hp / e.maxHp <= 0.66 ? 1 : 0;
   if (want <= e.phase) return;
-  e.phase = want; e.speedK *= 1.15; e.cdK *= 0.75; wardenBleed(e, true); // round 182: a burst of its blood at each phase
+  e.phase = want; e.speedK *= 1.15; e.cdK *= 0.75; wardenTorn(e); wardenBleed(e, true); // round 182: a burst of its blood at each phase
   if (game.run && game.run.story != null && !e.world) { game.bossSay = { e, text: STORY[game.run.story].phase[want - 1], t: game.real }; sfx(AUDIO.has(`roar_${e.type}`) ? `roar_${e.type}` : 'roar', { vol: 0.4, rate: 1.2, gap: 1 }); } // round 151; round 152: a short cry with it
   else { const L = (PHASE_ROAR[e.type] || [])[want - 1]; if (L) { game.bossSay = { e, text: L, t: game.real }; sfx(AUDIO.has(`roar_${e.type}`) ? `roar_${e.type}` : 'roar', { vol: 0.4, rate: 1.2, gap: 1 }); } } // round 185: Station and world Wardens cry out too
   // Each phase teaches the Warden something worse.
   const more = (MON[e.type].phases || [])[want - 1] || [];
   e.def = { ...e.def, attacks: [...e.def.attacks, ...more] }; e.cds.push(...more.map(() => 0.6));
-  toast(want === 1 ? (e.world ? 'IT RAGES' : 'THE WARDEN RAGES') : (e.world ? 'IT IS DESPERATE' : 'THE WARDEN IS DESPERATE'), 1.6); game.toast.low = true; e.actQ = game.time + 1.4; game.shake = Math.max(game.shake, 6); // round 177: a world boss is no Warden
+  e.actQ = game.time + 1.4; game.shake = Math.max(game.shake, 6); // round 221: its body and its cry show the phase; no message
   const n = 16 + want * 8, a = wardenSkills()[0];
   for (let k = 0; k < n; k++) shotAt(e, (k / n) * Math.PI * 2, { ...a, dmg: a.dmg * e.dmgK });
   if (e.type === 'mirror') { mirrorSplit(e, 1 + want); return; } // round 215
@@ -4076,7 +4093,7 @@ function renderRoomStatus() {
   if (game.scene !== 'wound') return;
   // The Warden's bar while it lives; otherwise the Toll.
   const wd = game.warden;
-  if (wd && !wd.dead && !(wd.spawnDelay > 0)) return renderBossBar(wd); // round 195: not while its room acts
+  if (wd && !wd.dead) return renderBossBar(wd); // round 221: its bar takes the Toll's place the moment it is on its way
   // The Training Yard shows the dummy's damage instead of the Toll.
   if (game.yard) { const d = yardDps(), T0 = game.yard.test;
     if (T0 && !T0.done) { const pre = T0.t0 - game.time;
@@ -4101,8 +4118,7 @@ function renderRoomStatus() {
   } else if (T0) {
     if (T0.v !== game.tollSeen) { if (T0.v > (game.tollSeen ?? T0.v)) game.tollT = game.real; game.tollSeen = T0.v; }
     gauge(x, y, w - 12, 5, T0.v / T0.max, 'crimson'); hudBell(x + w + 1, y - 5, T0.v / T0.max, game.real - (game.tollT ?? -9)); rivalMark(x, y, w - 12); // round 201: the bell at its end rocks with every kill
-    if (wd && !wd.dead && wd.spawnDelay > 0) text('THE WARDEN COMES', cx0, y + 9, Math.floor(game.real * 5) % 2 ? PAL.blood0 : PAL.gold0, { ...small, align: 'center' }); // round 196
-    else { const kq = storyKills(); text(room.house && !room.house.over ? `CANDLES ${room.house.n} OF ${room.house.c.length}` : kq ? `THE TOLL ${Math.floor(T0.v / T0.max * 100)}%  ·  KILLS ${kq[0]}/${kq[1]}` : game.curRoom && !game.warden && !game.waystone && lairShown() && game.curRoom === room.arena.room ? fitText(`THE TOLL ${Math.floor(T0.v / T0.max * 100)}%: THE WARDEN RISES HERE`, w + 14, `${Math.floor(T0.v / T0.max * 100)}%: THE WARDEN RISES HERE`, true) : `THE TOLL ${Math.floor(T0.v / T0.max * 100)}%`, cx0, y + 9, kq && kq[0] >= kq[1] ? PAL.holy1 : PAL.gold1, { ...small, align: 'center' }); } // round 173: a chapter's kill count beside the Toll
+    { const kq = storyKills(); text(room.house && !room.house.over ? `CANDLES ${room.house.n} OF ${room.house.c.length}` : kq ? `THE TOLL ${Math.floor(T0.v / T0.max * 100)}%  ·  KILLS ${kq[0]}/${kq[1]}` : game.curRoom && !game.warden && !game.waystone && lairShown() && game.curRoom === room.arena.room ? fitText(`THE TOLL ${Math.floor(T0.v / T0.max * 100)}%: THE WARDEN RISES HERE`, w + 14, `${Math.floor(T0.v / T0.max * 100)}%: THE WARDEN RISES HERE`, true) : `THE TOLL ${Math.floor(T0.v / T0.max * 100)}%`, cx0, y + 9, kq && kq[0] >= kq[1] ? PAL.holy1 : PAL.gold1, { ...small, align: 'center' }); } // round 173: a chapter's kill count beside the Toll
     BUFF_TIPS.push({ x: x - 4, y: 2, w: w + 8, h: 20, defer: true, below: true, title: 'THE TOLL', text: room.house && !room.house.over ? GUIDE.house[1] : T0.done ? 'THE TOLL IS FULL AND THE WARDEN HAS COME. KILL IT, THEN USE THE WAYSTONE TO RETURN.' : 'KILLS FILL THE TOLL; ELITES AND RARES FILL MORE, AND A KNELL ADDS 3. WHEN IT IS FULL THE WARDEN COMES.' + (room.arena && room.arena.room ? ' ONE ROOM HOLDS ITS THINGS: KILL IT THERE FOR MORE EMBERSTONES.' : '') }); // round 136: hold the Toll bar for what it is
     if (game.run && game.run.martyr) text("MARTYR'S VOW", cx0, y + 19, PAL.blood0, { align: 'center', small: true });
     if (game.run && game.run.week && !game.run.weekEnd) { const t = weekTime(), m = [2, 1].find((q) => t <= WEEK_T[q]); text(m ? `${clockOf(t)}  ·  MARK ${clockOf(WEEK_T[m])}` : clockOf(t), cx0, y + 19, m && WEEK_T[m] - t < 30 ? PAL.blood0 : PAL.cloth0, { align: 'center', small: true }); } // round 212
@@ -4124,27 +4140,30 @@ function renderTrialHud() {
   }
   if (E && !E.done) text(`THE RELIQUARY WEEPS   ${E.kills}/${E.need}   ${Math.floor(Math.ceil(E.t) / 60)}:${String(Math.ceil(E.t) % 60).padStart(2, '0')}`, W / 2, V ? 41 : 30, PAL.blood0, { align: 'center' });
 }
-// The Warden: name, title, a wide bar with phase marks, its curses.
+// The Warden's bar: its name, the bar with a mark at each phase, and one line under it: curses at the left, its wrath at the right.
+// Round 221: it stands where the Toll's bar was. While the Warden is on its way the bar fills up. HUD.bossH: how far down it all reaches.
+const bossIn = (e) => { const w = e.comeT || 0.001; return e.spawnDelay > 0 ? 0.88 * (1 - Math.min(1, e.spawnDelay / w)) : e.state === 'spawn' ? (e.comeT ? 0.88 + 0.12 * Math.min(1, e.t / 1.05) : Math.min(1, e.t / 1.05)) : 1; };
 function renderBossBar(e) {
-  const B = topBand(), w = Math.min(260, B.w), x = Math.round(B.cx - w / 2), y = 29;
+  const B = topBand(), w = Math.min(260, B.w), x = Math.round(B.cx - w / 2), y = 17, rise = bossIn(e), mad = e.enraged ? game.time - e.madT : 0;
   text(fitText(e.name, B.w), B.cx, 2, PAL.blood0, { align: 'center', title: true, sc: textW(e.name, 1.25, false, 't') <= B.w ? 1.25 : 1 });
-  text(textW(e.title, 1, true) <= B.w ? e.title : `STATION ${curDiff().rn}`, B.cx, 15, PAL.gold1, { align: 'center', small: true });
-  gauge(x + 6, y - 1, w - 12, 8, e.hp / e.maxHp, 'blood', { style: 'boss', ghost: foeGhost(e), marks: 'thirds', hurt: e.enraged ? 0.5 + 0.5 * Math.sin(game.real * 8) : 0 });
-  // The enrage clock under the bar, then the curses.
-  const left = Math.max(0, WARDEN.enrage - (game.time - e.bornT));
-  if (e.enraged) text('ENRAGED', B.cx, y + 10, Math.floor(game.real * 6) % 2 ? PAL.blood0 : PAL.gold0, { align: 'center', small: true });
-  else if (e.last) text('LAST STAND', B.cx, y + 10, `rgb(${e.last.D.rgb})`, { align: 'center', small: true });
-  else text(`WRATH ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`, B.cx, y + 10, left < 20 ? PAL.blood0 : PAL.cloth1, { align: 'center', small: true });
-  if (e.affixes.length) BUFF_TIPS.push({ x: B.L, y: 2, w: B.w, h: 62, defer: true, below: true, title: titleWords(e.name, true), text: curseTip(e) });
-  const aff = e.affixes.map((a) => AFFIX[a].label).join('  ');
-  wrapW(aff, B.w, true).slice(0, 2).forEach((l, i) => text(l, B.cx, y + 20 + i * 9, PAL.cloth1, { align: 'center', small: true }));
+  gauge(x + 6, y, w - 12, 8, Math.min(rise, e.hp / e.maxHp), 'blood', { style: 'boss', ghost: rise < 1 ? 0 : foeGhost(e), marks: 'thirds', hurt: e.enraged ? 0.5 + 0.5 * Math.sin(game.real * 8) : 0 });
+  const left = Math.max(0, WARDEN.enrage - (game.time - e.bornT)), y2 = y + 12, L = x + 2, R = x + w - 2; let n = 1;
+  if (rise < 1) text('THE WARDEN COMES', B.cx, y2, Math.floor(game.real * 5) % 2 ? PAL.blood0 : PAL.gold0, { align: 'center', small: true });
+  else {
+    const st = e.enraged ? mad < 6 ? 'ENRAGED: DOUBLE DAMAGE' : 'ENRAGED' : e.last ? 'LAST STAND' : `WRATH ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+    const col = e.enraged ? Math.floor(game.real * 6) % 2 ? PAL.blood0 : PAL.gold0 : e.last ? `rgb(${e.last.D.rgb})` : left < 20 ? PAL.blood0 : PAL.cloth1, sw = textW(st, 1, true), aff = e.affixes.map((a) => AFFIX[a].label);
+    if (!aff.length) text(st, B.cx, y2, col, { align: 'center', small: true });
+    else { const L1 = [], L2 = []; for (const q of aff) (!L2.length && textW([...L1, q].join(', '), 1, true) <= w - sw - 14 ? L1 : L2).push(q); text(L1.join(', ') + (L2.length && L1.length ? ',' : ''), L, y2, PAL.cloth1, { small: true }); text(st, R, y2, col, { align: 'right', small: true }); if (L2.length) { text(fitText(L2.join(', '), w - 4, null, true), L, y2 + 10, PAL.cloth1, { small: true }); n = 2; } }
+  }
+  HUD.bossH = y2 + n * 10;
+  if (e.affixes.length) BUFF_TIPS.push({ x: B.L, y: 2, w: B.w, h: HUD.bossH, defer: true, below: true, title: titleWords(e.name, true), text: curseTip(e) });
 }
 // Round 219: out in a region a name is a small plate at the top of the screen, between the health and the minimap, where it
 // covers neither the place, nor the Saint, nor what somebody standing there is called. With a bar up there it sits below it.
 function renderPlaceName(b) {
   b.t += Math.min(0.05, game.real - (b.at ?? game.real)); b.at = game.real; if (b.t > 3.4) { game.banner = null; return; }
   const B = topBand(), busy = game.warden && !game.warden.dead || game.focus && !game.focus.dead, sc = Math.max(0.9, Math.min(1.5, Math.floor(1.5 * (B.w - 18) / textW(b.text, 1.5, false, 't') * 20) / 20)), L = b.sub ? wrapW(b.sub, B.w - 14).slice(0, 2) : [];
-  const w = Math.min(B.w, Math.round(Math.max(textW(b.text, sc, false, 't'), ...L.map((l) => textW(l))) + 24)), h = Math.round(sc * 11) + 7 + L.length * 12, x = Math.round(B.cx - w / 2), y = (busy ? 64 : game.event && !game.event.done ? 45 : game.waystone ? 24 : 6) - Math.round(Math.max(0, 1 - b.t * 6) * 8);
+  const w = Math.min(B.w, Math.round(Math.max(textW(b.text, sc, false, 't'), ...L.map((l) => textW(l))) + 24)), h = Math.round(sc * 11) + 7 + L.length * 12, x = Math.round(B.cx - w / 2), y = (game.warden && !game.warden.dead ? (HUD.bossH || 40) + 8 : busy ? 64 : game.event && !game.event.done ? 45 : game.waystone ? 24 : 6) - Math.round(Math.max(0, 1 - b.t * 6) * 8);
   b.box = { x: x - 2, y: y - 2, w: w + 4, h: h + 4, note: true };
   ctx.globalAlpha = Math.min(1, b.t * 5, (3.4 - b.t) * 2.5); ctx.fillStyle = PAL.outline; ctx.fillRect(x + 1, y - 1, w - 2, h + 2); ctx.fillRect(x - 1, y + 1, w + 2, h - 2); ctx.fillStyle = PAL.ink1; ctx.fillRect(x, y, w, h); ctx.fillStyle = PAL.ink2; ctx.fillRect(x, y, w, 1);
   ctx.fillStyle = PAL.gold3; ctx.fillRect(x + 3, y + 2, w - 6, 1); ctx.fillRect(x + 3, y + h - 3, w - 6, 1); ctx.fillStyle = PAL.gold1; for (const [X, Y] of [[x + 2, y + 1], [x + w - 5, y + 1], [x + 2, y + h - 4], [x + w - 5, y + h - 4]]) ctx.fillRect(X, Y, 3, 3);
@@ -4280,7 +4299,7 @@ function drawBossSay() {
   // Round 152: a speech plate: dark glass, a crimson rim, a small tail to the Warden. Round 153: kept inside the view
   // (clear of the top band and the screen's edges); the tail points down to the Warden, or up when it is above.
   const bw = Math.round(Math.max(...lines.map((l) => textW(l, 1, true))) + 14), bh = lines.length * 10 + 7, vx = Math.round(cam.x), vy = Math.round(cam.y);
-  let bx = Math.round(Math.max(vx + 6, Math.min(vx + W - bw - 6, B.e.x - bw / 2))); const want = head - 18 - bh, by0 = B.friend && want < vy + 74 ? Math.round(Math.min(vy + H - bh - 8, B.e.y + 12)) : Math.round(Math.max(vy + 74, Math.min(vy + H - bh - 60, want)));
+  let bx = Math.round(Math.max(vx + 6, Math.min(vx + W - bw - 6, B.e.x - bw / 2))); const want = head - 18 - bh, by0 = B.friend && want < vy + (B.e === game.warden ? 46 : 74) ? Math.round(Math.min(vy + H - bh - 8, B.e.y + 12)) : Math.round(Math.max(vy + (B.e === game.warden ? 46 : 74), Math.min(vy + H - bh - 60, want)));
   { const M = HUD.minimap; if (M && by0 - vy < M.y + M.h + 24 && bx - vx + bw > M.x - 6) bx = Math.max(vx + 6, Math.round(vx + M.x - 8 - bw)); } // round 203: beside the minimap, never under it
   let by = by0; if (B.friend) for (const q of [game.nameR, game.toast && HUD.note]) { if (!q || game.real - q.t > 0.2) continue; const sx = bx - vx, sy = by - vy; if (sx < q.x + q.w && sx + bw > q.x && sy < q.y + q.h + 5 && sy + bh > q.y - 2) by = vy + (q.y + q.h + 6 + bh < H - 8 ? q.y + q.h + 6 : q.y - bh - 4); } // round 217: nor on the place's name or the message
   HUD.say = { x: bx - vx, y: by - vy, w: bw, h: bh, t: game.real }; // round 200: damage numbers keep off it
@@ -12593,6 +12612,11 @@ function updateWalls(dt) {
 }
 
 // ------------------------------------------------------- monster brains ---
+// Round 221: how long this wind-up lasts (a fifth less for a fast foe). Everything that shows it asks here: the marks on the floor
+// ran on the slow clock and a fast foe's blow landed before its mark was full. A Warden's blows that land at once keep 0.6 s.
+const AT_ONCE = new Set(['slam', 'pull', 'lunge', 'multidash', 'swipe', 'cone', 'beam', 'shockwave', 'nova']);
+const windOf = (e) => { const w = e.atk.windup, f = w * (e.cdK < 1 ? 0.8 : 1); return e.boss && AT_ONCE.has(e.atk.type) ? Math.max(f, Math.min(w, 0.6)) : f; };
+const aimedBy = (e) => { const w = windOf(e); return e.boss ? Math.min(w * 0.6, Math.max(0.1, w - 0.34)) : w * 0.6; }; // from here on it no longer follows the Saint
 function updateEnemy(e, dt) {
   const d = e.def;
   if (!e.under && e.state !== 'spawn') unstick(e, walkR(e));
@@ -12635,8 +12659,8 @@ function updateEnemy(e, dt) {
       break;
     }
     case 'windup':
-      if (['lunge', 'multidash', 'beam', 'pull', 'cone'].includes(e.atk.type) && e.t < e.atk.windup * 0.6) e.ang = Math.atan2(player.y - e.y, player.x - e.x); // tracks until it commits
-      if (e.t >= e.atk.windup * (e.cdK < 1 ? 0.8 : 1)) performAttack(e);
+      if (['lunge', 'multidash', 'beam', 'pull', 'cone', 'sweep'].includes(e.atk.type) && e.t < aimedBy(e)) e.ang = Math.atan2(player.y - e.y, player.x - e.x); // tracks until it commits
+      if (e.t >= windOf(e)) performAttack(e);
       break;
     case 'act': actUpdate(e, dt); break;
     case 'recover': if (e.t > (e.boss ? [0.4, 0.26, 0.1][e.phase] * (e.enraged ? 0.5 : 1) : e.atk && e.atk.recover || 0.45)) { e.state = 'move'; e.t = 0; } break;
@@ -12646,6 +12670,7 @@ function updateEnemy(e, dt) {
 function moveEnemy(e, dt, dx, dy, dist) {
   const d = e.def, com = !e.elite && !e.boss, own = ownK(e), sp = d.speed * (com ? 0.93 + 0.14 * own : 1) * e.speedK * e.slowK * (e.still ? 1.5 : 1) * (gf('lamp') ? 1.15 : 1);
   let vx = 0, vy = 0;
+  if (e.boss && dy > 0 && (d.move === 'kite' || d.move === 'fly')) { const q = Math.hypot(dx, dy * 2) / dist; dist *= q; dx *= q; dy *= q; } // round 221: a Warden that keeps its distance keeps less of it straight above the Saint, where the screen ends
   const way = !d.fly && d.move !== 'flee' ? foeWay(e, dt, dist) : null; // round 202: round a corner; round 210: as soon as something stands between
   const to = (k) => { if (way && k > 0) { vx = way[0] * sp * k; vy = way[1] * sp * k; return; } vx = dx / dist * sp * k; vy = dy / dist * sp * k; };
   if (com && !way && d.move === 'chase' && dist > 70) { const a = Math.atan2(dy, dx) + (own - 0.5) * 1.3 * Math.min(1, (dist - 70) / 130); vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; } // round 220: a crowd comes on in a loose line, each a little to its own side, and closes in at the end
@@ -12762,14 +12787,14 @@ function performAttack(e) {
     case 'nova': hazards.push({ kind: 'circle', x: e.x, y: e.y, r: a.rad, t: 0, delay: a.delay, dmg: a.dmg * k, pool: a.pool, poolLife: 3, poolDps: a.poolDps, poolRate: 0.2, src: e }); break;
     case 'barrage': for (let i = 0; i < a.n; i++) hazards.push({ kind: 'circle', x: player.x + (i ? rand(-a.spread, a.spread) : 0), y: player.y + (i ? rand(-a.spread, a.spread) * 0.7 : 0), r: a.rad, t: 0, delay: a.delay + i * a.gap, dmg: a.dmg * k, style: a.style, src: e }); break;
     case 'sentence': if (!player.sentence) { player.sentence = { t: a.time, max: a.time, dmg: a.dmg * k, r: a.rad, src: e }; rings.push({ x: player.x, y: player.y - 20, t: 0, max: 0.4, r: 30, color: '224,32,46' }); sfx('elite', { rate: 1.6, vol: 0.5, gap: 0.5 }); if (!SAVE.tipSentence) { SAVE.tipSentence = 1; toast('SENTENCED! DASH BEFORE IT BURSTS', 2.6); } } break;
-    case 'sweep': e.state = 'act'; e.t = 0; e.actT = a.dur; e.fireT = 0; e.spinA = Math.atan2(player.y - e.y, player.x - e.x); break;
+    case 'sweep': e.state = 'act'; e.t = 0; e.actT = a.dur; e.fireT = 0; e.spinA = e.ang; break;
   }
 }
 
 function actUpdate(e, dt) {
   const a = e.atk;
   if (a.type === 'lunge' || a.type === 'multidash') {
-    if (e.subWind > 0) { e.subWind -= dt; e.ang = Math.atan2(player.y - e.y, player.x - e.x); return; }
+    if (e.subWind > 0) { e.subWind -= dt; if (!e.boss || e.subWind > 0.24) e.ang = Math.atan2(player.y - e.y, player.x - e.x); return; } // round 221: a Warden's next charge is marked too, and set before it comes
     e.actT -= dt;
     const bumped = moveCircle(e, Math.cos(e.ang) * a.speed * dt, Math.sin(e.ang) * a.speed * dt, walkR(e));
     if (!e.hitDone && Math.hypot(player.x - e.x, player.y - e.y) < e.r + 10) { e.hitDone = true; damagePlayer(e, a.dmg * e.dmgK, [[player.x, player.y]], 'lunge'); }
@@ -12777,7 +12802,7 @@ function actUpdate(e, dt) {
     if (e.actT <= 0 || bumped) {
       if (bumped && e.def.tier === 'elite') { game.shake = 4; e.flash = 0.1; }
       e.dashes--;
-      if (e.dashes > 0) { e.actT = a.time; e.hitDone = false; e.subWind = 0.32; }
+      if (e.dashes > 0) { e.actT = a.time; e.hitDone = false; e.subWind = e.boss ? 0.42 : 0.32; e.face = player.x < e.x ? -1 : 1; }
       else { e.state = 'recover'; e.t = 0; }
     }
   } else if (a.type === 'volley') {
@@ -13185,19 +13210,20 @@ function drawTelegraphs() {
   }
   // Windup tells on the monsters themselves.
   for (const e of enemies) {
-    if (e.dead || e.state !== 'windup') continue;
-    const a = e.atk, k = Math.min(1, e.t / a.windup);
+    const again = e.state === 'act' && e.subWind > 0; if (e.dead || (e.state !== 'windup' && !again)) continue;
+    const a = e.atk, k = again ? Math.min(1, 1 - e.subWind / 0.42) : Math.min(1, e.t / windOf(e));
     if (a.type === 'swipe' || a.type === 'cone') hzSector(e.x, e.y - 6, a.type === 'cone' ? a.len : a.reach, e.ang, a.type === 'cone' ? a.arc : 1.6, k, '224,32,46', 0.1 + 0.14 * k);
     else if (a.type === 'lunge' || a.type === 'multidash') {
       // Hooked marks running along the charge path.
-      const len = a.speed * a.time, n = Math.max(2, Math.floor(len / 14)), ca = Math.cos(e.ang), sa = Math.sin(e.ang), back = Math.atan2(-sa * 0.8, -ca);
+      const B = e.boss ? 2 : 1, len = a.speed * a.time, n = Math.max(2, Math.floor(len / (14 * B - (B - 1) * 6))), /* round 221: a Warden's marks are as broad as it is */ ca = Math.cos(e.ang), sa = Math.sin(e.ang), back = Math.atan2(-sa * 0.8, -ca);
       for (let c = 0; c < n; c++) {
-        const d = 12 + c * 14, px = e.x + ca * d, py = e.y - 2 + sa * d * 0.8, lit = (Math.floor(game.real * 14) - c) % n === 0;
-        for (const s of [-1, 1]) { hardLine(px, py + 1, back + s * 0.75, 7, 2, '60,10,20', 0, 0, 0.8); hardLine(px, py, back + s * 0.75, 7, 1, lit ? '255,120,110' : k > 0.6 ? '224,32,46' : '180,30,40'); }
+        const d = (B > 1 ? 30 : 12) + c * (14 * B - (B - 1) * 6), px = e.x + ca * d, py = e.y - 2 + sa * d * 0.8, lit = (Math.floor(game.real * 14) - c) % n === 0;
+        for (const s of [-1, 1]) { hardLine(px, py + B, back + s * 0.75, B > 1 ? 17 : 7, 2 * B, '60,10,20', 0, 0, 0.8); hardLine(px, py, back + s * 0.75, B > 1 ? 17 : 7, B, lit ? '255,120,110' : k > 0.6 ? '224,32,46' : '180,30,40'); }
       }
     } else if (a.type === 'beam' || a.type === 'pull') {
       const len = a.len || a.speed * a.time, n = a.n && a.type === 'beam' ? a.n : 1, R = a.type === 'beam' ? HZ.beam : HZ.blood;
-      for (let i = 0; i < n; i++) { const an = e.ang + (i - (n - 1) / 2) * (a.fan || 0); hardLine(e.x, e.y - e.hy, an, len, k > 0.7 ? 2 : 1, R[k > 0.7 ? 0 : 1], k > 0.7 ? 0 : 5, k > 0.7 ? 0 : Math.floor(game.real * 40)); }
+      for (let i = 0; i < n; i++) { const an = e.ang + (i - (n - 1) / 2) * (a.fan || 0); hardLine(e.x, e.y - e.hy, an, len, (k > 0.7 ? 2 : 1) + (e.boss ? 1 : 0), R[k > 0.7 ? 0 : 1], k > 0.7 ? 0 : 5, k > 0.7 ? 0 : Math.floor(game.real * 40)); }
+    } else if (a.type === 'sweep') { const R = HZ[hzMat({ src: e })]; for (let b = 0; b < a.beams; b++) hardLine(e.x, e.y - e.hy, e.ang + a.spin * a.rate * 2 + b * Math.PI * 2 / a.beams, a.len * (0.35 + 0.65 * k), 2, R[k > 0.7 ? 0 : 1], k > 0.7 ? 4 : 6, Math.floor(game.real * 24), 0.8); // round 221: where its beams will start
     } else if (a.type === 'slam') hzMark(hzMat({ src: e }), e.x + Math.cos(e.ang) * 22, e.y + Math.sin(e.ang) * 14, a.rad, k);
     else if (a.type === 'explode' || a.type === 'shockwave') {
       hzRim(e.x, e.y, (a.rad || 30) * (a.type === 'shockwave' ? k : 1), 0.7, HZ[hzMat({ src: e })], pulse > 0.5 ? 0 : 1, 0.8);
@@ -13683,6 +13709,12 @@ function crumbleMess(e, kind, dirx, diry) {
 const WARDEN_MAT = { tallyman: 'gold', hollowSaint: 'ecto', mirror: 'blood', bellwright: 'rust', ladyOfNails: 'iron', doorkeeper: 'dust', candlemass: 'wax', cardinal: 'gold', charnelKing: 'dust', tideBishop: 'blood', organist: 'blood', ossuarch: 'dust', ashWidow: 'ash' };
 // Round 182: a Warden bleeds while it fights: a few drops on hits (at most every 0.3 s), a splat under it for each
 // tenth of its health lost, and a burst at each phase. Its stuff is WARDEN_MAT's (blood, dust, ash).
+// Round 221: at each phase something is broken off a Warden: it staggers, and pieces of bone or iron fly and stay on the floor.
+const TORN = { bellwright: 'iron', ladyOfNails: 'iron', organist: 'iron', doorkeeper: 'iron', tallyman: 'iron', charnelKing: 'bone', ossuarch: 'bone' };
+function wardenTorn(e) {
+  e.hitT = HIT_T; e.flash = Math.max(e.flash || 0, 0.12);
+  if (TORN[e.type]) goreGibs({ e, dirx: 0, diry: 0.3, mat: TORN[e.type] === 'bone' ? 'dust' : 'iron' }, TORN[e.type], 4 + 3 * e.phase, { z: e.hy * 1.6, sp: 1.3, up: 1.2 });
+}
 function wardenBleed(e, phase) {
   if (!SPR.gore || !e) return; const M = WARDEN_MAT[e.type] || 'blood', hy = e.hy || 24;
   const decal = (k, x, y, a) => goreDecal(M === 'blood' ? 's_blood' : M === 'dust' ? 's_dust' : M === 'wax' ? 's_wax' : M === 'gold' ? 's_gold' : M === 'rust' ? 's_rust' : M === 'iron' ? 's_iron' : 's_scorch', M === 'blood' ? k % 8 : k % 3, x, y, { a }); // round 183: wax and gold; round 184: rust and iron filings
@@ -13999,7 +14031,7 @@ function drawPfx(ground) {
   if (!ground) for (const f of pfx) if (f.kind === 'wfly') { const z = Math.max(0, f.z + f.vz * f.t - 130 * f.t * f.t), k = z > 0 ? f.t : (f.tz ??= f.t); spr('arrive', f.anim, (f.i + Math.floor(k * 14)) & 3, f.x + f.vx * k, f.y + f.vy * k - z, { flip: f.vx < 0, alpha: Math.min(1, (f.max - f.t) * 3) }); } // round 198: a page or an eel thrown off a dying elite
   if (P && game.scene === 'wound') {
     // Wind-ups: a ring that tightens at the attacker's feet as the blow comes (round 63).
-    if (ground) for (const e of enemies) if (e.state === 'windup' && e.atk && e.atk.windup >= 0.3 && !e.dead && Math.abs(e.x - P.x) < 340 && Math.abs(e.y - P.y) < 220) { const k = Math.min(1, e.t / e.atk.windup); pxRing(e.x, e.y, e.r + 4 + 16 * (1 - k), e.tier === 'elite' || e.boss ? FXR.gold : FXR.blood, 1 + Math.floor(k * 2), 0.55, k > 0.75 ? 0 : 3, 1); }
+    if (ground) for (const e of enemies) if (e.state === 'windup' && e.atk && e.atk.windup >= 0.3 && !e.dead && Math.abs(e.x - P.x) < 340 && Math.abs(e.y - P.y) < 220) { const k = Math.min(1, e.t / windOf(e)); pxRing(e.x, e.y, e.r + 4 + 16 * (1 - k), e.tier === 'elite' || e.boss ? FXR.gold : FXR.blood, 1 + Math.floor(k * 2), 0.55, k > 0.75 ? 0 : 3, 1); }
     // Bound foes: a turning ring of shackle links at their feet.
     // Round 126: the Vesper's stuns show three steel glints circling over the foe's head, not the Saint's shackles.
     if (ground && !isMelee()) for (const e of enemies) if (e.bound > 0 && !e.dead && Math.abs(e.x - P.x) < 340 && Math.abs(e.y - P.y) < 220) pxRing(e.x, e.y, e.r + 6, FXR.violet, 2 + Math.floor(game.real * 4) % 2, 0.55, 2, 1);
@@ -14738,7 +14770,7 @@ function twinkles(x, y, r, seed, ri = 3, n = 3) {
 const actLabel = () => { const l = String(game.interact.label), A = HUD.act; return A.x - textW(l) / 2 < W / 2 + 50 && l.includes(' ') ? l.split(' ')[0] : l; };
 function hudZones() {
   const Z = [{ x: 0, y: 0, w: HUD_X() + hudW() + 6, h: hudY + 2 }], B = topBand(), M = HUD.minimap, bar = game.warden && !game.warden.dead || game.focus && !game.focus.dead;
-  Z.push({ x: B.L - 8, y: 0, w: B.w + 16, h: bar ? 62 : 27 }); if (M) Z.push({ x: M.x - 4, y: M.y - 4, w: M.w + 8, h: M.h + 26 }); // with the gold and kills under it
+  Z.push({ x: B.L - 8, y: 0, w: B.w + 16, h: game.warden && !game.warden.dead ? (HUD.bossH || 40) + 2 : bar ? 62 : 27 }); if (M) Z.push({ x: M.x - 4, y: M.y - 4, w: M.w + 8, h: M.h + 26 }); // with the gold and kills under it
   if (game.real - (game.cardAt || 0) < 3.5) { const N = game.nameR; Z.push(N && game.real - N.t < 0.2 ? { x: N.x - 4, y: N.y - 2, w: N.w + 8, h: N.h + 2, note: true } : { x: Math.round(W / 2 - 84), y: Math.round(H * 0.22) - 4, w: 168, h: 24 }); } // the place's name on arriving, where it was really drawn (round 208)
   if (autoHudShown()) { const A = autoIcons(); for (const b of [A.play, A.wounds]) Z.push({ x: b.x - b.r - 2, y: b.y - b.r - 2, w: b.r * 2 + 4, h: b.r * 2 + 4 }); }
   if (HUD.say && game.real - HUD.say.t < 0.1) Z.push(HUD.say);
@@ -17783,11 +17815,12 @@ function update(realDt) {
   // Round 154: a story Warden's entrance. While it speaks the view eases toward it (half way from the Saint) and back after.
   { const EE = game.enter && !game.enter.act && (!game.enter.done || game.enter.clock < game.enter.doneAt + 1.1) && !(game.warden && game.warden.dead) && game.state === 'play' && game.scene === 'wound' ? game.enter : game.state === 'play' && room && room.odd && room.odd.id === 'port' && room.odd.slip && room.odd.st !== 'done' && Math.hypot(player.x - room.odd.cap.x, player.y - room.odd.cap.y) < 90 ? { x: room.odd.slip.x, y: room.odd.slip.y - 30 } : game.state === 'play' && room && room.seeks && (game.leanTo = room.seeks.find((q) => q.p.anim === 'lastwin' && Math.hypot(q.x - player.x, q.y - player.y) < 100)) ? { x: game.leanTo.x, y: game.leanTo.y - 130 } : game.state === 'play' && room && room.gr && (game.leanTo = room.gr.find((q) => q.id !== 'clerks' && q.st !== 'done' && Math.hypot(q.x - player.x, q.y - player.y) < 105 && !q.foes.some((f) => !f.dead))) ? { x: game.leanTo.x, y: game.leanTo.y - 120 } : null; // round 218: and toward the slip at the harbour's winch; round 195: the view leans toward the room while its things act
     const I = game.bossIntro, on = I && game.state === 'dialog' && game.scene === 'wound' && I.e && !I.e.dead, O = game.camOff || (game.camOff = { x: 0, y: 0 });
-    const tx = EE ? Math.max(-W * 0.2, Math.min(W * 0.2, (EE.x - player.x) * 0.55)) : on ? Math.max(-W * 0.38, Math.min(W * 0.38, (I.e.x - player.x) * 0.55)) : 0, ty = EE ? Math.max(-H * 0.22, Math.min(H * 0.22, (EE.y - 30 - player.y) * 0.6)) : on ? Math.max(-H * 0.3, Math.min(H * 0.3, (I.e.y - player.y) * 0.55)) : 0, k = 1 - Math.exp(-realDt * (EE ? 3 : 4));
+    let tx = EE ? Math.max(-W * 0.2, Math.min(W * 0.2, (EE.x - player.x) * 0.55)) : on ? Math.max(-W * 0.38, Math.min(W * 0.38, (I.e.x - player.x) * 0.55)) : 0, ty = EE ? Math.max(-H * 0.22, Math.min(H * 0.22, (EE.y - 30 - player.y) * 0.6)) : on ? Math.max(-H * 0.3, Math.min(H * 0.3, (I.e.y - player.y) * 0.55)) : 0, FL = !on && fightLean(EE), k = 1 - Math.exp(-realDt * (EE ? 3 : on ? 4 : 2.2));
+    if (FL) { if (!EE) { tx = FL[0]; ty = FL[1]; } else ty = Math.min(ty, FL[1]); }
     if (I && !on && I.banner && game.state === 'play') { game.banner = { ...I.banner, t: 0 }; I.banner = null; } // round 157: the name card waits until it has spoken
     if (on && game.enter && !game.enter.act) { safe('enter', () => updateEnter(realDt)); safe('vparts', () => updateVparts(realDt)); for (const q of rings) q.t += realDt; rings = rings.filter((q) => q.t < q.max); game.shake = Math.max(0, game.shake - realDt * 20); } // round 196: its room acts while it speaks
     if (on && I.e.spawnDelay > 0) I.e.spawnDelay -= realDt; else if (on && I.e.state === 'spawn') { I.e.t = Math.min(1.05, I.e.t + realDt); I.e.animT += realDt; } // round 156: the Warden rises while it speaks (play is paused under the dialogue)
-    O.x += (tx - O.x) * k; O.y += (ty - O.y) * k; if (!on && !EE && Math.abs(O.x) + Math.abs(O.y) < 0.5) { O.x = 0; O.y = 0; if (I && game.state !== 'dialog') game.bossIntro = null; }
+    O.x += (tx - O.x) * k; O.y += (ty - O.y) * k; if (!on && !EE && !FL && Math.abs(O.x) + Math.abs(O.y) < 0.5) { O.x = 0; O.y = 0; if (I && game.state !== 'dialog') game.bossIntro = null; }
     if (on) game.flash = Math.max(0, game.flash - realDt); // round 196: the flash of its coming stayed on, a grey wash over the whole scene
     I && (I.dim = Math.max(0, Math.min(1, (I.dim || 0) + (on ? realDt : -realDt) * 4)));
     if (player && room && game.state === 'dialog' && game.scene === 'wound') camFollow(); }
@@ -17874,6 +17907,15 @@ function update(realDt) {
   // Follow the Saint's rounded position in whole pixels, so it never wobbles a
   // pixel against the floor when W or H is odd.
   camFollow();
+}
+// Round 221: in a Warden's fight the view leans toward it so that all of it shows below its bar: down to where the Saint still
+// has 50 px of ground under it, and a little to the side. [x, y] of the lean, or null without a Warden near.
+function fightLean(EE) {
+  const e = game.warden; if (!e || e.dead || !player || game.scene !== 'wound' || (e.spawnDelay > 0 && !EE)) return null;
+  const dx = e.x - player.x, dy = e.y - player.y, near = Math.max(0, Math.min(1, (380 - Math.hypot(dx, dy)) / 90)); if (!near) return null;
+  const mid = 20 + Math.floor(H / 2), top = dy - spriteTop(e) - (e.def.fly ? 14 : 8) - (HUD.bossH || 40) + mid, foot = dy + 10 + mid - (H - 14);
+  const y = top < 0 ? Math.max(mid + 50 - H, top) : foot > 0 ? Math.min(36, foot, Math.max(0, top)) : 0;
+  return [Math.max(-W * 0.09, Math.min(W * 0.17, dx * (dx > 0 ? 0.55 : 0.3))) * near, y * near]; // further to the right: the map stands there
 }
 function camFollow() {
   const O = game.camOff || { x: 0, y: 0 }, tx = Math.round(player.x + O.x) - Math.floor(W / 2), ty = Math.round(player.y + O.y) - (game.scene === 'town' ? Math.round(H * 0.26) : 20) - Math.floor(H / 2);
@@ -18775,37 +18817,38 @@ function blowAt(n, t, W, past) {
 }
 const ACT_BEAT = { volley: 1, spiral: 1, sweep: 1 };
 function drawEnemy(e) {
-  const d = e.def; let flip = e.face < 0, dip = 0;
-  const nAtk = SPR[d.sheet].anims[d.attack].length, nWalk = SPR[d.sheet].anims[d.walk].length;
+  const d = e.def, sh = lookOf(e); let flip = e.face < 0, dip = 0;
+  const nAtk = SPR[sh].anims[d.attack].length, nWalk = SPR[sh].anims[d.walk].length;
   // Walk speed is set per 4-frame cycle, so 8-frame walks step twice as often.
   let anim = d.walk, i = Math.floor(e.animT * (e.tier === 'elite' ? 7 : 8.2 + ownK(e) * 1.6) * nWalk / 4);
-  const fl = d.hit && SPR[d.sheet].anims[d.hit]; if (e.hitT > 0 && fl && (e.state === 'move' || (e.state === 'recover' && e.t > 0.2) || e.state === 'idle')) { anim = d.hit; i = Math.min(fl.length - 1, Math.floor((1 - e.hitT / HIT_T) * fl.length)); }
+  const fl = d.hit && SPR[sh].anims[d.hit]; if (e.hitT > 0 && fl && (e.state === 'move' || (e.state === 'recover' && e.t > 0.2) || e.state === 'idle')) { anim = d.hit; i = Math.min(fl.length - 1, Math.floor((1 - e.hitT / HIT_T) * fl.length)); }
   if (d.past && e.state === 'move' && Math.hypot(e.vx || 0, e.vy || 0) < 4) { anim = d.idle || 'idle'; i = Math.floor(e.animT * 5); }
-  if (e.state === 'windup') { anim = d.attack; i = blowAt(nAtk, e.t, e.atk.windup * (e.cdK < 1 ? 0.8 : 1)); e.acted = false; }
-  else if (e.state === 'act') { anim = d.attack; i = nAtk === 9 ? (e.atk && ACT_BEAT[e.atk.type] ? 5 + Math.floor(e.t * 7) % 2 : e.t < 0.12 ? 5 : 6) : blowAt(nAtk, 0, 1, 0.1); e.acted = true; } // a leap or a volley stays in the blow
+  if (e.state === 'windup') { anim = d.attack; i = blowAt(nAtk, e.t, windOf(e)); e.acted = false; }
+  else if (e.state === 'act') { anim = d.attack; i = nAtk === 9 && e.subWind > 0 ? (e.subWind < 0.07 ? 4 : e.subWind < 0.3 ? 3 : 2) : nAtk === 9 ? (e.atk && ACT_BEAT[e.atk.type] ? 5 + Math.floor(e.t * 7) % 2 : e.t < 0.12 ? 5 : 6) : blowAt(nAtk, 0, 1, 0.1); e.acted = true; } // a leap or a volley stays in the blow
   else if (e.state === 'recover' && anim !== d.hit && (e.t < 0.2 || nAtk === 9 || (nAtk > 3 && e.t < 0.36))) { anim = d.attack; i = blowAt(nAtk, 0, 1, e.t + (e.acted ? 0.1 : 0)); } // and stands in the last pose until it moves again
-  if (e.bound > 0) { anim = d.walk; i = 0; }
+  const held = e.bound > 0 && !(e.boss && game.time >= (e.heldT || 0)); // round 221: a Warden that has broken loose (`wardenLoose`) attacks, so it is drawn attacking: it struck with no wind-up to see
+  if (held) { anim = d.walk; i = 0; }
   else if (e.asleep && !e.boss && !(e.arr && !e.arr.on) && !d.past) { const [a, f, fc, dp] = sleepPose(e, d.walk, d.attack, nWalk); anim = a; i = f; flip = fc < 0; dip = d.fly ? 0 : dp; }
-  const tele = e.state === 'windup' && e.t > e.atk.windup - 0.18 && Math.floor(game.real * 24) % 2 === 0;
-  const shake = e.bound > 0 ? Math.round(Math.sin(game.real * 60)) : 0;
+  const tele = e.state === 'windup' && e.t > windOf(e) - 0.18 && Math.floor(game.real * 24) % 2 === 0;
+  const shake = held ? Math.round(Math.sin(game.real * 60)) : 0;
   const lift = d.fly ? -6 + Math.round(Math.sin(game.real * 3 + e.x) * 2) : 0;
   const x = Math.round(e.x + shake), y = Math.round(e.y + lift), k = e.scaleK;
   const draw = (o, ox = 0, oy = 0) => {
-    if (k !== 1) { ctx.save(); ctx.translate(x + ox, y + oy); ctx.scale(k, k); spr(d.sheet, anim, i, 0, 0, { flip, dip, ...o }); ctx.restore(); }
-    else spr(d.sheet, anim, i, x + ox, y + oy, { flip, dip, ...o });
+    if (k !== 1) { ctx.save(); ctx.translate(x + ox, y + oy); ctx.scale(k, k); spr(sh, anim, i, 0, 0, { flip, dip, ...o }); ctx.restore(); }
+    else spr(sh, anim, i, x + ox, y + oy, { flip, dip, ...o });
   };
-  e.cast = [d.sheet, anim, i, flip, k, shake]; // round 203
+  e.cast = [sh, anim, i, flip, k, shake]; // round 203
   // Rare monsters glow blue, elites gold (illusions a ghostly violet).
-  const aura = e.illusion || e.mir ? 'violet' : e.last ? tintKey(d.sheet, e.last.D.rgb) : e.tier === 'rare' ? 'blue' : e.tier === 'elite' ? 'gold' : null;
-  if (aura && auraOf(aura, d.sheet)) { const a = e.illusion ? 0.5 : 0.6 + 0.4 * Math.sin(game.real * 5 + e.x); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) draw({ tint: aura, alpha: a }, ox, oy); }
+  const aura = e.illusion || e.mir ? 'violet' : e.enraged ? 'blood' : e.last ? tintKey(sh, e.last.D.rgb) : e.tier === 'rare' ? 'blue' : e.tier === 'elite' ? 'gold' : null;
+  if (aura && auraOf(aura, sh)) { const a = e.illusion ? 0.5 : 0.6 + 0.4 * Math.sin(game.real * 5 + e.x); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) draw(e.boss && (e.flash > 0 || tele) ? { white: true } : { tint: aura, alpha: a }, ox, oy); } // round 221: a Warden is hit all the time, so its rim flashes and not its body: a wash turned the dark ones as grey as the floor
   // A hit shows as a white wash over the sprite, not a solid white shape (round 61), so crowds stay readable.
-  draw({ alpha: e.illusion ? 0.6 : 1, tint: e.frozen ? stoneKey(d.sheet) : e.umbra ? tintKey(d.sheet, '9,7,16') : null }); if (e.flash > 0) draw({ white: true, alpha: 0.5 });
-  if (tele) draw({ white: true, alpha: 0.45 });
+  draw({ alpha: e.illusion ? 0.6 : 1, tint: e.frozen ? stoneKey(sh) : e.umbra ? tintKey(sh, '9,7,16') : null }); if (e.flash > 0) draw({ white: true, alpha: e.boss ? 0.06 : 0.5 });
+  if (tele) draw({ white: true, alpha: e.boss ? 0.1 : 0.45 });
   if (e.ward > 0) { ctx.strokeStyle = `rgba(216,247,255,${0.6 + 0.3 * Math.sin(game.real * 12)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y - e.hy, e.hr + 6, e.hy + 6, 0, 0, Math.PI * 2); ctx.stroke(); }
   if (e.echo) echoArms(e);
   if (e.grudge) hunterScars(e);
   if (d.orbit) for (let n = 0; n < d.orbit.n; n++) { const a = e.orbA + n * Math.PI * 2 / d.orbit.n; sprC('fx', 'thurible', Math.floor(game.real * 6), e.x + Math.cos(a) * d.orbit.r, e.y - 10 + Math.sin(a) * d.orbit.r * 0.6); }
-  if (e.elite && !e.illusion) {
+  if (e.elite && !e.illusion && e !== game.warden) { // round 221: a Warden has its bar at the top, and only that
     const w = e.tier === 'elite' ? 44 : 34; foeBar(e, Math.round(e.x - w / 2), Math.round(e.y + lift - spriteTop(e) - 6), w);
   }
 }
@@ -19471,9 +19514,9 @@ function tell(id, quiet) { if (!GUIDE[id] || told(id) || tut.on || (game.run && 
 const TELL_GAP = 5, TELL_FROM = { zeal: 1, shrine: 1, streak: 2, sleep: 2, still: 2, treasury: 1 }, tellGap = () => ((SAVE.descents || 0) < 3 ? 14 : TELL_GAP); // round 218: descents finished before a slip may come (only what cannot wait comes in the first), and more room between them in the first three
 function renderTell() {
   const Q = game.tellQ, N = game.told; HUD.told = null;
-  if (!N) { if (!Q || !Q.length || game.state !== 'play' || game.banner || game.dialog || (game.toast && game.toast.low) || game.real - (game.toldAt ?? -99) < tellGap() || game.real - (game.cardAt || 0) < 3.6 || (game.enter && !game.enter.act)) return;
+  const fight = game.warden && !game.warden.dead; if (!N) { if (!Q || !Q.length || fight || game.state !== 'play' || game.banner || game.dialog || (game.toast && game.toast.low) || game.real - (game.toldAt ?? -99) < tellGap() || game.real - (game.cardAt || 0) < 3.6 || (game.enter && !game.enter.act)) return;
     const q = Q[0], calm = !enemies.some((e) => !e.dead && !e.asleep && e.state !== 'spawn' && Math.hypot(e.x - player.x, e.y - player.y) < 130); if (!calm && game.real - q.at < 9) return; Q.shift(); game.told = { id: q.id, t0: game.real, life: 4.5 + GUIDE[q.id][1].length / 20 }; sfx('page', { vol: 0.35, rate: 1.2, gap: 0 }); return; }
-  const t = game.real - N.t0, cover = (game.toast && game.toast.low) || (game.banner && game.banner.foe); if (t > N.life || cover) { if (cover && t < 2.5) Q.unshift({ id: N.id, at: game.real }); game.told = null; game.toldAt = game.real; return; } /* a name or a message low on the screen goes first, the slip comes back after it */ if (game.state !== 'play') return;
+  const t = game.real - N.t0, cover = fight || (game.toast && game.toast.low) || (game.banner && game.banner.foe); if (t > N.life || cover) { if (cover && t < 2.5) Q.unshift({ id: N.id, at: game.real }); game.told = null; game.toldAt = game.real; return; } /* a name or a message low on the screen goes first, the slip comes back after it */ if (game.state !== 'play') return;
   const [name, txt, icon, ramp] = GUIDE[N.id], left = Math.max(...['joy'].map((k) => (HUD[k] ? HUD[k].x + 40 : 90))), right = Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => (HUD[k] ? HUD[k].x - HUD[k].r : W))), room0 = Math.max(170, right - left - 10), w = Math.round(Math.min(252, room0)), ls = N.w === w ? N.ls : (N.w = w, N.ls = wrapW(heroText(txt), w - 42, true)), h = 17 + ls.length * 9 + 4, a = Math.min(1, t * 5, (N.life - t) * 3), x = Math.round(Math.max(left + (room0 - w) / 2 + 5, Math.min(W / 2 - w / 2, right - w - 6))), y = (game.interact ? Math.min(H - 52, HUD.act.y - HUD.act.r - 4) : H - 26) - h + Math.round((1 - Math.min(1, t * 5)) * 8);
   ctx.globalAlpha = a; ctx.drawImage(tellPic(w, h), x - 1, y - 1); ctx.drawImage(iconPic(icon, ramp), 0, 0, 13, 13, x + 4, y + Math.round(h / 2) - 13, 26, 26); ctx.globalAlpha = 1; HUD.told = { x, y, w, h, note: true };
   if (a > 0.5) { text(name, x + 37, y + 4, INK.red, { small: true, outline: null, bold: true }); ls.forEach((l, i) => text(l, x + 37, y + 15 + i * 9, INK.line, { small: true, outline: null })); }
@@ -20062,7 +20105,7 @@ function autoPilot(dt) {
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d > (e.atk.range || 60) + 40 || d < 1) continue;
     const ax = Math.cos(e.ang), ay = Math.sin(e.ang), off = dx * -ay + dy * ax, sd = Math.abs(off) > 3 ? Math.sign(off) : AP.strafe, k = e.boss ? 2 : 1.3;
     mx += (-ay * sd * 1.2 + dx / d * 0.6) * k; my += (ax * sd * 1.2 + dy / d * 0.6) * k;
-    if ((e.boss || hurt || e.atk.type === 'lunge' || e.atk.type === 'multidash') && e.atk.windup - e.t < 0.22 && Math.abs(off) < 26 && p.charges > 0 && p.dashT <= 0 && (AP.dashT || 0) <= 0) { input.mx = -ay * sd; input.my = ax * sd; input.dash = true; AP.dashT = 0.7; } }
+    if ((e.boss || hurt || e.atk.type === 'lunge' || e.atk.type === 'multidash') && windOf(e) - e.t < 0.22 && Math.abs(off) < 26 && p.charges > 0 && p.dashT <= 0 && (AP.dashT || 0) <= 0) { input.mx = -ay * sd; input.my = ax * sd; input.dash = true; AP.dashT = 0.7; } }
   // A ring spreading across the floor: dash through it as it arrives.
   for (const hz of hazards) { if (hz.kind !== 'ring' || !hz.net || hz.wait > 0) continue; const dx = p.x - hz.x, dy = p.y - hz.y, d = Math.hypot(dx, dy / 0.6); if (d < hz.R && hz.R - d < 34 && p.charges > 0 && p.dashT <= 0) { const L0 = T.dash.speed * T.dash.time; let a = d > 4 ? Math.atan2(dy, dx) : AP.ja; for (let k = 0; k < 8 && boxSolid(p.x + Math.cos(a) * L0, p.y + Math.sin(a) * L0, p.r + 2); k++) a += 0.8; input.mx = Math.cos(a); input.my = Math.sin(a); input.dash = true; AP.dashT = 0.5; } } // round 200: out through the closing net
   for (const hz of hazards) { if (hz.kind !== 'ring' || hz.net || (hz.wait || 0) > 0) continue; const dx = hz.x - p.x, dy = hz.y - p.y, d = Math.hypot(dx, dy), gap = d - hz.R;

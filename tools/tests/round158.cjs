@@ -1,5 +1,5 @@
 // Playwright check. Serve the repo on :8123 first (python3 -m http.server 8123).
-// Usage: node tools/tests/round158.cjs <outDir>
+// Usage: node tools/tests/round158.cjs <outDir> [ids]
 // Round 158: each Warden's own death. Kills each one and photographs the death at five moments, cropped round
 // the Warden into <outDir>/shots/death-<id>.png (one strip each); checks the fall runs its whole length and ends.
 const { chromium, devices } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
@@ -9,11 +9,12 @@ const S = process.argv[2]; fs.mkdirSync(`${S}/shots`, { recursive: true });
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
-  const ids = await p.evaluate(() => Object.keys(HS.MON).filter((k) => HS.MON[k].warden));
+  const only = (process.argv[3] || '').split(',').filter(Boolean), ids = (await p.evaluate(() => Object.keys(HS.MON).filter((k) => HS.MON[k].warden && k !== 'mirror'))).filter((k) => !only.length || only.includes(k)); // round 221: ids split it over several runs
   const out = {};
   for (const id of ids) {
     await p.evaluate((id) => { HS.newRun(); window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.stigAt = 1e9; HS.player.hp = HS.player.maxHp = 1e6; for (const e of HS.enemies) e.dead = true; HS.spawnWarden(id); }, id);
-    await p.waitForTimeout(1800);
+    await p.evaluate(() => { HS.game.warden.spawnDelay = 0.01; HS.game.enter = null; }); // round 221: since round 195 a Warden makes an entrance, and nothing hurts it before it stands: this test had photographed nothing
+    await p.waitForFunction(() => HS.game.warden && HS.game.warden.state !== 'spawn', null, { timeout: 15000 }); await p.evaluate(() => { const e = HS.game.warden; e.hp = e.maxHp * 0.3; }); await p.waitForTimeout(400);
     await p.evaluate(() => { const e = HS.game.warden; e.cds = e.cds.map(() => 99); HS.player.x = e.x - 70; HS.player.y = e.y; HS.game.banner = null; HS.game.toast = null; });
     await p.waitForTimeout(300);
     await p.evaluate(() => { const e = HS.game.warden; HS.hurtEnemy(e, e.hp + 10); });
@@ -29,6 +30,6 @@ const S = process.argv[2]; fs.mkdirSync(`${S}/shots`, { recursive: true });
     await p.waitForTimeout(2500);
     out[id] = { at: shots, left: await p.evaluate(() => HS.falls.filter((q) => q.wd).length) };
   }
-  console.log(JSON.stringify(out));
+  console.log(JSON.stringify(out)); const gone = Object.keys(out).filter((id) => out[id].at.includes('gone') || !out[id].left); console.log('deaths missing', gone.length, gone.join(' '));
   console.log('errors', errs.length, errs.slice(0, 3)); await b.close();
 })();

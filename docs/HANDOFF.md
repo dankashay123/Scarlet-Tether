@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-26, after round 220 (build 220 on `master`). Read
+Last updated 2026-12-26, after round 221 (build 221 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -11,7 +11,7 @@ see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
 
 **Rounds 219 to 228 are polish only: suggest nothing new until they are done.** The rule and the plan for
-all ten rounds are in "Rounds 219 to 228" below. The next round is 221.
+all ten rounds are in "Rounds 219 to 228" below. The next round is 222.
 
 **Build 206 (fixes the owner reported while round 207 was being made):** dry-stone walls and stones could close off parts of a region,
 with landmarks behind them: `clearWays` in `makeRegion` now takes away what blocks a way (`tools/tests/ways.cjs` and `marks.cjs`, keep both
@@ -406,14 +406,14 @@ Tarmouth). What was seen is written as seen; what still has to be checked says s
    Make it small and put it where it covers nothing (`renderBanner`).
 5. The side quests of the moor, the fen, the Ashfields and the Saltreach: clearer steps, better words, pay that fits the walk.
 
-**Round 220: movement in a fight** (done, build 220; the owner was reminded of `AUTO_CUT`. Left over: Wardens still have 3 attack frames, see round 221; a few foes that hardly have arms, such as the Many-Mouthed, move little when they strike)
+**Round 220: movement in a fight** (done, build 220; the owner was reminded of `AUTO_CUT`. Left over: a few foes that hardly have arms, such as the Many-Mouthed, move little when they strike)
 1. Rare and elite foes: every attack is 3 frames and every hit 2, beside walks of 8. Give the attacks a real wind-up, blow and recovery.
 2. The same for the common foes, starting with the ones met first.
 3. Packs of one kind stand in a tight lump in the same pose (seen in the test fights, which place them by hand: check real descents first). Vary pose, step and spacing.
 4. The three classes: hit, dash and death are 3 to 4 frames beside 8 for idle and run.
 5. Pets have 4 frames each: smoother walking and flying, and a proper idle.
 
-**Round 221: the Wardens**
+**Round 221: the Wardens** (done, build 221. Left over: the Ash Widow, the Tide-Bishop and Our Lady of Nails still have their heads behind the bar part of the time, see `seen` in round221.cjs)
 1. The Ash Widow, the Ossuarch and the Doorkeeper came up half hidden behind their own health bar. Keep every Warden whole and below the bar when it rises and in the fight.
 2. The oldest Wardens' own attacks: more frames, better timing, clearer warnings. No new attacks.
 3. A Warden has a big bar at the top and a small one over its head; THE WARDEN IS ENRAGED can lie across the fight. One bar, and a quieter message.
@@ -1067,6 +1067,9 @@ Until round 228 is done the plan above decides; ideas for new things in these no
 
 ## History by round
 
+- **Round 221:** the owner: "All" (the Wardens), and while it was made: "When the warden appears and the toll is full, the toll bar should disappear and be replaced with the warden hp bar". (1) `fightLean` moves the view; the share of a Warden hidden behind its bar or off the screen went from 13-52% to 0-10% (`round221.cjs seen`). (2) Nine attack frames for all twelve; warnings run on one
+  clock (`windOf`): from the second phase on the marks had been a fifth too slow. A bound Warden that broke loose struck while drawn standing still; repeated charges had no mark; the chain pull followed the Saint until 0.19 s before it struck. No new attacks. (3) One bar, in the Toll's place from the moment the Warden is called. (4) Torn bodies for phases two and three (`worn.mjs`, 24 small sheets loaded when needed).
+  (5) Fight lengths measured, nothing changed: the middle Warden takes 28 s at Station I, 33 at IV, 46 at VII, 66 at VIII and 97 at X in plain gear with talents; with a full set 19 at VIII and 29 at X. `round158.cjs` had photographed no death since round 195 (it struck during the entrance) and now fails if one is missing. Speed against build 220: 0.99.
 - **Round 220:** the owner: "All" (movement in a fight). (1) and (2) All 58 foes with attacks of their own have nine attack frames in place of three (wind-up, held, swing, blow, carried past, back) and four for a flinch; frame 5 shows exactly as the blow lands, however long the wind-up is. (3) Packs:
   real descents did show tight lumps in one pose. Foes scatter, then stand at odd distances, face different ways, breathe, shift their weight and come on in a loose line, each at its own pace; nobody starts inside a pillar any more. (4) The classes: dash 8 frames, flinch 6, death 10, and the beam of light no longer
   hides the fall. (5) All twenty pets have eight frames going and most eight at rest; birds land and peck, the hare and the toad hop. The monster sheets are packed tighter and coloured rims are made only when needed, so all this takes little more memory. New test: `round220.cjs`.
