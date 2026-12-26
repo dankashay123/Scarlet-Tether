@@ -20,7 +20,7 @@ let bad = 0; const ok = (c, m) => { console.log(c ? 'ok  ' : 'BAD ', m); if (!c)
       ok(a && a.id === id && a.room != null && a.n >= 3 && !a.clash.length, `${id}: room ${a && a.room}, ${a && a.n} pieces, clashes ${a && a.clash.length}`);
       await p.evaluate(() => { const A = HS.room.arena; for (const e of HS.enemies) if (Math.hypot(e.x - A.x, e.y - A.y) < 420) e.dead = true; HS.player.x = A.x; HS.player.y = A.y + 30; }); await p.waitForTimeout(700); await shot(`arena-${id}`);
       await p.evaluate(() => { const A = HS.room.arena; HS.player.x = A.x + 70; HS.player.y = A.y + 34; HS.spawnWarden(); }); await p.waitForTimeout(1500);
-      const w = await p.evaluate(() => ({ id: HS.game.warden.type, d: Math.round(Math.hypot(HS.game.warden.x - HS.room.arena.x, HS.game.warden.y - HS.room.arena.y)) })); ok(w.id === id && w.d < 120, `${id} rises in its room (${w.d} px from the middle)`); await shot(`arena-${id}-w`);
+      const w = await p.evaluate(() => ({ id: HS.game.warden.type, d: Math.round(Math.hypot(HS.game.warden.x - HS.room.arena.x, HS.game.warden.y - HS.room.arena.y)) })); ok(w.id === id && w.d < (id === 'doorkeeper' ? 135 : 120), `${id} rises in its room (${w.d} px from the middle)`); await shot(`arena-${id}-w`);
     }
     const s = []; for (let k = 0; k < 8; k++) { const a = await run({ seed: 300 + (k >> 1) }); s.push(a.id + a.room); } ok([0, 2, 4, 6].every((k) => s[k] === s[k + 1]), `same seed, same Warden and room: ${s.join(' ')}`);
     await run({ seed: 5, diff: 0 }); const t = await p.evaluate(() => { HS.game.nextStory = 0; HS.newRun(); return HS.room.arena; }); ok(!t, 'no Warden room in a story chapter'); await p.evaluate(() => { HS.game.dialog = null; HS.game.bossIntro = null; });

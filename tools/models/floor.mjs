@@ -84,4 +84,37 @@ function water(v) {
 }
 anims.water = () => [0, 1, 2, 3].map(water);
 
+// Round 224: paving laid in a pattern, one sort for each use of a room (`STONE` in index.html): p_sett small setts in rows
+// (stores, cells, the Gaol), p_check big polished lozenges (halls), p_board floorboards (where people lived and read),
+// p_brick bricks laid herringbone (kitchens, cisterns). 128 x 64 px (8 x 4 tiles), without a seam either way.
+const PW = 128, PH = 64, wrap = (a, n) => ((a % n) + n) % n;
+function paving(fn) { const px = new Int16Array(PW * PH).fill(-1); for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const [r, s] = fn(x, y); px[y * PW + x] = IDX[FINE[r][clamp(Math.round(s), 0, 8)]]; } return { w: PW, h: PH, px }; }
+const sett = () => paving((x, y) => { // rows of stones 8 deep, their joints never in line
+  const j = Math.floor(y / 8), q = y % 8, cuts = []; let c = Math.floor(hash(j, 1, 71) * 9); const first = c; for (let k = 0; c < first + PW; k++) { cuts.push(c); c += 8 + Math.floor(hash(j, k, 72) * 6); } if (first + PW - cuts[cuts.length - 1] < 6) cuts.pop();
+  const X = x < first ? x + PW : x; let k = 0; while (k + 1 < cuts.length && cuts[k + 1] <= X) k++; const u = X - cuts[k], U = (k + 1 < cuts.length ? cuts[k + 1] : first + PW) - 1 - X, t = (hash(j, k, 73) - 0.5) * 1.3;
+  if (q === 7 || U === 0) return ['stone', 7.6]; if ((u === 0 || U === 1) && (q === 0 || q === 6)) return ['stone', 7]; if (q === 0) return ['stone', 3.9 + t * 0.5]; if (u === 0) return ['stone', 4.2 + t * 0.5]; if (q === 6 || U === 1) return ['stone', 5.9 + t * 0.5]; return ['stone', 4.9 + t + (hash(x >> 1, y >> 1, 74) > 0.94 ? 0.9 : 0)]; });
+const check = () => paving((x, y) => { // lozenges 32 across, light and dark by turns, a small dark key stone where four meet
+  const a = Math.floor((x + y) / 32), b = Math.floor((x - y + 64) / 32), u = wrap(x + y, 32), v = wrap(x - y, 32), dark = wrap(a + b, 2) === 1, A = wrap(a - b, 8), B = wrap(a + b, 4), t = (hash(A, B, 81) - 0.5) * 0.6, kx = wrap(x, 32), ky = wrap(y, 32), key = Math.min(kx, 32 - kx) + Math.min(ky, 32 - ky), key2 = Math.abs(kx - 16) + Math.abs(ky - 16);
+  if (Math.min(key, key2) < 4) return ['slate', Math.min(key, key2) === 3 ? 7.6 : 5.6]; if (u === 0 || v === 0) return ['stone', 7.6]; const base = dark ? 5 : 4.8, lit = u === 1 || v === 31, low = u === 31 || v === 1;
+  const vein = Math.abs(Math.sin((x * 0.19 + y * 0.31 + A) + Math.sin(y * 0.21 + B) * 1.3)) < 0.05 ? 0.8 : 0; return [dark ? 'stone' : 'flag', base + t + (lit ? -0.9 : low ? 0.9 : 0) + vein]; });
+const board = () => paving((x, y) => {
+  const b = Math.floor(y / 8), q = y % 8, off = Math.floor(hash(b, 3, 91) * PW), X = (x + off) % PW, L = [0, 44 + Math.floor(hash(b, 4, 91) * 14), 86 + Math.floor(hash(b, 5, 91) * 12), PW], n = X < L[1] ? 0 : X < L[2] ? 1 : 2, u = X - L[n], U = L[n + 1] - 1 - X, t = (hash(b, n, 92) - 0.5) * 1.1;
+  if (q === 7) return ['wood', 8]; if (U === 0) return ['wood', 7.8]; if ((q === 2 || q === 5) && (u === 2 || U === 3)) return ['ink', 3]; const kx = 12 + hash(b, n, 93) * 24, kn = hash(b, n, 94) > 0.72 && Math.abs(u - kx) < 2.2 && q > 1 && q < 5;
+  return ['wood', 5.9 + t + (q === 0 ? -0.9 : q === 6 ? 0.6 : 0) + (kn ? 1.4 : 0) + (hash(Math.floor((x + b * 5) / 11), y, 95) > 0.78 ? 0.6 : 0)]; });
+const brick = () => paving((x, y) => { // herringbone: bricks 16 x 8, by turns level and upright
+  const c = x >> 3, r = y >> 3, k = wrap(c - r, 4), X = x & 7, Y = y & 7; let u, v, W, H, id; if (k < 2) { u = X + k * 8; v = Y; W = 16; H = 8; id = hash(wrap(c - k, 16), r, 101); } else { u = X; v = Y + (k === 3 ? 0 : 8); W = 8; H = 16; id = hash(c, wrap(k === 3 ? r : r - 1, 8), 102); }
+  const t = (id - 0.5) * 1.5, ramp = id > 0.9 ? 'stone' : 'earth', b = ramp === 'stone' ? 5 : 5.1; if (u === W - 1 || v === H - 1) return ['earth', 7.6]; return [ramp, b + t + (u === 0 || v === 0 ? -0.9 : u === W - 2 || v === H - 2 ? 0.7 : 0) + (hash(x >> 1, y >> 1, 103) > 0.95 ? 0.8 : 0)]; });
+Object.assign(anims, { p_sett: () => [sett()], p_check: () => [check()], p_board: () => [board()], p_brick: () => [brick()] });
+// A grave under the floor: a long slab level with the paving, worn by the feet: a border, a nail between two boughs, lines nobody
+// can read any more. 1 is cracked across, 2 has a shape under a sheet cut into it. And straw thrown down, a gutter's grate.
+function ledger(v) { const w = 30, h = 50, px = new Int16Array(w * h).fill(-1), R = FINE.stone, set = (x, y, s) => { if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = IDX[R[clamp(Math.round(s), 0, 8)]]; }, cut = (x, y) => { x = Math.round(x); y = Math.round(y); set(x, y, 6.8); set(x + 1, y + 1, 3); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const e = Math.min(x, y, w - 1 - x, h - 1 - y), m = fbm(x * 0.09 + v * 7, y * 0.08, v + 3); set(x, y, e === 0 ? 7.6 : x === 1 || y === 1 ? 2.6 : x === w - 2 || y === h - 2 ? 6 : 4.2 + (m > 0.56 ? -0.7 : m < 0.4 ? 0.6 : 0)); }
+  for (let x = 4; x < w - 4; x++) { cut(x, 4); cut(x, h - 6); } for (let y = 4; y < h - 5; y++) { cut(4, y); cut(w - 6, y); }
+  if (v !== 2) { for (let y = 9; y < 21; y++) cut(14, y); for (const x of [11, 12, 13, 15, 16, 17]) cut(x, 9); for (const s of [-1, 1]) for (let q = 0; q < 6; q++) { cut(14 + s * (8 - q * 0.6), 12 + q); } for (let y = 25; y < 41; y += 4) for (let x = 8; x < 21; x++) if (hash(x >> 1, y, v + 4) > 0.3) set(x, y, 6.6); }
+  else { for (let t = 0; t <= 1; t += 0.02) { const y = 9 + t * 32, b = t < 0.2 ? Math.sin(t / 0.2 * 1.57) * 4 : t < 0.4 ? 4 + (t - 0.2) * 15 : 7 - (t - 0.4) * 6; cut(14 - b, y); cut(14 + b, y); } for (let y = 20; y < 40; y += 5) for (let x = 10; x < 19; x++) cut(x, y + Math.abs(x - 14) * 0.4); }
+  if (v === 1) { let y = 27; for (let x = 1; x < w - 1; x++) { set(x, y, 8); set(x, y + 1, 2.8); if (hash(x, 9) > 0.6) y += hash(x, 10) > 0.4 ? 1 : -1; } }
+  return { w, h, px }; }
+function straw(v) { const w = 44, h = 24, px = new Int16Array(w * h).fill(-1); for (let k = 0; k < 90; k++) { const a = hash(k, v, 111) * 6.28, d = Math.sqrt(hash(k, v, 112)), x0 = 22 + Math.cos(a) * d * 17, y0 = 12 + Math.sin(a) * d * 8, b = hash(k, v, 113) * 3.14, L = 3 + hash(k, v, 114) * 4, s = 3 + hash(k, v, 115) * 4; for (let q = 0; q < L; q++) { const x = Math.round(x0 + Math.cos(b) * q), y = Math.round(y0 + Math.sin(b) * q * 0.6); if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = IDX[FINE.sand[clamp(Math.round(s + (q === 0 ? 1.5 : 0)), 0, 8)]]; } } return { w, h, px }; }
+Object.assign(anims, { ledger: () => [0, 1, 2].map(ledger), straw: () => [0, 1].map(straw) });
+
 export default { floor: anims };

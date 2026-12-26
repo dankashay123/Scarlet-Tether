@@ -110,9 +110,10 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // BUILD names this version. Raise it whenever a round ships: assets load
 // with it in their URL (so phones never keep stale sheets), and a running
 // game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '223';
+const BUILD = '224';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '224': ['EVERY ROOM OF THE DUNGEONS IS FOR SOMETHING NOW: CHAPELS, CRYPTS, STORES, LIBRARIES, CELLS AND MORE, EACH WITH ITS OWN FLOOR, WALLS, LIGHT AND FURNITURE.', 'THE GAOL AND THE HALL OF THOSE BEFORE YOU HAVE THEIR OWN FLOORS, WALLS AND LIGHT.', 'BROKEN FLOORS ARE BROKEN STONE NOW, WITH EDGES, DEPTH AND RUBBLE, IN PLACE OF BROWN PATCHES.', 'THE MINIMAP IS DRAWN LARGER WHILE YOU HAVE WALKED ONLY A LITTLE, AND LEAVES LESS EMPTY PAPER.', 'THE LAST ROOM OF EACH STORY CHAPTER AND THE RARE ROOMS ARE LAID OUT AGAIN.'],
   '223': ['THE BAG HAS FOUR GROUPS IN PLACE OF TEN TABS: GEAR, SKILLS, ITEMS AND PETS. A GROUP OPENS THE PAGE YOU LEFT IT ON.', 'QUESTS ARE SORTED BY PLACE. WHAT YOU CAN DO WHERE YOU STAND COMES FIRST, AND EACH QUEST SAYS WHAT IT PAYS.', 'THE DESCENT PANEL SHOWS WHAT MATTERS FIRST: THE WARDEN, THE FOES AND THE PAY. TAP DETAILS FOR ALL THE NUMBERS.', 'THE ASHEN ALTAR BURNS A PIECE PROPERLY NOW. YOU SEE IT CATCH, GLOW AND GIVE UP ITS POWER, OR FALL TO ASH. TAP TO SKIP AHEAD.', 'FIXED: STONE PLANTERS NO LONGER FLASH, MESSAGES NO LONGER COVER EACH OTHER, AND THE TOWN MAP SHOWS WHOLE NAMES ON SMALL PHONES.'],
   '222': ["THE MARTYR'S VOW IS SWORN ON THE VOWS PAGE, BESIDE THE OTHER TEN. ITS OLD PAGE IS GONE.", 'THE SCRYING POOL SHOWS WHAT YOU BET ON IN THE WATER. THE VIGIL ROLL HAS A NICHE FOR EVERY HALO: TAP ONE TO SEE HOW IT IS EARNED.', 'THE PLUSH STALL AND THE SHOP SHOW EVERY LOOK AS A PICTURE, ON A FIGURE TWICE AS BIG.', 'ROBE COLOURS NOW DYE THE WHOLE ROBE OF THE VESPER AND THE ANCHORESS. BEFORE, THEY CHANGED NEXT TO NOTHING ON THEM.', 'THE GAOL SHOWS ITS CELLS, AND THOSE BEFORE YOU HANG THEIR ROBES ON HOOKS. TAP ONE TO SEE WHO IT IS.', "POWERS YOU HAVE NOT LEARNED ARE EASY TO READ IN THE ALTAR'S MEMORY. SETTINGS AND THE PAUSE SCREEN ARE CLEARER."],
   '221': ['WARDENS SHOW WHAT YOU DO TO THEM. AT EACH PHASE ROBES TEAR, ARMOUR BREAKS AND PIECES FALL OFF.', 'A WARDEN HAS ONE HEALTH BAR. IT TAKES THE PLACE OF THE TOLL AS SOON AS THE WARDEN IS ON ITS WAY, AND IT TELLS YOU WHEN THE WARDEN IS ENRAGED.', 'THE VIEW MOVES IN A WARDEN FIGHT, SO MORE OF THE WARDEN SHOWS BELOW ITS BAR.', 'WARDENS STRIKE IN NINE STEPS. THEIR WARNINGS LAST AS LONG AS THEY SAY, REPEATED CHARGES ARE MARKED, AND BEAMS SHOW WHERE THEY WILL START.', 'A WARDEN THAT BREAKS FREE OF YOUR CHAINS IS NOW SEEN ATTACKING. BEFORE, IT STRUCK WHILE IT SEEMED TO STAND STILL.'],
@@ -1251,7 +1252,7 @@ let room, cam = { x: 0, y: 0 }, sctxStain, roomCanvas;
 // map's baked floor is about 30 MB: past its limit every draw fails ("the
 // object is in an invalid state"). So the old map's canvases are emptied
 // the moment a new one is built.
-function freeRoomCanvases() { const S = game.seamOut; if (S && !game.seamBusy) { game.seamOut = null; for (const c of [S.roomCanvas, S.room.fog, S.room.sky, S.room.mapCanvas]) if (c) { c.width = 0; c.height = 0; } } for (const c of [roomCanvas, room && room.fog, room && room.sky, room && room.mapCanvas]) if (c) { c.width = 0; c.height = 0; } roomCanvas = null; darkBase = null; }
+function freeRoomCanvases() { const S = game.seamOut; if (S && !game.seamBusy) { game.seamOut = null; for (const c of [S.roomCanvas, S.room.fog, S.room.mini && S.room.mini.c, S.room.sky, S.room.mapCanvas]) if (c) { c.width = 0; c.height = 0; } } for (const c of [roomCanvas, room && room.fog, room && room.mini && room.mini.c, room && room.sky, room && room.mapCanvas]) if (c) { c.width = 0; c.height = 0; } roomCanvas = null; darkBase = null; }
 let rng = Math.random;
 const rand = (a, b) => a + rng() * (b - a);
 const pick = (a) => a[Math.floor(rng() * a.length)];
@@ -2163,7 +2164,7 @@ function treadOf(rooms, idAt, w, h, isFloor, propTiles, waterSet, start) {
 function bakeUse(rc, w, h, TR, slabs, rooms, props, st, can, isFloor) {
   const px = (x, y, a, b, c) => { rc.fillStyle = c; rc.fillRect(Math.round(x), Math.round(y), a, b); }, dk = 'rgba(20,11,24,0.42)', dk2 = 'rgba(20,11,24,0.24)', lt = st === 1 ? 'rgba(236,214,186,0.34)' : 'rgba(196,204,226,0.28)', lt2 = st === 1 ? 'rgba(236,214,186,0.18)' : 'rgba(196,204,226,0.15)', wear = st === 1 ? ['rgba(240,214,180,0.10)', 'rgba(240,214,180,0.17)', 'rgba(240,214,180,0.24)'] : st === 4 ? ['rgba(168,170,210,0.05)', 'rgba(168,170,210,0.085)', 'rgba(168,170,210,0.12)'] : ['rgba(200,206,232,0.06)', 'rgba(200,206,232,0.10)', 'rgba(200,206,232,0.15)'], CW = w * 8, tread = (x, y) => TR.T[(y >> 1) * CW + (x >> 1)] || 0;
   // The slabs people stepped on: each one worn as a whole, lighter the more feet it saw, dished in the middle of the way.
-  for (const [x, y, sw, sh] of slabs) { let t = 0; for (let j = 0; j < sh * 2; j++) for (let i = 0; i < sw * 2; i++) t += TR.T[(y * 8 + 2 + j * 4) * CW + x * 8 + 2 + i * 4]; t = t / (sw * sh * 4) + (whash(x, y, 135) - 0.5) * 0.44; if (t < 0.4) continue; const X = x * 16, Y = y * 16, W0 = sw * 16, H0 = sh * 16; px(X + 1, Y + 1, W0 - 2, H0 - 2, wear[t > 0.92 ? 2 : t > 0.66 ? 1 : 0]);
+  for (const [x, y, sw, sh, th] of slabs) { const pat = th[1] === '_'; let t = 0; for (let j = 0; j < sh * 2; j++) for (let i = 0; i < sw * 2; i++) t += TR.T[(y * 8 + 2 + j * 4) * CW + x * 8 + 2 + i * 4]; t = t / (sw * sh * 4) + (whash(x, y, 135) - 0.5) * 0.44; if (t < (pat ? 0.62 : 0.4)) continue; const X = x * 16, Y = y * 16, W0 = sw * 16, H0 = sh * 16; if (!pat) px(X + 1, Y + 1, W0 - 2, H0 - 2, wear[t > 0.92 ? 2 : t > 0.66 ? 1 : 0]);
     if (t > 0.6) for (let k = 0, n = sw * sh; k < n; k++) { const l = 3 + Math.floor(whash(x + k, y, 136) * 6), sx = X + 3 + whash(x, y + k, 137) * (W0 - l - 6), sy = Y + 3 + whash(x + k, y + k, 138) * (H0 - 7); px(sx, sy, l, 1, wear[2]); px(sx + 2, sy + 1, l, 1, wear[1]); if (whash(x + k, y, 139) > 0.5) px(sx + 1, sy - 1, l - 2, 1, dk2); } } // rubbed bright in strokes
   // Sills: a band of cut stones across each end of a corridor, sunk in the middle where the feet go.
   for (const r of rooms) for (const g of r.gates || []) { const [x0, y0] = g.tiles[0], n = g.tiles.length * 16, up = g.side === 'e' || g.side === 'w', X = x0 * 16 + (up ? 4 : 0), Y = y0 * 16 + (up ? 0 : 4);
@@ -2184,6 +2185,134 @@ function bakeUse(rc, w, h, TR, slabs, rooms, props, st, can, isFloor) {
   // The footprints: soles above ground, bare feet in the Hollow Below. They come and go with the dust.
   if (TR.trail) { let s = 0, side = 1, nxt = 40; const L = TR.trail, bare = st === 4; for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], [bx, by] = L[i], ln = Math.hypot(bx - ax, by - ay); if (!ln) continue; const ux = (bx - ax) / ln, uy = (by - ay) / ln; while (nxt < s + ln) { const t = nxt - s, x = ax + ux * t - uy * 4 * side, y = ay + uy * t + ux * 3 * side; side = -side; nxt += 12; if (whash(Math.floor(nxt / 150), i >> 6, 380) < 0.38 || !can(x, y) || !can(x + ux * 4, y + uy * 4)) continue;
       const at = (f, a, b) => px(x + ux * f - a / 2, y + uy * f * 0.85 - b / 2, a, b, dk); if (Math.abs(ux) > Math.abs(uy)) { at(2, 4, 3); at(-2.5, 2, 2); if (bare) for (const q of [-1, 1]) px(x + ux * 5, y + q, 1, 1, dk); } else { at(2, 3, 4); at(-2.5, 2, 2); if (bare) for (const q of [-1, 1]) px(x + q, y + uy * 5, 1, 1, dk); } } s += ln; } }
+}
+// Round 224: a broken floor breaks slab by slab. `bad(x, y)` says how badly a spot has fared (tile units, about 0 to 1): past
+// 0.84 the slab is gone and the bed it lay in shows, with the marks of the joints, the cut face of the slab behind it, a
+// shard or two and rubble; past 0.72 a corner has broken off; past 0.62 it is cracked. Setts and bricks go stone by stone.
+// Returns what is open, a byte a pixel.
+const BED = { 1: { chapel: ['flag', 2], p_check: ['flag', 2], p_brick: ['earth', 2] }, 2: {}, 3: { ossuary: ['cloth', 3], chapel: ['cloth', 3] }, 4: {} }, BED0 = { 1: ['stone', 2], 2: ['slate', 1], 3: ['stone', 3], 4: ['slate', 3] };
+function bakeBroken(rc, w, h, slabs, st, bad, dry) {
+  const PW = w * 16, PH = h * 16, H = new Uint8Array(PW * PH), T = new Uint8Array(PW * PH), wh = (a, b, k) => whash(Math.round(a), Math.round(b), k), kinds = [], kindOf = (th) => { const q = BED[st][th] || BED0[st]; let i = kinds.findIndex((o) => o === q); if (i < 0) { kinds.push(q); i = kinds.length - 1; } return i + 1; };
+  const px = (x, y, a, b, c) => { rc.fillStyle = c; rc.fillRect(x, y, a, b); }, tone = (q, k) => { const v = Math.max(0, Math.min(4, q[1] + k)); return PAL[`${q[0]}${Math.floor(v)}${v % 1 ? 'h' : ''}`]; }, ink = PAL.ink2, box = [], shards = [], cracks = [];
+  for (const [x, y, sw, sh, th] of slabs) for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) if (dry(x + i, y + j)) { const k = kindOf(th); for (let b = 0; b < 16; b++) T.fill(k, ((y + j) * 16 + b) * PW + (x + i) * 16, ((y + j) * 16 + b) * PW + (x + i) * 16 + 16); }
+  const open = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH && H[y * PW + x], dig = (x, y) => { if (x > 0 && y > 0 && x < PW && y < PH && T[y * PW + x]) H[y * PW + x] = 1; };
+  for (const [x, y, sw, sh, th] of slabs) {
+    if (th === 'p_board' || !dry(x, y)) continue; const X = x * 16, Y = y * 16, W0 = sw * 16, H0 = sh * 16, small = th === 'p_sett' || th === 'p_brick', v = bad(x + sw / 2, y + sh / 2) + (wh(x, y, 401) - 0.5) * 0.09;
+    if (small) { if (v < 0.76) continue; for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const X1 = X + a * 8, Y1 = Y + b * 8; if (bad(x + a / 2 + 0.25, y + b / 2 + 0.25) + (wh(X1, Y1, 402) - 0.5) * 0.16 < 0.82) continue; for (let q = 0; q < 8; q++) for (let p = 0; p < 8; p++) dig(X1 + p, Y1 + q); box.push([X1, Y1, 8, 8, 0]); } continue; }
+    if (v > 0.84) { // gone, and its neighbours chipped along the edge
+      for (let q = 0; q < H0; q++) for (let p = 0; p < W0; p++) dig(X + p, Y + q);
+      const chip = (n, at, k) => { for (let t = 0; t < n;) { const l = 3 + Math.floor(wh(X + t, Y + k, 403) * 6), d = wh(X + t, Y + k, 404) < 0.5 ? 0 : 1 + Math.floor(wh(X + t, Y + k, 405) * 3); for (let e = 0; e < l && t + e < n; e++) for (let g = 0; g < d - (e === 0 || e === l - 1 ? 1 : 0); g++) at(t + e, g); t += l; } };
+      chip(W0, (t, g) => dig(X + t, Y - 1 - g), 1); chip(W0, (t, g) => dig(X + t, Y + H0 + g), 2); chip(H0, (t, g) => dig(X - 1 - g, Y + t), 3); chip(H0, (t, g) => dig(X + W0 + g, Y + t), 4);
+      box.push([X, Y, W0, H0, 1]); const n = sw * sh > 1 ? 1 + (wh(x, y, 406) > 0.55 ? 1 : 0) : 0; for (let k = 0; k < n; k++) shards.push([X + 6 + wh(x + k, y, 407) * (W0 - 14), Y + 8 + wh(x, y + k, 408) * (H0 - 14), 5 + wh(x + k, y + k, 409) * 5, wh(x, y + k * 3, 410) * 3.14, th]);
+    } else if (v > 0.72) { // a corner, the one nearest the worst of it
+      let c = [0, 0], cv = -9; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const q = bad(x + a * sw, y + b * sh) + wh(x + a, y + b, 411) * 0.05; if (q > cv) { cv = q; c = [a, b]; } }
+      const A = 6 + wh(x, y, 412) * Math.min(18, W0 - 8), B = 6 + wh(x, y, 413) * Math.min(18, H0 - 8), jag = (t) => (wh(x * 9 + Math.floor(t * 5), y, 414) - 0.5) * 0.34; for (let q = 0; q < H0; q++) for (let p = 0; p < W0; p++) { const u = (c[0] ? W0 - 1 - p : p) / A, z = (c[1] ? H0 - 1 - q : q) / B; if (u + z < 1 + jag(u / Math.max(0.01, u + z))) dig(X + p, Y + q); }
+      box.push([X, Y, W0, H0, 0]); if (A > 12) shards.push([X + (c[0] ? W0 - A * 0.36 : A * 0.36), Y + (c[1] ? H0 - B * 0.3 : B * 0.4), 3.5, wh(x, y, 415) * 3.14, th]);
+    }
+    if (v < 0.84 && (v > 0.62 || wh(x, y, 416) < 0.035) && sw * sh > 1 && th !== 'p_check') cracks.push([X, Y, W0, H0, th]);
+  }
+  // Cracks: from one side to another, turning as they go, the far lip catching the light.
+  for (const [X, Y, W0, H0, th] of cracks) { const q = BED[st][th] || BED0[st], lvl = W0 >= H0, n = lvl ? H0 : W0, m = lvl ? W0 : H0; let a = m * (0.25 + wh(X, Y, 420) * 0.5), dr = (wh(X, Y, 421) - 0.5) * 1.4; for (let t = 1; t < n - 1; t++) { if (t % 5 === 0) dr = (wh(X + t, Y, 422) - 0.5) * 2.2; const a0 = a; a = Math.max(2, Math.min(m - 3, a + dr)); const lo = Math.round(Math.min(a0, a)), len = Math.max(1, Math.abs(Math.round(a) - Math.round(a0))); const [x, y, ww, hh] = lvl ? [X + lo, Y + t, len, 1] : [X + t, Y + lo, 1, len]; if (open(x, y)) continue; px(x, y, ww, hh, tone(q, 2)); if (lvl) px(x + ww, y, 1, 1, tone(q, -0.5)); else px(x, y + hh, 1, 1, tone(q, -0.5)); if (t === (n >> 1) && wh(X, Y, 423) > 0.4) for (let e = 1; e < 6; e++) px(x + (lvl ? e : e >> 1), y + (lvl ? e >> 1 : e), 1, 1, tone(q, 2)); } }
+  // The openings themselves.
+  const run = (x0, y0, x1, y1, col) => { for (let y = y0; y < y1; y++) { let c0 = null, s = 0; for (let x = x0; x <= x1; x++) { const c = x < x1 ? col(x, y) : null; if (c !== c0) { if (c0) px(s, y, x - s, 1, c0); c0 = c; s = x; } } } };
+  for (const [X, Y, W0, H0] of box) run(Math.max(1, X - 5), Math.max(5, Y - 5), Math.min(PW - 1, X + W0 + 5), Math.min(PH - 1, Y + H0 + 5), (x, y) => {
+    const q = kinds[(T[y * PW + x] || 1) - 1]; if (!H[y * PW + x]) { if (!T[y * PW + x]) return null; return (H[(y - 1) * PW + x] || H[y * PW + x - 1]) && wh(x >> 2, y >> 1, 430) > 0.25 ? tone(q, -1) : H[(y + 1) * PW + x] ? tone(q, -0.5) : null; }
+    let up = 0; while (up < 5 && H[(y - 1 - up) * PW + x]) up++; if (up < 3) return up === 0 ? tone(q, 1) : wh(x >> 2, y - up, 431) > 0.8 ? tone(q, 2) : tone(q, 1.5); if (up < 5) return ink; // the slab behind it: its cut face and the shade at its foot
+    if (!H[y * PW + x - 1] || !H[y * PW + x - 2]) return ink;
+    const jx = x % 16 === 0, jy = y % 16 === 0; if ((jx || jy) && wh(x >> 2, y >> 2, 432) > 0.35) return tone(q, 1.5); // where the joints ran
+    const n = wh(x, y, 433); if (n > 0.985) return tone(q, 1); if (n < 0.02) return ink; return wh(x >> 3, y >> 2, 434) > 0.72 ? tone(q, 1.5) : tone(q, 2.5) || ink; });
+  // Shards of slab lying in it, tipped, each with its thickness; and rubble along the edges.
+  for (const [cx, cy, R, a0, th] of shards) { const q = BED[st][th] || BED0[st], n = 4 + Math.floor(wh(cx, cy, 440) * 2), pts = Array.from({ length: n }, (_, i) => { const a = a0 + (i + wh(cx + i, cy, 441) * 0.5) / n * 6.283, d = R * (0.75 + wh(cx, cy + i, 442) * 0.5); return [cx + Math.cos(a) * d * 1.25, cy + Math.sin(a) * d * 0.72]; }), ins = (x, y) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [ax, ay] = pts[i], [bx, by] = pts[j]; if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) c = !c; } return c; };
+    run(Math.floor(cx - R * 1.6), Math.floor(cy - R), Math.ceil(cx + R * 1.6) + 3, Math.ceil(cy + R) + 4, (x, y) => { if (!open(x, y)) return null; if (ins(x, y)) return !ins(x, y - 1) || !ins(x - 1, y) ? tone(q, -1) : tone(q, 0.5); if (ins(x, y - 1) || ins(x, y - 2)) return tone(q, 1.5); if (ins(x - 1, y - 3) || ins(x - 2, y - 2) || ins(x - 1, y) || ins(x + 1, y)) return ink; return null; }); }
+  for (const [X, Y, W0, H0, big] of box) { const q = kinds[(T[(Y + 4) * PW + X + 4] || 1) - 1], n = big ? 3 + W0 * H0 / 256 : 1; for (let k = 0; k < n; k++) { const x = Math.round(X - 3 + wh(X + k, Y, 450) * (W0 + 6)), y = Math.round(Y - 2 + wh(X, Y + k, 451) * (H0 + 4)), a = 2 + Math.floor(wh(X + k, Y + k, 452) * 3), b = a > 3 ? 3 : 2; if (!T[Math.min(PH - 1, y + 2) * PW + x] || !T[y * PW + Math.min(PW - 1, x + a)]) continue; px(x + 1, y + b, a, 1, ink); px(x, y, a, b, tone(q, 0.5)); px(x, y, a - 1, 1, tone(q, -1)); px(x + a - 1, y + b - 1, 1, 1, tone(q, 1.5)); } }
+  return H;
+}
+// Round 224: the floor of Those Before You: courses of dark stone laid in rings round the middle, every third one narrow and
+// darker, drawn a pixel at a time over the whole room.
+function bakeRings(rc, r) {
+  const X0 = r.x0 * TILE, Y0 = r.y0 * TILE, w = (r.x1 - r.x0 + 1) * TILE, h = (r.y1 - r.y0 + 1) * TILE, mx = (r.cx + 0.5) * TILE - X0, my = (r.cy + 1.5) * TILE - Y0, im = rc.createImageData(w, h), O = new Uint32Array(im.data.buffer), C = (n) => { const c = PAL[n]; return rgbCell([parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]); }, T0 = ['slate2h', 'slate3', 'slate2h', 'stone3', 'slate3'].map(C), DK = ['stone4', 'slate4'].map(C), jn = C('ink2'), lt = C('slate1h'), lt2 = C('slate2'), lo = C('slate3h'), edge = [0]; for (let d = 0, k = 0; d < 520; k++) { d += k % 3 === 2 ? 8 : 24; edge.push(d); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = x + 0.5 - mx, dy = (y + 0.5 - my) / 0.62, d = Math.hypot(dx, dy); let k = 0; while (edge[k + 1] <= d) k++; const a0 = edge[k], wd = edge[k + 1] - a0, e = d - a0, thin = k % 3 === 2, n = Math.max(6, Math.round((a0 + wd / 2) * 6.283 / (thin ? 26 : 44))), an = (Math.atan2(dy, dx) / 6.2832 + 1 + whash(k, 3, 460)) * n, c = Math.floor(an) % n, u = (an - Math.floor(an)) * (a0 + wd / 2) * 6.283 / n, len = (a0 + wd / 2) * 6.283 / n, up = dy > 0 ? e : wd - e, v = whash(k, c, 461); let p;
+    if (e < 1.2 || u < 1.2) p = jn; else if (up < 2.6) p = thin ? lt2 : lt; else if (up > wd - 2.6 || u > len - 1.2) p = lo; else { p = thin ? DK[c % 2] : T0[Math.floor(v * 5)]; const q = whash(X0 + x, Y0 + y, 462); if (q > 0.992) p = lo; else if (!thin && whash((X0 + x) >> 3, (Y0 + y) >> 1, 463) > 0.965) p = lt2; } O[y * w + x] = p; }
+  rc.putImageData(im, X0, Y0);
+}
+// Round 224: what a room is for. Every room (and every clearing of an open map) has a `use`, chosen by `whash` so that a
+// map shows as many sorts as it can. It decides the paving (`stone`: a pattern of floor.mjs, or null for the stratum's own
+// slabs), the back wall (`wall`: 0 dressed, 1 rough, 2 arcade, 3 brick; `bay` dresses one bay), the light (`tone`, and
+// `fire`: 2 torches all round, 1 a few, 0 none), the shape (`cut`: how much is taken off the top, foot and sides where no
+// door is; `cross` closes the corners) and the furniture (`lay`; Q is the kit of `roomKit`: left tiles count from the middle).
+const FURN = { sarco: ['props', 'sarcophagus', 3, 'sarcophagus'], grave: ['props', 'gravestone', 1, 'gravestone'], pew: ['loot', 'pew', 3, 'pew'], cage: ['loot', 'cage', 1, 'cage'], maiden: ['loot', 'maiden', 1, 'maiden'], shelf: ['props', 'boneshelf', 2, 'boneshelf'], heap: ['props', 'skullheap', 2, 'skullheap'], cairn: ['props', 'cairn', 2, 'cairn'], statue: ['props', 'statue', 1, 'statue'], candelabra: ['props', 'candelabra', 1, 'candelabra'], altar: ['loot', 'altar', 3, 'altar'],
+  table: ['props', 'rm_table', 7], chair: ['props', 'rm_chair', 1], bench: ['props', 'rm_bench', 2], hearth: ['props', 'rm_hearth', 5], bed: ['props', 'rm_bed', 5], cupboard: ['props', 'rm_cupboard', 4], vat: ['props', 'rm_vat', 3], books: ['props', 'rm_books', 4], desk: ['props', 'rm_desk', 4], irons: ['props', 'rm_irons', 4], barrels: ['props', 'rm_barrels', 4], barrel: ['props', 'rm_barrels', 1], stack: ['props', 'rm_stack', 2], sacks: ['props', 'rm_sacks', 2], wood: ['props', 'rm_wood', 2], coffins: ['grave', 'stand', 2], well: ['props', 'drywell', 3, 'drywell'], };
+const goods = (Q, y, k) => { let x = 6; const L = [['stack', 2], ['barrels', 4], ['sacks', 2], ['wood', 2], ['stack', 2], ['barrels', 4]]; for (let i = 0; i < 4 && x < Q.hw; i++) { const [id, n] = L[(i + k) % 6]; Q.two(id, x, y, { frame: id === 'barrels' ? (i + k) % 3 === 2 ? 2 : 0 : 0 }); x += n + 1; } };
+const USE = {
+  chapel: { stone: null, wall: 0, fire: 1, cross: [6, 6], tone: 'gold', // pews, a carpet, glass, an altar where no door is
+    lay(Q) { const n = Q.open ? 2 : 4; for (let k = 0; k < n; k++) Q.all(Q.hw > 11 ? [3, 7] : [3], (x) => ['pew', x, -3 + k * 3, Q.pew()]); if (Q.open) { if (Q.put('altar', -1, -5)) Q.two('candelabra', 4, -5); } else { Q.altar(); Q.two('candelabra', 12, -5); Q.two('candelabra', 12, 6); } } },
+  crypt: { stone: 'crypt', wall: 1, fire: 0, cut: [2, 3, 3], tone: 'holy', // tombs in rows, the older dead under the floor and in the wall
+    lay(Q) { for (const y of [-5, 5]) { Q.two('sarco', 6, y); Q.two('sarco', 11, y); } for (const y of [-1, 8]) for (const x of [7, 10, 13]) Q.flat('ledger', x, y); for (const y of [-1, 2]) Q.two('grave', 15, y); Q.mark(7.5, -3); Q.mark(7.5, 7); },
+    bay(B) { B.type = 'graves'; } },
+  store: { stone: 'p_sett', wall: 1, fire: 1, cut: [0, 2, 3], tone: 'ember', // goods in rows with a way between them
+    lay(Q) { goods(Q, -5, 0); goods(Q, 0, 2); goods(Q, 5, 4); },
+    bay(B, D) { B.type = 'bare'; D.wall(B, ['cupboard', 'barrels', 'stack', 'books'][B.rank % 3]); } },
+  refectory: { stone: 'p_brick', wall: 3, fire: 1, cut: [2, 3, 0], tone: 'ember', // long tables, benches, a fire still burning
+    lay(Q) { for (const y of [-4, 5]) if (Q.two('table', 6, y)) { Q.two('bench', 7, y + 1, { m: 0 }); Q.two('bench', 10, y + 1, { m: 0 }); Q.two('bench', 6, y - 2, { m: 0 }); Q.two('bench', 11, y - 2, { m: 0 }); } Q.two('barrels', 14, 1, { frame: 1 }); },
+    bay(B, D) { B.type = 'bare'; if (B.rank === 0 && !D.hearth) D.hearth = D.wall(B, 'hearth'); else if (B.rank % 2) D.wall(B, 'cupboard'); else { B.type = 'window'; B.glass = false; } } },
+  books: { stone: 'p_board', wall: 3, fire: 0, cut: [2, 3, 2], tone: 'flame', // shelves across the room, desks between them
+    lay(Q) { const id = 'books'; for (const y of [-4, 6]) { Q.two(id, 6, y, { frame: y > 0 ? 1 : 0 }); Q.two(id, 11, y, { frame: y > 0 ? 0 : 1 }); } if (Q.two('desk', 7, 0)) Q.two('chair', 9, 1, { m: 0, frame: 1 }); Q.two('candelabra', 13, 1); },
+    bay(B, D) { B.type = 'bare'; if (B.rank % 2 === 0 || !D.wall(B, 'candelabra')) D.wall(B, 'books'); } },
+  dorter: { stone: 'p_board', wall: 3, fire: 1, cut: [0, 3, 4], tone: 'flame', // where the brothers slept: two rows of beds, feet to the way between
+    lay(Q) { for (const [i, y] of [-6, -3, 3, 6].entries()) { Q.two('bed', 7, y, { frame: (i * 7 + 1) % 3 ? 1 : 0 }); Q.two('chair', 13, y, { frame: i % 3, m: 0 }); } },
+    bay(B, D) { B.type = 'bare'; if (B.rank % 2) D.wall(B, 'cupboard'); else B.type = 'niche'; } },
+  cells: { stone: 'p_sett', wall: 1, fire: 1, cut: [2, 2, 2], tone: 'ember', // barred arches, cages, straw
+    lay(Q) { Q.two(Q.k(1) < 0.5 ? 'cage' : 'maiden', 7, -4); Q.two('cage', 11, -4); Q.two('cage', 7, 5); Q.two('maiden', 11, 5); if (Q.k(2) < 0.5) Q.put('irons', 11, 1); else Q.put('irons', -14, 1); Q.flat('straw', 8, -2); Q.flat('straw', 12, 6.5); Q.flat('drain', 0, 0, true); },
+    bay(B) { B.type = 'cell'; } },
+  gallery: { stone: 'p_check', wall: 2, fire: 1, cut: [4, 4, 0], tone: 'gold', // a long hall between two rows of columns
+    lay(Q) { const xs = [5, 10, 15].filter((x) => x < Q.hw), L = []; for (const y of [-4, 5]) for (const x of xs) if (Q.pillars(x, y)) L.push(x); if (L.length === xs.length * 2 && xs.length > 1) { Q.band(xs, [-4, 5]); } },
+    bay(B) { if (B.type === 'window') B.glass = false; } },
+  cistern: { stone: 'p_sett', wall: 1, fire: 1, cut: [2, 2, 2], cross: [4, 5], tone: 'holy', // a deep tank under its columns
+    lay(Q) { Q.tank(); for (const y of [-6, 5]) Q.pillars(7, y); Q.two('barrels', 12, -5, { frame: 1 }); Q.two('barrels', 12, 4, { frame: 2 }); Q.flat('drain', 10, 1); },
+    bay(B) { B.type = B.rank % 2 ? 'niche' : 'bare'; } },
+  charnel: { stone: 'ossuary', wall: 0, fire: 1, cut: [0, 3, 3], tone: 'ash', // the bones of everybody, sorted
+    lay(Q) { for (const y of [-4, 6]) { Q.two('shelf', 6, y); Q.two('shelf', 9, y); Q.two('shelf', 12, y); } Q.two('cairn', 8, 1); Q.two('heap', 13, 1); },
+    bay(B, D) { if (B.rank % 2) { B.type = 'bare'; D.wall(B, 'shelf'); } else B.type = 'skulls'; } },
+  robes: { stone: 'p_check', wall: 2, fire: 0, cut: [2, 3, 0], tone: 'violet', // what the Saints before you wore, on its nails
+    lay(Q) { for (const y of [-4, 5]) { Q.two('statue', 7, y); Q.two('candelabra', 11, y); } }, bay(B) { B.type = 'robe'; } },
+  coffins: { stone: 'crypt', wall: 1, fire: 0, cut: [2, 3, 3], tone: 'violet', // coffins stood on end, open and empty
+    lay(Q) { for (const y of [-4, 5]) for (const x of [6, 9, 12]) Q.two('coffins', x, y, { frame: 2 }); }, bay(B) { B.type = B.rank % 2 ? 'bare' : 'graves'; } },
+  hall: { stone: null, wall: 2, fire: 2, cut: [0, 0, 0], tone: 'gold', // an elite's hall: columns, banners, a seal
+    lay(Q) { const x = Q.hw > 11 ? 9 : 7; Q.pillars(x, -5); Q.pillars(x, 6); }, bay(B) { if (B.type === 'window') B.glass = false; } },
+  shrine: { stone: null, wall: 2, fire: 0, cross: [5, 5], tone: 'holy', lay(Q) { Q.pillars(5, -3); Q.pillars(5, 4); }, bay(B) { if (B.type === 'window' && B.rank % 4 === 0) B.glass = true; else if (B.type === 'window') B.type = 'niche'; } },
+  strong: { stone: 'p_sett', wall: 1, fire: 1, cut: [3, 3, 5], tone: 'gold', lay(Q) { Q.two('stack', 11, -5); Q.two('barrels', 11, 5); }, bay(B) { B.type = 'bare'; } },
+  story: { stone: null, wall: 0, fire: 1, tone: 'gold', lay() {}, bay() {} },
+  start: { stone: null, wall: 0, fire: 2, tone: 'gold', lay() {} },
+};
+// Round 224: a chapter's last room is laid for what is found in it (one line a chapter). The middle, eight tiles either way,
+// belongs to the Warden's own things; `find` stands behind the message.
+const STORY_USE = [
+  { stone: 'crypt', wall: 1, fire: 1, tone: 'flame', bay(B) { B.type = 'graves'; }, lay(Q) { for (const y of [-5, 6]) Q.two('sarco', 10, y); for (const y of [-2, 2]) Q.flat('ledger', 12, y); Q.two('candelabra', 9, 1); } },
+  { stone: 'p_board', wall: 3, fire: 1, tone: 'ember', bay(B, D) { B.type = 'bare'; D.wall(B, 'books'); }, lay(Q) { Q.put('desk', -2, -4); Q.two('books', 9, -4); Q.two('table', 8, 5); } },
+  { stone: null, wall: 0, fire: 1, tone: 'holy', lay(Q) { Q.put('sarco', -1, -4); for (const y of [-4, 0, 5]) Q.two('pew', 9, y); Q.two('candelabra', 13, 2); } },
+  { stone: 'crypt', wall: 2, fire: 1, tone: 'ash', bay(B) { B.type = 'graves'; }, lay(Q) { for (const x of [-2, 0, 2]) Q.put('grave', x, -4); for (const x of [9, 12]) for (const y of [-4, 1, 6]) Q.flat('ledger', x, y); Q.pillars(8, -5); Q.pillars(8, 6); } },
+  { stone: 'p_sett', wall: 1, fire: 2, tone: 'gold', bay(B) { B.type = 'niche'; }, lay(Q) { Q.pillars(9, -5); Q.pillars(9, 6); Q.band([9], [-5, 6]); Q.two('barrels', 12, -5); Q.two('wood', 12, 5); } },
+  { stone: 'p_check', wall: 2, fire: 1, tone: 'gold', lay(Q) { Q.put('altar', -1, -5); for (const y of [-3, 1, 5]) Q.two('pew', 8, y); Q.two('candelabra', 4, -5); } },
+  { stone: 'p_board', wall: 3, fire: 1, tone: 'holy', bay(B, D) { B.type = 'bare'; D.wall(B, 'books'); }, lay(Q) { Q.put('desk', -2, -4); Q.two('books', 10, -3); Q.two('books', 10, 6, { frame: 1 }); Q.two('candelabra', 9, 1); } },
+  { stone: 'crypt', wall: 1, fire: 1, tone: 'ash', bay(B) { B.type = 'niche'; }, lay(Q) { Q.put('well', -1, -5); Q.two('shelf', 9, -5); Q.two('shelf', 9, 6); Q.two('candelabra', 9, 1); } },
+  { stone: 'p_sett', wall: 1, fire: 1, tone: 'gold', bay(B) { B.type = B.rank % 2 ? 'bare' : 'graves'; }, lay(Q) { for (const y of [-5, 0, 6]) Q.pillars(10, y); Q.band([10], [-5, 0, 6]); Q.two('candelabra', 13, 3); } },
+  { stone: 'p_check', wall: 2, fire: 0, tone: 'violet', bay(B) { B.type = 'robe'; }, lay(Q) { for (const y of [-5, 6]) { Q.two('statue', 9, y); Q.two('candelabra', 12, y); } } },
+];
+const USES = { 1: ['chapel', 'store', 'crypt', 'refectory', 'books', 'cells', 'gallery', 'cistern', 'dorter'], 2: ['chapel', 'store', 'crypt', 'books', 'gallery', 'cistern', 'cells'], 3: ['charnel', 'crypt', 'chapel', 'cells', 'gallery', 'books'], 4: ['robes', 'coffins', 'gallery', 'crypt', 'chapel', 'books'], 5: ['crypt', 'chapel', 'gallery'] };
+const RARE_LOOK = { rare_chapel: { stone: null, wall: 0, fire: 1 }, rare_library: { stone: 'p_board', wall: 3, fire: 1, bay(B, D) { B.type = 'bare'; D.wall(B, 'books'); } }, rare_furnace: { stone: 'p_sett', wall: 1, fire: 1, bay(B) { B.type = B.rank % 2 ? 'graves' : 'skulls'; } }, rare_robes: { stone: 'p_check', wall: 2, fire: 0, bay(B) { B.type = 'robe'; } }, rare_grave: { stone: null, wall: 0, fire: 2 } };
+// Which use each room has: the special ones by their type, the rest from a shuffled list, so none comes twice before all came once.
+function useRooms(rooms, seed, st, far) {
+  const L = USES[st].map((u, i) => [whash(seed, i, 224), u]).sort((a, b) => a[0] - b[0]).map((q) => q[1]); let k = 0;
+  for (const r of rooms) r.use = r === far ? 'story' : r.type === 'start' ? 'start' : r.type === 'shrine' ? 'shrine' : r.type === 'treasury' ? 'strong' : r.type === 'elite' ? 'hall' : r.type === 'combat' ? L[k++ % L.length] : null;
+}
+// The room takes its shape: a side without a door comes in by `cut`, corners close for a `cross`. Walls only, before anything is placed.
+function shapeRoom(r, U, solid) {
+  const rows = r.gates.filter((g) => g.side === 'e' || g.side === 'w').flatMap((g) => g.tiles.map((t) => t[1])), cols = r.gates.filter((g) => g.side === 'n' || g.side === 's').flatMap((g) => g.tiles.map((t) => t[0])), has = (d) => r.gates.some((g) => g.side === d), top = Math.min(99, ...rows), low = Math.max(0, ...rows), lft = Math.min(999, ...cols), rgt = Math.max(0, ...cols);
+  const fill = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) solid[y][x] = true; }, [ct, cf, cs] = U.cut || [0, 0, 0];
+  if (ct && !has('n')) { const n = Math.min(ct, top - 5 - r.y0, r.y1 - r.y0 - 19); if (n > 0) { fill(r.x0, r.y0, r.x1, r.y0 + n - 1); r.y0 += n; } }
+  if (cf && !has('s')) { const n = Math.min(cf, r.y1 - low - 4, r.y1 - r.y0 - 19); if (n > 0) { fill(r.x0, r.y1 - n + 1, r.x1, r.y1); r.y1 -= n; } }
+  if (cs) for (const d of ['w', 'e']) if (!has(d)) { const n = Math.min(cs, d === 'w' ? lft - 6 - r.x0 : r.x1 - rgt - 6, r.x1 - r.x0 - 27); if (n > 0) { if (d === 'w') { fill(r.x0, r.y0, r.x0 + n - 1, r.y1); r.x0 += n; } else { fill(r.x1 - n + 1, r.y0, r.x1, r.y1); r.x1 -= n; } } }
+  if (U.cross) { const [a, b] = U.cross, t = Math.min(b, top - 3 - r.y0), f = Math.min(b, r.y1 - low - 3); if (lft - a - 4 > r.x0 && rgt + a + 4 < r.x1 || !cols.length) { if (t >= 5) { fill(r.x0, r.y0, r.x0 + a - 1, r.y0 + t - 1); fill(r.x1 - a + 1, r.y0, r.x1, r.y0 + t - 1); r.cor = [a, t]; } if (f >= 3) { fill(r.x0, r.y1 - f + 1, r.x0 + a - 1, r.y1); fill(r.x1 - a + 1, r.y1 - f + 1, r.x1, r.y1); r.corF = [a, f]; } } }
 }
 function makeDungeon() {
   if (game.buildRegion) return makeRegion(game.buildRegion); // round 170: the open world
@@ -2265,6 +2394,11 @@ function makeDungeon() {
   if (OMB.includes('house')) for (const r of easy.filter((q) => q.type === 'combat').slice(-2)) r.type = 'treasury'; // round 214
   start.visited = start.known = true; start.state = 'clear';
   for (const id of start.links) rooms[id].known = true;
+  // Round 224: what each room is for, and its shape. A chapter's last room is chosen here, so nothing else is put into it.
+  const STx = game.buildUnder ? 5 : game.buildStratum || 1, mid = (r) => open ? [r.cx, r.cy] : [Math.floor((r.x0 + r.x1) / 2), Math.floor((r.y0 + r.y1) / 2)]; let storyRoom = null;
+  if (game.buildStory != null) { const [sx, sy] = mid(start), L = rooms.filter((q) => q !== start).sort((a, b) => Math.hypot(mid(b)[0] - sx, mid(b)[1] - sy) - Math.hypot(mid(a)[0] - sx, mid(a)[1] - sy)); storyRoom = L.find((q) => q.type !== 'treasury' && q.type !== 'shrine') || L[0] || null; if (storyRoom) storyRoom.type = 'combat'; }
+  if (game.buildStory != null) USE.story = STORY_USE[game.buildStory] || STORY_USE[0];
+  if (!game.buildHall) { useRooms(rooms, rareSeed, STx, storyRoom); for (const r of rooms) { if (r.use) r.theme = r.use === 'chapel' || r.use === 'start' ? 'chapel' : r.use === 'charnel' ? 'ossuary' : 'crypt'; if (!open && USE[r.use]) shapeRoom(r, USE[r.use], solid); } }
 
   // Walls only (before props), for the fog-of-war map.
   const baseSolid = Uint8Array.from(solid.flat(), (v) => v ? 1 : 0);
@@ -2313,10 +2447,15 @@ function makeDungeon() {
     const run = { r, y, py, x0, x1, pil, bays, urns: rng() < 0.5 }; wallRuns.push(run); return run;
   };
   const dressRun = (run, can, statues = true) => {
-    const { r, py } = run;
+    const { r, py } = run, U = USE[r.use] || RARE_LOOK[r.use] || USE.start, old = UG || !r.use, glass = old || /^(chapel|start|shrine)$/.test(r.use);
+    // Round 224: the bays are dressed by what the room is for. `D.wall` sets a piece of furniture against the wall, in the middle of its bay.
+    const D = { drowned, wall(B, id, o = {}) { const [sh, an, tw, kd] = FURN[id], x0 = B.c - ((tw - 1) >> 1), mx = ((B.a + B.b) / 2 + 0.5) * TILE; if (B.b - B.a < tw) return null; for (let x = x0; x < x0 + tw; x++) if (isSolid(x, run.y) || isSolid(x, run.y + 1) || nearGate(r, x, run.y, 3)) return null; const p = place(r, kd || an, x0, run.y, tw, 1, { sheet: sh, anim: an, ...(an === 'candelabra' ? { ph: B.c % 5 } : an === 'rm_hearth' ? { ph: 0 } : { frame: B.rank % (SPR[sh].anims[an].length || 1) }), ...o }); if (p) { drawn[drawn.length - 1].x += mx - p.x; p.x = mx; if (an === 'rm_hearth') lights.push({ x: mx, y: run.y * TILE + 4, gy: run.y * TILE + 20, r: 128, c: 'ember', a: 1, flick: 3 }); } return p; } };
+    if (!old && U.bay) for (const B of run.bays) U.bay(B, D);
+    if (!old && !glass && U.fire) run.pil.forEach((x, i) => { const out = Math.min(i, run.pil.length - 1 - i); if (run.pil.length < 3 ? i === 0 : U.fire > 1 ? out > 0 : out % 2 === 1) if (can(x, py)) place(r, 'torch', x, py, 1, 1, { sheet: 'hall', anim: 'torch', ph: rng() * 9 }); });
     for (const B of run.bays) {
       const wide = B.b - B.a >= 5;
       if (B.type === 'window') { if (B.glass && wide && can(B.c - 2, py) && can(B.c + 2, py)) for (const x of [B.c - 2, B.c + 2]) place(r, 'torch', x, py, 1, 1, { sheet: 'hall', anim: 'torch', ph: rng() * 9 }); continue; }
+      if (B.type !== 'statue') continue;
       if (!statues || !can(B.c, py)) { B.type = 'plain'; continue; }
       if (drowned && B.rank % 4 === 1) place(r, 'organ', B.c, py, 1, 1, { sheet: 'props', anim: 'organ' });
       else if (ossuary && B.rank % 4 === 1) place(r, 'boneshelf', B.c, py, 1, 1, { sheet: 'props', anim: 'boneshelf' });
@@ -2325,6 +2464,27 @@ function makeDungeon() {
       if (run.urns && wide && can(B.c - 2, py) && can(B.c + 2, py)) for (const x of [B.c - 2, B.c + 2]) place(r, 'urn', x, py, 1, 1, { sheet: 'hall', anim: 'urn', frame: 0, breakable: 1 });
     }
   };
+  // Round 224: the kit a use lays its room with. (X, Y) is the middle, `can(x, y, tw, th, m)` says whether a piece may stand
+  // there. `two` sets a piece on both sides or on neither; the ways from the doors to the middle stay clear.
+  const roomKit = (r, X, Y, hw, can) => {
+    const lane = (x, y, tw) => r.gates.some((g) => g.tiles.some(([gx, gy]) => (g.side === 'e' ? gy === y && x + tw - 1 >= X : g.side === 'w' ? gy === y && x <= X : gx >= x && gx < x + tw && (g.side === 'n' ? y <= Y : y >= Y))));
+    const look = (id, o) => { const [sh, an, tw, kd] = FURN[id], { m, ...e } = o; return [kd || an, tw, m ?? 1, { sheet: sh, anim: an, ...(SPR[sh].anims[an].length > 1 && !MOVES.has(an) && e.frame == null ? { frame: 0 } : null), ...(MOVES.has(an) ? { ph: (r.id * 7) % 9 } : null), ...e }]; };
+    const fits = (id, x, y, o) => { const [kd, tw, m, e] = look(id, o); if (lane(x, y, tw) || !can(x, y, tw, 1, m)) return false; const q = picRect(kd, (x + tw / 2) * TILE, (y + 1) * TILE - 1, e); return !(q && clips(q)); }, set = (id, x, y, o) => { const [kd, tw, , e] = look(id, o); return place(r, kd, x, y, tw, 1, e); };
+    const Q = { hw, open, drowned, ossuary, k: (n) => whash(r.id * 7 + n, rareSeed & 0xffff, 225), pew: () => PEW(),
+      put: (id, dx, dy, o = {}) => (fits(id, X + dx, Y + dy, o) ? set(id, X + dx, Y + dy, o) : null),
+      two(id, dx, dy, o = {}) { const tw = FURN[id][2], a = X + dx, b = X - dx - tw + 1; if (dx + tw > hw + 1 || !fits(id, a, Y + dy, o) || !fits(id, b, Y + dy, { ...o, flip: true })) return false; set(id, a, Y + dy, o); set(id, b, Y + dy, { ...o, flip: true }); return true; },
+      all(xs, fn) { const L = xs.flatMap((x) => { const [id, dx, dy, o] = fn(x), tw = FURN[id][2]; return [[id, X + dx, Y + dy, o], [id, X - dx - tw + 1, Y + dy, { ...o, flip: true }]]; }); if (!L.every((q) => fits(...q))) return false; for (const q of L) set(...q); return true; },
+      pillars(dx, dy) { const a = X + dx, b = X - dx, y = Y + dy, ok1 = (x) => can(x, y, 1, 1, 1) && !lane(x, y, 1); if (dx >= hw || !ok1(a) || !ok1(b)) return false; for (const x of [a, b]) { r.pil.push([x, y]); place(r, 'pillar', x, y, 1, 1, ossuary ? { sheet: 'props', anim: 'skullpillar' } : { sheet: 'hall', anim: 'pillar', frame: r.use === 'gallery' || r.use === 'hall' ? 0 : Math.floor(whash(x, y, 226) * 2) }); } return true; },
+      band(xs, ys) { for (const s of [-1, 1]) mids(r, xs.map((x) => X + x * s).sort((a, b) => a - b), ys.map((y) => Y + y)); },
+      flat(id, dx, dy, one) { const f = SPR.floor.anims[id] ? ['floor', id] : ['props', `rm_${id}`]; for (const s of one ? [1] : [-1, 1]) { const x = (X + 0.5 + dx * s) * TILE, y = (Y + 0.5 + dy) * TILE, A = SPR[f[0]].anims[f[1]], v = Math.floor(whash(Math.round(x), Math.round(y), 227) * A.length), W1 = A[v].w / 2, H1 = A[v].h / 2; let good = true; for (let yy = y - H1; yy < y + H1 && good; yy += 8) for (let xx = x - W1; xx < x + W1; xx += 8) if (isSolid(Math.floor(xx / TILE), Math.floor(yy / TILE)) || (open && zone[Math.floor(yy / TILE) * w + Math.floor(xx / TILE)] !== r.id)) { good = false; break; } if (good) decals.push({ kind: 'flat', sheet: f[0], anim: f[1], f: v, x, y }); } },
+      mark(dx, dy) { for (const s of [-1, 1]) { const tx = X + Math.round(dx) * s, ty = Y + dy; if (!isSolid(tx, ty) && (!open || zone[ty * w + tx] === r.id)) candle((X + 0.5 + dx * s) * TILE, (Y + dy + 0.6) * TILE, 0.8); } },
+      altar() { if (r.gates.some((g) => g.side === 'n')) return; const p = place(r, 'altar', X - 1, r.y0 + 3, 3, 1, { sheet: 'loot', anim: 'altar' }); if (!p) return; for (let k = -2; k <= 2; k++) candle((X + 0.5 + k * 1.1) * TILE, (r.y0 + 5.2 - Math.abs(k) * 0.15) * TILE, 0.7); lights.push({ x: p.x, y: p.y - 10, r: 104, c: 'gold', a: 0.6 }); for (const dx of [-4, 4]) if (!isSolid(X + dx, r.y0 + 3)) place(r, 'candelabra', X + dx, r.y0 + 3, 1, 1, { sheet: 'props', anim: 'candelabra', ph: 1 + dx }); },
+      tank() { const L = []; for (let y = -3; y <= 3; y++) for (let x = -5; x <= 5; x++) if (!(Math.abs(x) === 5 && Math.abs(y) === 3) && !isSolid(X + x, Y + y) && !isSolid(X + x, Y + y - 1) && !nearGate(r, X + x, Y + y, 3)) L.push([X + x, Y + y]); if (L.length > 40) water.push(...L); } };
+    return Q;
+  };
+  // The light a use gives its room: four soft pools round the middle and one on it, stronger where there is no fire.
+  const toneLights = (r, X, Y, hw, hh) => { const U = USE[r.use]; if (!U || UG) return; const a = U.fire ? 0.2 : 0.42; for (const sx of [-1, 1]) { const x = X + sx * hw * 0.5; lights.push({ x: (x + 0.5) * TILE, y: (Y + 0.5) * TILE, r: Math.round(Math.min(210, Math.max(120, hw * 13))), c: U.tone, a, flick: sx + 4 }); } };
+  const smallOf = (r) => { const q = rng(); return ossuary && q < 0.5 ? 'coffin' : /^(store|strong|cells|refectory|dorter|books)$/.test(r.use) ? (q < 0.7 && !drowned ? 'crate' : 'urn') : /^(crypt|charnel|coffins)$/.test(r.use) ? (q < 0.45 ? 'coffin' : 'urn') : drowned || q < 0.7 ? 'urn' : 'crate'; };
   // Round 204: a rare room, dressed first, so all else keeps clear of it. A fixed plan, mirrored about its middle.
   let rareAt = null;
   if (game.buildRare && SPR.rare) {
@@ -2333,14 +2493,14 @@ function makeDungeon() {
     for (const [hw, hh] of [[12, 7], [10, 7], [10, 6]]) { if (rareAt) break;
       for (const r of cand) { for (const [ox, oy] of [[0, 0], [0, 1], [0, -1], [-2, 0], [2, 0], [0, 2], [0, -2], [-4, 0], [4, 0], [0, 4], [0, -4], [-6, 2], [6, 2], [-6, -2], [6, -2], [-8, 0], [8, 0]]) { const X = (r.cx ?? Math.floor((r.x0 + r.x1) / 2)) + ox, Y = (r.cy ?? Math.floor((r.y0 + r.y1) / 2)) + oy; let good = true; for (let y = -hh - 1; y <= hh && good; y++) for (let x = -hw; x <= hw; x++) if (!zoneOk(r, X + x, Y + y) && !(Math.abs(x) > hw - 3 && Math.abs(y) > hh - 3)) { good = false; break; } if (good) { rareAt = { r, x: X, y: Y, hw, hh }; break; } } if (rareAt) break; } }
     if (rareAt) { const { r, x: X, y: Y, hw } = rareAt, D = RARE[game.buildRare], P = (id, dx, dy, tw, th, o = {}) => place(r, `r_${id}`, X + dx, Y + dy, tw, th, { sheet: 'rare', anim: id, ...o });
-      r.rare = game.buildRare; if (r.theme === 'chapel' && r.rare !== 'chapel') r.theme = 'crypt'; D.lay({ r, X, Y, hw, P, place, water, decals, lights, solid, isSolid, open }); }
+      r.rare = game.buildRare; r.use = `rare_${r.rare}`; if (open) r.pave = [X - rareAt.hw, Y - rareAt.hh, X + rareAt.hw, Y + rareAt.hh]; r.theme = r.rare === 'furnace' ? 'ossuary' : 'crypt'; D.lay({ r, X, Y, hw, P, place, water, decals, lights, solid, isSolid, open }); }
   }
   // Round 218: under the sixth grave two of its three hand-built rooms stand (UNDER_ROOM), laid the same way.
   const graveAt = []; if (UG && !open && SPR.grave.anims.scales) {
     const ids = Object.keys(UNDER_ROOM).map((id, i) => [whash(rareSeed, i, 311), id]).sort((a, b) => a[0] - b[0]).map((q) => q[1]).slice(0, 2), cand = rooms.filter((r) => r.type === 'combat').map((r) => [whash(rareSeed, r.id, 312), r]).sort((a, b) => a[0] - b[0]).map((q) => q[1]);
     if (game.nextGrave) { ids.splice(0, 2, game.nextGrave, ids.find((q) => q !== game.nextGrave)); game.nextGrave = null; }
     for (const id of game.buildGrave || ids) { const D = UNDER_ROOM[id]; let at = null; for (const [hw, hh] of D.size) { for (const r of cand) { if (at || r.rare) continue; for (const [ox, oy] of [[0, 0], [0, 1], [0, -1], [0, 2], [-1, 0], [1, 0], [-2, 1], [2, 1], [-3, 0], [3, 0]]) { const X = Math.floor((r.x0 + r.x1) / 2) + ox, Y = Math.floor((r.y0 + r.y1) / 2) + oy; let good = true; for (let y = -hh; y <= hh && good; y++) for (let x = -hw; x <= hw; x++) if (isSolid(X + x, Y + y) || X + x <= r.x0 || X + x >= r.x1 || Y + y <= r.y0 + 2 || Y + y >= r.y1 || nearGate(r, X + x, Y + y, 3)) { good = false; break; } if (good) { at = { id, r, x: X, y: Y, hw, hh }; break; } } } if (at) break; }
-      if (!at) continue; const { r, x: X, y: Y, hw } = at; graveAt.push(at); r.rare = id; if (r.theme === 'chapel') r.theme = 'crypt'; D.lay({ r, X, Y, hw, lights, place, P: (kind, dx, dy, tw, th, o = {}) => place(r, `u_${kind}`, X + dx, Y + dy, tw, th, { sheet: 'grave', anim: kind, frame: 0, ...o }) }); }
+      if (!at) continue; const { r, x: X, y: Y, hw } = at; graveAt.push(at); r.rare = id; r.use = 'rare_grave'; if (r.theme === 'chapel') r.theme = 'crypt'; D.lay({ r, X, Y, hw, lights, place, P: (kind, dx, dy, tw, th, o = {}) => place(r, `u_${kind}`, X + dx, Y + dy, tw, th, { sheet: 'grave', anim: kind, frame: 0, ...o }) }); }
   }
   if (!open) for (const r of rooms) {
     const cx = Math.floor((r.x0 + r.x1) / 2), cy = Math.floor((r.y0 + r.y1) / 2);
@@ -2368,61 +2528,34 @@ function makeDungeon() {
     // four lies out on the floor.
     const litter = () => { const k = rng() < 0.25 ? 4 : Math.floor(rng() * 4); return k === 0 ? [rand(r.x0 + 1.5, r.x1 - 0.5), r.y0 + 2.3 + rng() * 0.8] : k === 1 ? [rand(r.x0 + 1.5, r.x1 - 0.5), r.y1 - 0.2 - rng() * 0.8] : k === 2 ? [r.x0 + 1.1 + rng(), rand(r.y0 + 3, r.y1 - 1)] : k === 3 ? [r.x1 - 0.1 - rng(), rand(r.y0 + 3, r.y1 - 1)] : [rand(r.x0 + 2, r.x1 - 2), rand(r.y0 + 3, r.y1 - 1)]; };
     if (r.type === 'start') {
-      for (let y = r.y0 + 6; y < r.y1 - 2; y += 3) if (roomFree(r, cx - 4, y, 2, 1, 0) && roomFree(r, cx + 3, y, 2, 1, 0)) for (const x of [cx - 4, cx + 3]) place(r, 'pew', x, y, 2, 1, PEW());
+      for (let y = r.y0 + 6; y < r.y1 - 2; y += 3) if (roomFree(r, cx - 5, y, 3, 1, 0) && roomFree(r, cx + 3, y, 3, 1, 0)) for (const x of [cx - 5, cx + 3]) place(r, 'pew', x, y, 3, 1, PEW());
       mirror(0.25, 0.4, pillar);
-    } else if (r.type === 'exit') {
-      for (const f of [0.3, 0.55, 0.8]) { pillar(cx - 6, fy(f)); pillar(cx + 6, fy(f)); }
-    } else if (r.type === 'elite') {
-      mirror(0.33, 0.35, pillar); mirror(0.33, 0.7, pillar);
-    } else if (special) {
-      for (const [dx, dy] of r.type === 'treasury' ? [[-11, -4], [11, -4], [-11, 5], [11, 5]] : [[-5, -3], [5, -3], [-5, 4], [5, 4]]) pillar(cx + dx, cy + dy);
-    } else {
-      const plans = {
-        crypt: ['empty', 'grid4', 'twin', 'center', 'edgerow'],
-        ossuary: ['empty', 'grid4', 'twin', 'corners', 'center'],
-        flooded: ['sidepools', 'center', 'grid4'],
-        chapel: ['pews', 'grid4', 'edgerow'],
-      }[r.theme];
-      r.plan = pick(plans); if (r.rare) r.plan = 'rare';
-      // Four pillars in a 2x2 grid.
-      if (r.plan === 'grid4') mirror(0.33, 0.35, pillar);
-      // Two matching objects either side of a clear centre lane.
-      if (r.plan === 'twin') { if (r.theme === 'ossuary') { cage(fx(0.33), fy(0.55)); cage(fx(0.67), fy(0.55)); } else { sarco(fx(0.33), fy(0.55)); sarco(fx(0.67), fy(0.55)); } }
-      // One central feature with urns on its corners.
-      if (r.plan === 'center') {
-        if (r.theme === 'flooded') { (pool || flood)(cx - 4, cy - 3, cx + 4, cy + 1); for (const y of [cy - 5, cy + 4]) { pillar(cx - 7, y); pillar(cx + 7, y); } }
-        else if (r.theme === 'ossuary') { if (roomFree(r, cx - 1, cy - 1, 2, 1, 1)) { place(r, 'cairn', cx - 1, cy - 1, 2, 1, { sheet: 'props', anim: 'cairn', ph: rng() * 9 }); lights.push({ x: (cx + 0.5) * TILE, y: (cy - 3) * TILE, r: 70, c: ossuary ? 'ash' : 'flame', a: 0.85, flick: rng() * 9 }); } for (const dx of [-5, 4]) if (roomFree(r, cx + dx, cy + 2, 1, 1, 0)) place(r, 'skullheap', cx + dx, cy + 2, 1, 1, { sheet: 'props', anim: 'skullheap' }); }
-        else { sarco(cx, cy - 2); for (const [dx, dy] of [[-3, -3], [2, -3], [-3, -1], [2, -1]]) urn(cx + dx, cy + dy); }
-      }
-      // Pools hugging the side walls, lanterns below them.
-      if (r.plan === 'sidepools') { (pool || flood)(r.x0 + 3, fy(0.2), r.x0 + 8, fy(0.48)); (pool || flood)(r.x1 - 8, fy(0.2), r.x1 - 3, fy(0.48)); mirror(0.27, 0.65, stand); lights.push({ x: (cx + 0.5) * TILE, y: cy * TILE, r: 90, c: 'holy', a: 0.35 }); }
-      // A row of urns and torches along the open south edge, gap at the door.
-      if (r.plan === 'edgerow') for (let dx = 2, i = 0; cx - dx > r.x0 + 1; dx += 3, i++) for (const x of [cx - dx, cx + dx]) { if (r.gates.some((g) => g.side === 's' && g.tiles.some(([gx]) => Math.abs(gx - x) <= 3))) continue; i % 3 === 0 ? stand(x, r.y1 - 1) : urn(x, r.y1 - 1); } // round 144: mirrored about the middle
-      // Clutter in all four corners and a sparse diagonal of skull candles.
-      if (r.plan === 'corners') for (let k = 0; k < 8; k++) decals.push({ kind: 'skullcandle', x: (cx + 0.5) * TILE + Math.round(Math.cos(k * Math.PI / 4 + 0.39) * 62), y: (cy + 0.5) * TILE + Math.round(Math.sin(k * Math.PI / 4 + 0.39) * 38) }); // round 203: a ring round the middle
-      if (r.plan === 'pews') for (let y = r.y0 + 6; y < r.y1 - 2; y += 3) { const xs = [cx - 8, cx - 5, cx + 4, cx + 7]; if (xs.every((x) => roomFree(r, x, y, 2, 1, 0))) for (const x of xs) place(r, 'pew', x, y, 2, 1, PEW()); } // whole rows only, so the aisle stays straight
-    }
-    { const xs = [...new Set(r.pil.map((q) => q[0]))].sort((a, b) => a - b), ys = [...new Set(r.pil.map((q) => q[1]))].sort((a, b) => a - b); if (xs.length === 2 && ys.length >= 2 && r.pil.length === xs.length * ys.length) mids(r, xs, ys, r.type !== 'treasury'); } // round 203
+    } else if (r.use && USE[r.use] && !r.rare) { // round 224
+      r.plan = r.use; USE[r.use].lay(roomKit(r, cx, cy, Math.min(cx - r.x0, r.x1 - cx), (x, y, tw, th, m) => roomFree(r, x, y, tw, th, m)));
+    } else r.plan = 'rare';
+    if (r.use !== 'start') toneLights(r, cx, cy, W0 / 2, H0 / 2);
+    if (r.use === 'start' || r.use === 'hall' || r.use === 'shrine') { const xs = [...new Set(r.pil.map((q) => q[0]))].sort((a, b) => a - b), ys = [...new Set(r.pil.map((q) => q[1]))].sort((a, b) => a - b); if (xs.length === 2 && ys.length >= 2 && r.pil.length === xs.length * ys.length) mids(r, xs, ys, true); } // round 203
     // The back wall (round 144): planned in bays (planRun), split around a north door, whose two knight statues
     // stand guard either side of it.
     const northDoor = r.gates.find((g) => g.side === 'n');
     const doorX = northDoor ? northDoor.tiles.map(([x]) => x) : [];
     const nearDoor = (x, m) => doorX.some((gx) => Math.abs(gx - x) <= m);
-    { const face = (x) => x >= r.x0 && x <= r.x1 && !isSolid(x, r.y0) && isSolid(x, r.y0 - 1) && !nearDoor(x, 2);
+    { const bs = (x, y) => x < 0 || y < 0 || x >= w || y >= h || baseSolid[y * w + x];
+      for (const y of r.cor ? [r.y0, r.y0 + r.cor[1]] : [r.y0]) { const face = (x) => x >= r.x0 && x <= r.x1 && !bs(x, y) && bs(x, y - 1) && !nearDoor(x, 2); // round 224: a cross has three lengths of back wall
       for (let x = r.x0; x <= r.x1; x++) { if (!face(x) || face(x - 1)) continue; let x1 = x; while (face(x1 + 1)) x1++;
-        const run = planRun(r, r.y0, r.y0 + 1, x, x1); if (run) dressRun(run, (tx, ty) => roomFree(r, tx, ty, 1, 1, 0) && !isSolid(tx, ty + 1), r.type !== 'treasury'); } }
+        const run = planRun(r, y, y + 1, x, x1); if (run) dressRun(run, (tx, ty) => roomFree(r, tx, ty, 1, 1, 0) && !isSolid(tx, ty + 1), r.type !== 'treasury'); } } }
     if (northDoor) for (const x of [Math.min(...doorX) - 2, Math.max(...doorX) + 2]) if (!isSolid(x, r.y0 + 1) && !isSolid(x, r.y0 + 2)) place(r, 'statue_knight', x, r.y0 + 1, 1, 1, { sheet: 'hall' });
     // Torch stands in the two front corners and halfway down each side wall.
     // Round 144: the back corners belong to the wall plan; a long side wall gets two stands at its thirds.
-    for (const [x, y] of [[r.x0 + 1, r.y1 - 1], [r.x1 - 1, r.y1 - 1], ...(H0 >= 16 ? [fy(0.36), fy(0.68)] : [cy]).flatMap((y) => [[r.x0 + 1, y], [r.x1 - 1, y]])]) if (!nearGate(r, x, y, 2)) stand(x, y);
+    for (const [x, y] of [[r.x0 + 1, r.y1 - 1], [r.x1 - 1, r.y1 - 1], ...(H0 >= 16 ? [fy(0.36), fy(0.68)] : [cy]).flatMap((y) => [[r.x0 + 1, y], [r.x1 - 1, y]])]) { const F0 = UG ? 2 : (USE[r.use] || RARE_LOOK[r.use] || USE.start).fire, front = y === r.y1 - 1; if (nearGate(r, x, y, 2) || (F0 === 1 && !front && y > cy)) continue; if (F0) stand(x, y); else if (front && roomFree(r, x, y, 1, 1, 0)) place(r, 'candelabra', x, y, 1, 1, { sheet: 'props', anim: 'candelabra', ph: x % 5 }); } // round 224: fewer fires, by use
     // Breakables: one to three in each corner, tucked against the walls.
-    for (const [x, y, dx] of [[r.x0 + 1, r.y0 + 3, 1], [r.x1 - 1, r.y0 + 3, -1], [r.x0 + 2, r.y1 - 1, 1], [r.x1 - 2, r.y1 - 1, -1]]) {
-      if (rng() < (r.plan === 'corners' ? 0 : 0.3)) continue;
+    for (const [x, y, dx] of [[r.x0 + 1 + (r.cor ? r.cor[0] : 0), r.y0 + 3, 1], [r.x1 - 1 - (r.cor ? r.cor[0] : 0), r.y0 + 3, -1], [r.x0 + 2 + (r.corF ? r.corF[0] : 0), r.y1 - 1, 1], [r.x1 - 2 - (r.corF ? r.corF[0] : 0), r.y1 - 1, -1]]) {
+      if (r.use === 'story' || rng() < 0.08) continue;
       if (ossuary && rng() < 0.35) { const hx = x + dx; if (roomFree(r, hx, y, 1, 1, 0)) place(r, 'skullheap', hx, y, 1, 1, { sheet: 'props', anim: 'skullheap' }); continue; }
-      const n = 1 + Math.floor(rng() * 3), kind = (r.theme === 'ossuary' || ossuary) && rng() < 0.5 ? 'coffin' : drowned || rng() < 0.6 ? 'urn' : 'crate';
+      const n = 1 + Math.floor(rng() * 3), kind = smallOf(r);
       for (let k = 0; k < n; k++) { const tx = x + dx * k, ty = y + (k === 2 ? (y < cy ? 1 : -1) : 0), ox = k === 2 ? x : tx; if (!roomFree(r, ox, ty, 1, 1, 0)) continue; place(r, kind, ox, ty, 1, 1, kind === 'urn' ? { sheet: 'hall', anim: 'urn', frame: k % 2, breakable: 1 } : kind === 'crate' ? { sheet: 'hall', anim: 'crate', breakable: 2 } : { sheet: 'loot', anim: 'coffin', breakable: 2 }); }
     }
-    if (r.theme === 'ossuary') for (const [x, y] of [[r.x0 + 2, r.y1 - 2], [r.x1 - 2, r.y1 - 2]]) decals.push({ kind: 'bonepile', x: x * TILE, y: y * TILE });
+    if (r.use === 'charnel') for (const [x, y] of [[r.x0 + 2, r.y1 - 2], [r.x1 - 2, r.y1 - 2]]) decals.push({ kind: 'bonepile', x: x * TILE, y: y * TILE });
     // The Ossuary heaps bones along the foot of its walls.
     if (ossuary) for (let k = 0; k < 4 + Math.floor(rng() * 3); k++) { const side = k % 3, x = side === 0 ? rand(r.x0 + 2, r.x1 - 2) : side === 1 ? r.x0 + 1.4 : r.x1 - 0.4, y = side === 0 ? r.y0 + 2.6 : rand(r.y0 + 3, r.y1 - 1); if (!isSolid(Math.floor(x), Math.floor(y)) && !nearGate(r, Math.floor(x), Math.floor(y), 2)) decals.push({ kind: 'bonepile', x: x * TILE, y: y * TILE }); }
     // Round 188: the Hollow Below: empty robes along the walls (what is left of the Saints sent down before) and violet
@@ -2435,7 +2568,7 @@ function makeDungeon() {
     if (!ossuary && rng() < 0.6) { const [x, y] = litter(); decals.push({ kind: 'bonestrew', x: x * TILE, y: y * TILE, f: Math.floor(rng() * 2) }); }
     // The Nave lies under a shallow flood: overlapping pools leave dry stone
     // along the back wall, round the doors and in patches between.
-    if (drowned && r.type !== 'treasury') {
+    if (drowned && r.type !== 'treasury' && r.use !== 'story') {
       const n0 = water.length, n = r.type === 'start' || r.type === 'shrine' ? 2 : 3 + Math.floor(rng() * 3);
       for (let k = 0; k < n; k++) { const bx = rand(r.x0 + 4, r.x1 - 4), by = rand(r.y0 + 5, r.y1 - 3), rx = rand(3, 7.5), ry = rand(2, 4.5); flood(Math.round(bx - rx), Math.max(r.y0 + 3, Math.round(by - ry)), Math.round(bx + rx), Math.min(r.y1, Math.round(by + ry))); }
       const wet = new Set(water.slice(n0).map(([x, y]) => `${x},${y}`)), shore = water.slice(n0).filter(([x, y]) => !wet.has(`${x},${y - 1}`) || !wet.has(`${x - 1},${y}`) || !wet.has(`${x + 1},${y}`));
@@ -2451,7 +2584,7 @@ function makeDungeon() {
     }
     // The Ossuary strews loose bones across its floors.
     if (ossuary) for (let k = 0; k < 2 + Math.floor(r.ak * 2); k++) { const [x, y] = litter(); decals.push({ kind: 'bonestrew', x: x * TILE, y: y * TILE, f: Math.floor(rng() * 2) }); }
-    decals.push({ kind: 'web', x: r.x0 * TILE, y: r.y0 * TILE }, { kind: 'web', x: (r.x1 + 1) * TILE, y: r.y0 * TILE, flip: true });
+    { const c = r.cor ? r.cor[0] : 0; decals.push({ kind: 'web', x: (r.x0 + c) * TILE, y: r.y0 * TILE }, { kind: 'web', x: (r.x1 + 1 - c) * TILE, y: r.y0 * TILE, flip: true }); }
     for (let k = 0; k < (r.theme === 'ossuary' ? 3 : 1); k++) critters.push({ x: rand(r.x0 + 1, r.x1) * TILE, y: rand(r.y0 + 1, r.y1) * TILE, room: r.id, t: rng() * 5, vx: 0, vy: 0, hide: 0 });
   }
   else {
@@ -2463,7 +2596,7 @@ function makeDungeon() {
     const nearStart = (x, y) => Math.abs(x - start.cx) <= 4 && Math.abs(y - (start.cy + 2)) <= 4;
     const ok = (x, y, tw = 1, th = 1, m = 1) => !nearStart(x, y) && free(x, y, tw, th, m);
     const pillarP = () => (ossuary ? { sheet: 'props', anim: 'skullpillar' } : { sheet: 'hall', anim: 'pillar', frame: Math.floor(rng() * 2) });
-    const breakP = (k) => { const kind = ossuary && rng() < 0.5 ? 'coffin' : drowned || rng() < 0.6 ? 'urn' : 'crate'; return [kind, kind === 'urn' ? { sheet: 'hall', anim: 'urn', frame: k % 2, breakable: 1 } : kind === 'crate' ? { sheet: 'hall', anim: 'crate', breakable: 2 } : { sheet: 'loot', anim: 'coffin', breakable: 2 }]; };
+    const breakP = (k, r) => { const kind = smallOf(r); return [kind, kind === 'urn' ? { sheet: 'hall', anim: 'urn', frame: k % 2, breakable: 1 } : kind === 'crate' ? { sheet: 'hall', anim: 'crate', breakable: 2 } : { sheet: 'loot', anim: 'coffin', breakable: 2 }]; };
     const waterBlob = (r, bx, by, rx, ry) => { for (let y = Math.floor(by - ry); y <= by + ry; y++) for (let x = Math.floor(bx - rx); x <= bx + rx; x++) if (((x - bx) / rx) ** 2 + ((y - by) / ry) ** 2 < 1 && !isSolid(x, y) && zoneAt(x, y) === r.id && !nearStart(x, y) && !isSolid(x, y - 1)) water.push([x, y]); };
     // Floor tiles that touch a wall, shuffled once (seeded).
     const edgeT = [];
@@ -2504,7 +2637,7 @@ function makeDungeon() {
       if (!r || n < 2 || !corner || nearStart(x, y) || roomy(x, y) < 0.5 || !spaced(crates, x, y, 9) || !spaced(statues, x, y, 4) || !spaced(torches, x, y, 3) || rng() < 0.35) continue;
       crates.push([x, y]);
       if (ossuary && rng() < 0.35) { if (free(x, y, 1, 1, 0)) place(r, 'skullheap', x, y, 1, 1, { sheet: 'props', anim: 'skullheap' }); continue; }
-      for (let k = 0, m = 1 + Math.floor(rng() * 3); k < m; k++) { const [dx, dy] = [[0, 0], [isSolid(x - 1, y) ? 1 : -1, 0], [0, isSolid(x, y - 1) ? 1 : -1]][k], tx = x + dx, ty = y + dy; if (!isSolid(tx, ty) && roomy(tx, ty) >= 0.5) { const [kind, ex] = breakP(k); place(r, kind, tx, ty, 1, 1, ex); } }
+      for (let k = 0, m = 1 + Math.floor(rng() * 3); k < m; k++) { const [dx, dy] = [[0, 0], [isSolid(x - 1, y) ? 1 : -1, 0], [0, isSolid(x, y - 1) ? 1 : -1]][k], tx = x + dx, ty = y + dy; if (!isSolid(tx, ty) && roomy(tx, ty) >= 0.5) { const [kind, ex] = breakP(k, r); place(r, kind, tx, ty, 1, 1, ex); } }
     }
     for (const r of rooms) {
       let { cx, cy } = r;
@@ -2519,39 +2652,13 @@ function makeDungeon() {
       if (r.type === 'start') { if (ok(cx, cy - 3, 1, 1, 0)) place(r, 'statue', cx, cy - 3); candle((cx + 0.5) * TILE, (cy - 1) * TILE - 2, 0.9); }
       if (r.type === 'shrine') { r.shrine = place(r, 'shrine', cx, cy, 1, 1, { sheet: 'loot', anim: 'shrine', frame: Math.floor(rng() * 4), shrineKind: pick(['fervor', 'haste', 'warding', 'plenty', 'judgement']) }); for (let a = 0; a < 6; a++) candle((cx + 0.5) * TILE + Math.cos(a) * 40, (cy + 1) * TILE + Math.sin(a) * 26); lights.push({ x: (cx + 0.5) * TILE, y: cy * TILE, r: 80, c: 'holy', a: 0.9 }); }
       if (r.type === 'treasury') { r.chest = place(r, 'chest', cx, cy, 1, 1, { sheet: 'loot', anim: 'chest', frame: 0 }); lights.push({ x: (cx + 0.5) * TILE, y: cy * TILE, r: 70, c: 'gold', a: 0.8 }); for (const [dx, dy] of [[-4, -2], [4, -2], [-4, 2], [4, 2]]) if (ok(cx + dx, cy + dy, 1, 1, 0)) place(r, 'coffin', cx + dx, cy + dy, 1, 1, { sheet: 'loot', anim: 'coffin', breakable: 2 }); }
-      if (r.type === 'elite') { const four = [[-5, -3], [5, -3], [-5, 3], [5, 3]].filter(([dx, dy]) => ok(cx + dx - 1, cy + dy - 1, 3, 3, 0)), pair = four.length === 4 ? four : four.filter(([dx, dy]) => four.some(([a, b]) => a === -dx && b === dy)); for (const [dx, dy] of pair) place(r, 'pillar', cx + dx, cy + dy, 1, 1, pillarP()); if (four.length === 4) mids(r, [cx - 5, cx + 5], [cy - 3, cy + 3]); } // round 203: whole pairs only
+      if (r.type === 'elite') { const four = [[-8, -4], [8, -4], [-8, 5], [8, 5]].filter(([dx, dy]) => ok(cx + dx - 1, cy + dy - 1, 3, 3, 0)), pair = four.length === 4 ? four : four.filter(([dx, dy]) => four.some(([a, b]) => a === -dx && b === dy)); for (const [dx, dy] of pair) place(r, 'pillar', cx + dx, cy + dy, 1, 1, pillarP()); if (four.length === 4) mids(r, [cx - 8, cx + 8], [cy - 4, cy + 5]); } // round 203: whole pairs only
       if (r.type === 'combat') {
-        r.plan = pick(drowned ? ['pool', 'pool', 'pillars', 'ruins', 'fallen'] : ossuary ? ['cairn', 'pillars', 'ruins', 'fallen', 'graves', 'empty'] : ['pillars', 'sarco', 'ruins', 'altar', 'fallen', 'well', 'graves', 'empty']); if (r.rare) r.plan = 'rare';
-        // Set pieces (round 144). A wayside altar: candles before it, a candelabra either side.
-        if (r.plan === 'altar' && ok(cx - 3, cy - 2, 7, 3, 0)) {
-          place(r, 'altar', cx - 1, cy - 1, 2, 1, { sheet: 'loot', anim: 'altar' });
-          for (const dx of [-3, 3]) place(r, 'candelabra', cx + dx, cy - 1, 1, 1, { sheet: 'props', anim: 'candelabra', ph: rng() * 4 });
-          for (let k = -2; k <= 2; k++) candle((cx + k * 1.1) * TILE, (cy + 1.3 - Math.abs(k) * 0.15) * TILE, 0.7);
-          lights.push({ x: (cx + 0.5) * TILE, y: (cy - 0.5) * TILE, r: 104, c: 'gold', a: 0.5 }); // round 148: the altar glows gold
-        }
-        // A dry well with litter round its foot (round 147).
-        if (r.plan === 'well' && ok(cx - 2, cy - 2, 4, 4, 0)) { place(r, 'drywell', cx - 1, cy, 2, 1, { sheet: 'props', anim: 'drywell' }); decals.push({ kind: 'bonestrew', x: (cx + 2.2) * TILE, y: (cy + 1.4) * TILE, f: 1 }); }
-        // A ring of gravestones round a cluster of candles (round 147): all six or none.
-        if (r.plan === 'graves') { const ring = [[-3, -2], [0, -2], [3, -2], [-3, 2], [0, 2], [3, 2]].map(([a, b]) => [cx + a, cy + b]); // round 203: two rows of three, each with its grave before it
-         
-          if (ring.every(([x, y]) => ok(x, y, 1, 1, 0))) { ring.forEach(([x, y], k) => place(r, 'gravestone', x, y, 1, 1, { sheet: 'props', anim: 'gravestone', frame: k % 2 })); candle((cx + 2) * TILE, (cy + 0.9) * TILE, 0.7); candle((cx - 1) * TILE, (cy + 0.9) * TILE, 0.7); lights.push({ x: (cx + 0.5) * TILE, y: (cy + 0.3) * TILE, r: 96, c: drowned ? 'holy' : ossuary ? 'ash' : 'violet', a: 0.55 }); } } // round 148: a soft glow marks the ring
-        // A pair of columns, one still standing, the other fallen across the floor.
-        if (r.plan === 'fallen' && ok(cx - 4, cy - 2, 9, 4, 0)) {
-          const sd = rng() < 0.5 ? -1 : 1;
-          place(r, 'pillar', cx - sd * 3, cy - 1, 1, 1, pillarP());
-          place(r, 'fallencol', sd > 0 ? cx + 1 : cx - 3, cy, 3, 1, { sheet: 'props', anim: 'fallencol', flip: sd < 0 });
-          decals.push({ kind: 'bonestrew', x: (cx + sd * 2.5) * TILE, y: (cy + 1.8) * TILE, f: 0 });
-        }
-        // Round 144: mirrored about the clearing's middle, as a builder would set them.
-        if (r.plan === 'pillars') { const d = Math.max(3, Math.round(r.R * 0.45)), e = Math.max(2, Math.round(d * 0.6)), at = (q) => q.every(([x, y]) => ok(x - 1, y - 1, 3, 3, 0));
-          const four = [[cx - d, cy - e], [cx + d, cy - e], [cx - d, cy + e], [cx + d, cy + e]], two = [[cx - d, cy], [cx + d, cy]];
-          const f4 = at(four); for (const [x, y] of f4 ? four : at(two) ? two : []) place(r, 'pillar', x, y, 1, 1, pillarP()); if (f4) mids(r, [cx - d, cx + d], [cy - e, cy + e]); }
-        if (r.plan === 'sarco' && [-3, 3].every((dx) => ok(cx + dx - 1, cy, 2, 1, 1))) for (const dx of [-3, 3]) place(r, 'sarcophagus', cx + dx - 1, cy, 2, 1);
-        if (r.plan === 'ruins') { const d = Math.max(3, Math.round(r.R * 0.4));
-          if ([-1, 1].every((sd) => ok(cx + sd * d - 1, cy - 1, 3, 3, 0))) for (const sd of [-1, 1]) { const x = cx + sd * d; for (const [dx, dy, k] of [[0, 0, 0], [sd, 0, 1], [0, 1, 2]]) { const [kind, ex] = breakP(k); place(r, kind, x + dx, cy + dy, 1, 1, ex); } }
-          decals.push({ kind: ossuary ? 'bonepile' : 'bonestrew', x: (cx + 0.5) * TILE, y: (cy + 0.5) * TILE, f: 0 }); }
-        if (r.plan === 'cairn' && ok(cx - 1, cy - 1, 2, 1, 1)) { place(r, 'cairn', cx - 1, cy - 1, 2, 1, { sheet: 'props', anim: 'cairn', ph: rng() * 9 }); lights.push({ x: (cx + 0.5) * TILE, y: (cy - 3) * TILE, r: 70, c: 'ash', a: 0.85, flick: rng() * 9 }); }
-        if (r.plan === 'pool') waterBlob(r, cx + rand(-2, 2), cy + rand(-1, 1), rand(3, 6), rand(2, 3.5));
+        // Round 224: a clearing has a use like a room: its middle is paved for it, and what belongs to it stands on the paving.
+        r.plan = r.rare ? 'rare' : r.use; r.pil = [];
+        if (!r.rare) { let hw = 0, hh = 0; const row = (y, n) => { for (let x = -n; x <= n; x++) if (zoneAt(cx + x, cy + y) !== r.id) return false; return true; }; for (let n = 14; n >= 5 && !hw; n--) for (let m = 8; m >= 4; m--) if (n + m * 1.4 > hw + hh * 1.4) { let good = 0; for (let y = -m; y <= m; y++) if (row(y, n) || (Math.abs(y) > m - 3 && row(y, n - 3))) good++; if (good >= m * 2 + 1) { hw = n; hh = m; } }
+          if (!hw) for (let n = 9; n >= 4 && !hw; n--) if (row(0, n - 1)) { hw = n; hh = 5; }
+          if (hw) { r.pave = [cx - hw, cy - hh, cx + hw, cy + hh]; USE[r.use].lay(roomKit(r, cx, cy, hw + 2, (x, y, tw, th, m) => ok(x, y, tw, th, m) && Math.abs(y - cy) <= hh + 1 && zoneAt(x, y) === r.id && zoneAt(x + tw - 1, y) === r.id && roomy(x + (tw >> 1), y) >= 0.7)); toneLights(r, cx, cy, hw, hh); } }
       }
       // The Nave's shallow flood, in patches through every clearing.
       if (drowned && r.type !== 'treasury' && r.type !== 'start') for (let k = 0; k < 2 + Math.floor(rng() * 2); k++) waterBlob(r, cx + rand(-r.R, r.R) * 0.8, cy + rand(-r.R, r.R) * 0.6, rand(2.5, 6), rand(1.6, 3.4));
@@ -2563,13 +2670,15 @@ function makeDungeon() {
         for (let j = 0; j < 8; j++) { a += (rng() - 0.5) * 1.4; const nx = x + Math.cos(a) * 1.4, ny = y + Math.sin(a) * 1.4; if (isSolid(Math.floor(nx), Math.floor(ny)) || zoneAt(Math.floor(nx), Math.floor(ny)) !== r.id) break; x = nx; y = ny; pts.push([Math.round(x * TILE / 2) * 2, Math.round(y * TILE / 2) * 2]); }
         if (pts.length > 2) decals.push({ kind: 'vein', pts }); }
       for (let k = 0; k < Math.round(1 + r.ak * (ossuary ? 3 : 1)); k++) { const e = rim.length && rng() < 0.75 ? rim[Math.floor(rng() * rim.length)] : null, x = e ? e[0] + 0.2 + rng() * 0.6 : rand(r.x0, r.x1 + 1), y = e ? e[1] + 0.3 + rng() * 0.6 : rand(r.y0, r.y1 + 1); if (zoneAt(Math.floor(x), Math.floor(y)) === r.id && !isSolid(Math.floor(x), Math.floor(y))) decals.push({ kind: drowned ? 'weedmat' : 'bonestrew', x: x * TILE, y: y * TILE, f: Math.floor(rng() * 2) }); }
-      if (!drowned && rng() < 0.5) { const x = cx + Math.round(rand(-r.R, r.R) * 0.6), y = cy + Math.round(rand(-2, 2)); if (ok(x, y, 1, 1, 0)) decals.push({ kind: 'skullcandle', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE }); }
+      if (!drowned && !r.pave && rng() < 0.5) { const x = cx + Math.round(rand(-r.R, r.R) * 0.6), y = cy + Math.round(rand(-2, 2)); if (ok(x, y, 1, 1, 0)) decals.push({ kind: 'skullcandle', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE }); }
       for (let k = 0; k < (ossuary ? 3 : 1); k++) critters.push({ x: (cx + rand(-r.R, r.R) * 0.5) * TILE, y: (cy + rand(-2, 2)) * TILE, room: r.id, t: rng() * 5, vx: 0, vy: 0, hide: 0 });
     }
     // Webs in the top corners of the back walls; kelp on the Nave's shores.
     for (const [x, y] of edgeT) if (isSolid(x, y - 1) && (isSolid(x - 1, y) || isSolid(x + 1, y)) && rng() < 0.25) decals.push({ kind: 'web', x: (isSolid(x - 1, y) ? x : x + 1) * TILE, y: y * TILE, flip: !isSolid(x - 1, y) });
     if (drowned) { const wet = new Set(water.map(([x, y]) => `${x},${y}`)); for (const [x, y] of water) if (!wet.has(`${x},${y - 1}`) && rng() < 0.12) decals.push({ kind: 'kelp', x: (x + 0.5) * TILE, y: (y + 1) * TILE, ph: rng() * 4 }); }
   }
+  // Round 224: furniture may not close off a corner of a room (clearWays, as in the regions): the crate or stool in the way goes.
+  { const kept = []; for (const p of props) if (p.keep == null) { p.keep = /^(shrine|chest|r_|u_)/.test(p.kind) ? 2 : /^(pillar|column|statue|torch|altar)/.test(p.kind) ? 1 : 0; kept.push(p); } clearWays(w, h, baseSolid, solid, props, start.cx, start.cy); for (const p of kept) delete p.keep; }
   for (let i = decals.length - 1; i >= 0; i--) { const d = decals[i]; if (/^(bonestrew|bonepile|weedmat|robe|skullcandle)$/.test(d.kind) && props.some((p) => Math.abs(p.x - d.x) < 18 && d.y < p.y + 4 && d.y > p.y - 52)) decals.splice(i, 1); } // round 203: no litter half behind what stands there
   if (UG) for (const p of props) { const u = UNDER_PROP[p.kind]; if (!u) continue; delete p.flip; Object.assign(p, { sheet: 'grave', anim: u[0] }, u[1] ? { frame: u[1][Math.floor(whash(p.x, p.y, 91) * u[1].length)] } : null); if (u[1] == null && u[0] !== 'lamp') p.frame = 0; } // round 201
   for (const p of props) if (p.kind === 'candelabra') lights.push({ x: p.x, y: p.y - 38, gy: p.y, r: 72, c: 'flame', a: 0.95, flick: rng() * 9 });
@@ -2583,41 +2692,48 @@ function makeDungeon() {
   const t = SPR.tiles.anims, I = IMG.tiles, HA = SPR.hall.anims;
   const tile = (f, x, y, img = I) => rc.drawImage(img, f.x, f.y, 16, 16, x * TILE, y * TILE, 16, 16);
   const roomAt = open ? (x, y) => rooms[zone[y * w + x]] : (x, y) => rooms.find((r) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1);
-  if (drowned || open) { const fire = props.filter((p) => p.kind === 'torch' || p.kind === 'candelabra').map((p) => [Math.floor(p.x / TILE), Math.floor(p.y / TILE)]); for (let i = water.length - 1; i >= 0; i--) if (fire.some(([x, y]) => Math.abs(x - water[i][0]) <= 1 && Math.abs(y - water[i][1]) <= 1)) water.splice(i, 1); } // round 203: no fire stands in the water
+  if (drowned || open) { const fire = props.filter((p) => /^(torch|candelabra|rm_hearth)$/.test(p.kind)).map((p) => [Math.floor(p.x / TILE), Math.floor(p.y / TILE)]); for (let i = water.length - 1; i >= 0; i--) if (fire.some(([x, y]) => Math.abs(x - water[i][0]) <= 1 && Math.abs(y - water[i][1]) <= 1)) water.splice(i, 1); } // round 203: no fire stands in the water
   const waterSet = new Set(water.map(([x, y]) => `${x},${y}`));
   const propTiles = new Set(props.flatMap((p) => p.tiles.map(([a, b]) => `${a},${b}`)));
   const isFloor = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (!solid[y][x] || propTiles.has(`${x},${y}`) || gateSet.has(`${x},${y}`));
   // Large flagstones in mixed sizes, packed per room (corridors get their own stone).
   const plain = (x, y) => { if (!isFloor(x, y) || waterSet.has(`${x},${y}`)) return false; const r = roomAt(x, y); return open || !(r && (r.type === 'start' || r.type === 'exit' || r.theme === 'chapel') && Math.abs(x - r.cx) <= 1); };
-  const slabs = [], taken = new Set(), FS = SPR.floor.anims, openTheme = open ? pick(STRATA[game.buildStratum || 1].themes || THEMES) : null; // open maps lay one stone throughout
+  const slabs = [], taken = new Set(), FS = SPR.floor.anims, openTheme = open ? { 1: 'chapel', 2: 'flooded', 3: 'ossuary', 4: 'crypt' }[game.buildStratum || 1] : null; // open maps lay one stone throughout
+  // Round 224: the paving under a tile: a slab theme or a pattern (p_...), by the room's use.
+  const PLAIN = { 1: 'chapel', 2: 'flooded', 3: 'ossuary', 4: 'crypt' }[game.buildStratum || 1], lookOf = (r) => (r && (r.type === 'hall' ? HALL[game.buildHall] : USE[r.use] || RARE_LOOK[r.use])) || null, inPave = (r, x, y) => r.pave && x >= r.pave[0] && y >= r.pave[1] && x <= r.pave[2] && y <= r.pave[3];
+  const stoneAt = (x, y, r = roomAt(x, y)) => { if (!r) return 'corridor'; if (UG) return PLAIN; if (open && !inPave(r, x, y)) return PLAIN; const L = lookOf(r); return (L && L.stone) || PLAIN; };
+  if (open) for (const r of rooms) if (r.pave && !UG && (lookOf(r) || {}).stone) { const [a, b, c, d] = r.pave.map((v, i) => (v + (i > 1 ? 1 : 0)) * TILE); bands.push([a, b, c, b], [a, d, c, d], [a, b, a, d], [c, b, c, d]); }
   const SIZES = [[3, 3, 2], [3, 2, 3], [2, 3, 3], [2, 2, 6], [2, 1, 4], [1, 2, 4], [1, 1, 2]];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (taken.has(`${x},${y}`) || !plain(x, y)) continue;
     // The Undercroft lays warm sandstone in every room.
-    const r = roomAt(x, y), th = r ? ((game.buildStratum || 1) === 1 ? 'chapel' : open ? openTheme : r.theme) : 'corridor';
-    const fits = ([sw, sh]) => { for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) { const k = `${x + i},${y + j}`; if (taken.has(k) || !plain(x + i, y + j) || roomAt(x + i, y + j) !== r) return false; } return true; };
+    const r = roomAt(x, y), th = stoneAt(x, y, r);
+    if (th === 'rings') { taken.add(`${x},${y}`); continue; }
+    if (th[1] === '_') { const pf = FS[th][0]; rc.drawImage(IMG.floor, pf.x + x % 8 * 16, pf.y + y % 4 * 16, 16, 16, x * TILE, y * TILE, 16, 16); taken.add(`${x},${y}`); slabs.push([x, y, 1, 1, th]); continue; }
+    const fits = ([sw, sh]) => { for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) { const k = `${x + i},${y + j}`; if (taken.has(k) || !plain(x + i, y + j) || roomAt(x + i, y + j) !== r || (open && stoneAt(x + i, y + j) !== th)) return false; } return true; };
     const opts = SIZES.filter((z) => (r || z[0] * z[1] <= 2) && fits(z));
     let roll = rng() * opts.reduce((a, z) => a + z[2], 0), pickz = opts[opts.length - 1];
     for (const z of opts) { roll -= z[2]; if (roll <= 0) { pickz = z; break; } }
     const [sw, sh] = pickz;
     for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) taken.add(`${x + i},${y + j}`);
     const sf = FS[`${th}${sw}${sh}`][Math.floor(rng() * 3)];
-    rc.drawImage(IMG.floor, sf.x, sf.y, sf.w, sf.h, x * TILE, y * TILE, sf.w, sf.h); slabs.push([x, y, sw, sh]);
+    rc.drawImage(IMG.floor, sf.x, sf.y, sf.w, sf.h, x * TILE, y * TILE, sf.w, sf.h); slabs.push([x, y, sw, sh, th]);
   }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (isFloor(x, y)) {
       const r = roomAt(x, y), key = `${x},${y}`;
-      if (waterSet.has(key)) { if (!open && r && (r.type === 'start' || r.type === 'exit' || r.theme === 'chapel') && Math.abs(x - r.cx) <= 1) tile(t.carpet[x - r.cx === -1 ? 1 : x - r.cx === 1 ? 2 : 0], x, y); else { const sf = FS[`${(game.buildStratum || 1) === 1 ? 'chapel' : openTheme || (r ? r.theme : 'corridor')}11`][(x * 3 + y * 5) % 3]; rc.drawImage(IMG.floor, sf.x, sf.y, sf.w, sf.h, x * TILE, y * TILE, sf.w, sf.h); } } // the water itself is poured below (round 193)
+      if (waterSet.has(key)) { if (!open && r && (r.type === 'start' || r.type === 'exit' || r.theme === 'chapel') && Math.abs(x - r.cx) <= 1) tile(t.carpet[x - r.cx === -1 ? 1 : x - r.cx === 1 ? 2 : 0], x, y); else { const sf = FS[`${PLAIN}11`][(x * 3 + y * 5) % 3]; rc.drawImage(IMG.floor, sf.x, sf.y, sf.w, sf.h, x * TILE, y * TILE, sf.w, sf.h); } } // the water itself is poured below (round 193)
       else if (!taken.has(key)) tile(t.carpet[open || !r ? 0 : x - r.cx === -1 ? 1 : x - r.cx === 1 ? 2 : (rng() < 0.1 ? 3 : 0)], x, y);
       continue;
     }
     let f = HA.wall[0]; const up = isFloor(x, y + 1) ? 3 : isFloor(x, y + 2) ? 2 : isFloor(x, y + 3) ? 1 : isFloor(x, y + 4) ? 0 : -1;
-    if (up >= 0 && HA.wallface) f = { x: HA.wallface[0].x + (x % 12) * 16, y: HA.wallface[0].y + up * 16, w: 16, h: 16 }; // round 204: one long wall of dressed stones, not one tile
+    if (up >= 0 && HA.wallface) { const L = lookOf(roomAt(x, y + 4 - up)), F0 = HA.wallface[(L && L.wall) || 0]; f = { x: F0.x + (x % 12) * 16, y: F0.y + up * 16, w: 16, h: 16 }; } // round 204: one long wall of dressed stones, not one tile
     tile(f, x, y, IMG.hall);
   }
+  if (game.buildHall && HALL[game.buildHall].stone === 'rings') bakeRings(rc, start); // round 224
   if (UG) bakeGrave(rc, w, h, isFloor, (x, y) => taken.has(`${x},${y}`) || waterSet.has(`${x},${y}`)); // round 201
   // Round 203: no broken slabs where something heavy stands or a band runs.
-  const firm = new Set(); if (!UG) { for (const p of props) if (SET_IN[p.kind] || p.kind === 'gravestone') { const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE), k = SET_IN[p.kind] === 'set_s' ? 1 : 2; for (let j = -2; j <= (p.kind === 'gravestone' ? 3 : 1); j++) for (let i = -k; i <= k; i++) firm.add(`${tx + i},${ty + j}`); } for (const [ax, ay, bx, by] of bands) for (let q = 0; q <= 1; q += 0.01) { const x = Math.floor((ax + (bx - ax) * q) / TILE), y = Math.floor((ay + (by - ay) * q) / TILE); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) firm.add(`${x + i},${y + j}`); } }
+  const firm = new Set(); if (!UG) { for (const p of props) if (SET_IN[p.kind] || p.kind === 'gravestone') { const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE), k = SET_IN[p.kind] === 'set_s' ? 1 : 2; for (let j = -2; j <= (p.kind === 'gravestone' ? 3 : 1); j++) for (let i = -k; i <= k; i++) firm.add(`${tx + i},${ty + j}`); } for (const [ax, ay, bx, by] of bands) for (let q = 0; q <= 1; q += 0.01) { const x = Math.floor((ax + (bx - ax) * q) / TILE), y = Math.floor((ay + (by - ay) * q) / TILE); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) firm.add(`${x + i},${y + j}`); } for (const d of decals) if (d.kind === 'flat') for (let j = -2; j <= 2; j++) for (let i = -1; i <= 1; i++) firm.add(`${Math.floor(d.x / TILE) + i},${Math.floor(d.y / TILE) + j}`); }
   // Round 209: where people walked, and what for (nothing under the grave: earth keeps its own marks).
   const idMap = new Int16Array(w * h).fill(-1); for (const r of rooms) for (let y = Math.max(0, r.y0); y <= Math.min(h - 1, r.y1); y++) for (let x = Math.max(0, r.x0); x <= Math.min(w - 1, r.x1); x++) if (!open || zone[y * w + x] === r.id) idMap[y * w + x] = r.id;
   for (const r of rooms) r.goal = props.find((p) => /^(altar|shrine|chest|drywell|statue_saint)$/.test(p.kind) && idMap[Math.floor(p.y / TILE - 0.5) * w + Math.floor(p.x / TILE)] === r.id) || null;
@@ -2639,23 +2755,22 @@ function makeDungeon() {
       for (let ty = Y0; ty < Y1; ty++) for (let tx = X0; tx < X1; tx++) { const wf = frameOf('floor', 'water', (tx * 3 + ty) % 4); g1.drawImage(IMG.floor, wf.x, wf.y, 16, 16, (tx - X0) * 16, (ty - Y0) * 16, 16, 16); }
       g1.globalCompositeOperation = 'destination-in'; g1.drawImage(c2, 0, 0); rc.drawImage(c1, X0 * 16, Y0 * 16); cellsToImage(g2, L, cw, ch, 0); rc.drawImage(c2, X0 * 16, Y0 * 16); c1.width = c1.height = c2.width = c2.height = 0; }
     const hx = (n) => { const c = PAL[n]; return rgbCell([parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]); }, st = game.buildStratum || 1;
-    const [e0, e1, e2, e3] = (st === 2 ? ['slate3', 'slate3h', 'slate4', 'ink2'] : st === 3 ? ['stone3', 'stone3h', 'stone4', 'ink2'] : st === 4 ? ['violet4', 'ink2', 'ink2', 'ink1'] : ['earth3', 'earth3h', 'earth4', 'ink2']).map(hx), W1 = 0x26180b14, W2 = 0x40180b14;
+    const W1 = 0x26180b14, W2 = 0x40180b14;
     const firmAt = (x, y) => { const gx = (x - 3.5) / 8, gy = (y - 3.5) / 8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, g = (i, j) => (firm.has(`${i},${j}`) ? 1 : 0); return Math.min(1, (g(ix, iy) * (1 - fx) * (1 - fy) + g(ix + 1, iy) * fx * (1 - fy) + g(ix, iy + 1) * (1 - fx) * fy + g(ix + 1, iy + 1) * fx * fy) * 1.6) * 0.4; };
     const wallAt = (x, y) => { const gx = (x - 3.5) / 8, gy = (y - 3.5) / 8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, g = (i, j) => Math.min(5, TR.dI[Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))]); return g(ix, iy) * (1 - fx) * (1 - fy) + g(ix + 1, iy) * fx * (1 - fy) + g(ix, iy + 1) * (1 - fx) * fy + g(ix + 1, iy + 1) * fx * fy; };
     const CW = w * 8, CH = h * 8, cells = new Uint32Array(CW * CH), hole = new Uint8Array(CW * CH), wild = SPR.wild.anims;
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) { if (!isFloor(tx, ty)) continue; const k = `${tx},${ty}`, dry = taken.has(k) && !waterSet.has(k) && !UG;
       for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const x = tx * 8 + i, y = ty * 8 + j, q = y * CW + x, n = vn(x, y, 44, 201) * 0.8 + vn(x, y, 11, 202) * 0.15 + vn(x, y, 3, 204) * 0.05;
         if (!TR) { if (n < 0.36) cells[q] = n < 0.27 ? W2 : W1; continue; } const tr = TR.T[q], wl = 1 - wallAt(x, y) / 5, g = n - wl * 0.13 + Math.min(1, tr * 1.6) * 0.3;
-        if (dry && n - (firm.size ? firmAt(x, y) : 0) - tr * 0.6 + wl * 0.05 > 0.8) hole[q] = 1; else if (g < 0.36) cells[q] = g < 0.27 ? W2 : W1; else if (tr > 0.55 && !waterSet.has(k) && !taken.has(k) && vn(x, y * 3, 9, 206) > 0.62) cells[q] = W1; } } // a carpet goes dark and thin where it is crossed
-    for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) { const q = y * CW + x; if (!hole[q]) continue; cells[q] = !hole[q - CW] || !hole[q - 1] ? e3 : y > 1 && (!hole[q - 2 * CW] || !hole[q - 2]) ? e2 : vn(x, y, 7, 203) > 0.6 ? e0 : e1; }
-    // Round 193: the slab edge on the far side of a hole catches the light, chipped here and there.
-    for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) { const q = y * CW + x; if (!hole[q] && isFloor(x >> 3, y >> 3) && (hole[q - CW] || hole[q - 1]) && hh(x >> 1, y >> 1, 205) > 0.25) cells[q] = 0x46d8e6f4; }
+        void dry; if (g + Math.max(0, 0.7 - wl) * 0.2 < 0.33) cells[q] = g < 0.22 && wl > 0.55 ? W2 : W1; else if (tr > 0.55 && !waterSet.has(k) && !taken.has(k) && vn(x, y * 3, 9, 206) > 0.62) cells[q] = W1; } } // a carpet goes dark and thin where it is crossed
+    if (TR) { const HP = bakeBroken(rc, w, h, slabs, st, (tx, ty) => { const x = Math.max(0, Math.min(CW - 1, Math.round(tx * 8))), y = Math.max(0, Math.min(CH - 1, Math.round(ty * 8))); return vn(x, y, 46, 201) - (firm.size ? firmAt(x, y) : 0) * 1.4 - Math.min(1, TR.T[y * CW + x] * 1.6) * 0.3 + (1 - wallAt(x, y) / 5) * 0.09; }, (x, y) => isFloor(x, y) && taken.has(`${x},${y}`) && !waterSet.has(`${x},${y}`)); for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (HP[y * 2 * CW * 2 + x * 2]) hole[y * CW + x] = 1; }
     const wc = document.createElement('canvas'); wc.width = CW * 2; wc.height = CH * 2; cellsToImage(wc.getContext('2d'), cells, CW, CH, 0); rc.drawImage(wc, 0, 0); wc.width = wc.height = 0;
     const put = (a, x, y, v) => { const f = wild[a][Math.floor(v * wild[a].length)]; rc.drawImage(IMG.wild, f.x, f.y, f.w, f.h, Math.round(x - f.w / 2), Math.round(y - f.h), f.w, f.h); }, green = UG ? null : st === 1 ? 'tuft' : st === 2 ? 'tuftS' : st === 3 ? 'tuftA' : null;
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) { const k = `${tx},${ty}`; if (!isFloor(tx, ty) || !taken.has(k) || waterSet.has(k)) continue;
       const x = (tx + hh(tx, ty, 211)) * TILE, y = (ty + 0.4 + hh(tx, ty, 212) * 0.6) * TILE, q = (Math.min(CH - 1, y >> 1)) * CW + (x >> 1), r = hh(tx, ty, 213), v = hh(tx, ty, 214), byWall = !isFloor(tx, ty - 1) || !isFloor(tx - 1, ty) || !isFloor(tx + 1, ty);
-      if (hole[q]) { if (r < 0.3 && green) put(green, x, y, v); else if (r < 0.55) put('pebbles', x, y, v); }
+      if (hole[q]) { if (r < 0.2 && green) put(green, x, y, v); }
       else if (byWall && r < 0.2) put(green && r < 0.12 ? green : 'pebbles', x, y, v); } }
+  if (!UG) for (const d of decals) if (d.kind === 'flat') { const f = frameOf(d.sheet, d.anim, d.f); if (waterSet.has(`${Math.floor(d.x / TILE)},${Math.floor(d.y / TILE)}`)) continue; rc.drawImage(IMG[d.sheet], f.x, f.y, f.w, f.h, Math.round(d.x - f.w / 2), Math.round(d.y - f.h / 2), f.w, f.h); } // round 224: graves under the floor, drains, straw
   if (!UG) bakeSettings(rc, props, bands, (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), k = `${tx},${ty}`; return isFloor(tx, ty) && !waterSet.has(k) && taken.has(k); }, (x, y) => waterSet.has(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`));
   if (TR) bakeUse(rc, w, h, TR, slabs, rooms, props, game.buildStratum || 1, (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), k = `${tx},${ty}`; return isFloor(tx, ty) && !waterSet.has(k) && taken.has(k); }, isFloor);
   const rockD = bakeRock(rc, w, h, isFloor);
@@ -2666,10 +2781,10 @@ function makeDungeon() {
   if (UG) graveWalls(rc, wallRuns, lights); else wallPosts(rc, wallRuns, PL);
   // An engraved seal in the middle of the floor of crypts, ossuaries and reliquaries.
   for (const r of rooms) {
-    if (r.type === 'start' || r.type === 'exit' || r.theme === 'chapel') continue;
+    if (r.type === 'start' || r.type === 'exit' || r.theme === 'chapel' || r.type === 'treasury') continue;
     // Round 144: a seal marks a room with a purpose (elite, shrine, treasury) or a bare hall whose plan frames it; in
     // an empty clearing it lines up with the middle of the back wall when that is close by.
-    if (!(r.type === 'elite' || r.type === 'shrine' || r.type === 'treasury' || (r.type === 'combat' && ['empty', 'grid4', 'pillars'].includes(r.plan)))) continue;
+    if (!(r.type === 'elite' || r.type === 'shrine' || r.type === 'treasury' || (UG && r.type === 'combat' && r.plan === 'gallery'))) continue;
     let sx = r.cx; if (open && r.plan === 'empty') { const run = wallRuns.filter((q) => q.r === r).sort((a, b) => (b.x1 - b.x0) - (a.x1 - a.x0))[0], m = run ? (run.x0 + run.x1) / 2 : sx; if (Math.abs(m - sx) <= 4) sx = m; }
     const ox = (sx + 0.5) * TILE, oy = (r.cy + 0.5) * TILE, R0 = r.type === 'elite' ? 46 : 36;
     if (UG) { graveTally(rc, ox, oy, r.type === 'elite' ? 4 : 3, (x, y) => isSolid(Math.floor(x / TILE), Math.floor(y / TILE)) || waterSet.has(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`)); continue; }
@@ -2683,13 +2798,15 @@ function makeDungeon() {
     for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, x = ox + Math.cos(a) * (R0 - 2.5), y = oy + Math.sin(a) * (R0 - 2.5) * 0.62; groove(x - 1, y); groove(x + 1, y); groove(x, y - 1); }
   }
   for (const run of wallRuns) for (const B of run.bays) {
-    if (B.type !== 'window' || UG) continue;
+    if (!/^(window|cell|robe|skulls)$/.test(B.type) || UG) continue;
     const r = run.r, mx = ((B.a + B.b) / 2 + 0.5) * TILE, wy = (run.y - 3) * TILE;
-    if (ossuary || r.theme === 'ossuary') { const sf = frameOf('loot', 'skullwall', 0); rc.drawImage(IMG.loot, sf.x, sf.y, sf.w, sf.h, Math.round(mx - sf.w / 2), wy, sf.w, sf.h); continue; }
+    // Round 224: barred arches, robes on their nails, a wall of skulls.
+    if (B.type === 'cell' || B.type === 'robe') { if (B.b - B.a < 5) continue; const v = whash(Math.round(mx), run.y, 228), put = (an, i, dy) => { const f = frameOf('props', an, i); rc.drawImage(IMG.props, f.x, f.y, f.w, f.h, Math.round(mx - f.w / 2), run.y * TILE - f.h + dy, f.w, f.h); liveAdd('props', f, mx - f.w / 2, run.y * TILE - f.h + dy); }; if (B.type === 'cell') { put('rm_cell', v < 0.4 ? 1 : 0, 3); if (v > 0.25) put('rm_grille', 0, -1); } else { put('rm_robe', Math.floor(v * 8), 3); lights.push({ x: mx, y: run.y * TILE - 12, r: 44, c: 'violet', a: 0.5, flick: v * 9 }); } continue; }
+    if (B.type === 'skulls') { const sf = frameOf('loot', 'skullwall', 0); rc.drawImage(IMG.loot, sf.x, sf.y, sf.w, sf.h, Math.round(mx - sf.w / 2), wy, sf.w, sf.h); continue; }
     const df = HA.decor[B.glass ? [0, 3, 4, 5, 6][Math.floor(whash(Math.round(Math.abs(mx / TILE - (run.x0 + run.x1 + 1) / 2) * 2), run.y * 31 + run.x0, (game.run && game.run.seed) || 1) * 5)] : 1]; // round 199: five windows, the same two either side of the middle
     if (B.glass) rc.drawImage(IMG.hall, df.x, df.y, df.w, df.h, Math.round(mx - df.w / 2), wy, df.w, df.h); else liveAdd('hall', df, mx - df.w / 2, wy, false, ['cloth', 1]);
     if (!B.glass && B.b - B.a >= 6 && !wallStyle(run).let) { const cf = frameOf('loot', 'hangchain', 0), off = 30; for (const sd of [-1, 1]) liveAdd('loot', cf, mx + sd * off - cf.w / 2, wy + 2, false, ['hang', 1]); } // a chain hangs either side of a banner
-    if (B.glass) lights.push({ x: mx, y: wy + 26, r: 38, c: drowned ? 'holy' : r.type === 'elite' ? 'gold' : 'violet', a: 0.55 });
+    if (B.glass) lights.push({ x: mx, y: wy + 26, r: 38, c: drowned || r.use === 'shrine' ? 'holy' : ossuary ? 'ash' : 'violet', a: 0.55 });
   }
   if (!UG) wallNiches(rc, wallRuns, lights, { ossuary, isFloor, w, h });
   for (const d of decals) {
@@ -2711,7 +2828,7 @@ function makeDungeon() {
   // A stratum can swap its warm torchlight for its own colour.
   for (const l of lights) { l.r *= WS; if (ST.light && (l.c === 'ember' || l.c === 'gold' || l.c === 'flame')) l.c = ST.light; }
   if (UG) for (const l of lights) if (l.torch || (l.c === 'flame' && l.r > 80) || l.c === 'violet') l.c = 'holy';
-  room = { live: liveDone(), kind: 'wound', rareAt, graveAt, name: ST.name, open, zone, rockD, seeps: rockD.seeps || [], veins: decals.filter((d) => d.kind === 'vein' && !(rareAt && r4in(d.pts, rareAt))).map((d) => d.pts), w, h, solid, isSolid, props, lights, decals: decals.filter((d) => d.kind === 'candles' || d.kind === 'kelp'), npcs: [], interact: [], pw: w * TILE, ph: h * TILE, top: 4, ambient: UG ? 'rgba(12,8,14,0.5)' : ST.ambient || T.ambient, torch: UG ? STRATA[2].torch : ST.torch, rooms, start, critters, water: waterSet, walls: [], baseSolid, seen: new Uint8Array(w * h) };
+  room = { live: liveDone(), kind: 'wound', storyRoom, rareAt, graveAt, name: ST.name, open, zone, rockD, seeps: rockD.seeps || [], veins: decals.filter((d) => d.kind === 'vein' && !(rareAt && r4in(d.pts, rareAt))).map((d) => d.pts), w, h, solid, isSolid, props, lights, decals: decals.filter((d) => d.kind === 'candles' || d.kind === 'kelp'), npcs: [], interact: [], pw: w * TILE, ph: h * TILE, top: 4, ambient: UG ? 'rgba(12,8,14,0.5)' : ST.ambient || T.ambient, torch: UG ? STRATA[2].torch : ST.torch, rooms, start, critters, water: waterSet, walls: [], baseSolid, seen: new Uint8Array(w * h) };
   room.fog = document.createElement('canvas'); room.fog.width = w; room.fog.height = h; room.fogCtx = room.fog.getContext('2d');
   room.cx = start.cx; room.cy = start.cy;
 }
@@ -2782,6 +2899,9 @@ function wallNiches(rc, runs, lights, o) {
   const used = new Set();
   for (const run of runs) { const S = wallStyle(run), top = (run.y - 4) * TILE, mid = (run.x0 + run.x1 + 1) / 2; for (let x = run.x0; x <= run.x1; x++) used.add(`${x},${run.y}`);
     for (const B of run.bays) { const mx = ((B.a + B.b) / 2 + 0.5) * TILE, wide = (B.b - B.a) * TILE, id = Math.round(Math.abs(mx / TILE - mid) * 2), v = (k, L) => L[Math.floor(wallHash(run, 20 + id * 5 + k) * L.length)];
+      if (B.type === 'bare' || B.type === 'cell' || B.type === 'robe' || B.type === 'skulls') continue; // round 224
+      if (B.type === 'graves') { const n = wide >= 100 ? 2 : 1; for (let k = 0; k < n; k++) put(A.loculus[Math.floor(wallHash(run, 40 + id * 3 + k) * 4)], mx + (n > 1 ? (k ? 25 : -25) : 0), top + 45); continue; }
+      if (B.type === 'niche') { niche(v(0, LIST), mx, top); if (wide >= 88) for (const s of [-1, 1]) niche(v(1, LIST), mx + s * 28, top); continue; }
       if (B.type === 'plain') { const q = wallHash(run, 11 + id); if (wide >= 76 && q < 0.5) { put(A.loculus[[0, 1, 2, 3][Math.floor(wallHash(run, 40 + id) * 4)]], mx, top + 45); if (wide >= 100) for (const s of [-1, 1]) niche(v(1, LIST), mx + s * 38, top); } else { niche(v(0, LIST), mx, top); if (wide >= 88) for (const s of [-1, 1]) shelf(v(2, KEEP), mx + s * 26, top); } continue; }
       if (!S.let || wide < 88) continue; if (B.type === 'window' && B.glass && !o.ossuary) continue; if (B.type === 'statue' && run.urns) continue;
       for (const s of [-1, 1]) niche(v(1, LIST), mx + s * 28, top); } }
@@ -2967,7 +3087,7 @@ function populate() {
   if (five) for (const r of room.rooms.filter((q) => q.type === 'combat')) { if (nE >= 5) break; const [x, y] = spawnPoint(r, 120); spawnPack(eliteId(), 'elite', x, y, 2 + df.aff, r.id); }
   for (const e of enemies.slice(before)) { e.asleep = true; e.state = 'move'; e.spawnDelay = 0; total += tollValue(e); }
   // A Weeping Reliquary waits in one room (not in the Vigil).
-  if (!tutorial && !df.vigil && room.region !== 'acre' && !omenOn('empty')) { const r = pick(room.rooms.filter((q) => q.type === 'combat' && !q.rare && !q.plot)); if (r) placeReliquary(r); }
+  if (!tutorial && !df.vigil && room.region !== 'acre' && !omenOn('empty')) { const r = pick(room.rooms.filter((q) => q.type === 'combat' && !q.rare && !q.plot && q !== room.storyRoom)); if (r) placeReliquary(r); }
   game.toll = { v: 0, max: Math.max(10, Math.round(total * TOLL_SHARE)), done: false, total };
   // Levels are paced to the map: level 15 comes at about three quarters of
   // its foes, a little before the Toll fills and the Warden comes.
@@ -3010,6 +3130,7 @@ function arrivalsBuild(seed) {
     if ((!wild && whash(seed, sid, 9) > ARRIVE_SHARE) || room.region === 'acre') continue;
     let kind = ARRIVE[mains[0].type] || 'grave'; if (room.region && kind !== 'mist') kind = 'grave'; // out in the open: no coffins, no vault
     if (kind === 'grave' && REGION_HIDE[room.region] && (wild || whash(seed, sid, 21) < 0.8) && hideIn(mains, seed, sid, wild)) kind = 'place'; // round 197
+    if (kind === 'coffin' && room.storyRoom && roomOf(mains[0].x, mains[0].y) === room.storyRoom) kind = 'grave'; // round 224: that room is laid for something else
     const cof = [];
     if (kind === 'coffin') { for (const m of mains) for (const [dx, dy] of [[0, 0], [-34, 0], [34, 0], [0, -30], [0, 30], [-34, -30], [34, 30], [-64, 0], [64, 0]]) {
       const tx = Math.floor((m.x + dx) / TILE), ty = Math.floor((m.y + dy) / TILE); let ok = true; for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) if (room.isSolid(tx + xx, ty + yy)) ok = false; if (!ok) continue;
@@ -3537,7 +3658,7 @@ const lairOf = (k, n) => { const id = (SAVE.lairs || {})[k], d = id && MON[id]; 
 function arenaBuild(resume) {
   room.arena = null; const R0 = game.run; if (!R0 || tut.on || R0.story != null || R0.region || R0.cell || R0.hall || R0.yard || omenOn('mirror')) return;
   const HU = hunterOut(), pool0 = wardenPool().filter((q) => q !== HU), pool = pool0.length ? pool0 : wardenPool(), id = game.nextArena || (R0.under ? 'tallyman' : resume ? resume.arena : !R0.vigil && lairOf(stratum(), curDiff().n) !== HU && lairOf(stratum(), curDiff().n)) || (stratum() === 4 && storyN() >= 10 && arenaHash(1) < 0.4 ? 'hollowSaint' : pool[Math.floor(arenaHash(2) * pool.length)]); game.nextArena = null; if (!id || !ARENA[id]) return;
-  let best = null, bs = -99; room.rooms.forEach((r, i) => { if (r.type === 'start' || r.type === 'exit' || r.rare) return; const x = (r.cx + 0.5) * TILE, y = (r.cy + 0.5) * TILE; if (room.isSolid(r.cx, r.cy)) return; const soft = room.props.filter((p) => p.breakable && Math.abs(p.x - x) < 190 && Math.abs(p.y - y) < 170); softOff(soft, true); let ps = arenaFit(id, x, y, [], false); softOff(soft, false); if (ps.length < 3) ps = arenaFit(id, x, y); let shut = 0; for (let yy = -2; yy <= 2; yy++) for (let xx = -3; xx <= 3; xx++) if (room.isSolid(r.cx + xx, r.cy + yy)) shut++; const v = Math.min(6, ps.length) - Math.min(4, shut * 0.4) + (r.type === 'combat' || r.type === 'elite' ? 1 : -4) + arenaHash(10 + i) * 0.9; if (ps.length >= 3 && v > bs) { bs = v; best = { id, x, y, room: r, ps }; } });
+  let best = null, bs = -99; room.rooms.forEach((r, i) => { if (r.type === 'start' || r.type === 'exit' || r.rare) return; const x = (r.cx + 0.5) * TILE, y = (r.cy + 0.5) * TILE; if (room.isSolid(r.cx, r.cy)) return; const soft = room.props.filter((p) => p.breakable && Math.abs(p.x - x) < 190 && Math.abs(p.y - y) < 170); softOff(soft, true); let ps = arenaFit(id, x, y, [], false); softOff(soft, false); if (ps.length < 3) ps = arenaFit(id, x, y); let shut = 0; for (let yy = -2; yy <= 2; yy++) for (let xx = -3; xx <= 3; xx++) if (room.isSolid(r.cx + xx, r.cy + yy)) shut++; const v = Math.min(6, ps.length) - Math.min(4, shut * 0.4) + (r.type === 'combat' || r.type === 'elite' ? 1 : -4) + (r.use === 'hall' ? 2.5 : 0) + arenaHash(10 + i) * 0.9; /* round 224: an elite's hall before a dormitory */ if (ps.length >= 3 && v > bs) { bs = v; best = { id, x, y, room: r, ps }; } });
   room.arena = { id, x: 0, y: 0, room: null, seen: false }; wardenArt(id); if (!best) return;
   Object.assign(room.arena, { x: best.x, y: best.y, room: best.room }); for (const p of room.props.filter((q) => q.breakable && picHits(picOf(q), best.ps.map((o) => picOf(o))))) { for (const [x, y] of p.tiles) room.solid[y][x] = false; room.props.splice(room.props.indexOf(p), 1); } arenaLay(id, best.x, best.y, best.ps, false);
 }
@@ -4551,7 +4672,8 @@ function newRun() {
   const bare = game.buildOmens.includes('empty'); if (bare) { game.nextTrade = false; game.nextCaptive = null; } // round 215: nobody lives in the empty house
   game.buildSeed = seed; game.buildRare = bare ? null : rareFor(seed, resume, strat); game.nextRare = null; // round 204
   const hallRun = !resume && game.nextHall ? game.nextHall : null; game.nextHall = null; game.buildHall = hallRun ? hallRun.id : null; if (hallRun) game.buildRare = null; // round 210
-  try { makeDungeon(); } finally { game.buildHall = null; }
+  game.buildStory = game.buildRegion ? null : resume ? resume.story ?? null : game.nextStory ?? null; // round 224
+  try { makeDungeon(); } finally { game.buildHall = null; game.buildStory = null; }
   player = makePlayer((room.start.cx + 0.5) * TILE, (room.start.cy + 2) * TILE);
   resetWorld();
   game.scene = 'wound'; game.state = 'play'; game.cardAt = game.real; game.waystone = null; game.interact = null;
@@ -10408,7 +10530,7 @@ const FINALE = [
 function storyPlace() {
   const R0 = game.run, C = STORY[R0.story], st = room.start;
   // Round 203: the farthest room that is not already a treasury or a shrine, or the Warden's things land among coffins and chests.
-  const byFar = room.rooms.filter((q) => q !== st && q.type !== 'start').sort((a, b) => Math.hypot(b.cx - st.cx, b.cy - st.cy) - Math.hypot(a.cx - st.cx, a.cy - st.cy)), far = byFar.find((q) => q.type !== 'treasury' && q.type !== 'shrine') || byFar[0] || st;
+  const byFar = room.rooms.filter((q) => q !== st && q.type !== 'start').sort((a, b) => Math.hypot(b.cx - st.cx, b.cy - st.cy) - Math.hypot(a.cx - st.cx, a.cy - st.cy)), far = room.storyRoom || byFar.find((q) => q.type !== 'treasury' && q.type !== 'shrine') || byFar[0] || st;
   let tx = far.cx, ty = far.cy;
   for (let r = 0; r < 8; r++) { let hit = null; for (let dy = -r; dy <= r && !hit; dy++) for (let dx = -r; dx <= r; dx++) { const x = far.cx + dx, y = far.cy + dy; if (!room.isSolid(x, y) && !room.isSolid(x, y + 1) && !room.props.some((p) => p.tiles && p.tiles.some(([a, b]) => Math.abs(a - x) <= 1 && Math.abs(b - y) <= 1))) { hit = [x, y]; break; } } if (hit) { [tx, ty] = hit; break; } }
   const x = (tx + 0.5) * TILE, y = (ty + 0.5) * TILE;
@@ -10422,7 +10544,7 @@ function storyPlace() {
   // and the Warden rises here (spawnWarden).
   { const F = FINALE[R0.story] || FINALE[0], ps = ARENA[C.warden] ? arenaFit(C.warden, x, y, [1.36, 1.55, 1.75]) : [], own = ps.filter((p) => p.tall).length >= 2; if (own) arenaLay(C.warden, x, y, ps, false); else F.props.forEach(([sh, an, fr], i) => { const a = i / F.props.length * Math.PI * 2 + 0.3, px = x + Math.cos(a) * 92, py = y + Math.sin(a) * 58; const t0 = Math.floor(px / TILE), t1 = Math.floor(py / TILE); if (room.isSolid(t0, t1) || room.isSolid(t0, t1 - 1)) return; room.props.push({ kind: an, sheet: sh, anim: an, x: px, y: (t1 + 1) * TILE - 1, frame: fr || 0, solid: false }); });
     room.lights.push({ x, y: y - 20, r: 150 * WS, c: F.c, a: 0.55 }); }
-  for (let a = 0; a < 5; a++) room.decals.push({ kind: 'candles', x: x + Math.cos(a * 1.26) * 18, y: y + 6 + Math.sin(a * 1.26) * 10 });
+  for (let a = 0; a < 6; a++) room.decals.push({ kind: 'candles', x: x + Math.cos(a * 1.0472) * 38, y: y + 5 + Math.sin(a * 1.0472) * 22 }); // round 224: a ring round it, open towards the Saint
   room.lights.push({ x, y: y - 6, r: 96 * WS, c: 'gold', a: 0.8, flick: 3 });
   room.interact.push({ x, y: y + 4, r: 28, label: 'READ', icon: 'talk', use() { storyRead(); this.done = true; } });
   // Round 167: chapters became quests in round 151 and lost C.goal, so this toast read UNDEFINED. It names the find now.
@@ -16755,8 +16877,9 @@ const hallX = (k) => (room.start.cx + 0.5 + k * 6) * TILE, hallY = () => room.st
 function hallWall(o, r, posts) { const run = { r, y: r.y0, py: r.y0 + 1, x0: r.x0, x1: r.x1, pil: posts.map((k) => r.cx + k), bays: [], urns: false, style: { post: 'pil', let: false, ring: 0 } }; o.wallRuns.push(run); }
 const HALL = {
   gaol: {
-    name: 'THE GAOL',
+    name: 'THE GAOL', stone: 'p_sett', wall: 1, // round 224: setts, drains and straw, a rough wall
     lay(o) {
+      { const c = o.r, fl = (anim, dx, y, f = 0) => o.decals.push({ kind: 'flat', sheet: anim === 'straw' ? 'floor' : 'props', anim, f, x: (c.cx + 0.5 + dx) * TILE, y: (y + 0.5) * TILE }); for (const d of [-12, -6, 0, 6, 12]) fl('straw', d + (d % 4 ? 0.6 : -0.7), c.y0 + 2.6, d % 4 ? 1 : 0); for (const d of [-7, 7]) fl('rm_drain', d, c.cy + 3); for (const d of [-15, 15]) o.lights.push({ x: (c.cx + 0.5 + d) * TILE, y: (c.cy + 2) * TILE, r: 150, c: 'ember', a: 0.3, flick: d }); }
       const { r, place, lights, bands, mids } = o, { cx, y0, y1 } = r; hallWall(o, r, [-21, -15, -9, -3, 3, 9, 15, 21]);
       place(r, 'g_winch', cx - 2, y0 + 8, 5, 1, { sheet: 'gaol', anim: 'winch', frame: 0 });
       for (const d of [-9, 9]) for (const y of [y0 + 7, y1 - 5]) place(r, 'pillar', cx + d + (d > 0 ? 2 : -2), y, 1, 1, { sheet: 'hall', anim: 'pillar', frame: 0 }); mids(r, [cx - 11, cx + 11], [y0 + 7, y1 - 5]);
@@ -16767,8 +16890,9 @@ const HALL = {
     },
   },
   past: {
-    name: 'THOSE BEFORE YOU',
+    name: 'THOSE BEFORE YOU', stone: 'rings', wall: 2, // round 224: a floor of rings round the nail (bakeRings), an arcade
     lay(o) {
+      for (const d of [-13, 13]) o.lights.push({ x: (o.r.cx + 0.5 + d) * TILE, y: (o.r.cy + 1) * TILE, r: 170, c: 'violet', a: 0.4, flick: d });
       const { r, place, lights } = o, { cx, y0, y1 } = r; hallWall(o, r, [-21, -15, -9, -3, 3, 9, 15, 21]);
       for (const y of [y0 + 6, y0 + 11, y1 - 4]) for (const d of [-18, 18]) place(r, 'pillar', cx + d, y, 1, 1, { sheet: 'hall', anim: 'pillar', frame: 1 });
       for (let k = 0; k < 10; k++) { const a = (k + 0.5) / 10 * Math.PI * 2, x = Math.round(cx + Math.cos(a) * 10.4), y = Math.round(r.cy + 1 + Math.sin(a) * 6.2); place(r, 'g_lamp', x, y, 1, 1, { sheet: 'past', anim: 'lamp', frame: 0, lampK: k }); lights.push({ x: (x + 0.5) * TILE, y: (y + 1) * TILE - 30, gy: (y + 1) * TILE, r: 54, c: 'violet', a: 0, flick: k * 1.7, lampK: k }); }
@@ -18191,7 +18315,7 @@ const NOCAST = new Set(['plaguepit', 'creep', 'wool', 'names', 'flotsam', 'snow_
 const FOOT_D = { wrong: 5, guide: 7, ribs: 9, toll: 8, tidebell: 9, bookcase: 9, furnace: 16, desk: 10, bell: 9, beams: 16, kneel: 8, pillar: 7, column: 9, statue_saint: 9, statue_angel: 9, statue_knight: 9, statue: 9, skullpillar: 8, altar: 11, ashaltar: 11, sarcophagus: 13, tomb: 6, shrine: 9, organ: 13, boneshelf: 9, cairn: 12, skullheap: 8, crate: 9, chest: 10, coffin: 5, maiden: 7, cage: 7, pew: 11, bonepew: 11, drywell: 4, well: 4, urn: 4, barrel: 5, torch: 0, candelabra: 0, lamp: 2, fence: 1, post: 2, scarecrow: 0, thorn: 4, oak: 5, tree: 4, chartree: 4, willow: 5, gibbet: 2, tent: 14, sheep: 3, drywall: 6, menhir: 6, boulder: 5 };
 // Boxes with a top that shows: how high they stand. Their shadow is their footprint swept to the lower right. Lying things
 // (`LIES`) sweep their whole picture instead.
-const BOXED = { tor: 96, hcairn: 60, spoil: 18, dam: 44, nave: 92, rick: 64, bodycart: 26, ribs: 22, cover: 40, granary: 44, coffer: 12, strong: 16, sunk: 12, hymnal: 14, sledge: 14, ashcart: 28, snow_work: 34, flood_work: 40, ash_work: 22, kiln: 30, bookcase: 72, clerk: 28, lid: 14, desk: 26, sarcophagus: 20, altar: 24, ashaltar: 26, crate: 17, chest: 17, pew: 24, bonepew: 24, boneshelf: 46, organ: 58, stall: 50, stall_ench: 50, stall_pool: 50, stall_board: 50, plush: 50, stall_awning: 36, house: 78, tall: 96, tavern: 92, forge: 88, mausoleum: 96, chapel: 80, hut: 52, farm: 60, mill: 80, ruin: 60, abbey: 90, stilthouse: 60, sunkhouse: 46, belltower: 90, loft: 104, crane: 70, customs: 92, deadhouse: 74, ropewalk: 54, hull: 110, cradle: 26, barrels: 18, coil: 12, capstan: 24, dory: 16, figure: 30, gatetower: 84, sluice: 60, furnace: 56, cryptdoor: 56, crate_stack: 28, hedge: 34, wagon: 34, cart: 26, trough: 12, planter: 12, flowers: 12, bench: 11, drywall: 22, barrow: 50, woodpile: 14, hay: 14, sacks: 10, tomb: 14,
+const BOXED = { rm_table: 24, rm_bench: 10, rm_hearth: 70, rm_bed: 18, rm_cupboard: 70, rm_books: 72, rm_desk: 26, rm_irons: 34, rm_barrels: 26, rm_stack: 28, rm_sacks: 10, rm_wood: 14, tor: 96, hcairn: 60, spoil: 18, dam: 44, nave: 92, rick: 64, bodycart: 26, ribs: 22, cover: 40, granary: 44, coffer: 12, strong: 16, sunk: 12, hymnal: 14, sledge: 14, ashcart: 28, snow_work: 34, flood_work: 40, ash_work: 22, kiln: 30, bookcase: 72, clerk: 28, lid: 14, desk: 26, sarcophagus: 20, altar: 24, ashaltar: 26, crate: 17, chest: 17, pew: 24, bonepew: 24, boneshelf: 46, organ: 58, stall: 50, stall_ench: 50, stall_pool: 50, stall_board: 50, plush: 50, stall_awning: 36, house: 78, tall: 96, tavern: 92, forge: 88, mausoleum: 96, chapel: 80, hut: 52, farm: 60, mill: 80, ruin: 60, abbey: 90, stilthouse: 60, sunkhouse: 46, belltower: 90, loft: 104, crane: 70, customs: 92, deadhouse: 74, ropewalk: 54, hull: 110, cradle: 26, barrels: 18, coil: 12, capstan: 24, dory: 16, figure: 30, gatetower: 84, sluice: 60, furnace: 56, cryptdoor: 56, crate_stack: 28, hedge: 34, wagon: 34, cart: 26, trough: 12, planter: 12, flowers: 12, bench: 11, drywall: 22, barrow: 50, woodpile: 14, hay: 14, sacks: 10, tomb: 14,
   high: 92, row: 80, shop: 60, burnt: 56, fallen: 34, clock: 110, church: 96, barracks: 70, granary: 92, shed: 44, deadstall: 36, coffins: 24, plinth: 34 };
 const LIES = { slates: 8, bookfall: 16, ash: 7, coffin: 9, fallencol: 14, boat: 16, anvil: 9, bucket: 6, sixth: 20, bonepile: 5, grave_moor: 18, grave_fen: 18, grave_ash: 18, grave_salt: 18, grave_isle: 18, grave_port: 18 };
 const BOX_IN = { tor: 18, hcairn: 12, spoil: 8, rick: 16, bodycart: 6, ribs: 10, house: 6, tall: 6, tavern: 10, forge: 8, hut: 10, stall: 4, stilthouse: 8, sunkhouse: 6, chapel: 8, mill: 34, gatetower: 3, wagon: 24, cart: 6, barrow: 26, abbey: 4 };
@@ -18574,7 +18698,7 @@ function statueLook(p) {
 }
 // Round 223: the props whose pictures are one movement, played over and over. Every other prop with several pictures has
 // several looks: it takes one by where it stands and keeps it (a planter's two looks used to flash ten times a second).
-const MOVES = new Set(['campfire', 'waystone', 'kiln', 'tar', 'vigil', 'torch', 'candelabra', 'wife', 'cairn', 'desk', 'furnace', 'lamp', 'brazier', 'waymark', 'stake', 'lectern', 'ashaltar', 'vigilroll', 'fountain', 'pool', 'table', 'bell']);
+const MOVES = new Set(['rm_hearth', 'campfire', 'waystone', 'kiln', 'tar', 'vigil', 'torch', 'candelabra', 'wife', 'cairn', 'desk', 'furnace', 'lamp', 'brazier', 'waymark', 'stake', 'lectern', 'ashaltar', 'vigilroll', 'fountain', 'pool', 'table', 'bell']);
 // ------------------------------------------------------- movement (round 206) ---
 // One wind for the whole map: a breeze with gusts that travel across it, so things a little apart move one after another.
 // Out of doors it follows the weather; in a dungeon the air hardly stirs until a draught passes.
@@ -19720,32 +19844,44 @@ const curseTip = (e) => e.affixes.map((a) => `${AFFIX[a].label}: ${CURSE_TEXT[a]
 function edgePip(px, py, name, ramp) { ctx.drawImage(hudPic(`ep|${ramp || ICON_COL[name]}`, 7, 7, (R) => { const c = PAL[(ramp || ICON_COL[name]) + '1'] || PAL.gold1; R(1, 0, 5, 7, INK.line); R(0, 1, 7, 5, INK.line); R(1, 1, 5, 5, c); R(1, 1, 5, 1, PAL[(ramp || ICON_COL[name]) + '0']); R(1, 5, 5, 1, PAL[(ramp || ICON_COL[name]) + '3']); }), px - 3, py - 3); }
 // The minimap: a framed panel left of the pause button. In the Undercroft it
 // shows the room grid (fog over unknown rooms); in Vael, the street.
+// Round 224: the minimap's picture and its scale: 2 pixels a tile while the walked part fits the sheet so, then 1.5, then 1
+// (`room.fog`). The larger ones are kept on one canvas, and only the ground round the last step is drawn again.
+function miniInk(mw, mh) {
+  const R = room; let M = R.mini; if (M && M.v === R.inkV) return M;
+  if (!M) { M = R.mini = { v: -1, k: 0, x0: 1e9, y0: 1e9, x1: 0, y1: 0, c: null }; }
+  const L = M.v >= 0 && M.v === R.inkV - 1 && R.lastReveal, a = L ? [L[0] - REVEAL - 1, L[1] - REVEAL - 1, L[0] + REVEAL + 2, L[1] + REVEAL + 2] : [0, 0, R.w, R.h];
+  for (let y = Math.max(0, a[1]); y < Math.min(R.h, a[3]); y++) for (let x = Math.max(0, a[0]); x < Math.min(R.w, a[2]); x++) if (R.seen[y * R.w + x] && !R.baseSolid[y * R.w + x]) { if (x < M.x0) M.x0 = x; if (y < M.y0) M.y0 = y; if (x >= M.x1) M.x1 = x + 1; if (y >= M.y1) M.y1 = y + 1; }
+  if (M.x1 <= M.x0) Object.assign(M, { x0: 0, y0: 0, x1: R.w, y1: R.h }); M.v = R.inkV;
+  const w = M.x1 - M.x0, h = M.y1 - M.y0, big = (q) => w * q <= mw * 1.15 && h * q <= mh * 1.25, k = big(2) ? 2 : w * 1.5 <= mw * 1.7 && h * 1.5 <= mh * 1.9 ? 1.5 : 1, fresh = k !== M.k; M.k = k; if (k === 1) { if (M.c && M.c !== R.fog) M.c.width = M.c.height = 0; M.c = R.fog; return M; }
+  if (fresh) { if (!M.c || M.c === R.fog) M.c = document.createElement('canvas'); M.c.width = Math.round(R.w * k); M.c.height = Math.round(R.h * k); M.g = M.c.getContext('2d'); }
+  if (fresh || !L) inkPaint(M.g, R, M.x0 - 6, M.y0 - 6, M.x1 + 6, M.y1 + 6, k, 0, 0); else inkPaint(M.g, R, L[0] - REVEAL - 5, L[1] - REVEAL - 5, L[0] + REVEAL + 6, L[1] + REVEAL + 6, k, 0, 0); return M;
+}
 function renderMinimap() {
   const right = HUD.pause.x - HUD.pause.r - 6, my = 8;
   if (game.scene === 'house') { HUD.minimap = null; return { mx: right - 112, my: 6, mw: 112, mh: -4 }; } // round 207: one room needs no map
   if (room.rooms) {
-    // The Undercroft: the explored map around the Saint, one pixel per tile,
-    // filling in as you walk (see revealAround).
+    // Round 224: the map fills its sheet: a small one is drawn larger (miniInk picks the scale from what has been walked), and
+    // the view stays over what is drawn instead of over bare paper; the Saint moves on it where the map ends.
     const mw = 112, mh = 70, mx = right - mw;
     gild(mx, my, mw, mh); parchment(mx, my, mw, mh, { tone: 'hud', torn: 0, seed: 4, folds: false });
     ctx.save(); ctx.beginPath(); ctx.rect(mx, my, mw, mh); ctx.clip();
-    const ox = Math.round(mx + mw / 2 - player.x / TILE), oy = Math.round(my + mh / 2 - player.y / TILE), cx = mx + mw / 2, cy = my + mh / 2;
-    ctx.drawImage(room.fog, ox, oy);
-    drawMapMarks(ox, oy, 1, mx, my, mw, mh);
+    const I = miniInk(mw, mh), K = I.k, px = player.x / TILE * K, py = player.y / TILE * K, cx = mx + mw / 2, cy = my + mh / 2, hold = (p, a, b, n) => (b - a <= n - 8 ? (a + b) / 2 : Math.max(a + n / 2 - 5, Math.min(b - n / 2 + 5, p))), ox = Math.round(cx - hold(px, I.x0 * K, I.x1 * K, mw)), oy = Math.round(cy - hold(py, I.y0 * K, I.y1 * K, mh));
+    ctx.drawImage(I.c, ox, oy);
+    drawMapMarks(ox, oy, K, mx, my, mw, mh);
     ctx.restore();
     // Round 138: the Warden (or, once it is dead, the Waystone) out of the minimap's view gets an arrow on its edge.
     { const W0 = game.warden && !game.warden.dead ? game.warden : game.waystone;
-      if (W0) { const dx = ox + W0.x / TILE - cx, dy = oy + W0.y / TILE - cy, ex = mw / 2 - 8, ey = mh / 2 - 8;
+      if (W0) { const dx = ox + W0.x / TILE * K - cx, dy = oy + W0.y / TILE * K - cy, ex = mw / 2 - 8, ey = mh / 2 - 8;
         if (Math.abs(dx) > ex + 2 || Math.abs(dy) > ey + 2) {
           const k = Math.min(ex / Math.max(0.01, Math.abs(dx)), ey / Math.max(0.01, Math.abs(dy))), a = Math.atan2(dy, dx), ax = Math.round(cx + dx * k), ay = Math.round(cy + dy * k);
           const col = W0 === game.waystone ? PAL.teal1 : Math.floor(game.real * 4) % 2 ? PAL.blood0 : PAL.gold1, tri = (r) => { ctx.beginPath(); ctx.moveTo(ax + Math.cos(a) * r, ay + Math.sin(a) * r); ctx.lineTo(ax + Math.cos(a + 2.4) * r, ay + Math.sin(a + 2.4) * r); ctx.lineTo(ax + Math.cos(a - 2.4) * r, ay + Math.sin(a - 2.4) * r); ctx.closePath(); ctx.fill(); };
           ctx.fillStyle = INK.line; tri(8.5); ctx.fillStyle = col; tri(6); } } }
     // Round 142: what you have seen and left behind gets a small pip on the minimap's edge, in its icon's colour.
-    { const ex = mw / 2 - 5, ey = mh / 2 - 5, pip = (x, y, name, ramp) => { const dx = ox + x / TILE - cx, dy = oy + y / TILE - cy; if (Math.abs(dx) <= ex + 2 && Math.abs(dy) <= ey + 2) return;
+    { const ex = mw / 2 - 5, ey = mh / 2 - 5, pip = (x, y, name, ramp) => { const dx = ox + x / TILE * K - cx, dy = oy + y / TILE * K - cy; if (Math.abs(dx) <= ex + 2 && Math.abs(dy) <= ey + 2) return;
         const k = Math.min(ex / Math.max(0.01, Math.abs(dx)), ey / Math.max(0.01, Math.abs(dy))); edgePip(Math.round(cx + dx * k), Math.round(cy + dy * k), name, ramp); };
       if (lairShown()) pip(room.arena.x, room.arena.y, 'treasury'); // round 195
       for (const [name, x, y, ramp] of mapMarks()) if (!['warden', 'start', 'gem', 'mark', 'door'].includes(name)) pip(x, y, name, ramp); }
-    mapYou(cx, cy);
+    mapYou(ox + px, oy + py);
     HUD.minimap = { x: mx, y: my, w: mw, h: mh };
     return { mx, my, mw, mh };
   }

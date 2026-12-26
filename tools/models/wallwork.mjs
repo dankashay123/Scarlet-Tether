@@ -1,7 +1,7 @@
 // Round 204: the back walls, built like the floors: big dressed stones, each its own tone, under a coping on corbels, with
 // a ledge that runs the whole wall and a stepped foot. `wallface` is 192 px wide and comes round without a seam. What is
 // let into the wall or stands out of it: buttresses, niches, the wall graves, and what people left on the ledge.
-import { Art, rect, pg, oval, arch, but, hash as hh, sin, PI, abs, round, floor } from './build.mjs';
+import { Art, rect, pg, oval, arch, but, hash as hh, noise as nz, sin, PI, abs, round, floor } from './build.mjs';
 import { block } from './masonry.mjs';
 import { skull } from './chapel.mjs';
 
@@ -9,17 +9,23 @@ const mod = (a, n) => ((a % n) + n) % n, P = 192;
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));
 export const LEDGE = 47; // the ledge's top, counted from the top of the 64 px wall
 
-function face() {
+// Round 224: four sorts of wall, laid by what a room is for. 0 the dressed stone everything had; 1 rough: rubble with a slack
+// ledge, black with damp (stores, cells, cisterns, the Gaol); 2 a blind arcade in pale stone (halls, chapels, Those Before
+// You); 3 brick, limewashed once (where people lived).
+function face(v = 0) {
   const A = new Art(P, 64), put = (x, y, r, s) => A.set(mod(round(x), P), y, r, s);
   // Courses of long stones, laid breaking joint; [y, h, count across].
   const course = (y0, h, n, ramp, base, seed, vary = 1.3) => { const W = P / n; for (let i = 0; i < n; i++) { const a = round((i + (seed % 2 ? 0.5 : 0) + (hh(i, seed, 1) - 0.5) * 0.36) * W), b = round((i + 1 + (seed % 2 ? 0.5 : 0) + (hh(mod(i + 1, n), seed, 1) - 0.5) * 0.36) * W), t = base + (hh(i, seed, 2) - 0.5) * vary, crack = hh(i, seed, 3) > 0.8, cx = a + 5 + hh(i, seed, 4) * (b - a - 10), chip = hh(i, seed, 5);
     for (let v = 0; v < h; v++) for (let x = a; x < b; x++) { const u = x - a, U = b - 1 - x; let s = t; if (v === h - 1 || U === 0) s = base + 2.7; else { if (v === 0) s -= 1; else if (u === 0) s -= 0.6; if (v === h - 2) s += 0.8; else if (U === 1) s += 0.6; if ((u < 2 && v < 2 - u && chip > 0.6) || (U < 4 && v > h - 6 + U && chip < 0.3)) s = base + 2.4; if (crack && abs(x - cx - floor(v * 0.6) * (i % 2 ? 1 : -1)) < 1) s = base + 2.4; else if (hh(x >> 1, (y0 + v) >> 1, seed + 6) > 0.95) s += 0.9; } put(x, y0 + v, ramp, s); } } };
   // the top of the wall, seen from above, and the coping's front edge
   course(0, 11, 6, 'teal', 5.3, 11, 0.7); for (let x = 0; x < P; x++) { const j = mod(x, 24); for (let y = 11; y < 16; y++) put(x, y, 'stone', j === 23 ? 6.8 : [1.8, 2.8, 3.6, 4.2, 6.6][y - 11] + (j === 0 ? -0.6 : 0) + (hh(floor(x / 24), 7) - 0.5) * 0.8); if (hh(x >> 2, 9) > 0.9) put(x, 11, 'stone', 4.4); }
-  course(16, 10, 7, 'teal', 5.6, 21); course(26, 11, 5, 'teal', 5, 22); course(37, 10, 6, 'teal', 4.8, 23); course(47, 13, 5, 'teal', 5.2, 24);
+  if (!v) { course(16, 10, 7, 'teal', 5.6, 21); course(26, 11, 5, 'teal', 5, 22); course(37, 10, 6, 'teal', 4.8, 23); course(47, 13, 5, 'teal', 5.2, 24); }
+  if (v === 1) { let y0 = 16; [[7, 13], [9, 10], [6, 15], [9, 11], [8, 13], [6, 15]].forEach(([h, n], j) => { course(y0, h, n, 'teal', j % 2 ? 5.9 : 6.4, 131 + j, 2.2); y0 += h; }); for (let k = 0; k < 26; k++) { const x = round(hh(k, 141) * P), y = 22 + round(hh(k, 142) * 24), w = 2 + floor(hh(k, 143) * 4); for (let q = 0; q < w; q++) for (let j = 0; j < 2 + (k % 2); j++) put(x + q, y + j, 'ink', 1 + j); } }
+  if (v === 2) { course(16, 31, 4, 'stone', 4.9, 151, 0.5); for (let k = 0; k < 8; k++) { const cx = k * 24 + 12, o = arch(cx, 47, 9, 27, true), i = arch(cx, 47, 7, 24.5, true); for (let y = 18; y < 47; y++) for (let x = cx - 12; x < cx + 12; x++) { if (i(x, y)) put(x, y, 'teal', 6.2 + (!i(x - 2, y) || !i(x, y - 3) ? 1.6 : 0) + (y > 38 ? 0.4 : 0)); else if (o(x, y)) put(x, y, 'stone', x < cx ? 3 : 4.4); else if (abs(x - cx) > 10 && y > 26) put(x, y, 'stone', x > cx ? 3 : 5.4); } for (const x of [cx - 12, cx + 11]) for (const y of [27, 28]) put(x, y, 'stone', 2.4 + (y - 27) * 3); } course(47, 13, 8, 'stone', 5, 152, 0.6); }
+  if (v === 3) for (let y = 16; y < 60; y++) for (let x = 0; x < P; x++) { const j = floor(y / 5), X = x + (j % 2) * 6, n = mod(floor(X / 12), 16), u = X % 12, q = y % 5, U = x / P, wn = (s, k) => nz(x / s, y / s, k) * (1 - U) + nz((x - P) / s, y / s, k) * U, lime = wn(24, 4) * 0.7 + wn(7, 5) * 0.3; if (lime > 0.44) put(x, y, 'sand', 6 + (hh(n, j, 3) - 0.5) * 0.7 + (q === 4 || u === 11 ? 0.8 : 0) + (lime < 0.47 ? 1.4 : 0)); else put(x, y, 'earth', 5.6 + (hh(n, j, 8) - 0.5) * 1.6 + (q === 4 || u === 11 ? 1.8 : q === 0 ? -0.8 : 0)); }
   // under the coping the wall is in its shadow; corbels carry it
   for (let x = 0; x < P; x++) for (let y = 16; y < 21; y++) { const i = y * P + x; A.s[i] += [2.4, 1.8, 1.3, 0.7, 0.3][y - 16]; }
-  for (let k = 0; k < 16; k++) { const x0 = k * 12 + 4; for (let y = 16; y < 22; y++) for (let x = -1; x < 6; x++) { const w = y > 19 ? 1 : 0; if (x < w - 1 || x > 5 - w) continue; put(x0 + x, y, x === w - 1 || x === 5 - w || y === 21 ? 'ink' : 'stone', x === w - 1 || x === 5 - w || y === 21 ? 2 : 3.6 + x * 0.35 + (y - 16) * 0.5); } }
+  if (v !== 2) for (let k = 0; k < 16; k += v === 1 ? 2 : 1) { const x0 = k * 12 + 4; for (let y = 16; y < 22; y++) for (let x = -1; x < 6; x++) { const w = y > 19 ? 1 : 0; if (x < w - 1 || x > 5 - w) continue; put(x0 + x, y, x === w - 1 || x === 5 - w || y === 21 ? 'ink' : 'stone', x === w - 1 || x === 5 - w || y === 21 ? 2 : 3.6 + x * 0.35 + (y - 16) * 0.5); } }
   // the ledge: its top catches the light, a dark line of shadow under it
   for (let x = 0; x < P; x++) { const j = mod(x + 9, 32), q = (hh(floor((x + 9) / 32), 31) - 0.5) * 0.8, worn = hh(x >> 1, 32) > 0.93; for (let y = 0; y < 7; y++) put(x, LEDGE + y, y > 5 ? 'teal' : 'stone', y > 5 ? 7.4 : j === 31 ? 6.6 : [1.6, 2.4, 3.8, 4.8, 6.8, 7.6][y] + q + (worn && y < 3 ? 1.6 : 0)); }
   // the foot: two steps
@@ -77,4 +83,4 @@ function shelf(v) {
   if (v === 4) { const c = pg([[4, g], [6, g - 4], [20, g - 5], [24, g], [23, g + 3], [18, g + 1], [12, g + 3], [6, g + 1]]); A.rim(c); A.fill(c, 'shroud', 4.6, (x) => sin(x * 0.9) * 0.8); A.beam([10, g - 4], [18, g - 7], 1.4, { ramp: 'moss', base: 5, rim: false }); A.fill(oval(19, g - 7, 1.8, 1.8), 'crimson', 4); }
   return A.frame({ line: false });
 }
-export default { hall: { wallface: () => [face()], walltop: () => [topTile()], buttress: K(2, buttress), niche: K(6, niche), loculus: K(4, loculus), shelf: K(5, shelf) } };
+export default { hall: { wallface: () => [face(0), face(1), face(2), face(3)], walltop: () => [topTile()], buttress: K(2, buttress), niche: K(6, niche), loculus: K(4, loculus), shelf: K(5, shelf) } };

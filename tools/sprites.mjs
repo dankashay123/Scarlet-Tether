@@ -32,7 +32,7 @@ const SOFT_SHEETS = new Set(['ui']);
 setRes(1);
 // v5: sculpted models (tools/sdf.mjs) replace hand-drawn animations by name.
 const OVR = {};
-for (const m of ['rival', 'saga', 'count', 'saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'tarfolk', 'guests', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'kin', 'season', 'window', 'gaol', 'odd', 'omens', 'offer', 'tenant', 'graft', 'seam', 'port', 'places']) {
+for (const m of ['rival', 'saga', 'count', 'saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'tarfolk', 'guests', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'kin', 'season', 'window', 'gaol', 'odd', 'omens', 'offer', 'tenant', 'graft', 'seam', 'port', 'places', 'rooms']) {
   let set;
   try { set = (await import(`./models/${m}.mjs`)).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') console.warn(`models/${m}.mjs failed to load: ${e.message}`); continue; }
   for (const [sh, anims] of Object.entries(set)) OVR[sh] = { ...OVR[sh], ...anims };
@@ -254,7 +254,7 @@ for (let i = sheets.length - 1; i >= 0; i--) if (sheets[i].skip) sheets.splice(i
 const DROWN = { flag: 'teal', teal: 'slate', stone: 'slate', brick: 'moss', wood: 'shroud', sand: 'teal', ember: 'holy' };
 // Per sheet: the chapel runner turns sea blue with pale trim.
 // A target may be [ramp, shift] to move each step that many fine steps darker.
-const DROWN_SHEET = { tiles: { crimson: ['sea', 3], gold: ['holy', 2] } };
+const DROWN_SHEET = { tiles: { crimson: ['sea', 3], gold: ['holy', 2] }, floor: { earth: ['teal', 1] }, hall: { earth: ['teal', 2] }, props: { earth: ['slate', 1] } }; // round 224: bricks take the stratum's colour too
 const drownMap = (loot, over = {}) => { const m = new Map(); for (const [from, to0] of Object.entries({ ...DROWN, ...over })) { const [to, k] = Array.isArray(to0) ? to0 : [to0, 0]; if (!(loot && from === 'ember')) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]])); } return m; };
 for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
   const src = sheets.find((q) => q.name === name); if (!src) continue;
@@ -270,7 +270,7 @@ const OSSUARY = { flag: ['bone', 1], sand: ['cloth', 2], pot: ['bone', 1], stone
 const OSS_LOOT_KEEP = new Set(['ember', 'moss', 'crimson', 'gold']);
 // Per sheet: chapels get a cool grey floor and a bone runner in place of
 // the warm flagstones and red carpet (ash grey with bone trim).
-const OSS_SHEET = { floor: { flag: ['stone', 2], stone: ['stone', 3] }, hall: { flag: ['stone', 2] }, tiles: { crimson: ['shroud', 2], gold: ['bone', 2] } };
+const OSS_SHEET = { floor: { flag: ['stone', 2], stone: ['stone', 3], earth: ['cloth', 2], wood: ['shroud', 1] }, hall: { flag: ['stone', 2], earth: ['shroud', 1] }, props: { earth: ['shroud', 1] }, tiles: { crimson: ['shroud', 2], gold: ['bone', 2] } };
 const ossIdx = (keep, over = {}) => { const m = new Map(); for (const [from, [to, k]] of Object.entries({ ...OSSUARY, ...over })) if (!keep.has(from)) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]])); return m; };
 for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
   const src = sheets.find((q) => q.name === name); if (!src) continue;
@@ -281,7 +281,7 @@ for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
 // Round 185, Stratum IV, the Hollow Below: violet stone and ink-black timber under cold gold light. Loot keeps its own
 // colours, as in the Ossuary.
 const HOLLOW = { flag: ['violet', 4], stone: ['slate', 2], sand: ['slate', 1], pot: ['violet', 3], teal: ['violet', 2], slate: ['ink', 1], brick: ['ink', 2], wood: ['ink', 1], ember: ['gold', 0], moss: ['violet', 3], crimson: ['violet', 3], gold: ['gold', 0], bone: ['cloth', 2] };
-const HOL_SHEET = { floor: { flag: ['slate', 2] }, tiles: { crimson: ['violet', 4], gold: ['gold', 2] } };
+const HOL_SHEET = { floor: { flag: ['slate', 2], earth: ['violet', 4] }, hall: { earth: ['violet', 3] }, props: { earth: ['violet', 3] }, tiles: { crimson: ['violet', 4], gold: ['gold', 2] } };
 for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
   const src = sheets.find((q) => q.name === name); if (!src) continue;
   const m = new Map(); for (const [from, [to, k]] of Object.entries({ ...HOLLOW, ...(HOL_SHEET[name] || {}) })) if (!(name === 'loot' && OSS_LOOT_KEEP.has(from))) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]]));
