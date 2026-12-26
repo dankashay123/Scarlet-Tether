@@ -10,7 +10,7 @@ const SEASON = process.env.SEASON ?? null, N = +(process.argv[2] || 12), IDS = (
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(800); let bad = 0;
   if (process.env.ODD) await p.evaluate('HS.game.forceOdd = true'); // round 213: a strange place in every region
   for (const id of IDS) { let maps = 0; const out = [];
-    for (let i = 0; i < N; i += 3) { const res = await p.evaluate(({ id, i, N, SEASON }) => { const out = []; const S = HS.SAVE, g = HS.game; S.story = 10; S.ending = 1; S.cleared = 29; if (HS.setSeason) HS.setSeason(SEASON); let n = 0;
+    for (let i = 0; i < N; i += 3) { const res = await p.evaluate(({ id, i, N, SEASON }) => { const out = []; const S = HS.SAVE, g = HS.game; S.story = 10; S.homecoming = 1; S.ending = 1; S.cleared = 29; if (HS.setSeason) HS.setSeason(SEASON); let n = 0;
       for (let k = i; k < Math.min(N, i + 3); k++) { n++; const seed = 3000 + k * 41; Object.assign(g, { nextStory: null, nextHard: false, nextMap: null, nextStratum: 1, nextDiff: 11, nextRegion: id, nextSeed: seed }); HS.newRun();
         const R = HS.room, T = 16, w = R.w, h = R.h, ok = (x, y) => x >= 0 && y >= 0 && x < w - 1 && y < h - 1 && !R.isSolid(x, y) && !R.isSolid(x + 1, y) && !R.isSolid(x, y + 1) && !R.isSolid(x + 1, y + 1);
         let s = null; const px = Math.floor(HS.player.x / T), py = Math.floor(HS.player.y / T); for (let r = 0; r < 9 && !s; r++) for (let dy = -r; dy <= r && !s; dy++) for (let dx = -r; dx <= r; dx++) if (ok(px + dx, py + dy)) { s = [px + dx, py + dy]; break; }

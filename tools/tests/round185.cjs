@@ -14,7 +14,7 @@ const out = {};
   const until = async (fn, a, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn, a)); i++) await p.waitForTimeout(100); };
   const closeDialog = async () => { const seen = []; for (let i = 0; i < 80 && (await p.evaluate(() => HS.game.state === 'dialog')); i++) { seen.push(await p.evaluate(() => HS.game.dialog && HS.game.dialog.who[HS.game.dialog.i])); await p.mouse.click(vw / 2, vh / 2); await p.waitForTimeout(140); } return [...new Set(seen)]; };
   await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1800);
-  await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 9; HS.SAVE.cleared = 29; HS.SAVE.ending = 1; HS.SAVE.eliteKills = 12; HS.SAVE.lvl = 60; HS.SAVE.god = 1; HS.DEV.god = true; HS.ensureQuests(); });
+  await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 9; HS.SAVE.cleared = 29; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.eliteKills = 12; HS.SAVE.lvl = 60; HS.SAVE.god = 1; HS.DEV.god = true; HS.ensureQuests(); });
   out.before = await p.evaluate(() => ({ offered: HS.qOf('story9') && HS.qOf('story9').st, s4: HS.strataOpen(4) }));
   await p.evaluate(() => HS.openStory(9, 'play')); await p.waitForTimeout(400); await shot('story'); out.storyProblems = await p.evaluate(() => HS.textProblems().length);
   await p.evaluate(() => { HS.game.state = 'play'; HS.talk('odile'); }); await p.waitForTimeout(200); out.intro = await closeDialog();

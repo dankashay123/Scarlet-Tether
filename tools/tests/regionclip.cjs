@@ -13,7 +13,7 @@ const N = +(process.argv[2] || 4), HARD = !!process.env.HARD, SEASON = process.e
   if (process.env.ODD) await p.evaluate('HS.game.forceOdd = true'); // round 213: a strange place in every region
   const res = await p.evaluate(({ N, HARD, SEASON, IDS }) => {
     const tally = {}, ex = [], per = {}; let maps = 0;
-    HS.SAVE.story = 10; HS.SAVE.ending = 1; HS.SAVE.cleared = 29; if (HS.setSeason) HS.setSeason(SEASON);
+    HS.SAVE.story = 10; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 29; if (HS.setSeason) HS.setSeason(SEASON);
     for (const hard of HARD ? [false, true] : [false]) for (const id of IDS) for (let i = 0; i < N; i++) {
       HS.game.nextRegion = id; HS.game.nextStory = null; HS.game.nextSeed = 4000 + i * 13 + (hard ? 7 : 0); HS.game.nextStratum = 1; HS.game.nextDiff = hard ? 14 : 11; HS.game.nextHard = hard;
       HS.newRun(); maps++;

@@ -14,7 +14,7 @@ const out = {};
   const until = async (fn, a, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn, a)); i++) await p.waitForTimeout(100); };
   const calm = () => p.evaluate(() => { HS.game.dialog = null; if (HS.game.state !== 'play') HS.game.state = 'play'; HS.game.banner = null; });
   await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1800);
-  await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 10; HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.SAVE.lvl = 60; HS.DEV.god = true; HS.SAVE.god = 1; HS.ensureQuests(); });
+  await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 10; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.SAVE.lvl = 60; HS.DEV.god = true; HS.SAVE.god = 1; HS.ensureQuests(); });
   out.lady = await p.evaluate(() => ({ hp: HS.MON.ladyOfNails.hp }));
   // 1. Stratum IV at Station XII: its own foes.
   await p.evaluate(() => { Object.assign(HS.game, { nextDiff: 11, nextStratum: 4, nextOmens: [], nextVigil: 0, nextCell: null, nextStory: null, nextRegion: null }); HS.game.state = 'loading'; HS.game.loadT = 0; });

@@ -9,7 +9,7 @@ const fs = require('fs'), out = process.argv[2] || '/tmp/r212', [VW, VH] = (proc
   fs.mkdirSync(`${out}/shots`, { recursive: true }); const b = await chromium.launch(), p = await b.newPage({ viewport: { width: VW, height: VH } }), errs = []; let bad = 0; p.on('pageerror', (e) => errs.push(e.message));
   const say = (ok, t) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'BAD ', t); }, shot = (n) => p.screenshot({ path: `${out}/shots/${n}.png` });
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('window.HS && HS.room && player');
-  await p.evaluate(`{ const S = SAVE; S.story = STORY.length; S.ending = 1; S.cleared = 14; S.descents = 20; S.lvl = 60; tut.on = false; S.tutDone = true; game.dialog = null; game.banner = null; DEV.god = true; }`);
+  await p.evaluate(`{ const S = SAVE; S.story = STORY.length; S.homecoming = S.ending = 1; S.cleared = 14; S.descents = 20; S.lvl = 60; tut.on = false; S.tutDone = true; game.dialog = null; game.banner = null; DEV.god = true; }`);
   if (PARTS.includes('week')) {
     const Q = await p.evaluate(`JSON.stringify(Array.from({ length: 40 }, (_, i) => { game.dayKey = 20260105 + (i % 4) * 7 + Math.floor(i / 4) * 100; const w = weekOf(); return [w.stratum, w.warden, w.map, w.rule.id, w.omens.join('+')]; }))`).then(JSON.parse); await p.evaluate('game.dayKey = 0');
     say(new Set(Q.map(String)).size > 32, `40 weeks: ${new Set(Q.map(String)).size} different, strata ${[1, 2, 3].map((s) => Q.filter((q) => q[0] === s).length)}, rules ${[...new Set(Q.map((q) => q[3]))].length}, Wardens ${new Set(Q.map((q) => q[1])).size}`); say(Q.every((q) => q[1] && !q[4].includes('undefined')), 'every week has a Warden and two omens');

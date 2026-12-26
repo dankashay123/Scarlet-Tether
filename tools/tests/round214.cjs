@@ -14,7 +14,7 @@ const [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), PARTS = 
   const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms), shot = (n) => p.screenshot({ path: path.join(OUT, `${n}_${VW}.png`) });
   const bad = []; const ok = (c, s) => { console.log(`${c ? 'ok  ' : 'BAD '} ${s}`); if (!c) bad.push(s); };
   const text = async (n) => { const t = (await ev(() => HS.textProblems())).filter((q) => !/^UNEVEN [\d.]+: "\d+" \/ "\d+"$/.test(q)); if (t.length) { console.log('  text', n, JSON.stringify(t).slice(0, 500)); bad.push(`text ${n}`); } };
-  await ev(`SAVE.story = 10; SAVE.ending = 1; SAVE.cleared = 20; SAVE.lvl = 60; SAVE.gold = 500; SAVE.autoPlay = false; SAVE.vowSel = []; game.state = 'play'; persist(); 0`);
+  await ev(`SAVE.story = 10; SAVE.homecoming = SAVE.ending = 1; SAVE.cleared = 20; SAVE.lvl = 60; SAVE.gold = 500; SAVE.autoPlay = false; SAVE.vowSel = []; game.state = 'play'; persist(); 0`);
   const go = async (ids, o = {}) => { await ev(`tut.on = false; SAVE.deck = Object.fromEntries(CARDS.map((c) => [c.id, ${o.n || 1}])); SAVE.omenSel = ${JSON.stringify(ids)}; Object.assign(game, { nextSeed: ${o.seed || 77}, nextMap: '${o.map || 'rooms'}', nextStory: null, nextRegion: null }); game.descent = { i: ${o.i ?? 11}, stratum: ${o.st || 1} }; beginDescent(${o.i ?? 11}); 0`); await wait(200); await p.waitForFunction(() => HS.game.state === 'play' && HS.game.scene === 'wound' && HS.player, null, { timeout: 40000 }); await wait(250); await ev(`DEV.god = true; 0`); };
   const tapCard = (id) => ev(`(() => { const G0 = deckLayout(), c = G0.cell(CARD_BY['${id}'].i); deckTap(c.x + 9, c.y + 20); return omenSel().join(); })()`);
   if (PARTS.includes('deck')) {

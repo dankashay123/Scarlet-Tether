@@ -15,7 +15,7 @@ const N = +(process.argv[2] || 3), PORT = process.env.PORT || 8123;
     const plays = {}, moves = {}; let maps = 0, props = 0; const M = typeof MOVES === 'undefined' ? null : MOVES, KNOWN = new Set(KN);
     const look = (where) => { maps++; for (const q of room.props) { props++; const s = q.sheet || 'props', a = q.anim || q.kind, A = SPR[s] && SPR[s].anims[a]; if (!A || A.length < 2 || q.frame !== undefined || q.breakable || HEADS[a] || q.kind === "captive") continue; const k = s + '/' + a + ' ' + A.length, T = M && !M.has(a) ? null : KNOWN.has(k) ? moves : plays; if (!T) continue; (T[k] = T[k] || {})[where] = 1; } };
     const tryIt = (where, f) => { try { f(); look(where); } catch (e) { plays['FAILED ' + where + ' ' + e.message] = {}; } };
-    SAVE.story = 10; SAVE.ending = 1; SAVE.cleared = 29; SAVE.descents = 40;
+    SAVE.story = 10; SAVE.homecoming = SAVE.ending = 1; SAVE.cleared = 29; SAVE.descents = 40;
     for (let s = 0; s < 4; s++) { setSeasonT(s); for (const id of ['moor', 'fen', 'ash', 'salt', 'isle', 'port', 'acre']) for (let i = 0; i < ${N}; i++) tryIt(id + s, () => { game.nextRegion = id; game.nextStory = null; game.nextSeed = 4000 + i * 13; game.nextDiff = 11; if (i % 2) game.forceOdd = true; newRun(); }); game.forceOdd = false; }
     for (let k = 1; k < 5; k++) for (const m of ['open', 'rooms']) for (let i = 0; i < ${N} * 3; i++) tryIt('stratum ' + k + m, () => { game.nextRegion = null; game.nextMap = m; game.nextStratum = k; game.nextSeed = 77 + i * 31; game.nextDiff = 14; if (i % 3 === 1) game.nextTrade = true; if (i % 3 === 2) game.nextRare = true; newRun(); });
     for (const w of [false, true]) for (let i = 0; i < 3; i++) tryIt('grave', () => goUnder(w));

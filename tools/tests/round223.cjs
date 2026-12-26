@@ -20,7 +20,7 @@ const MENUS = { ...Object.fromEntries(['gear', 'items', 'ingr', 'rubrics', 'pets
     await p.goto(`http://localhost:${PORT}/?${run ? 'run' : 'town'}`); await p.waitForFunction("window.HS && HS.room && HS.player && HS.game.state === 'play'", null, { timeout: 60000 }); await p.waitForTimeout(900);
     p.ev = (s) => p.evaluate((s) => window.eval(s), s); if (process.env.TEXT) await p.ev(`setOpt('text', '${process.env.TEXT}')`);
     await p.ev(`SAVE.hero = '${process.env.HERO || 'saint'}'; window.tell0 = tell; tell = () => {}; tut.on = false; game.dialog = null; game.news = null; game.toast = null; game.state = 'play';
-      SAVE.descents = 40; SAVE.cleared = 11; SAVE.gold = 19000; SAVE.lvl = 60; SAVE.embers = 66; SAVE.story = 10; SAVE.vkeys = 2; SAVE.ending = 1; SAVE.eliteKills = 40; SAVE.deaths = 9; SAVE.gaol = { l: [], n: 1 };
+      SAVE.descents = 40; SAVE.cleared = 11; SAVE.gold = 19000; SAVE.lvl = 60; SAVE.embers = 66; SAVE.story = 10; SAVE.vkeys = 2; SAVE.homecoming = SAVE.ending = 1; SAVE.eliteKills = 40; SAVE.deaths = 9; SAVE.gaol = { l: [], n: 1 };
       for (const s of SLOT_ORDER) { const it = rollItem(5, 9); SAVE.equip[it.slot] = it; } for (let i = 0; i < 9; i++) bagAdd(rollItem(2, 9), true); for (let k = 0; k < 30; k++) ensureQuests();
       Object.keys(QS()).slice(0, 16).forEach((id) => { const q = QS()[id]; if (q.st === 'offer' && !/^site/.test(id)) { q.st = 'active'; q.step = 0; q.c = {}; } }); applyGear(); 0`);
     p.at = async (r) => { const P = await p.ev(`(() => { const r = ${r}; const x = r.x + r.w / 2, y = r.y + r.h / 2; onTap(x, y); return [x, y]; })()`); await p.waitForTimeout(60); return P; };

@@ -28,7 +28,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(500);
   await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(2500);
   out.prologue = await closeDialog('prologue');
-  await p.evaluate((k) => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.game.news = null; HS.SAVE.walkDone = true; if (HS.STORY[k].ending || k > 6) HS.SAVE.ending = true; if (k > 0) { HS.SAVE.story = k; HS.SAVE.lvl = Math.max(HS.SAVE.lvl || 1, 2 + k * 3); } HS.ensureQuests(); HS.game.state = 'play'; HS.persist(); }, CH);
+  await p.evaluate((k) => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.game.news = null; HS.SAVE.walkDone = true; if (HS.STORY[k].ending || k > 6) HS.SAVE.homecoming = HS.SAVE.ending = true; if (k > 0) { HS.SAVE.story = k; HS.SAVE.lvl = Math.max(HS.SAVE.lvl || 1, 2 + k * 3); } HS.ensureQuests(); HS.game.state = 'play'; HS.persist(); }, CH);
   const C = await p.evaluate((k) => ({ giver: HS.STORY[k].giver, turn: HS.STORY[k].turn, goals: HS.STORY[k].goals, title: HS.STORY[k].title }), CH);
   out.title = C.title;
   // The giver: walk up and press E.

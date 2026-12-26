@@ -21,7 +21,7 @@ const out = {};
   // 1. Chapter 7 waits for the ending.
   out.before = await p.evaluate(() => ({ offered: !!HS.qOf('story6'), open: HS.storyOpenN(6) }));
   await p.evaluate(() => HS.openStory(6, 'play')); await p.waitForTimeout(400); await shot('story-locked'); out.storyProblems = await p.evaluate(() => HS.textProblems().length);
-  await p.evaluate(() => { HS.game.state = 'play'; HS.SAVE.ending = 1; HS.ensureQuests(); });
+  await p.evaluate(() => { HS.game.state = 'play'; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.ensureQuests(); });
   out.after = await p.evaluate(() => ({ offered: HS.qOf('story6') && HS.qOf('story6').st, open: HS.storyOpenN(6) }));
   await p.evaluate(() => HS.openStory(6, 'play')); await p.waitForTimeout(400); await shot('story-open');
   await p.evaluate(() => { HS.game.state = 'play'; HS.talk('odile'); }); await p.waitForTimeout(200); out.intro = await closeDialog();

@@ -17,7 +17,7 @@ const out = {};
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 0; HS.SAVE.walkDone = false; HS.SAVE.walkStart = true; HS.SAVE.q.walk_vael = { st: 'active', step: 0, c: {} }; HS.game.state = 'play'; HS.player.x = 300; HS.player.y = 1900; });
   await p.waitForTimeout(800); await shot('walk-pointer');
   // 2. After the ending.
-  out.epilogue = await p.evaluate(() => { HS.SAVE.walkDone = true; HS.SAVE.q.walk_vael.st = 'done'; HS.SAVE.story = 6; HS.SAVE.cleared = 29; HS.SAVE.ending = 1; HS.SAVE.lvl = 60; HS.ensureQuests(); return { title: HS.saintTitle(), barks: HS.EPILOGUE_BARKS.length }; });
+  out.epilogue = await p.evaluate(() => { HS.SAVE.walkDone = true; HS.SAVE.q.walk_vael.st = 'done'; HS.SAVE.story = 6; HS.SAVE.cleared = 29; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.lvl = 60; HS.ensureQuests(); return { title: HS.saintTitle(), barks: HS.EPILOGUE_BARKS.length }; });
   await p.evaluate(() => { HS.talk('vane'); }); await p.waitForTimeout(400); await shot('vane'); out.vaneLine = await p.evaluate(() => HS.game.dialog && HS.game.dialog.lines && HS.game.dialog.lines[0]);
   for (let i = 0; i < 8 && await p.evaluate(() => HS.game.state === 'dialog'); i++) { await p.mouse.click(400, 200); await p.waitForTimeout(150); }
   await p.evaluate(() => { HS.game.state = 'pause'; }); await p.waitForTimeout(300); await shot('pause-title'); await p.evaluate(() => { HS.game.state = 'play'; });

@@ -10347,8 +10347,8 @@ function enterTown(wake = true) {
   game.scene = 'town'; game.state = 'play'; game.cardAt = game.real; game.time = 0; game.fervor = 0; game.kills = 0; game.waystone = null;
   camFollow(); // round 116: the view starts on the Saint (a window opened at once used to show an empty dark town)
   if (wake && !SAVE.metOdile) { SAVE.metOdile = true; persist(); if (!storyDone() && !SAVE.storyPro) { SAVE.storyPro = true; SAVE.walkStart = true; persist(); playScene(NARRATION.map(([t, k]) => ['narr', t, k]), () => playScene(STORY_VESTRY, () => { ensureQuests(); toast(named('NEW QUEST: XNAMEAX. TALK TO EACH PERSON WITH A !', 'A WALK THROUGH VAEL'), 4); game.toastColor = PAL.gold1; })); } else talk('odile'); } // round 171: the narrated opening, the Vestry, then the walk
-  if (SAVE.ending && !SAVE.homecoming && !wake && game.state === 'play') sceneSoonFn(homecoming, 700, 'town');
-  ensureQuests(); seasonHail(); // round 151; round 211
+  game.homeDue = SAVE.ending && !SAVE.homecoming && !wake && game.state === 'play' ? game.real : 0; ensureQuests(); seasonHail(); // round 151; round 211
+  if (game.homeDue) sceneSoonFn(homecoming, 700, 'town');
   { const q = !storyDone() && qOf(`story${storyN()}`); if (q && q.st === 'active' && q.step === 1 && !wake) setTimeout(() => { if (game.scene === 'town' && game.state === 'play') toast(`TALK TO ${qName(STORY[storyN()].turn)}. LOOK FOR THE ?`, 3.5); }, 2600); }
   if (SAVE.suspend && !askedResume && game.state === 'play') game.state = 'resume';
   else if (askedResume && SAVE.suspend) { SAVE.suspend = null; persist(); }
@@ -10671,8 +10671,9 @@ const ENDING = [['narr', 'BELOW THE THIRTIETH STATION THERE ARE NO MORE STAIRS. 
 // Round 225: the first time the Saint is back in Vael after that, everybody stands before the cathedral (`homecoming`, once: SAVE.homecoming).
 const HOMECOMING = [['crier', 'HEAR YE! THE SAINT IS UP! THE DEAD ARE LYING DOWN, AND THE SAINT IS UP!'], ['hollis', 'I SAT IN MY KITCHEN AND HEARD NOTHING UNDER THE FLOOR. NOTHING. I HAD FORGOTTEN WHAT THAT SOUNDS LIKE.'], ['barkeep', 'NOBODY BET ON THIS. NOT ONE COIN. I AM RUINED, SAINT, AND I HAVE NEVER BEEN SO GLAD.'],
   ['vane', 'WE KEPT THAT DOOR SHUT ALL THESE YEARS, AND NONE OF US EVER ASKED WHO WAS KNOCKING.', 'bow'], ['odile', 'THE WOUND WILL OPEN AGAIN, AND YOU WILL GO DOWN AGAIN. I KNOW. BUT THEY KNOW THE WAY HOME NOW. YOU SHOWED THEM.'], ['odile', 'FORTY-FOUR TIMES I TOLD YOU MY NAME. SAY IT, SAINT.'], ['odile', '... YES. THAT IS IT. WELCOME HOME.', 'all']];
-const homeSoon = () => (SAVE.ending && !SAVE.homecoming) || (game.home0 && (sceneUp() || game.real - game.home0 < 12)); // Vael is about to welcome the Saint home, or just has: other news waits
+const homeSoon = () => (game.homeDue && !SAVE.homecoming && game.real - game.homeDue < 20) || (game.home0 && (sceneUp() || game.real - game.home0 < 12)); // Vael is about to welcome the Saint home, or just has: other news waits
 function homecoming() {
+  if (SAVE.homecoming) return;
   SAVE.homecoming = 1; persist(); playScene(HOMECOMING, () => { game.home0 = game.real; game.cardAt = 0; bannerSoon({ text: 'THE DEAD LIE DOWN', color: PAL.gold1, sub: 'VAEL WILL NOT FORGET THIS ONE.' }, 900); }); const G0 = game.stage; if (!G0) return; game.home0 = game.real; sfx('bell_great', { vol: 0.6 });
   const X = player.x, Y = player.y, L = ['peasant', 'peasant2', 'guard', 'penitent', 'peasant2', 'peasant', 'priest', 'beggar', 'peasant', 'penitent', 'peasant2', 'guard', 'peasant', 'peasant2', 'enchanter', 'tack', 'peasant'], solid = (x, y) => room.isSolid(Math.floor(x / TILE), Math.floor(y / TILE)); let n = 0;
   for (let k = 0; k < 24 && n < L.length; k++) { const s = k & 1 ? 1 : -1, i = k >> 1, x = X + s * (142 + (i % 3) * 38 + (i > 5 ? 20 : 0)) - (i >= 9 ? s * 90 : 0), y = Y - 22 + Math.floor(i / 3) * 26 + (i % 2) * 6; if (solid(x, y) || solid(x, y - 10) || G0.cast.some((c) => Math.hypot(c.x - x, c.y - y) < 24)) continue; const id = L[n++], sh = SPR.town2.anims[`${id}_walk`] ? [`town2`, `${id}_walk`] : ['town2', id], m = { sheet: sh[0], npc: sh[1], x: x + s * 14, y, face: -s, ph: n * 0.7, temp: true, fade: 0 }; room.npcs.push(m); const c = { id: `crowd${n}`, n: m, x, y, out: [x + s * 70, y], wait: 0.1 + n * 0.09 }; m.stage = c; G0.cast.push(c); }

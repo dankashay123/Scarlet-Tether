@@ -14,7 +14,7 @@ const out = {};
   const until = async (fn, a, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn, a)); i++) await p.waitForTimeout(100); };
   const clear = () => p.evaluate(() => { for (const e of HS.enemies) e.dead = true; HS.game.banner = null; HS.game.dialog = null; if (HS.game.state !== 'play') HS.game.state = 'play'; });
   await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1800);
-  await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 10; HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.SAVE.lvl = 60; HS.DEV.god = true; HS.SAVE.god = 1; HS.SAVE.trackFold = true; });
+  await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 10; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.SAVE.lvl = 60; HS.DEV.god = true; HS.SAVE.god = 1; HS.SAVE.trackFold = true; });
   out.voice = await p.evaluate(async () => { const r = {}; for (const n of ['roar_hollowSaint', 'fall_hollowSaint']) { const d = await HS.AUDIO.sample(n); r[n] = Math.round(d.duration * 10) / 10; } return r; });
   // 1. The region camps.
   for (const id of ['salt', 'moor', 'ash']) {

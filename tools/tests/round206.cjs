@@ -10,7 +10,7 @@ const fs = require('fs'), out = process.argv[2] || '/tmp/r206', [VW, VH] = (proc
   const errs = []; let bad = 0; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const say = (ok, t) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'BAD ', t); };
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(1200);
-  const ids = await p.evaluate(() => { const S = HS.SAVE; S.story = 10; S.ending = 1; S.cleared = 29; const L = HS.questIds(); return L; });
+  const ids = await p.evaluate(() => { const S = HS.SAVE; S.story = 10; S.homecoming = 1; S.ending = 1; S.cleared = 29; const L = HS.questIds(); return L; });
   let n = 0; for (const id of ids) for (const st of ['active', 'turn', 'done']) {
     const r = await p.evaluate(({ id, st }) => { const S = HS.SAVE; S.q = { [id]: { st: st === 'done' ? 'done' : 'active', step: st === 'active' ? 0 : 1, c: {} } }; HS.openStory(); HS.game.storyWin.tab = 1; const e0 = HS.ERRS.length; const I = HS.questInfo(id); return { sum: I.sum, status: I.status, goals: I.d.goals.length, text: HS.textProblems(), err: HS.ERRS.slice(e0) }; }, { id, st }).catch((e) => ({ fail: String(e).slice(0, 200) }));
     n++; if (r.fail || !r.sum || !r.status || !r.goals || (r.text && r.text.length) || r.err.length) say(false, `${id} ${st}: ${JSON.stringify(r)}`);

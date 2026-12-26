@@ -14,7 +14,7 @@ const SEASON = process.env.SEASON ?? null, N = +(process.argv[2] || 12), KINDS =
   let total = 0, maps = 0;
   for (const kind of KINDS) {
     const res = await p.evaluate(({ N, kind, SEASON }) => {
-      const out = []; let maps = 0; const S = HS.SAVE, g = HS.game; S.story = 10; S.ending = 1; S.cleared = 29; if (HS.setSeason) HS.setSeason(SEASON);
+      const out = []; let maps = 0; const S = HS.SAVE, g = HS.game; S.story = 10; S.homecoming = 1; S.ending = 1; S.cleared = 29; if (HS.setSeason) HS.setSeason(SEASON);
       const check = (tag) => { maps++; const R = HS.room, T = 16, w = R.w, h = R.h, base = R.baseSolid, sol = (x, y) => R.isSolid(x, y);
         const gates = new Set((R.rooms || []).flatMap((r) => (r.gates || []).flatMap((q) => q.tiles.map(([x, y]) => y * w + x))));
         const f0 = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (!(base ? base[y * w + x] : sol(x, y)) || gates.has(y * w + x)), f1 = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (!sol(x, y) || gates.has(y * w + x));

@@ -40,7 +40,7 @@ const out = {};
   await shot('warden-mess'); out.wardenStains = await p.evaluate(() => HS.gores.filter((g) => g.kind === 'stain').length);
   // 3. Chapter 8.
   await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1800);
-  await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 7; HS.SAVE.cleared = 29; HS.SAVE.ending = 1; HS.SAVE.eliteKills = 12; HS.SAVE.lvl = 60; HS.SAVE.god = 1; HS.DEV.god = true; HS.ensureQuests(); });
+  await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 7; HS.SAVE.cleared = 29; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.eliteKills = 12; HS.SAVE.lvl = 60; HS.SAVE.god = 1; HS.DEV.god = true; HS.ensureQuests(); });
   out.offered = await p.evaluate(() => HS.qOf('story7') && HS.qOf('story7').st);
   await p.evaluate(() => HS.openStory(7, 'play')); await p.waitForTimeout(400); await shot('story'); out.storyProblems = await p.evaluate(() => HS.textProblems().length);
   await p.evaluate(() => { HS.game.state = 'play'; HS.talk('odile'); }); await p.waitForTimeout(200); out.intro = await closeDialog();

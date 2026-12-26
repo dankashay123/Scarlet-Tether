@@ -15,7 +15,7 @@ const out = {};
   const calm = () => p.evaluate(() => { HS.game.dialog = null; if (HS.game.state !== 'play') HS.game.state = 'play'; HS.game.banner = null; });
   await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1800);
   // 1. Vael after the door.
-  out.vael = await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 9; HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.SAVE.crierSeen = { c: 29, v: 0, d: 0 };
+  out.vael = await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 9; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.SAVE.crierSeen = { c: 29, v: 0, d: 0 };
     return { odile: HS.NPC_INFO.odile.lines()[0], vane: HS.NPC_INFO.vane.lines()[0], title: HS.saintTitle(), crier: HS.crierEvents(false), list: HS.doorList() }; });
   // 2. Every halo earned: eleven stands by the Vigil Roll, in three rows; nothing overlaps in town.
   await p.evaluate(() => { const K = HS.looks(); for (const H0 of HS.HALOS) if (H0.earn && !K.own.includes(`h:${H0.id}`)) K.own.push(`h:${H0.id}`); HS.persist(); HS.enterTown(false); });

@@ -22,7 +22,7 @@ const out = {};
   // 2. The ferry: no SAIL before the ending, SAIL after it.
   await p.evaluate(() => { HS.game.travel = null; HS.game.state = 'play'; HS.SAVE.ending = 0; HS.travelRegion('salt'); }); await inRegion('salt');
   out.sailBefore = await p.evaluate(() => HS.room.interact.some((i) => i.label === 'SAIL'));
-  await p.evaluate(() => { HS.SAVE.ending = 1; HS.enterTown(false); HS.travelRegion('salt'); }); await inRegion('salt');
+  await p.evaluate(() => { HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.enterTown(false); HS.travelRegion('salt'); }); await inRegion('salt');
   out.sailAfter = await p.evaluate(() => HS.room.interact.some((i) => i.label === 'SAIL'));
   await p.evaluate(() => HS.room.interact.find((i) => i.label === 'SAIL').use()); await inRegion('isle');
   out.isle = await p.evaluate(() => ({ name: HS.room.name, marks: HS.room.marks.map((m) => m.kind), lore: HS.room.interact.filter((i) => i.lore).length, hew: HS.room.npcs.some((n) => n.talk === 'hew'), foes: HS.enemies.length, hard: !!HS.game.run.hard, cache: !!HS.room.cacheAt }));

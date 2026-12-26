@@ -12,7 +12,7 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
   const shot = (n) => p.screenshot({ path: `${S}/shots/r198-${n}-${w}.png` });
   const text = async (n) => { const t = await p.evaluate(() => HS.textProblems()); if (t.length) bad.push(`${n}: ${t.slice(0, 5).join('; ')}`); };
   const ok = (c, m) => { if (!c) bad.push(m); };
-  const run = (o) => p.evaluate((o) => { window.HS_AUTOSTIG = true; HS.tut.on = false; const G = HS.game; G.dialog = null; G.bossIntro = null; G.enter = null; HS.SAVE.lvl = 60; HS.SAVE.stillHint = 1; HS.SAVE.hero = o.hero || 'saint'; HS.SAVE.story = 10; HS.SAVE.ending = 1; G.nextDiff = o.diff ?? 4; G.nextOmens = []; G.nextSeed = o.seed ?? 11; G.nextStratum = o.st ?? 1; G.nextMap = o.map ?? 'open'; G.nextRegion = o.region || null; HS.newRun(); G.state = 'play'; G.toast = null; }, o);
+  const run = (o) => p.evaluate((o) => { window.HS_AUTOSTIG = true; HS.tut.on = false; const G = HS.game; G.dialog = null; G.bossIntro = null; G.enter = null; HS.SAVE.lvl = 60; HS.SAVE.stillHint = 1; HS.SAVE.hero = o.hero || 'saint'; HS.SAVE.story = 10; HS.SAVE.homecoming = HS.SAVE.ending = 1; G.nextDiff = o.diff ?? 4; G.nextOmens = []; G.nextSeed = o.seed ?? 11; G.nextStratum = o.st ?? 1; G.nextMap = o.map ?? 'open'; G.nextRegion = o.region || null; HS.newRun(); G.state = 'play'; G.toast = null; }, o);
   if (parts.includes('wounds')) for (const hero of ['saint', 'mendicant', 'anchoress']) {
     await open(hero);
     const miss = await p.evaluate(() => HS.WOUNDS.filter((q) => !HS.SPR.wounds.anims[HS.woundAnim(q)] || !HS.SPR.wounds.anims[HS.woundAnim(q) + '_s']).map((q) => q.id)); ok(!miss.length, `no picture: ${miss}`);
