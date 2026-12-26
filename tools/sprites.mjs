@@ -32,7 +32,7 @@ const SOFT_SHEETS = new Set(['ui']);
 setRes(1);
 // v5: sculpted models (tools/sdf.mjs) replace hand-drawn animations by name.
 const OVR = {};
-for (const m of ['rival', 'saga', 'count', 'saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'tarfolk', 'guests', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'kin', 'season', 'window', 'gaol', 'odd', 'omens', 'offer', 'tenant', 'graft', 'seam', 'port', 'places', 'rooms']) {
+for (const m of ['rival', 'saga', 'count', 'saint', 'mendicant', 'anchoress', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'folk', 'opening', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'square', 'pets', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'tarfolk', 'guests', 'night', 'hunt', 'tally', 'grave', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'kin', 'season', 'window', 'gaol', 'odd', 'omens', 'offer', 'tenant', 'graft', 'seam', 'port', 'places', 'rooms']) {
   let set;
   try { set = (await import(`./models/${m}.mjs`)).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') console.warn(`models/${m}.mjs failed to load: ${e.message}`); continue; }
   for (const [sh, anims] of Object.entries(set)) OVR[sh] = { ...OVR[sh], ...anims };
@@ -173,7 +173,7 @@ function drawSheet(name, anims, extra = {}) {
   const area = stripW.reduce((a, w, r) => a + w * cellH[r], 0);
   // Round 220: monster frames are cropped, so each finds its own place (tallest first) instead of a cell as wide as its
   // anim's widest swing: the game keeps several copies of these sheets in memory.
-  const loose = name.startsWith('mon_') ? rows.flatMap(([, fs], r) => fs.map((f, c) => ({ f, r, c }))).sort((a, b) => b.f.h - a.f.h || b.f.w - a.f.w || a.r - b.r || a.c - b.c) : null, spot = {};
+  const loose = name.startsWith('mon_') || name === 'folk' ? rows.flatMap(([, fs], r) => fs.map((f, c) => ({ f, r, c }))).sort((a, b) => b.f.h - a.f.h || b.f.w - a.f.w || a.r - b.r || a.c - b.c) : null, spot = {};
   const W = loose ? Math.max(...loose.map((q) => q.f.w), Math.ceil(Math.sqrt(loose.reduce((a, q) => a + q.f.w * q.f.h, 0)) * 1.04 / 2) * 2) : Math.max(...stripW, Math.ceil(Math.sqrt(area) * 1.15 / 2) * 2);
   const at = []; let sx = 0, sy = 0, shelfH = 0;
   if (loose) for (const { f, r, c } of loose) { if (sx + f.w > W) { sx = 0; sy += shelfH; shelfH = 0; } spot[`${r}.${c}`] = [sx, sy]; sx += f.w; shelfH = Math.max(shelfH, f.h); }

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-26, after round 224 (build 224 on `master`). Read
+Last updated 2026-12-26, after round 225 (build 225 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -11,7 +11,7 @@ see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
 
 **Rounds 219 to 228 are polish only: suggest nothing new until they are done.** The rule and the plan for
-all ten rounds are in "Rounds 219 to 228" below. The next round is 225.
+all ten rounds are in "Rounds 219 to 228" below. The next round is 226.
 
 **Build 206 (fixes the owner reported while round 207 was being made):** dry-stone walls and stones could close off parts of a region,
 with landmarks behind them: `clearWays` in `makeRegion` now takes away what blocks a way (`tools/tests/ways.cjs` and `marks.cjs`, keep both
@@ -442,7 +442,7 @@ Tarmouth). What was seen is written as seen; what still has to be checked says s
 4. The minimap: a small map on a large empty sheet. Scale it to what has been found.
 5. The ten story chapters' rooms and the rare rooms once more with today's furniture (`mapsurvey.cjs`).
 
-**Round 225: Vael and the story**
+**Round 225: Vael and the story** (done, build 225. Left over: chapters 6 to 10 play in the new scenes but keep their old lines; the snow in Vael was left as it is)
 1. The first five chapters date from rounds 150 to 172: their people should stand, turn and act in the scenes, with fewer and better lines.
 2. The walk through Vael and the narrated opening with today's art.
 3. The people of Vael: smoother idles, each at a task of their own.
@@ -1068,6 +1068,13 @@ Until round 228 is done the plan above decides; ideas for new things in these no
 ## History by round
 
 - **Round 222:** the owner: "All" (the last old windows). (1) The Martyr's vow moved onto the Vows page: its own writ on red cloth with a wax seal beside the ten, a button at the foot on the smallest phone; its place in Vael opens that page, the old page is gone. (2) The Scrying Pool is a pool: three ledges, one a mark, the bet shown in the water, the stake as coins on the rim and in the water once it stands. The Vigil Roll: a scroll on its rods and a wall of 13 niches with redrawn halo stands (an upright ring on a forked post); a tap says how a halo is earned. (3) Plush Stall: tiles with pictures for all 77 looks, the figure at twice its size in the alcove, bolts and dashes shown moving; the shop's pets and skins the same way. (4) The Gaol: cell doors with the elite behind wide bars, lit from behind, the grille drawn up when picked; Those Before You: robes on hooks, a tap shows who wore it. (5) Altar's memory: grey stone copies of the powers not learned yet, names readable, text on parchment; Settings on plates with the notes on a slip; pause: the word on an iron plate, RESUME fills its row.
+- **Round 225:** the owner: "All" (Vael and the story). (1) Scenes in Vael are staged (`stageOpen`): speakers walk up, turn to each other, move their hands, bow
+  and go home; the HUD is gone while they speak; chapters 1 to 5, the Vestry and the walk have fewer, shorter lines. (2) The opening is eight moving pictures
+  (`drawNarration`, sheet `opening`) with typed words below. (3) Sixteen people of Vael have idle, speaking, bowing and working frames (sheet `folk`, `TASK`), children
+  eight running frames; barks no longer repeat or overlap. (4) The Flood is steel water with sky and lamplight in it instead of dark green stains; the Candle Weeks have
+  candles in dark windows, on doorsteps and paper boats on the canal, and fewer name garlands. (5) The ending is six pictures; then Vael welcomes the Saint home once
+  (`homecoming`), more windows are lit, more people walk, candles stand at the doors and people bow as the Saint goes by. A companion's goodbye keeps off a Warden's
+  card, the quests and the HUD; a place's name fits between the quests and the map where it can.
 - **Round 224:** the owner: "All" (the dungeons). (1) Every plain room is for something (`USE`): chapel, crypt, store, refectory, library, dorter, cells, cistern, charnel, robing room and more, each with its own floor, wall, light, shape and furniture (`rooms.mjs`); each stratum has its own list. (2) The Gaol stands on setts with drains and straw behind a rough wall; Those Before You on rings of dark stone round the nail, in violet light. (3) Broken floor is broken slabs with depth, shards and rubble. (4) The minimap is drawn larger while little has been walked and stays over the drawn part. (5) Each chapter's last room is laid for what is found in it (`STORY_USE`), nothing crowds the Warden's things any more, and the rare rooms have floors and walls of their own. Test: `round224.cjs`. `clearWays` now runs in dungeons too, so furniture cannot close off a corner. Speed against build 223: 0.86 to 0.98.
   Left over: `story.cjs` stops halfway (on build 223 as well; it no longer follows how a chapter is handed in; `storyplay.cjs` covers all ten chapters). Now and then a companion's or another Saint's goodbye lies over a Warden's name, a quest line or damage numbers (`round202.cjs` captive, `round217.cjs` rival).
 - **Round 223:** the owner: "All" (fewer taps, less to read), and two of their own: a stone box flashing through different pictures, and a better animation of the Ashen Altar. (1) The stone planter had three pictures to choose from and the game played them as frames; now only what is listed in `MOVES` moves, and `still.cjs` watches every map for it. (2) The bag's ten tabs are four groups, each with a dot when something in it waits and opening the page last used; the empty card of the gear page holds tiles to the other pages. (3) The quest log is sorted by place, this one first, every quest says what it pays, and the tracker shows what can be done here. (4) The Descent panel shows three cards (the Warden, the foes, the pay); the old tables are behind DETAILS. (5) The altar: the piece is laid down, catches, chars and glows; then its power rises into its socket, or it falls to ash; grinding melts three into a vial; a tap runs ahead. (6) Vael's messages wait for each other and for the menu to close; no loot names under a talk. (7) Every line of 87 windows was read: `WHERE` rows shortened and doubled ones joined, five guide entries cut, the town map's list laid out again (its names were cut off on the smallest phone). `round223.cjs` part `words` finds cut-off text from now on.

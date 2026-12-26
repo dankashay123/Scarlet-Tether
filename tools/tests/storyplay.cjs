@@ -32,7 +32,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   const C = await p.evaluate((k) => ({ giver: HS.STORY[k].giver, turn: HS.STORY[k].turn, goals: HS.STORY[k].goals, title: HS.STORY[k].title }), CH);
   out.title = C.title;
   // The giver: walk up and press E.
-  const npcAt = (id) => p.evaluate((id) => { const n = HS.room.npcs.find((m) => (m.talk || m.npc) === id); return n && { x: n.x, y: n.y }; }, id);
+  const npcAt = async (id) => { await p.waitForFunction(() => !HS.game.stage, null, { timeout: 8000 }).catch(() => {}); return p.evaluate((id) => { const n = HS.room.npcs.find((m) => (m.talk || m.npc) === id); return n && { x: n.x, y: n.y }; }, id); }; // round 225: people walk home after a scene
   { const n = await npcAt(C.giver); await walkTo(n.x - 24, n.y + 6); await scan('town'); await shot('giver'); out.giverButton = await p.evaluate(() => HS.interact && HS.interact.label); await press('KeyE'); }
   out.intro = await closeDialog('intro');
   out.taken = await p.evaluate((k) => HS.qOf(`story${k}`).st, CH);

@@ -110,9 +110,11 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // BUILD names this version. Raise it whenever a round ships: assets load
 // with it in their URL (so phones never keep stale sheets), and a running
 // game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '224';
+const BUILD = '225';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '225': ['THE FIRST FIVE CHAPTERS PLAY OUT IN VAEL: PEOPLE WALK UP TO YOU, TURN TO WHOEVER SPEAKS, BOW, AND GO HOME AFTERWARDS. THEIR LINES ARE SHORTER.', 'A NEW OPENING IN EIGHT MOVING PICTURES, AND A NEW ENDING. AFTER IT VAEL COMES OUT TO MEET YOU.',
+    'THE PEOPLE OF VAEL MOVE SMOOTHLY, AND EACH HAS SOMETHING TO DO.', 'THE FLOOD LOOKS LIKE WATER NOW, WITH LIGHT IN IT. IN THE CANDLE WEEKS THERE ARE CANDLES IN THE WINDOWS, ON THE DOORSTEPS AND ON THE CANAL.', 'A GOODBYE NO LONGER LIES OVER A WARDEN\'S NAME OR A QUEST.'],
   '224': ['EVERY ROOM OF THE DUNGEONS IS FOR SOMETHING NOW: CHAPELS, CRYPTS, STORES, LIBRARIES, CELLS AND MORE, EACH WITH ITS OWN FLOOR, WALLS, LIGHT AND FURNITURE.', 'THE GAOL AND THE HALL OF THOSE BEFORE YOU HAVE THEIR OWN FLOORS, WALLS AND LIGHT.', 'BROKEN FLOORS ARE BROKEN STONE NOW, WITH EDGES, DEPTH AND RUBBLE, IN PLACE OF BROWN PATCHES.', 'THE MINIMAP IS DRAWN LARGER WHILE YOU HAVE WALKED ONLY A LITTLE, AND LEAVES LESS EMPTY PAPER.', 'THE LAST ROOM OF EACH STORY CHAPTER AND THE RARE ROOMS ARE LAID OUT AGAIN.'],
   '223': ['THE BAG HAS FOUR GROUPS IN PLACE OF TEN TABS: GEAR, SKILLS, ITEMS AND PETS. A GROUP OPENS THE PAGE YOU LEFT IT ON.', 'QUESTS ARE SORTED BY PLACE. WHAT YOU CAN DO WHERE YOU STAND COMES FIRST, AND EACH QUEST SAYS WHAT IT PAYS.', 'THE DESCENT PANEL SHOWS WHAT MATTERS FIRST: THE WARDEN, THE FOES AND THE PAY. TAP DETAILS FOR ALL THE NUMBERS.', 'THE ASHEN ALTAR BURNS A PIECE PROPERLY NOW. YOU SEE IT CATCH, GLOW AND GIVE UP ITS POWER, OR FALL TO ASH. TAP TO SKIP AHEAD.', 'FIXED: STONE PLANTERS NO LONGER FLASH, MESSAGES NO LONGER COVER EACH OTHER, AND THE TOWN MAP SHOWS WHOLE NAMES ON SMALL PHONES.'],
   '222': ["THE MARTYR'S VOW IS SWORN ON THE VOWS PAGE, BESIDE THE OTHER TEN. ITS OLD PAGE IS GONE.", 'THE SCRYING POOL SHOWS WHAT YOU BET ON IN THE WATER. THE VIGIL ROLL HAS A NICHE FOR EVERY HALO: TAP ONE TO SEE HOW IT IS EARNED.', 'THE PLUSH STALL AND THE SHOP SHOW EVERY LOOK AS A PICTURE, ON A FIGURE TWICE AS BIG.', 'ROBE COLOURS NOW DYE THE WHOLE ROBE OF THE VESPER AND THE ANCHORESS. BEFORE, THEY CHANGED NEXT TO NOTHING ON THEM.', 'THE GAOL SHOWS ITS CELLS, AND THOSE BEFORE YOU HANG THEIR ROBES ON HOOKS. TAP ONE TO SEE WHO IT IS.', "POWERS YOU HAVE NOT LEARNED ARE EASY TO READ IN THE ALTAR'S MEMORY. SETTINGS AND THE PAUSE SCREEN ARE CLEARER."],
@@ -399,7 +401,7 @@ function lookOf(e) { const s = e.def.sheet; if (s !== 'mon_warden') return s; fo
 async function loadAssets() {
   SPR = await (await fetch(`assets/sprites/sprites.json?v=${BUILD}`)).json();
   PAL = SPR.palette;
-  await Promise.all(Object.keys(SPR).filter((k) => k !== 'palette' && !/^mon_w\d_/.test(k)).map((name) => new Promise((ok, fail) => {
+  await Promise.all(Object.keys(SPR).filter((k) => k !== 'palette' && k !== 'opening' && !/^mon_w\d_/.test(k)).map((name) => new Promise((ok, fail) => {
     const im = new Image();
     im.onload = () => {
       IMG[name] = im;
@@ -4045,7 +4047,7 @@ function wardenSlain(e) {
   if (!e.hunter) game.run.slain = e.type; if (!e.world && game.run.week) safe('week', weekDone, () => {}); if (!e.world) safe('vows', vowsSettle, () => {}); const df = curDiff(); earnHalo(e);
   if (!e.def.past && !e.hunter && wardenTrophy(e, df)) later(3.5, () => toast(`NEW TROPHY: ${e.def.name}, STATION ${ROMAN[df.n - 1]}`, 3)); // round 84
   maybeCard(e); if (!e.world) pastCandle(); game.warden = null; if (!e.hunter) game.run.reach = Math.max(game.run.reach || 0, 2); if (!e.world) game.storyWardenDown = true;
-  if (!e.world && !(game.run && game.run.story != null) && !df.vigil && df.n >= MAX_STATION && !SAVE.ending) { SAVE.ending = 1; persist(); sceneSoon(ENDING, 4200, 'wound'); } // round 175: the bottom of the Stations // round 172: story waves (storyTick)
+  if (!e.world && !(game.run && game.run.story != null) && !df.vigil && df.n >= MAX_STATION && !SAVE.ending) { SAVE.ending = 1; persist(); openArt(); sceneSoon(ENDING, 4200, 'wound'); } // round 175: the bottom of the Stations // round 172: story waves (storyTick)
   // The fall: a long slow beat, a white flash, and a fountain of coins that
   // lands before it is drawn to the Saint.
   game.slowmo = 1.1; game.flash = 0.25; game.shake = 10; sfx('elite', { rate: 0.7 }); sfx(AUDIO.has(`fall_${e.type}`) ? `fall_${e.type}` : 'death', { gap: 0 }); AUDIO.duck(3, 0.2); buzz([60, 40, 90]);
@@ -4217,7 +4219,7 @@ function bankRun(died) {
 function renderRoomStatus() {
   // Location card that fades after arriving.
   const ct = game.real - (game.cardAt || 0);
-  if (ct < 3.5 && game.state !== 'saintlv' && !game.banner && !(game.warden && !game.warden.dead) && !(game.focus && !game.focus.dead)) { ctx.globalAlpha = Math.min(1, ct * 3, (3.5 - ct) * 1.5); const nm1 = game.scene === 'town' && game.district ? game.district : room.name, M1 = HUD.minimap, sq1 = M1 && Math.round(H * 0.22) < M1.y + M1.h + 14 && W / 2 + textW(nm1, 2, false, 't') / 2 > M1.x - 8, sc1 = sq1 ? 1.5 : 2, w1 = textW(nm1, sc1, false, 't') / 2; { const nx = sq1 ? Math.max(w1 + 4, Math.min(W / 2, M1.x - 8 - w1)) : W / 2, Rt = game.trackR; let ny = Math.round(H * 0.22); if (Rt && nx - w1 < Rt.x + Rt.w && ny < Rt.y + Rt.h && ny + 12 * sc1 > Rt.y) ny = Rt.y + Rt.h + 8; game.nameR = { x: nx - w1, y: ny - 2, w: 2 * w1, h: 12 * sc1 + 4, t: game.real }; text(nm1, nx, ny, PAL.gold1, { align: 'center', sc: sc1 }); } /* round 202: clear of the minimap; round 207: and of the quest tracker */ ctx.globalAlpha = 1; }
+  if (ct < 3.5 && game.state !== 'saintlv' && !game.banner && !(game.warden && !game.warden.dead) && !(game.focus && !game.focus.dead)) { ctx.globalAlpha = Math.min(1, ct * 3, (3.5 - ct) * 1.5); const nm1 = game.scene === 'town' && game.district ? game.district : room.name, M1 = HUD.minimap, sq1 = M1 && Math.round(H * 0.22) < M1.y + M1.h + 14 && W / 2 + textW(nm1, 2, false, 't') / 2 > M1.x - 8, sc1 = sq1 ? 1.5 : 2, w1 = textW(nm1, sc1, false, 't') / 2; { const Rt = game.trackR; let nx = sq1 ? Math.max(w1 + 4, Math.min(W / 2, M1.x - 8 - w1)) : W / 2, ny = Math.round(H * 0.22); if (Rt && M1 && nx - w1 < Rt.x + Rt.tw + 4 && M1.x - Rt.x - Rt.tw > 2 * w1 + 10) nx = Math.round((Rt.x + Rt.tw + M1.x) / 2); /* round 225: between the two where it fits */ if (Rt && nx - w1 < Rt.x + Rt.tw && ny < Rt.y + Rt.h && ny + 12 * sc1 > Rt.y) ny = Rt.y + Rt.h + 8; game.nameR = { x: nx - w1, y: ny - 2, w: 2 * w1, h: 12 * sc1 + 4, t: game.real }; text(nm1, nx, ny, PAL.gold1, { align: 'center', sc: sc1 }); } /* round 202: clear of the minimap; round 207: and of the quest tracker */ ctx.globalAlpha = 1; }
   if (game.scene !== 'wound') return;
   // The Warden's bar while it lives; otherwise the Toll.
   const wd = game.warden;
@@ -4429,7 +4431,10 @@ function drawBossSay() {
   const bw = Math.round(Math.max(...lines.map((l) => textW(l, 1, true))) + 14), bh = lines.length * 10 + 7, vx = Math.round(cam.x), vy = Math.round(cam.y);
   let bx = Math.round(Math.max(vx + 6, Math.min(vx + W - bw - 6, B.e.x - bw / 2))); const want = head - 18 - bh, by0 = B.friend && want < vy + (B.e === game.warden ? 46 : 74) ? Math.round(Math.min(vy + H - bh - 8, B.e.y + 12)) : Math.round(Math.max(vy + (B.e === game.warden ? 46 : 74), Math.min(vy + H - bh - 60, want)));
   { const M = HUD.minimap; if (M && by0 - vy < M.y + M.h + 24 && bx - vx + bw > M.x - 6) bx = Math.max(vx + 6, Math.round(vx + M.x - 8 - bw)); } // round 203: beside the minimap, never under it
-  let by = by0; if (B.friend) for (const q of [game.nameR, game.toast && HUD.note]) { if (!q || game.real - q.t > 0.2) continue; const sx = bx - vx, sy = by - vy; if (sx < q.x + q.w && sx + bw > q.x && sy < q.y + q.h + 5 && sy + bh > q.y - 2) by = vy + (q.y + q.h + 6 + bh < H - 8 ? q.y + q.h + 6 : q.y - bh - 4); } // round 217: nor on the place's name or the message
+  let by = by0; if (B.friend) { // round 217: nor on the place's name or the message; round 225: nor on a Warden's card, the tracker, a bar or a button: the first of these places that is free
+    const Z = [{ x: player.x - vx - 15, y: player.y - vy - 58, w: 30, h: 60 }, { x: B.e.x - vx - 11, y: B.e.y - vy - 50, w: 22, h: 50 }, game.nameR && game.real - game.nameR.t < 0.2 && game.nameR, game.toast && HUD.note && game.real - HUD.note.t < 0.2 && HUD.note, game.trackR, ...hudZones().filter((q) => q !== HUD.say)].filter(Boolean), sx = B.e.x - vx, sy = B.e.y - vy, hd = head - vy, bad = (x, y) => (x < 4 || y < 4 || x + bw > W - 4 || y + bh > H - 4 ? 1e5 : 0) + Z.reduce((n, q) => n + Math.max(0, Math.min(x + bw, q.x + q.w) - Math.max(x, q.x) + 3) * Math.max(0, Math.min(y + bh, q.y + q.h) - Math.max(y, q.y) + 3), 0);
+    const L = [[bx - vx, by0 - vy], [sx - bw / 2, sy + 12], [sx - bw - 22, hd], [sx + 22, hd], [sx - bw - 22, sy - 6], [sx + 22, sy - 6], [sx - bw / 2, hd - bh - 40], [sx - bw / 2, sy + 40]]; for (let y = 40; y < H - 40; y += 12) L.push([sx - bw / 2, y], [sx - bw - 22, y], [sx + 22, y]); if (B.at != null) L.unshift([sx + B.at[0], sy + B.at[1]]); let best = null; for (const [x0, y0] of L) { const x = Math.round(Math.max(6, Math.min(W - bw - 6, x0))), y = Math.round(y0), v = bad(x, y); if (!best || v < best[2]) best = [x, y, v]; if (!v) break; }
+    B.at = [best[0] - sx, best[1] - sy]; bx = vx + best[0]; by = vy + best[1]; }
   HUD.say = { x: bx - vx, y: by - vy, w: bw, h: bh, t: game.real }; // round 200: damage numbers keep off it
   const up = by > head - 6, mx = Math.round(Math.max(bx + 8, Math.min(bx + bw - 8, B.e.x))), ty = up ? by : by + bh, d = up ? -1 : 1;
   ctx.globalAlpha = a;
@@ -5157,7 +5162,7 @@ const SEASONS = [
         outro: ['THEN MY FARE IS PAID.', 'IT LEFT A LEDGER. EVERY HOUSE ON THE CANAL IS IN IT, WITH A DATE BESIDE EACH.', 'TAKE THIS WATER. IT FOLLOWS WHATEVER YOU THROW.'] }],
     barks: ['MY CELLAR HAS A TIDE NOW.', 'SOMETHING BUMPED THE DOOR ALL NIGHT. SOFTLY.', 'THE WATER WAS WARM THIS MORNING.', 'WALK ON THE PLANKS. ONLY ON THE PLANKS.'],
     talk: { odile: 'THE WATER STOPS AT THE BRIDGE. IT HAS NEVER COME NEARER TO THE CATHEDRAL THAN THAT.', vane: 'WATER FINDS THE LOWEST PLACE. WE BUILT THE CATHEDRAL OVER IT.', barkeep: 'I LET THE DOWNSTAIRS TABLES TO THE FISH.', enchanter: 'I HEAR KNOCKING UNDER THE STREET. PIPES, I HOPE.', beggar: 'I HAVE BEEN WET BEFORE. THE POOL WAS WORSE.', cinder: 'DAMP ASH. EVERYTHING TAKES TWICE AS LONG TO BURN.', plushseller: 'THEY FLOAT! I TESTED EVERY ONE!' } },
-  { id: 'candles', name: 'THE CANDLE WEEKS', ambient: 'rgba(26,12,22,0.46)', guest: 'unnamed', look: 's:tallow',
+  { id: 'candles', name: 'THE CANDLE WEEKS', ambient: 'rgba(30,14,18,0.42)', guest: 'unnamed', look: 's:tallow',
     say: 'VAEL SETS OUT SHOES FOR ITS DEAD. THREE PEOPLE NEED HELP.', cry: 'THE CANDLE WEEKS BEGIN! SET OUT A PAIR OF SHOES FOR YOUR DEAD!',
     q: [
       { who: 'odile', title: 'A LIGHT IN EVERY SHOE', goal: 'LIGHT THE SHOES AT FIVE DOORS IN VAEL', label: 'LIGHT', snd: 'fire_up', sum: 'PEOPLE PUT SHOES OUTSIDE FOR THEIR DEAD, WITH A CANDLE IN THEM. FIVE PAIRS HAVE GONE OUT.',
@@ -5203,7 +5208,7 @@ function seasonTurn() {
   for (const id of Object.keys(QS())) if (id.startsWith('side_sn_')) delete QS()[id];
   SAVE.season = { n: N.n, d: [] }; persist();
 }
-const seasonHail = () => { if (storyDone() && game.state === 'play' && kinFree().length && !kinOn()) tell('kin');  const N = seasonNow(); if (!SAVE.season || SAVE.season.told || !storyDone() || game.state !== 'play') return; SAVE.season.told = true; persist(); bannerSoon({ text: N.S.name, sub: N.S.say, color: PAL.gold0 }, 4000); setTimeout(() => { if (game.scene === 'town') tell('season', true); }, 8000); };
+const seasonHail = () => { if (homeSoon()) return; if (storyDone() && game.state === 'play' && kinFree().length && !kinOn()) tell('kin');  const N = seasonNow(); if (!SAVE.season || SAVE.season.told || !storyDone() || game.state !== 'play') return; SAVE.season.told = true; persist(); bannerSoon({ text: N.S.name, sub: N.S.say, color: PAL.gold0 }, 4000); setTimeout(() => { if (game.scene === 'town') tell('season', true); }, 8000); };
 // The sheets of the city with what fell on them (tools/snow.mjs), laid over the plain ones once and swapped in while the
 // Saint is in Vael. They are fetched only in their own season.
 // Round 212: each region has its own few too (FALL_OUT), fetched on the way there.
@@ -5297,9 +5302,9 @@ function seasonGround(S, rc, { PW, PH, w, h, base, vn, hsh, rows }) {
     out.lie = lie;
   } else if (S.id === 'flood') {
     const deep = (x, y) => (y >= CANAL.y1 - 6 ? 1 - (y - CANAL.y1) / 132 : 0.1 - (CANAL.y0 - y) / 40) + (vn(x, y, 88, 211) - 0.5) * 0.85 + (vn(x, y, 22, 212) - 0.5) * 0.22 - Math.max(0, Math.abs(x - 1100) - 860) / 420;
-    const pud = (x, y) => vn(x, y * 1.7, 150, 213) * 0.82 + vn(x, y * 1.7, 26, 214) * 0.18 - 0.775, K = { deep: rgb('pine4', 236), mid: rgb('pine3h', 214), thin: rgb('pine3', 176), rim: rgb('pine2', 150), wet: rgb('ink1', 96) }, water = out.water = new Set(), wav = out.waves = [];
+    const pud = (x, y) => vn(x, y * 1.7, 150, 213) * 0.82 + vn(x, y * 1.7, 26, 214) * 0.18 - 0.775, K = { deep: rgb('teal4', 226), mid: rgb('teal3h', 196), thin: rgb('teal3', 140), rim: rgb('teal1h', 170), wet: rgb('ink1', 110), sky: rgb('teal2h', 205), gleam: rgb('teal1', 190) }, sheen = (x, y, c, q) => { const n = vn(x, y * 4.6, 120, 217) * 0.75 + vn(x, y * 4.6, 24, 218) * 0.25; return n > 0.71 && q ? K.gleam : n > 0.62 ? K.sky : c; }, water = out.water = new Set(), wav = out.waves = [];
     for (let y = y00; y < PH; y += 2) for (let x = 64; x < PW - 64; x += 2) { if (shut(x, y) || y >= PH - 64) continue; const d = deep(x, y), p = y < CANAL.y0 - 60 || d < -0.12 ? pud(x, y) : -1; let c = 0;
-      if (d > 0) c = d < 0.035 ? K.rim : d < 0.16 ? K.thin : d < 0.42 ? K.mid : K.deep; else if (d > -0.09) c = K.wet; else if (p > 0) c = p < 0.008 ? K.rim : p < 0.06 ? K.thin : K.mid; else if (p > -0.03) c = K.wet;
+      if (d > 0) c = d < 0.022 ? K.rim : d < 0.17 ? K.thin : d < 0.42 ? sheen(x, y, K.mid, false) : sheen(x, y, K.deep, true); else if (d > -0.09) c = K.wet; else if (p > 0) c = p < 0.006 ? K.rim : p < 0.05 ? K.thin : sheen(x, y, K.mid, true); else if (p > -0.03) c = K.wet;
       if (c) cells[((y - y00) >> 1) * CW + (x >> 1)] = c; }
     for (let ty = Math.floor(base / TILE); ty < h - 4; ty++) for (let tx = 4; tx < w - 4; tx++) { const x = tx * TILE + 8, y = ty * TILE + 8; if (shut(x, y) || (deep(x, y) < 0.05 && !(y < CANAL.y0 - 60 && pud(x, y) > 0.02))) continue; water.add(`${tx},${ty}`); const v = hsh(tx, ty, 215); if (v < 0.45) wav.push([x - 6 + v * 20, y + Math.round(v * 8), hsh(tx, ty, 216), 0, 0, 0]); }
     wav.sort((a, b) => a[1] - b[1]);
@@ -5334,7 +5339,7 @@ function seasonProps(S, P) {
   const line = (x, y, up, v) => { const p = put('names', x, y, { frame: v }); p.dy = -up; };
   if (S.id === 'snow') { heaps('snow_heap', 3); put('sledge', 1344, 1300); block(1316, 1288, 1372, 1300); for (const [x, y, v] of [[1008, 1494, 0], [1886, 1494, 2], [170, 1492, 1], [2640, 1492, 0], [1250, 1604, 1], [1700, 1602, 2]]) if (free(x, y, 40)) put('snow_heap', x, y, { frame: v }); }
   if (S.id === 'ash') { heaps('ash_heap', 3); put('ashcart', 1340, 1302); block(1302, 1286, 1378, 1302); }
-  if (S.id === 'candles') { for (const [x, y] of seams) if (hsh(x, y, 219) < 0.8) line(x, y + 2, 64 + Math.round(hsh(x, y, 220) * 14), x % 2); line(1440, 945, 50, 0); line(1440, 1471, 50, 1); line(1440, 1641, 50, 0);
+  if (S.id === 'candles') { for (const [x, y] of seams) if (hsh(x, y, 219) < 0.34) line(x, y + 2, 60 + Math.round(hsh(x, y, 220) * 22), hsh(x, y, 223) < 0.5 ? 0 : 1); line(1440, 945, 50, 0); line(1440, 1471, 50, 1); line(1440, 1641, 50, 0);
     for (const [x, y] of seams) if (free(x, y + 8, 52) && hsh(x, y, 221) < 0.8) { if (hsh(x, y, 222) < 0.5) put('candles_step', x, y + 8, { frame: 1 }); else place('vigil', x, y + 6, 1, { sheet: 'city', ph: x % 9 }); lights.push({ x, y: y - 6, r: 58, c: 'gold', a: 0.7, flick: x % 9 }); } }
   if (S.id === 'flood') { for (const [x, n] of [[384, 4], [1440, 4], [2096, 3]]) for (let i = 0; i < n; i++) img('season', 'walkway', 1, x - 17, CANAL.y1 - 4 + i * 33); for (let i = 0; i < 5; i++) img('season', 'walkway', 0, 1470 + i * 67, 1652);
     const dry = (x0, y0, x1, y1) => { for (let y = Math.floor(y0 / TILE); y <= Math.floor(y1 / TILE); y++) for (let x = Math.floor(x0 / TILE); x <= Math.floor(x1 / TILE); x++) P.ground.water.delete(`${x},${y}`); }; for (const [x, n] of [[384, 4], [1440, 4], [2096, 3]]) dry(x - 14, CANAL.y1, x + 13, CANAL.y1 + n * 33); dry(1470, 1658, 1804, 1680);
@@ -5488,7 +5493,7 @@ function makeTown() {
   const bake = (sheetName, anim, cx, b, i = 0) => { const f = frameOf(sheetName, anim, i); { const c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const g = c.getContext('2d'); g.drawImage(IMG[sheetName], f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0b0710'; g.fillRect(0, 0, f.w, f.h); rc.save(); rc.beginPath(); rc.rect(0, b - 150, PW, 190); rc.clip(); rc.globalAlpha = 0.16; for (const [dx, dy] of anim === 'tree' ? [[10, 0], [14, 0]] : [[8, 4], [16, 8], [24, 12]]) rc.drawImage(c, Math.round(cx - f.w / 2) + dx, b - f.h + 2 + dy); rc.restore(); c.width = 1; } rc.drawImage(IMG[sheetName], f.x, f.y, f.w, f.h, Math.round(cx - f.w / 2), b - f.h + 2, f.w, f.h); liveAdd(sheetName, f, cx - f.w / 2, b - f.h + 2); return f; };
   const front = (sheetName, anim, cx, b, i = 0, depth, inset = 6) => { const f = frameOf(sheetName, anim, i), p = { kind: anim, sheet: sheetName, anim, x: cx, y: b + 1, frame: i, big: f.h + 20, bldg: true }; props.push(p); block(cx - f.w / 2 + inset, b - Math.min(depth ?? f.h - 40, FOOT_BACK[anim] || 64), cx + f.w / 2 - inset, b); for (let ty = Math.floor((b - f.h + 20) / TILE); ty * TILE < b; ty++) for (let tx = Math.floor((cx - f.w / 2) / TILE); tx * TILE < cx + f.w / 2; tx++) if (depth !== 0) veiled.add(ty * w + tx); return p; };
   const chimney = (x, y) => smoke.push({ x, y, t: rng() * 2 });
-  const life = (x, y) => (y > 1600 ? (x < 900 ? 0.05 : 0.2) : x < 870 ? 0.34 : 0.42);
+  const life = (x, y) => (y > 1600 ? (x < 900 ? 0.05 : 0.2) : x < 870 ? 0.34 : 0.42) + (SAVE.ending ? (doorShut() ? 0.38 : 0.28) : 0); // round 225: people have come back to live in more of the houses
   bake('town2', 'gate', 224, base); lights.push({ x: 224, y: base - 260, r: 130, c: 'ember', a: 0.7, flick: 2 });
   for (const [a, v, x] of [['tall', 0, 490], ['high', 2, 664], ['tall', 3, 840], ['high', 3, 1006]]) { const f = bake('city', a, x, base, v * 2); windows('city', f, CF[a][v * 2 + 1], Math.round(x - f.w / 2), base - f.h + 2, 0.3); if (v !== 3 || a === 'tall') chimney(x + f.w * 0.3, base - f.h + 8); }
   for (const [x, v] of [[1870, 0], [2022, 1], [2174, 0], [2326, 1], [2476, 0]]) bake('city', 'vaults', x, base, v);
@@ -5569,26 +5574,27 @@ function makeTown() {
   const onPath = (P) => { const i = 1 + Math.floor(rng() * (P.length - 1)), t = rng(), [ax, ay] = P[i - 1], [bx, by] = P[i]; return { x: ax + (bx - ax) * t, y: ay + (by - ay) * t, path: P, pi: i, pd: 1 }; };
   newsLay({ place, lights, y: base + 150, look: (x, y, f) => interact.push({ x, y, r: 26, label: 'LOOK', icon: 'talk', use: () => { toast(f(), 3.5); game.toastColor = PAL.gold1; } }) });
   person('town', 'odile', CATHEDRAL_X - 120, base + 84, { talk: 'odile' });
-  person('town2', 'vane', CATHEDRAL_X + 130, base + 80, { talk: 'vane', face: -1 });
+  person('town2', 'vane', CATHEDRAL_X + 130, base + 80, { talk: 'vane', face: 1 });
   // Round 167: stall keepers stand at the side of their stall, so the stall's own button is not taken by TALK.
   person('town', 'pell', STALLS.stall - 38, SY.stall + 16, { talk: 'pell', face: 1 });
   person('town2', 'plushseller', STALLS.plush + 38, SY.plush + 16, { talk: 'plushseller', face: -1 });
   person('town2', 'enchanter', STALLS.ench + 38, SY.ench + 16, { talk: 'enchanter', face: -1 }); // round 161: the Enchanter stands at her stall
   lights.push({ x: STALLS.ench + 20, y: SY.ench + 2, r: 34, c: 'holy', a: 0.55, flick: 3 }); // round 162: her book glows
   person('town', 'barkeep', STALLS.tavern + 80, SY.tavern + 30, { talk: 'barkeep', face: -1 });
-  person('town', 'hollis', STALLS.forge + 80, SY.forge + 30, { talk: 'hollis', face: -1 });
+  person('town', 'hollis', 2188, 1336, { talk: 'hollis', face: -1 }); // round 225: at his anvil
   person('town2', 'priest_walk', T0.ax + 40, T0.ay + 6, { talk: 'cinder', face: -1, still: true });
   person('town2', 'tack', GRAFT_AT.x - 78, GRAFT_AT.y + 4, { talk: 'tack' }); // round 217: at the needle table
-  person('town2', 'beggar', 440, base + 110, { talk: 'beggar', bark: 'beggar' });
+  person('town2', 'beggar', 610, base + 122, { talk: 'beggar', bark: 'beggar' });
   if (rivalTold('corvin')) person('rival', 'corvin_idle', TOWN_ROLL.x - 62, TOWN_ROLL.y + 34, { talk: 'corvint', face: 1, still: true }); if (rivalTold('ilse')) person('rival', 'ilse_idle', 2636, 1206, { talk: 'ilset', face: -1, still: true }); // round 218: they stay near once their story is told
   for (const [id, x, y, f] of [['odo', T0.ax - 78, T0.ay + 14, 1], ['merrin', STALLS.ench + 112, SY.ench + 44, -1], ['tamsin', 2016, 772, 1]]) if ((SAVE.freed || {})[id]) { person('captive', `${kinAnim(id)}_walk`, x, y, { talk: id, face: f, still: true }); } // round 202: prisoners set free stay in Vael
   person('town2', 'guard_walk', 320, base + 100, { bark: 'guard', talk: 'guard', still: true, face: 1 });
   { const w0 = onPath(WALKS[4]); person('town', 'crier', w0.x, w0.y, { talk: 'crier', ...w0, speed: 22 }); }
-  for (const [x, f] of [[STALLS.pool - 36, 1], [STALLS.pool + 36, -1]]) person('town2', f > 0 ? 'peasant_walk' : 'peasant2_walk', x, SY.pool + 22, { face: f, bark: 'crowd', still: true });
+  for (const [x, f] of [[STALLS.pool - 36, 1], [STALLS.pool + 36, -1]]) person('town2', f > 0 ? 'peasant_walk' : 'peasant2_walk', x, SY.pool + 22, { face: f, bark: 'crowd', still: true, crowd: true });
   person('town2', 'kid', FX, FY + 140, { circle: { cx: FX, cy: FY + 36, r: 104, a: 0, speed: 1 }, bark: 'kid' });
   person('town2', 'kid2', FX, FY + 140, { circle: { cx: FX, cy: FY + 36, r: 104, a: 3.1, speed: 1 }, bark: 'kid' });
   const kinds = [['peasant', 'peasant'], ['penitent', 'penitent'], ['peasant2', 'peasant2'], ['guard', 'guard'], ['priest', 'priest']];
   [0, 1, 2, 3, 5].forEach((wi, k) => { const [id, bark] = kinds[k % kinds.length], w0 = onPath(WALKS[wi]); person('town2', `${id}_walk`, w0.x, w0.y, { ...w0, speed: id === 'penitent' ? 12 : 18 + rng() * 12, bark, talk: id }); });
+  if (SAVE.ending) [2, 4, 3, 1].slice(0, doorShut() ? 4 : 2).forEach((wi, k) => { const [id, bark] = [['peasant2', 'peasant2'], ['peasant', 'peasant'], ['priest', 'priest'], ['peasant', 'peasant']][k], w0 = onPath(WALKS[wi]); person('town2', `${id}_walk`, w0.x, w0.y, { ...w0, speed: 16 + rng() * 10, bark, talk: id }); }); // round 225: more people dare the streets
   // Cats have the empty streets now.
   const cats = [[548, 1056], [1086, 1190], [1836, 1196], [250, 1640], [820, 1930], [1560, 1966], [2620, 1230], [2380, 1420], [706, 650]].map(([x, y], i) => { const c = { kind: 'cat', sheet: 'city', anim: 'cat', frame: 0, x, y, st: 'sit', t: rng() * 5, ph: i }; if (rng() < 0.5) c.flip = true; props.push(c); return c; });
   { const gy = 1440, open = () => gateOpen('ash'); for (let y = Math.floor((gy - 40) / TILE); y <= Math.floor((gy + 24) / TILE); y++) for (let x = w - E; x < w; x++) solid[y][x] = false; // round 173: the East Gate onto the Ashfields
@@ -5615,8 +5621,30 @@ function makeTown() {
   const mc = mapCanvas.getContext('2d'); mc.imageSmoothingEnabled = false; mc.drawImage(roomCanvas, 0, 0, mapCanvas.width, mapCanvas.height);
   mc.save(); mc.scale(MK, MK); for (const p of props.filter((q) => q.bldg || q.kind === 'ringtree').sort((a1, b1) => a1.y - b1.y)) spr(p.sheet, p.anim, p.frame || 0, p.x, p.y, { c: mc }); mc.restore();
   room = { live: liveDone(), kind: 'town', mapCanvas, mapK: MK, name: 'VAEL', w, h, solid, isSolid, props, lights, decals: [], npcs, interact, pw: PW, ph: PH, cx: 146, cy: 13, top: TOP, season: SN && SN.id, water: ground.water, waves: ground.waves, ambient: SN ? SN.ambient : 'rgba(16,8,30,0.55)', smoke, crows, fg, sky: makeSky(PW), smokeParts: [], ash: [], lightning: { t: 6 + rng() * 8, flash: 0 }, wins, bakedWins: wins.filter((q) => !props.some((p) => p.wins && p.wins.includes(q))), lamps: lampL, lampRound, cats };
-  lampsStart();
+  lampsStart(); townTapers(hsh);
 }
+// Round 225: the small lights of Vael. In the Candle Weeks a candle stands in the dark windows, on the doorsteps, along the canal's rail, and paper
+// boats with a light in them drift down the canal; after the ending there is one at most doors, all year. In the Flood whatever burns near the water
+// is broken up in it. All of it is drawn in drawTapers, two small pictures and a glow each.
+function townTapers(hsh) {
+  const R = room, weeks = R.season === 'candles', L = R.tapers = [], add = (x, y, k) => L.push({ x: Math.round(x), y: Math.round(y), k, h: hsh(Math.round(x), Math.round(y), 225) }); R.boats = [];
+  if (weeks || SAVE.ending) for (const p of R.props) { if (!p.bldg || /fallen|burnt|shed|scaffold/.test(p.anim)) continue; const f = frameOf(p.sheet, p.anim, p.frame || 0), n = Math.max(2, Math.floor(f.w / (weeks ? 16 : 40))); for (let i = 0; i < n; i++) { const x = p.x - f.w / 2 + 9 + (f.w - 18) * (i + 0.5) / n + (hsh(i, Math.round(p.x), 226) - 0.5) * 7, y = p.y + 4 + hsh(i, Math.round(p.x), 227) * 5; if (hsh(i, Math.round(p.x), 228) > (weeks ? 0.62 : 0.5) || R.isSolid(Math.floor(x / TILE), Math.floor((y + 6) / TILE)) || R.props.some((q) => q !== p && !q.bldg && Math.abs(q.x - x) < 18 && q.y > y - 4 && q.y < y + 40)) continue; add(x, y, 'step'); if (weeks && hsh(i, Math.round(p.x), 229) < 0.45) add(x + 5, y + 2, 'step'); } }
+  if (weeks) { for (const w of R.wins) if (hsh(Math.round(w.x), Math.round(w.y), 230) < 0.72) { const q = { x: Math.round(w.x + w.w / 2), y: Math.round(w.y + w.h - 2), k: 'win', w, h: hsh(Math.round(w.x), 3, 231) }; w.sill = q; L.push(q); }
+    for (let i = 0; i < 26; i++) R.boats.push({ x: 90 + i * (R.pw - 180) / 26 + hsh(i, 1, 232) * 50, y: CANAL.y0 + 46 + hsh(i, 2, 232) * 20, h: hsh(i, 3, 232) }); }
+  L.sort((a, b) => a.y - b.y); R.glints = [];
+  if (R.season === 'flood' && R.water) { const wet = (x, y) => R.water.has(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`), src = [...R.lamps.map((q) => [q.p.x, q.p.y, q]), ...R.props.filter((q) => /brazier|campfire|vigil/.test(q.anim || q.kind)).map((q) => [q.x, q.y, null]), ...R.wins.filter((q) => q.life > 0.1).map((q) => [q.x + q.w / 2, q.y + q.h + 34, q])];
+    for (const [x, y, o] of src) for (let d = 6; d < 74; d += 3) if (wet(x, y + d) && wet(x + 7, y + d) && wet(x - 7, y + d)) R.glints.push({ x: Math.round(x), y: Math.round(y + d), d, o }); }
+}
+const taperLit = (q) => q.k !== 'win' || (!q.w.on && q.w.k < 0.2);
+function drawTapers(cx, cy, glowing) {
+  const R = room, T = game.real; if (!R || !R.tapers) return; const see = (x, y) => x > cx - 12 && x < cx + W + 12 && y > cy - 12 && y < cy + H + 14, fl = (h) => Math.sin(T * (7 + h * 5) + h * 40) * 0.5 + Math.sin(T * 17 + h * 90) * 0.25;
+  const boat = (b) => { const w = R.pw - 180, x = 90 + ((b.x - 90 + T * (3 + b.h * 3)) % w); return CANAL.bridges.some(([m, hw]) => Math.abs(x - m) < hw + 12) ? null : [Math.round(x), Math.round(b.y + Math.sin(T * 1.1 + b.h * 9) * 1.2)]; };
+  if (glowing) { for (const q of R.tapers) if (see(q.x, q.y) && taperLit(q) && !(LITE && q.h > 0.5)) glowRGB(q.x, q.y - (q.k === 'win' ? 3 : 7), q.k === 'win' ? 15 : 20, '255,176,84', 0.34 + fl(q.h) * 0.08); for (const b of R.boats) { const p = boat(b); if (p && see(p[0], p[1])) glowRGB(p[0], p[1] - 4, 24, '255,176,84', 0.4 + fl(b.h) * 0.08); } return; }
+  for (const g of R.glints || []) { if (!see(g.x, g.y)) continue; const a = (g.o ? g.o.k ?? 1 : 1) * (1 - g.d / 80); if (a < 0.08) continue; const w = Math.max(1, Math.round((3.4 + Math.sin(T * 2.3 + g.y * 0.9 + g.x) * 2.6) * (1 - g.d / 130))); ctx.globalAlpha = a * 0.55; ctx.fillStyle = 'rgb(255,176,84)'; ctx.fillRect(g.x - w + Math.round(Math.sin(T * 1.7 + g.y * 0.5) * 1.6), g.y, w * 2, 1); }
+  ctx.globalAlpha = 1; for (const q of R.tapers) { if (q.k === 'win' || !see(q.x, q.y)) continue; const h = 3 + Math.round(q.h * 3), up = fl(q.h) > 0.1 ? 1 : 0; ctx.fillStyle = PAL.outline; ctx.fillRect(q.x - 1, q.y - h - 1, 4, h + 2); ctx.fillStyle = PAL.bone1; ctx.fillRect(q.x, q.y - h, 2, h); ctx.fillStyle = PAL.bone2; ctx.fillRect(q.x + 1, q.y - h + 1, 1, h - 1); ctx.fillRect(q.x - 1, q.y, 4, 1); ctx.fillStyle = PAL.ember1; ctx.fillRect(q.x, q.y - h - 3, 2, 2); ctx.fillStyle = PAL.flame0; ctx.fillRect(q.x + (up ? 0 : 1), q.y - h - 3 - up, 1, 2 + up); }
+  for (const b of R.boats) { const p = boat(b); if (!p || !see(p[0], p[1])) continue; const [x, y] = p; ctx.fillStyle = PAL.outline; ctx.fillRect(x - 5, y - 2, 11, 3); ctx.fillStyle = PAL.bone1; ctx.fillRect(x - 5, y - 3, 2, 2); ctx.fillRect(x + 4, y - 3, 2, 2); ctx.fillRect(x - 4, y - 1, 9, 1); ctx.fillStyle = PAL.bone2; ctx.fillRect(x - 3, y, 7, 1); ctx.fillStyle = PAL.ember1; ctx.fillRect(x, y - 5, 2, 3); ctx.fillStyle = PAL.flame0; ctx.fillRect(x, y - 5 - (fl(b.h) > 0.1 ? 1 : 0), 1, 2); ctx.globalAlpha = 0.3; ctx.fillStyle = 'rgb(255,176,84)'; ctx.fillRect(x - 2 + Math.round(Math.sin(T * 2 + b.h * 7)), y + 3, 5, 1); ctx.fillRect(x - 1, y + 5, 3, 1); ctx.globalAlpha = 1; }
+}
+const drawSill = (q) => { const T = game.real; ctx.fillStyle = PAL.bone1; ctx.fillRect(q.x, q.y - 2, 2, 3); ctx.fillStyle = PAL.ember1; ctx.fillRect(q.x, q.y - 5, 2, 3); ctx.fillStyle = PAL.flame0; ctx.fillRect(q.x + (Math.sin(T * 8 + q.h * 30) > 0 ? 1 : 0), q.y - 4, 1, 2); }; // a candle on a dark window's sill, drawn with its house
 
 // Round 204: Vael at night. Windows go dark and light up again by themselves, somebody passes behind the glass, and the
 // lamplighter walks LAMP_ROUND lighting the lamps, which burn down again some minutes later.
@@ -5689,7 +5717,7 @@ function drawInside(w, a = 1) {
 // The lit panes over a dark house, and whoever is behind them.
 function drawWins(L, a = 1) {
   const cx = cam.x, cy = cam.y;
-  for (const w of L) { if (w.k < 0.04 || w.x > cx + W || w.x + w.w < cx || w.y > cy + H || w.y + w.h < cy) continue;
+  for (const w of L) { if (w.x > cx + W || w.x + w.w < cx || w.y > cy + H || w.y + w.h < cy) continue; if (w.sill && taperLit(w.sill)) { ctx.globalAlpha = a; drawSill(w.sill); ctx.globalAlpha = 1; } if (w.k < 0.04) continue;
     ctx.globalAlpha = a * Math.min(1, w.k * (0.93 + 0.07 * Math.sin(game.real * 5 + w.L.flick))); ctx.drawImage(IMG[w.sheet], w.sx, w.sy, w.w, w.h, w.x, w.y, w.w, w.h);
     if (w.h < 60) drawInside(w, a);
     ctx.globalAlpha = 1; }
@@ -9408,7 +9436,7 @@ function updateTown(dt) {
   const R = room; updatePets(dt); townNight(dt);
   if (SAVE.ending && game.state === 'play') { game.slowBellT = (game.slowBellT ?? 12) - dt; if (game.slowBellT <= 0) { game.slowBellT = 38; sfx('knell', { vol: 0.28, rate: 0.55, gap: 1 }); } } // round 176: the bells ring slow on their own
   for (const n of R.npcs) {
-    n.moving = false;
+    if (n.stage) continue; n.moving = false; // round 225: on its way home from a scene
     const near = Math.hypot(n.x - player.x, n.y - player.y) < 22;
     if (n.walk && !near) {
       const wk = n.walk; wk.dir = wk.dir || (rng() < 0.5 ? 1 : -1);
@@ -9439,9 +9467,12 @@ function updateTown(dt) {
       n.x = n.wx + n.lx + n.sx; n.y = n.wy + n.ly + n.sy;
     }
     if (n.circle) { const c = n.circle; c.a += c.speed * dt; const nx = c.cx + Math.cos(c.a) * c.r, ny = c.cy + Math.sin(c.a) * c.r * 0.55; n.face = nx < n.x ? -1 : 1; n.x = nx; n.y = ny; n.moving = true; }
-    // Ambient chatter.
+    if (n !== R.lighter) folkTick(n, dt);
+    // Ambient chatter. Round 225: one voice at a time within earshot, not under a place's name, and nobody repeats what was just said.
     n.barkT = (n.barkT ?? rand(2, 12)) - dt;
-    if (n.barkT <= 0 && n.bark && Math.hypot(n.x - player.x, n.y - player.y) < 170 && R.npcs.filter((m) => m.say).length < 2) { const nb = storyDone() && rng() < (n.bark === 'kid' ? 0.6 : 0.4) ? newsBark(n.bark) : null; n.say = { text: nb ? nb : SAVE.ending && rng() < 0.6 ? pick(doorShut() && rng() < 0.6 ? DOOR_BARKS : EPILOGUE_BARKS) : pick(R.season && rng() < 0.45 ? SEASON_BY[R.season].barks : BARKS[n.bark]), t: 3 }; n.barkT = rand(8, 20); }
+    if (n.barkT <= 0 && n.bark && Math.hypot(n.x - player.x, n.y - player.y) < 170) { if (R.npcs.some((m) => m.say && Math.hypot(m.x - n.x, m.y - n.y) < 420) || game.real - (game.cardAt || 0) < 3.4 || game.banner || game.toast) n.barkT = rand(1.5, 5); else {
+      const nb = storyDone() && rng() < (n.bark === 'kid' ? 0.6 : 0.4) ? newsBark(n.bark) : null, said = game.barked || (game.barked = []); let tx = nb; for (let k = 0; k < 8 && (!tx || said.includes(tx)); k++) tx = SAVE.ending && rng() < 0.6 ? pick(doorShut() && rng() < 0.6 ? DOOR_BARKS : EPILOGUE_BARKS) : pick(R.season && rng() < 0.45 ? SEASON_BY[R.season].barks : BARKS[n.bark]);
+      said.push(tx); if (said.length > 8) said.shift(); n.say = { text: tx, t: 3 }; n.barkT = rand(8, 20); } }
     if (n.say) { n.say.t -= dt; if (n.say.t <= 0) n.say = null; }
     // Round 163: once a day the Town Crier stops near the Saint, rings his bell and calls out the day's quests.
     if (n.talk === 'crier' && game.state === 'play') {
@@ -10218,10 +10249,73 @@ function drawTownForeground(cx, cy) {
     ctx.drawImage(TINT.black.town2, f.x, f.y, f.w, f.h, x - f.w / 2, Math.round(H - f.h * 0.45 + 10 + (R.ph - cy - H) * 0.2), f.w, f.h);
   }
 }
+// ------------------------------------------------ round 225: the people of Vael alive ---
+// Sheet `folk` (tools/models/folk.mjs) holds for each of them an idle, a talking hand, a bow, a job and for some a walk. Everybody has something
+// to do (TASK: frames a second, how long they work and rest, `on` what happens at a frame); when the Saint comes near they stop and turn to them.
+const TASK = {
+  odile: { fps: 6.5, run: [5, 9], rest: [1.4, 3], on: (n, i) => { if (i === 3 || i === 8) folkPuff(n, 26, 'dust', 3); } }, vane: { fps: 5, run: [6, 10], rest: [2, 4] },
+  hollis: { fps: 11, run: [5, 9], rest: [1.6, 3], on: (n, i) => { if (i !== 9) return; const x = n.x + n.face * 26, y = n.y - 24; sfxAt('hit_iron', x, y, { vol: 0.5, rate: 0.72 + Math.random() * 0.06, gap: 0 }); if (!LOWFX) vemit(x, y, { n: 7, ramp: 'fire', sp: 70, up: 60, life: 0.35, grav: 260, size: 1, glow: 2 }); } },
+  pell: { fps: 8, run: [5, 8], rest: [2, 4] }, barkeep: { fps: 8, run: [5, 8], rest: [2, 4] }, plushseller: { fps: 7, run: [6, 10], rest: [1.5, 3] }, tack: { fps: 7, run: [6, 10], rest: [1.5, 3] }, enchanter: { fps: 7, run: [6, 10], rest: [1.5, 3] },
+  priest: { fps: 5, run: [5, 8], rest: [2, 4], on: (n, i) => { if (i === 4 && n.still && !LOWFX) vemit(n.x + n.face * 40, n.y - 44, { n: 3, ramp: 'fire', sp: 10, up: 40, life: 0.6, grav: -20, size: 2, glow: 3 }); } },
+  beggar: { fps: 7, run: [2, 4], rest: [3, 6] }, guard: { fps: 2.6, run: [4, 7], rest: [3, 6] }, penitent: { fps: 9, run: [4, 7], rest: [1, 2], on: (n, i) => { if (i === 5) sfxAt('slash', n.x, n.y, { vol: 0.22, rate: 1.5, gap: 0.2 }); } }, peasant: { fps: 10, run: [2, 4], rest: [2, 5] }, peasant2: { fps: 6, run: [4, 7], rest: [2, 4] }, lamplighter: { fps: 5, run: [9, 9], rest: [1, 1] }, crier: { fps: 10, run: [1, 1], rest: [9, 9] } };
+const sceneUp = () => game.scene === 'town' && game.state === 'dialog'; // people are speaking in Vael: no HUD, no markers, no weapon in the air
+const folkId = (n) => { const id = n.npc.replace(/_walk$/, ''); return SPR.folk && SPR.folk.anims[`${id}_idle`] ? id : null; };
+function folkPuff(n, dx, ramp, k) { if (!LOWFX && Math.abs(n.x - player.x) < W * 0.6) vemit(n.x + n.face * dx, n.y - 2, { n: k, ramp, sp: 14, up: 12, life: 0.6, grav: 20, size: 2, glow: 0 }); }
+function folkTick(n, dt) {
+  // After the ending people bow their heads as the Saint goes by, each once in a while.
+  if (SAVE.ending && SAVE.homecoming && !n.crowd && n.talk !== 'crier' && folkId(n)) { const d = Math.hypot(n.x - player.x, n.y - player.y); if (n.bowT) { if (game.real - n.bowT > 1.7) { n.bowT = 0; n.bowAt = game.real + 45 + rng() * 40; } else { n.moving = false; n.pause = Math.max(n.pause || 0, 0.3); if (Math.abs(player.x - n.x) > 4) n.face = player.x < n.x ? -1 : 1; } return; } if (d < 64 && !n.say && game.state === 'play' && game.real > (n.bowAt || 0) && SPR.folk.anims[`${folkId(n)}_bow`]) { n.bowT = game.real; n.pause = 1.8; n.moving = false; n.face = player.x < n.x ? -1 : 1; return; } }
+  const id = folkId(n), T0 = id && TASK[id]; if (!T0) return; const K = n.tk || (n.tk = { on: rng() < 0.6, t: 1 + rng() * 5, p: 0, i: -1, f: n.face });
+  const near = !n.crowd && Math.hypot(n.x - player.x, n.y - player.y) < 66 && player.y > n.y - 30; if (n.moving) { K.on = n.path ? true : K.on; K.p = 0; return; }
+  if (near && !n.path) { if (!K.near) { K.near = true; K.on = false; K.t = 0.6; } n.face = player.x < n.x - 3 ? -1 : player.x > n.x + 3 ? 1 : n.face; } else if (K.near) { K.near = false; K.t = 0.8 + rng() * 1.5; }
+  if (!near && !n.path && !K.on && K.t < 0.5) n.face = K.f;
+  if ((K.t -= dt) <= 0 && !near) { K.on = !K.on; const [a, b] = K.on ? T0.run : T0.rest; K.t = a + rng() * (b - a); K.p = 0; }
+  if (K.on && !n.say && !near) { const len = SPR.folk.anims[`${id}_task`].length; K.p += dt * T0.fps; const i = Math.floor(K.p) % len; if (i !== K.i) { K.i = i; if (T0.on) T0.on(n, i); } }
+}
+function folkFrame(n) { // [anim, frame] in the sheet `folk`
+  const id = folkId(n), S = SPR.folk.anims, t = game.real; if (n.moving) return S[`${id}_walk`] ? [`${id}_walk`, Math.floor(t * 10 + n.ph)] : null;
+  if (n.bowT) return [`${id}_bow`, Math.min(S[`${id}_bow`].length - 1, Math.floor((t - n.bowT) * 9))];
+  if (n.cry && n.say) return [`${id}_task`, Math.floor(t * 9)]; if (n.lightT > 0 && id === 'lamplighter') return ['lamplighter_task', Math.min(7, Math.floor((1.6 - n.lightT) * 5))];
+  if (n.saying || (n.say && !n.cry)) return [`${id}_say`, Math.floor(t * 6 + n.ph)];
+  if (n.tk && n.tk.on && !n.tk.near && TASK[id] && id !== 'crier' && id !== 'lamplighter' && !n.stage) return [`${id}_task`, Math.floor(n.tk.p)];
+  return [`${id}_idle`, Math.floor(t * 2.9 + n.ph * 2)];
+}
+// The stage: while a scene plays in Vael, whoever speaks in it is there. Those near step up to the Saint, the others come walking in from the edge of the
+// view; they turn to whoever has the word, move their hands while their words appear, and go home when it is over. A line may carry a third part:
+// 'bow' (the speaker's head goes down), 'away' (they turn their back) or 'to:<id>'. The view moves so that the box covers nobody.
+const STAGE_SPOTS = [[50, -4], [-50, -4], [86, 6], [-86, 6], [34, -30], [-34, -30], [112, -12], [-112, -12]];
+function stageOpen(lines) {
+  if (game.scene !== 'town' || !room || !room.npcs || !player) return; stageEnd(true);
+  const ids = [...new Set(lines.map((l) => l[0]))].filter((id) => SPEAKER[id] && SPR.folk && SPR.folk.anims[`${id}_idle`]); if (!ids.length) return;
+  const G0 = { cast: [], i: -1, live: true }, solid = (x, y) => room.isSolid(Math.floor(x / TILE), Math.floor(y / TILE)), open = (x, y) => !solid(x, y) && !solid(x - 10, y) && !solid(x + 10, y) && !solid(x, y - 8), used = [], ox = player.x, oy = player.y;
+  const spot = (side) => { const L = STAGE_SPOTS.filter(([dx, dy]) => open(ox + dx, oy + dy) && !used.some(([x, y]) => Math.hypot(ox + dx - x, oy + dy - y) < 34) && !room.npcs.some((m) => !G0.cast.some((c) => c.n === m) && Math.hypot(m.x - ox - dx, m.y - oy - dy) < 26)); return L.find(([dx]) => Math.sign(dx) === side) || L[0] || [side * 50, -4]; };
+  ids.forEach((id, k) => {
+    const n = room.npcs.find((m) => m.talk === id && !m.temp), d = n ? Math.hypot(n.x - ox, n.y - oy) : 1e9; let c;
+    if (n && d < W * 0.95) { const stay = d > 26 && d < 74; c = { id, n, home: [n.x, n.y, n.tk ? n.tk.f : n.face] }; const s = stay ? [n.x - ox, n.y - oy] : spot(n.x < ox ? -1 : 1); c.x = ox + s[0]; c.y = oy + s[1]; c.wait = stay ? 0 : k * 0.25; }
+    else { const SP = SPEAKER[id], walks = SPR.folk.anims[`${id}_walk`]; if (!walks) return; const a = used.length ? (used[used.length - 1][0] < ox ? 1 : -1) : 1, s = spot(a), x = ox + s[0], y = oy + s[1]; // they come from the side they will stand on, as far off as the way is clear
+      let q = 0; const far = W * 0.62, dir = Math.sign(s[0]) || 1; while (q < far && open(x + dir * (q + 16), y)) q += 16; const m = { sheet: SP.sheet, npc: SP.anim, x: x + dir * q, y, face: -dir, ph: rng() * 3, temp: true, fade: q < far - 20 ? 0 : 1 }; room.npcs.push(m); c = { id, n: m, x, y, out: [x + dir * q, y], wait: 0.15 + k * 0.3 }; }
+    used.push([c.x, c.y]); c.n.stage = c; G0.cast.push(c);
+  });
+  game.stage = G0;
+}
+function stageEnd(now) { const G0 = game.stage; if (!G0) return; G0.live = false; for (const c of G0.cast) { c.n.saying = false; c.n.bowT = 0; const to = c.home || c.out; c.x = to[0]; c.y = to[1]; c.wait = 0.2; c.gone = true; if (now) { if (c.n.temp) room.npcs = room.npcs.filter((m) => m !== c.n); else { c.n.x = c.x; c.n.y = c.y; c.n.face = c.home[2]; } c.n.stage = null; c.n.moving = false; } } if (now) game.stage = null; }
+function stageTick(dt) {
+  const G0 = game.stage, d = game.dialog; if (!G0) return; if (G0.live && game.state !== 'dialog') stageEnd();
+  const who = G0.live && d ? (d.who ? d.who[d.i] : d.id) : null, act = (G0.live && d && d.act && d.act[d.i]) || '', S = G0.cast.find((c) => c.id === who), typing = d && Math.floor(d.t * 45) < String((d.lines || [])[d.i] ?? '').length;
+  const call = G0.live ? [] : questTargets().map((q) => q.n); // whoever still has something to say waits for the Saint on the way home
+  for (const c of G0.cast) { const n = c.n, dx = c.x - n.x, dy = c.y - n.y, D = Math.hypot(dx, dy); n.moving = false; if (n.fade != null && n.temp) n.fade = Math.max(0, Math.min(1, n.fade + dt * (c.gone && D < 30 ? -3 : 2.5)));
+    if ((c.wait -= dt) > 0) continue;
+    if (c.gone && !n.temp && D > 1.5 && call.includes(n) && Math.hypot(n.x - player.x, n.y - player.y) < 46) { n.face = player.x < n.x ? -1 : 1; continue; }
+    if (D > 1.5) { const s = Math.min(D, (D > 60 ? (S === c ? 170 : 110) : 84) * dt); n.x += dx / D * s; n.y += dy / D * s; if (Math.abs(dx) > 1) n.face = dx > 0 ? 1 : -1; n.moving = true; }
+    else if (c.gone) { if (n.temp) room.npcs = room.npcs.filter((m) => m !== n); else { n.face = c.home[2]; } n.stage = null; c.off = true; }
+    else { const to = S && S !== c ? S.n : act.startsWith('to:') ? (G0.cast.find((q) => q.id === act.slice(3)) || { n: player }).n : player; if (Math.abs(to.x - n.x) > 3) n.face = (to.x > n.x ? 1 : -1) * (S === c && act === 'away' ? -1 : 1); }
+    n.saying = !!(S === c && typing && !n.moving && act !== 'bow'); if (((S === c && act === 'bow') || (act === 'all' && S !== c)) && !n.moving) { if (!n.bowT) n.bowT = game.real; } else n.bowT = 0; }
+  if (S && Math.abs(S.n.x - player.x) > 4) player.face = S.n.x > player.x ? 1 : -1;
+  if (!G0.live) { G0.cast = G0.cast.filter((c) => !c.off); if (!G0.cast.length) game.stage = null; }
+}
 function drawNpc(n) {
-  const walkAnim = SPR[n.sheet].anims[n.npc] && n.npc.endsWith('_walk');
-  const i = walkAnim ? (n.moving ? Math.floor(game.real * 11 + n.ph) : 2) : Math.floor(game.real * 2 + n.ph);
-  n.cast = [n.sheet, n.npc, i, n.face < 0, 1]; spr(n.sheet, n.npc, i, n.x, n.y, { flip: n.face < 0 });
+  const walkAnim = SPR[n.sheet].anims[n.npc] && n.npc.endsWith('_walk'), F = folkId(n) ? folkFrame(n) : null;
+  const sh = F ? 'folk' : n.sheet, an = F ? F[0] : n.npc, i = F ? F[1] : walkAnim ? (n.moving ? Math.floor(game.real * 11 + n.ph) : 2) : Math.floor(game.real * (n.npc.startsWith('kid') ? 12 : 2) + n.ph);
+  n.cast = n.fade != null && n.fade < 0.6 ? null : [sh, an, i, n.face < 0, 1]; spr(sh, an, i, n.x, n.y, { flip: n.face < 0, alpha: n.fade ?? 1 });
   if (n.say && !n.cry && Math.abs(n.x - (drawNpc.cx ?? 0) - W / 2) < W / 2 + 10 && n.y - 60 > (drawNpc.cy ?? -1e9) && n.y - 40 < (drawNpc.cy ?? 0) + H) { const a = Math.min(1, n.say.t * 2); ctx.globalAlpha = a; const hw = textW(n.say.text) / 2 + 6, c0 = drawNpc.cx; text(n.say.text, Math.max(c0 + hw, Math.min(c0 + W - hw, n.x)), n.y - 56, PAL.cloth1, { align: 'center' }); ctx.globalAlpha = 1; } // round 207: kept on the screen for somebody at its edge
 }
 // The Crier's call has a fixed place (round 207): a small plate under the minimap with his head in a niche, his name and
@@ -10252,7 +10346,8 @@ function enterTown(wake = true) {
   game.buff = null; game.banner = null; game.focus = null;
   game.scene = 'town'; game.state = 'play'; game.cardAt = game.real; game.time = 0; game.fervor = 0; game.kills = 0; game.waystone = null;
   camFollow(); // round 116: the view starts on the Saint (a window opened at once used to show an empty dark town)
-  if (wake && !SAVE.metOdile) { SAVE.metOdile = true; persist(); if (!storyDone() && !SAVE.storyPro) { SAVE.storyPro = true; SAVE.walkStart = true; persist(); playScene(NARRATION.map(([t]) => ['narr', t]), () => playScene(STORY_VESTRY, () => { ensureQuests(); toast(named('NEW QUEST: XNAMEAX. TALK TO EACH PERSON WITH A !', 'A WALK THROUGH VAEL'), 4); game.toastColor = PAL.gold1; })); } else talk('odile'); } // round 171: the narrated opening, the Vestry, then the walk
+  if (wake && !SAVE.metOdile) { SAVE.metOdile = true; persist(); if (!storyDone() && !SAVE.storyPro) { SAVE.storyPro = true; SAVE.walkStart = true; persist(); playScene(NARRATION.map(([t, k]) => ['narr', t, k]), () => playScene(STORY_VESTRY, () => { ensureQuests(); toast(named('NEW QUEST: XNAMEAX. TALK TO EACH PERSON WITH A !', 'A WALK THROUGH VAEL'), 4); game.toastColor = PAL.gold1; })); } else talk('odile'); } // round 171: the narrated opening, the Vestry, then the walk
+  if (SAVE.ending && !SAVE.homecoming && !wake && game.state === 'play') sceneSoonFn(homecoming, 700, 'town');
   ensureQuests(); seasonHail(); // round 151; round 211
   { const q = !storyDone() && qOf(`story${storyN()}`); if (q && q.st === 'active' && q.step === 1 && !wake) setTimeout(() => { if (game.scene === 'town' && game.state === 'play') toast(`TALK TO ${qName(STORY[storyN()].turn)}. LOOK FOR THE ?`, 3.5); }, 2600); }
   if (SAVE.suspend && !askedResume && game.state === 'play') game.state = 'resume';
@@ -10323,7 +10418,7 @@ function talk(id) {
   if (CAPTIVE[id] && game.scene === 'town') return openKin(id); // round 213
   const info = NPC_INFO[id], SL0 = game.scene === 'town' && room.season && SEASON_BY[room.season].talk[id], NL = game.scene === 'town' && storyDone() ? newsLine(id) : null, SL = NL || SL0;
   game.dialog = { name: info.name, lines: SL ? [SL, ...info.lines()] : info.lines(), i: 0, t: 0, id };
-  game.state = 'dialog';
+  game.state = 'dialog'; safe('stage', () => stageOpen([[id, '']]));
 }
 
 // ------------------------------------------------------------ the story ---
@@ -10359,72 +10454,52 @@ const STORY = [
     sum: 'THE RISEN CLIMB OUT OF THE UNDERCROFT EVERY NIGHT. GO DOWN, PUT THEM BACK AND FIND WHAT CALLS THEM UP.',
     goals: [['read', 1, 'FIND THE WRITING IN THE FAR ROOM'], ['kills', 150, 'KILL FOES'], ['rites', 10, 'USE YOUR RITES'], ['warden', 1, 'KILL MOTHER CANDLEMASS']],
     reward: { gold: 300, ri: 1 },
-    intro: [['vane', 'THE RISEN COME UP THROUGH THE UNDERCROFT EVERY NIGHT. LAST NIGHT THEY TOOK THE BAKER\'S BOY FROM HIS BED.'], ['vane', 'SOMETHING DOWN THERE CALLS THEM UP. THE WATCH SAYS IT SINGS TO THEM, LIKE A MOTHER.'],
-      ['vane', 'GO DOWN, PUT THEM BACK AND FIND WHAT CALLS THEM. THE CHOIR WILL PAY YOU IN GOLD AND IN PRAYERS.'], ['odile', 'AND COME BACK UP, SAINT. THAT IS ALL I ASK.']],
-    note: ['LOW ON THE WALL, CUT WITH SOMETHING SHARP:', "'IF YOU CAN READ THIS, YOU CAME BACK. COUNT THE BELLS.'", 'THE LETTERS ARE YOURS. YOU KNOW YOUR OWN HAND.', 'UNDER IT, A TALLY OF SCRATCHES RUNS ALONG THE STONE. YOU STOP COUNTING AT FORTY.'],
-    spawn: ['HUSH, LITTLE ONES. MOTHER HAS COME.', 'EVERY CANDLE LIT FOR THE DEAD OF VAEL BURNS DOWN HERE, FOR ME. AND YOU BURN SO BRIGHT, SAINT.', 'COME CLOSER. LET ME MELT YOU DOWN AND POUR YOU INTO SOMETHING SMALLER.'],
+    intro: [['vane', 'THEY COME UP THROUGH THE UNDERCROFT. LAST NIGHT THEY TOOK THE BAKER\'S BOY OUT OF HIS BED.'], ['vane', 'THE WATCH HEARD SINGING, THE KIND YOU SING OVER A CRADLE. GO DOWN AND PUT A STOP TO IT.'], ['odile', 'AND COME BACK UP, SAINT. THAT IS ALL I ASK.']],
+    note: ['LOW ON THE WALL, CUT WITH SOMETHING SHARP:', '\'IF YOU CAN READ THIS, YOU CAME BACK. COUNT THE BELLS.\'', 'THE LETTERS ARE YOURS. BESIDE THEM RUNS A TALLY OF SCRATCHES. YOU STOP COUNTING AT FORTY.'],
+    spawn: ['EVERY CANDLE LIT FOR THE DEAD OF VAEL BURNS DOWN HERE, FOR ME.', 'AND YOU BURN SO BRIGHT, SAINT. COME CLOSER. LET ME POUR YOU INTO SOMETHING SMALLER.'],
     phase: ['THE WAX REMEMBERS YOUR SHAPE!', 'YOU HAVE PUT ME OUT BEFORE. I ALWAYS LIGHT AGAIN.'],
     death: ['THE BELLS WILL RING... AND YOU WILL FORGET THIS... AGAIN...'],
-    outro: [['odile', 'YOU CAME BACK UP. MOST OF THEM DO, THE FIRST TIME.'], ['odile', 'MOTHER CANDLEMASS? SHE FEEDS ON THE MOURNING CANDLES. WE LIGHT MORE OF THEM EVERY YEAR.'],
-      ['odile', 'WRITING IN YOUR OWN HAND? DOWN THERE? THE DARK PLAYS TRICKS. EAT SOMETHING AND REST.'], ['odile', 'AND SAINT... IF YOU HEAR BELLS TONIGHT, COVER YOUR EARS. HUMOUR AN OLD NUN.'],
-      ['crier', 'HEAR YE! THE SAINT LIVES! THE GILDED LAMB HAS CHANGED ITS ODDS!']] },
+    outro: [['odile', 'YOU CAME BACK UP. MOST OF THEM DO, THE FIRST TIME.'], ['odile', 'WRITING? IN YOUR OWN HAND?'], ['odile', 'THE DARK PLAYS TRICKS. EAT SOMETHING.', 'away'], ['odile', 'SAINT. IF YOU HEAR BELLS TONIGHT, COVER YOUR EARS.'], ['crier', 'HEAR YE! THE SAINT LIVES! THE GILDED LAMB HAS CHANGED ITS ODDS!']] },
   { title: 'THE ODDS', stratum: 1, map: 'open', seed: 31002, warden: 'cardinal', find: 'A LEDGER NAILED TO A DOOR', giver: 'vane', turn: 'vane', region: 'moor', steps: ['camp', 'wagons', 'brask'],
     sum: 'A CHOIR CONVOY WENT OUT ONTO THE HOLLOW MOOR AND NEVER CAME BACK. VANE HAS OPENED THE PILGRIMS\' GATE. FIND OUT WHAT HAPPENED TO IT, THEN GO DOWN INTO THE OLD BARROW.',
     goals: [['camp', 1, 'TALK TO WENNA AT THE CAMP'], ['wagons', 1, 'FIND THE CONVOY\'S WAGONS'], ['brask', 1, 'FIND THE SURVIVOR'], ['read', 1, 'FIND THE LEDGER IN THE BARROW'], ['kills', 200, 'KILL FOES'], ['elites', 3, 'KILL NAMED FOES'], ['warden', 1, 'KILL THE HOLLOW CARDINAL']],
     reward: { gold: 500, ri: 1 },
-    intro: [['vane', 'A TITHE CONVOY WENT OUT TO THE MOOR VILLAGES A MONTH AGO, THE FIRST IN FORTY YEARS. IT HAS NOT COME BACK.'], ['vane', 'I HAVE ORDERED THE PILGRIMS\' GATE OPENED. GO OUT ONTO THE MOOR AND FIND OUT WHAT HAPPENED TO IT.'],
-      ['vane', 'BRING BACK THE CHESTS. THE MEN, IF YOU CAN. THE CHESTS FIRST.'], ['odile', 'THE MOOR, SAINT. NOBODY HAS WALKED OUT THAT GATE IN MY LIFETIME. LOOK AT EVERYTHING.'],
-      ['barkeep', 'THE LAMB SAYS TWO TO ONE YOU DO NOT COME BACK FROM THE MOOR. FUNNY THING: I CHALKED THE SAME ODDS ON THE SAME SLATE LAST YEAR. SAME HAND. SAME CHALK.']],
+    intro: [['vane', 'A TITHE CONVOY WENT OUT TO THE MOOR A MONTH AGO, THE FIRST IN FORTY YEARS. IT HAS NOT COME BACK.'], ['vane', 'I AM OPENING THE PILGRIMS\' GATE. BRING ME THE CHESTS. THE MEN TOO, IF YOU CAN.'], ['odile', 'FORTY-FOUR YEARS THAT GATE WAS SHUT. LOOK AT EVERYTHING OUT THERE, SAINT. THEN TELL ME.'], ['barkeep', 'TWO TO ONE YOU DO NOT COME BACK. FUNNY, THE SAME ODDS ARE STILL ON THE SLATE FROM LAST YEAR. MY HAND, MY CHALK. I DO NOT REMEMBER WRITING THEM.']],
     note: ['A CHOIR LEDGER, WATER-STAINED, NAILED TO A DOOR:', "'DESCENT FORTY-ONE. THE SAINT CAME BACK TWICE. TAKINGS UP. RING THE BELLS BEFORE THE THIRD.'", "'DESCENT FORTY-TWO. SAINT WOKEN. REMEMBERS NOTHING. TAKINGS UP AGAIN.'", "THE SEAL AT THE FOOT OF THE PAGE IS THE ARCHDEACON'S."],
-    spawn: ['AH. NUMBER FORTY-THREE. OR IS IT FORTY-FOUR? I LOSE COUNT WITHOUT MY BOOKS.', 'I KEPT THE CHOIR\'S ACCOUNTS FOR NINETY YEARS. EVERY COIN BET ON YOUR DEATH PASSED THROUGH THESE HANDS.', 'TAKE IT UP WITH THE CHOIR. I ONLY KEEP THE BOOKS. AND THE BOOKS SAY YOU DIE HERE.'],
+    spawn: ['NUMBER FORTY-THREE. OR IS IT FORTY-FOUR? I LOSE COUNT WITHOUT MY BOOKS.', 'EVERY COIN BET ON YOUR DEATH WENT THROUGH THESE HANDS. THE BOOKS SAY YOU DIE HERE.'],
     phase: ['A SAINT WHO READS IS BAD FOR BUSINESS.', 'BALANCE THE LEDGER! BLOOD FOR GOLD!'],
     death: ['THE ACCOUNTS... DO NOT... BALANCE...'],
-    outro: [['vane', 'A LEDGER? THE CHOIR COUNTS EVERYTHING. EVERY CANDLE, EVERY COIN, EVERY PRAYER. IT MEANS NOTHING.'], ['vane', 'THE CARDINAL WAS OLD AND MAD. HIS NUMBERS WERE AS ROTTEN AS HIS BODY.'],
-      ['vane', 'YOU LEFT THE PAGE DOWN THERE? NO MATTER. THE WOUND KEEPS NOTHING FOR LONG. NOR DO YOU.'], ['odile', 'HE ASKED YOU WHAT YOU READ, DID HE NOT. DO NOT TELL HIM THE REST.']] },
+    outro: [['vane', 'A LEDGER? THE CHOIR COUNTS EVERYTHING. IT MEANS NOTHING.'], ['vane', 'AND YOU LEFT IT DOWN THERE. GOOD.'], ['vane', 'THE WOUND KEEPS NOTHING FOR LONG. NOR DO YOU.', 'away'], ['odile', 'HE ASKED YOU WHAT YOU READ. NEXT TIME, SAY YOU CANNOT.']] },
   { title: 'THE DROWNED WAY', stratum: 2, map: 'rooms', seed: 31003, warden: 'tideBishop', find: 'A DROWNED SAINT', giver: 'hollis', turn: 'odile', region: 'fen', steps: ['tobe', 'dam', 'marl'],
     sum: 'SALT WATER IS RISING IN THE WELLS OF VAEL. FOLLOW IT OUT THROUGH THE SOUTH GATE INTO THE SALLOW FEN, THEN DOWN THROUGH THE OLD SLUICE INTO THE DROWNED WAY.',
     goals: [['tobe', 1, 'TALK TO OLD TOBE AT THE PUNT-HOUSE'], ['dam', 1, 'FIND THE CHOIR\'S DAM'], ['marl', 1, 'FIND SISTER MARL IN THE BELL TOWER'], ['read', 1, 'FIND THE BODY IN THE FAR ROOM'], ['kills', 250, 'KILL FOES'], ['chest', 1, 'OPEN A CHEST'], ['rites', 25, 'USE YOUR RITES'], ['warden', 1, 'KILL THE TIDE-BISHOP']],
     reward: { gold: 800, ri: 2 },
-    intro: [['hollis', 'WATER IS COMING UP THE WELLS. SALT WATER. THERE IS NO SEA FOR A HUNDRED MILES.'], ['hollis', 'MY QUENCH BARREL FILLED ITSELF IN THE NIGHT. THERE WAS A FISH IN IT. A FISH WITH A FACE. THE FIRST FACE I HAVE SEEN IN FORTY-FOUR YEARS.'],
-      ['hollis', 'THE ARCHDEACON SAYS IT IS NOTHING. THE ARCHDEACON DOES NOT DRINK FROM MY WELL.'], ['hollis', 'THE SALT COMES FROM THE SOUTH, FROM THE FEN. THE SOUTH GATE IS OPEN NOW. GO AND SEE WHAT IS FEEDING IT.'], ['odile', 'THERE IS A CHURCH UNDER THE FEN. OLDER THAN VAEL. THE CHOIR FLOODED IT LONG AGO, AND ITS BISHOP WITH IT.'],
-      ['odile', 'IF THE WATER IS RISING, SOMETHING DOWN THERE IS AWAKE. GO CAREFULLY.']],
-    note: ['A BODY IN A SAINT\'S ROBES, LONG DROWNED. A NOTE IS SEWN INTO THE HEM:', "'THEY TAKE YOUR MEMORY WHEN THE BELLS RING. HOLD ON TO ONE THING. I HELD ON TO THE BELLS.'", 'IN ITS FIST IS A BELL CLAPPER, GRIPPED SO HARD THE BONES HAVE GROWN AROUND IT.', 'THE ROBES ARE CUT LIKE YOURS. THE SCARS ON ITS HANDS ARE WHERE YOURS ARE.'],
-    spawn: ['WHO WAKES THE DROWNED CONGREGATION?', 'AH. YOU. YOU KNELT IN THIS WATER ONCE AND BEGGED ME TO LET YOU REMEMBER.', 'I DID NOT. NOR WILL I NOW. THE TIDE TAKES EVERYTHING, SAINT. EVEN THIS.'],
+    intro: [['hollis', 'SALT WATER IS COMING UP THE WELLS. THERE IS NO SEA FOR A HUNDRED MILES.'], ['hollis', 'MY QUENCH BARREL FILLED ITSELF IN THE NIGHT. THERE WAS A FISH IN IT, AND THE FISH HAD A FACE. IT IS THE FIRST ONE I HAVE SEEN IN FORTY-FOUR YEARS.'], ['odile', 'THERE IS A CHURCH UNDER THE SALLOW FEN. THE CHOIR FLOODED IT, WITH THE BISHOP STILL INSIDE.'], ['odile', 'THE SOUTH GATE IS OPEN. GO CAREFULLY.']],
+    note: ['A BODY IN A SAINT\'S ROBES, LONG DROWNED. A NOTE IS SEWN INTO THE HEM:', '\'THEY TAKE YOUR MEMORY WHEN THE BELLS RING. HOLD ON TO ONE THING. I HELD ON TO THE BELLS.\'', 'THE ROBES ARE CUT LIKE YOURS. THE SCARS ON ITS HANDS ARE WHERE YOURS ARE.'],
+    spawn: ['YOU. YOU KNELT IN THIS WATER ONCE AND BEGGED ME TO LET YOU REMEMBER.', 'I DID NOT. THE TIDE TAKES EVERYTHING, SAINT. EVEN THIS.'],
     phase: ['THE WATER REMEMBERS YOU, EVEN IF YOU DO NOT.', 'SINK! SINK AND BE CLEAN!'],
     death: ['THE TIDE... GOES OUT... AT LAST...'],
-    outro: [['odile', 'SO YOU FOUND ONE OF THEM.'], ['odile', 'THERE ARE MORE DOWN THERE. MORE OF YOU. I STOPPED COUNTING THE BODIES THE YEAR MY HAIR WENT GREY.'],
-      ['odile', 'I HAVE WOKEN YOU ELEVEN TIMES, SAINT. YOU NEVER REMEMBER. I ALWAYS DO.'], ['odile', 'I SHOULD HAVE TOLD YOU SOONER. THE CHOIR WOULD HAVE TAKEN MY TONGUE.'],
-      ['odile', 'IF YOU WANT THE TRUTH, IT IS IN THE SPIRE. EVERY SAINT BEFORE YOU IS BURIED THERE. COME TO ME WHEN YOU ARE READY TO SEE IT.']] },
+    outro: [['odile', 'SO YOU FOUND ONE OF THEM.', 'bow'], ['odile', 'THERE ARE MORE DOWN THERE. THEY ARE ALL YOU. I STOPPED COUNTING THE YEAR MY HAIR WENT GREY.'], ['odile', 'I HAVE WOKEN YOU EVERY TIME, SAINT. EVERY TIME I TELL YOU MY NAME.'], ['odile', 'THE REST OF IT IS IN THE SPIRE. COME TO ME WHEN YOU WANT TO SEE.']] },
   { title: 'THE WALL OF NAMES', stratum: 3, map: 'open', seed: 31004, warden: 'ossuarch', find: 'A WALL OF NAMES', giver: 'odile', turn: 'vane', region: 'ash', steps: ['ide', 'foundry', 'gallery'],
     sum: 'EVERY SAINT BEFORE YOU LIES IN THE OSSUARY SPIRE. FIND THE WALL WHERE THEIR NAMES ARE CUT, AND FIND YOURS.',
     goals: [['ide', 1, 'TALK TO IDE AT THE MILL'], ['foundry', 1, 'READ THE FOUNDRY\'S CASTING BOOK'], ['gallery', 1, 'FIND THE ABBEY\'S PORTRAITS'], ['read', 1, 'FIND THE WALL OF NAMES'], ['kills', 300, 'KILL FOES'], ['pen', 2, 'CAST YOUR RECKONING'], ['warden', 1, 'KILL THE OSSUARCH']],
     reward: { gold: 1200, ri: 2 },
-    intro: [['odile', 'THE OSSUARY SPIRE. THE CHOIR STACKS THE BONES OF EVERY SAINT THERE, ONE ON ANOTHER, ALL THE WAY DOWN.'], ['odile', 'THE MASONS WHO CUT THE NAMES CAME FROM THE ABBEY IN THE ASHFIELDS. ITS CRYPT IS THE WAY DOWN. THE EAST GATE IS OPEN.'], ['odile', 'THERE IS A WALL WITH THEIR NAMES. THE MASONS CUT A NEW ONE EACH TIME A SAINT DOES NOT COME BACK.'],
-      ['odile', 'FIND IT. FIND YOURS. THEN YOU WILL BELIEVE ME.'], ['pell', 'GENUINE SAINT\'S KNUCKLEBONE, TWO COPPERS. FROM YOU, ACTUALLY. LONG STORY.'], ['pell', 'NO REFUNDS.']],
-    note: ['NAMES ARE CUT INTO THE STONE, ONE UNDER ANOTHER, FLOOR TO CEILING. THE NEWEST ARE STILL SHARP.', 'IT IS THE SAME NAME, OVER AND OVER, IN DIFFERENT HANDS. THE LAST ONE IS IN YOURS.', "BELOW IT, FRESH: 'ONE MORE TIME. THEN WE END IT.'", 'THE STONE DUST IS STILL ON THE FLOOR.'],
-    spawn: ['ANOTHER SET OF BONES COMES HOME.', 'I KNOW EVERY ONE OF YOU. THE KNEES THAT KNELT, THE HANDS THAT FOUGHT. THEY ARE ALL THE SAME KNEES, THE SAME HANDS.', 'WE ARE ALL YOU, SAINT. SIT DOWN WITH US. THERE IS ROOM ON THE WALL.'],
+    intro: [['odile', 'THE OSSUARY SPIRE. EVERY SAINT THE CHOIR EVER SENT DOWN IS STACKED THERE, ONE ON ANOTHER.'], ['odile', 'THE MASONS CUT A NAME FOR EACH. FIND THAT WALL, AND FIND YOURS.'], ['odile', 'THE WAY IN IS THE ABBEY\'S CRYPT, OUT IN THE ASHFIELDS. THE EAST GATE IS OPEN.'], ['pell', 'GENUINE SAINT\'S KNUCKLEBONE, TWO COPPERS. FROM YOU, ACTUALLY. LONG STORY.']],
+    note: ['NAMES ARE CUT INTO THE STONE FROM FLOOR TO CEILING. THE NEWEST ARE STILL SHARP.', 'IT IS THE SAME NAME, OVER AND OVER, IN DIFFERENT HANDS. THE LAST ONE IS IN YOURS.', 'BELOW IT, FRESH: \'ONE MORE TIME. THEN WE END IT.\''],
+    spawn: ['I KNOW THOSE HANDS. I HAVE FORTY-THREE PAIRS OF THEM.', 'SIT DOWN WITH US, SAINT. THERE IS ROOM ON THE WALL.'],
     phase: ['YOUR OLD BONES FIGHT FOR ME!', 'ONE MORE NAME. ONE MORE NAME.'],
     death: ['THE WALL... IS FULL...'],
-    outro: [['vane', 'YOU WENT INTO THE SPIRE WITHOUT LEAVE.'], ['vane', 'YES. YOU HAVE DONE THIS BEFORE. FORTY-FOUR TIMES. DOES IT HELP TO KNOW?'],
-      ['vane', 'EVERY TIME YOU GO DOWN, THE CITY PRAYS, THE TAVERNS FILL AND THE CHOIR IS PAID. EVERY TIME YOU COME BACK, VAEL SURVIVES ANOTHER YEAR.'],
-      ['vane', 'THE BELLS MAKE IT BEARABLE. FOR YOU AND FOR US. VAEL HAS NO OTHER SAINT. YOU ARE NEEDED IN THE STATIONS, NOT IN THE PAST.']] },
+    outro: [['vane', 'YOU WENT INTO THE SPIRE WITHOUT LEAVE.'], ['vane', 'YES. YOU HAVE DONE THIS BEFORE. FORTY-FOUR TIMES. DOES IT HELP TO KNOW?'], ['vane', 'YOU GO DOWN, AND THE CITY PRAYS, AND DRINKS, AND PAYS. YOU COME BACK, AND IT LIVES ANOTHER YEAR.'], ['vane', 'THE BELLS MAKE IT BEARABLE. FOR YOU, AND FOR US.', 'away']] },
   { title: 'COUNT THE BELLS', stratum: 1, map: 'rooms', seed: 31005, warden: 'bellwright', find: 'AN ORDER PINNED BY THE BELL ROPES', giver: 'odile', turn: 'vane',
     sum: 'EVERY TIME YOU COME BACK, THE BELLS RING AND YOU FORGET. THE BELLWRIGHT RINGS THEM FROM THE DEEP BELFRY. SILENCE HIM.',
     goals: [['bells', 3, 'SILENCE THE THREE BELLS'], ['read', 1, 'FIND THE BELL CHAMBER'], ['kills', 300, 'KILL FOES'], ['elites', 4, 'KILL NAMED FOES'], ['dash', 40, 'DASH'], ['warden', 1, 'KILL THE BELLWRIGHT']],
     reward: { gold: 2000, ri: 4 },
-    intro: [['odile', 'HE TOLD YOU, THEN. ABOUT THE BELLS.'], ['odile', 'EVERY TIME YOU COME BACK UP, THEY RING, AND YOU FORGET. THE CHOIR CALLS IT MERCY.'],
-      ['odile', 'THE BELLWRIGHT RINGS THEM FROM THE DEEP BELFRY UNDER THE UNDERCROFT. SILENCE HIM AND YOU MIGHT KEEP WHAT YOU KNOW.'],
-      ['odile', 'I WILL NOT LIE TO YOU AGAIN, SAINT. IF YOU REMEMBER, VAEL MAY STOP BELIEVING IN YOU. I THINK IT IS WORTH IT.'], ['crier', 'HEAR YE! THE SAINT GOES DOWN AGAIN! LAST WAGERS AT THE LAMB!']],
-    note: ['A CHOIR ORDER, PINNED BY THE BELL ROPES:', "'RING AT EVERY RETURN. IF THE SAINT REMEMBERS, THE CROWDS STOP COMING.'", 'SIGNED: ARCHDEACON VANE.', "UNDER THE SIGNATURE, IN ODILE'S SMALL HAND: 'FORGIVE ME. I RANG THEM TOO.'"],
-    spawn: ['COUNTED THEM, HAVE YOU? FORTY-FOUR RETURNS. FORTY-FOUR RINGINGS.', 'I POUR EVERY BELL MYSELF. THE BRONZE REMEMBERS SO THAT YOU DO NOT HAVE TO.', 'ONE MORE RING AND YOU WILL THANK ME FOR IT. THEY ALWAYS DO.'],
+    intro: [['odile', 'HE TOLD YOU, THEN. ABOUT THE BELLS.'], ['odile', 'YOU COME BACK, THEY RING, AND YOU FORGET. THE BELLWRIGHT RINGS THEM, IN THE DEEP BELFRY UNDER THE UNDERCROFT.'], ['odile', 'SILENCE HIM, AND YOU MAY KEEP WHAT YOU KNOW. THE CITY WILL STOP BELIEVING IN YOU. I THINK IT IS WORTH IT.'], ['crier', 'HEAR YE! THE SAINT GOES DOWN AGAIN! LAST WAGERS AT THE GILDED LAMB!']],
+    note: ['A CHOIR ORDER, PINNED BY THE BELL ROPES:', '\'RING AT EVERY RETURN. IF THE SAINT REMEMBERS, THE CROWDS STOP COMING.\' SIGNED: ARCHDEACON VANE.', 'UNDER IT, IN ODILE\'S SMALL HAND: \'FORGIVE ME. I RANG THEM TOO.\''],
+    spawn: ['COUNTED THEM, HAVE YOU? FORTY-FOUR RETURNS. FORTY-FOUR RINGINGS.', 'I POUR EVERY BELL MYSELF. THE BRONZE REMEMBERS, SO THAT YOU DO NOT HAVE TO. ONE MORE RING.'],
     phase: ['DO YOU HEAR IT? THAT IS YOUR LAST MEMORY CRACKING.', 'THE CITY NEEDS YOU EMPTY!'],
     death: ['SILENCE... I HAVE NOT HEARD SILENCE... IN FOUR HUNDRED YEARS...'],
-    outro: [['vane', 'THE BELLS ARE SILENT. THE CITY IS ASKING WHY.'], ['vane', 'SO YOU REMEMBER NOW. IT CHANGES NOTHING. THE WOUND STILL OPENS EVERY NIGHT, AND IT GOES DOWN THIRTY STATIONS.'],
-      ['vane', 'THE DEAD WILL KEEP RISING UNTIL SOMETHING AT THE BOTTOM STOPS THEM. NONE OF YOU HAS EVER REACHED IT.'], ['vane', 'GO DOWN, THEN, AND REMEMBER EVERY STEP. I WILL BE WATCHING. WE ALL WILL.'],
-      ['vane', 'YOU WANT THE REST? VERY WELL. THERE WAS NO FIRST SAINT. THERE WAS ONE CHILD WHO CAME UP OUT OF THE WOUND, AND THE CHOIR HAS SENT HIM DOWN FORTY-FOUR TIMES.'],
-      ['vane', 'YOU ARE HIM. EVERY ONE OF THEM WAS YOU. THE BELLS MADE YOU NEW EACH YEAR, AND THE CITY PAID TO WATCH.'],
-      ['odile', 'THEN WE GO DOWN ALL THIRTY. I WILL BE HERE WHEN YOU COME BACK, AND THIS TIME YOU WILL KNOW MY NAME.'],
-      ['odile', 'BUT FIRST THE COAST. THE WOMAN WITH THE LANTERN CAME FROM THE SEA. THE WEST GATE IS OPEN. GO AND FIND OUT WHO SHE WAS.']] },
+    outro: [['vane', 'THE BELLS ARE SILENT. THE CITY IS ASKING WHY.'], ['vane', 'THERE WAS NEVER A SECOND SAINT. ONE CHILD CAME UP OUT OF THE WOUND, AND WE HAVE SENT THAT CHILD DOWN FORTY-FOUR TIMES.', 'bow'], ['vane', 'NOW YOU REMEMBER. THE WOUND STILL GOES DOWN THIRTY STATIONS, AND YOU HAVE NEVER SEEN THE LAST ONE.'], ['odile', 'THEN WE GO DOWN ALL THIRTY. AND THIS TIME, WHEN YOU COME BACK, YOU WILL KNOW MY NAME.', 'to:vane'], ['odile', 'BUT FIRST THE COAST. THE WOMAN WITH THE LANTERN CAME FROM THE SEA. THE WEST GATE IS OPEN.']] },
   // Round 174: the sixth chapter, after the main story: out to the Saltreach and the Lantern Chapel.
   { title: 'THE LANTERN CHAPEL', stratum: 1, map: 'open', seed: 31006, warden: 'ladyOfNails', find: "OSANNE'S BOOK", giver: 'odile', turn: 'odile', region: 'salt', steps: ['cass', 'wreck', 'lanternfolk'],
     sum: 'THE WOMAN WITH THE LANTERN CAME UP FROM THE SEA. GO OUT THROUGH THE WEST GATE TO THE SALTREACH, FIND HER FOLLOWERS, AND GO DOWN UNDER THE LANTERN CHAPEL.',
@@ -10502,12 +10577,13 @@ const storyRun = () => game.scene === 'wound' && game.run && game.run.story != n
 // A scene: lines of [speaker, text], played one after another; then() runs when the last one closes.
 function playScene(lines, then) {
   if (!lines || !lines.length) { if (then) then(); return; }
-  game.dialog = { name: '', lines: lines.map((l) => l[1]), who: lines.map((l) => l[0]), i: 0, t: 0, id: lines[0][0], then };
+  game.dialog = { name: '', lines: lines.map((l) => l[1]), who: lines.map((l) => l[0]), act: lines.map((l) => l[2]), i: 0, t: 0, id: lines[0][0], then }; safe('stage', () => stageOpen(lines));
   game.state = 'dialog'; if (game.toast && game.toast.low) game.toast = null; // round 202: it would show behind the box
 }
 // A scene that waits for the screen to be free (a level-up card, a menu) for up to ten seconds; real time, because
 // a Warden's fall plays in slow motion.
 function sceneSoon(lines, ms, scene, tries = 0) { setTimeout(() => { if (game.scene !== scene) return; if (game.state === 'play') playScene(lines); else if (tries < 30) sceneSoon(lines, 300, scene, tries + 1); }, ms); }
+function sceneSoonFn(fn, ms, scene, tries = 0) { setTimeout(() => { if (game.scene !== scene) return; if (game.state === 'play') safe('scene', fn); else if (tries < 200) sceneSoonFn(fn, 300, scene, tries + 1); }, ms); }
 const speakerName = (who, d) => who === 'note' ? (d && d.noteName) || 'A MESSAGE' : SPEAKER[who] ? SPEAKER[who].name : MON[who] ? MON[who].name : '';
 function beginStory(k, intro = true) {
   const C = STORY[k]; game.descent = null;
@@ -10586,12 +10662,21 @@ function storyTick(dt) {
 }
 // Round 175: the first time the Warden of Station XXX falls. The Saint carries Osanne's lantern down (after THE LANTERN
 // CHAPEL it lights his way in every descent) and finds what knocks under the Wound.
-const ENDING = [['note', 'BELOW THE THIRTIETH STATION THERE ARE NO MORE STAIRS. ONLY A DOOR IN THE ROCK, AND SOMETHING ON THE OTHER SIDE, KNOCKING.'],
-  ['note', 'THE LANTERN IN YOUR HAND BURNS BRIGHTER HERE THAN IT EVER DID ON THE SURFACE.'],
-  ['note', 'ON THE DOOR, IN OSANNE\'S HAND: THE DEAD RISE BECAUSE THEY ARE CALLED. ANSWER FOR THEM, AND THEY CAN LIE DOWN.'],
-  ['odile', 'SAINT? THE BELLS IN VAEL ARE RINGING ON THEIR OWN. NOT THE CHOIR\'S RING. A SLOW ONE. THE DEAD IN THE ACRE HAVE STOPPED MOVING.'],
-  ['vane', 'FOUR HUNDRED YEARS I KEPT THAT DOOR SHUT. WHAT DID YOU SAY TO IT?'],
-  ['note', 'THE KNOCKING HAS STOPPED. FOR NOW. THE WOUND STILL OPENS EVERY NIGHT, AND THE STATIONS STILL GO DOWN. BUT NOW YOU KNOW WHAT YOU ARE GOING DOWN FOR.']];
+const ENDING = [['narr', 'BELOW THE THIRTIETH STATION THERE ARE NO MORE STAIRS. THERE IS A DOOR IN THE ROCK, AND SOMETHING BEHIND IT IS KNOCKING.', 'door'],
+  ['narr', 'BY THE LANTERN\'S LIGHT YOU READ WHAT OSANNE WROTE ON IT: THE DEAD RISE BECAUSE THEY ARE CALLED. ANSWER FOR THEM, AND THEY CAN LIE DOWN.', 'lantern'],
+  ['narr', 'YOU ANSWER. THE KNOCKING STOPS.', 'answer'],
+  ['narr', 'IN THE QUIET ACRE THE DEAD STAND STILL. THEN, ONE BY ONE, THEY GO BACK DOWN.', 'lie'],
+  ['narr', 'THE BELLS OF VAEL BEGIN TO RING. NOBODY IS PULLING THE ROPES.', 'ring'],
+  ['narr', 'IN EVERY STREET THE WINDOWS LIGHT UP. THE CITY COMES OUT TO WAIT FOR YOU.', 'city']];
+// Round 225: the first time the Saint is back in Vael after that, everybody stands before the cathedral (`homecoming`, once: SAVE.homecoming).
+const HOMECOMING = [['crier', 'HEAR YE! THE SAINT IS UP! THE DEAD ARE LYING DOWN, AND THE SAINT IS UP!'], ['hollis', 'I SAT IN MY KITCHEN AND HEARD NOTHING UNDER THE FLOOR. NOTHING. I HAD FORGOTTEN WHAT THAT SOUNDS LIKE.'], ['barkeep', 'NOBODY BET ON THIS. NOT ONE COIN. I AM RUINED, SAINT, AND I HAVE NEVER BEEN SO GLAD.'],
+  ['vane', 'WE KEPT THAT DOOR SHUT ALL THESE YEARS, AND NONE OF US EVER ASKED WHO WAS KNOCKING.', 'bow'], ['odile', 'THE WOUND WILL OPEN AGAIN, AND YOU WILL GO DOWN AGAIN. I KNOW. BUT THEY KNOW THE WAY HOME NOW. YOU SHOWED THEM.'], ['odile', 'FORTY-FOUR TIMES I TOLD YOU MY NAME. SAY IT, SAINT.'], ['odile', '... YES. THAT IS IT. WELCOME HOME.', 'all']];
+const homeSoon = () => (SAVE.ending && !SAVE.homecoming) || (game.home0 && (sceneUp() || game.real - game.home0 < 12)); // Vael is about to welcome the Saint home, or just has: other news waits
+function homecoming() {
+  SAVE.homecoming = 1; persist(); playScene(HOMECOMING, () => { game.home0 = game.real; game.cardAt = 0; bannerSoon({ text: 'THE DEAD LIE DOWN', color: PAL.gold1, sub: 'VAEL WILL NOT FORGET THIS ONE.' }, 900); }); const G0 = game.stage; if (!G0) return; game.home0 = game.real; sfx('bell_great', { vol: 0.6 });
+  const X = player.x, Y = player.y, L = ['peasant', 'peasant2', 'guard', 'penitent', 'peasant2', 'peasant', 'priest', 'beggar', 'peasant', 'penitent', 'peasant2', 'guard', 'peasant', 'peasant2', 'enchanter', 'tack', 'peasant'], solid = (x, y) => room.isSolid(Math.floor(x / TILE), Math.floor(y / TILE)); let n = 0;
+  for (let k = 0; k < 24 && n < L.length; k++) { const s = k & 1 ? 1 : -1, i = k >> 1, x = X + s * (142 + (i % 3) * 38 + (i > 5 ? 20 : 0)) - (i >= 9 ? s * 90 : 0), y = Y - 22 + Math.floor(i / 3) * 26 + (i % 2) * 6; if (solid(x, y) || solid(x, y - 10) || G0.cast.some((c) => Math.hypot(c.x - x, c.y - y) < 24)) continue; const id = L[n++], sh = SPR.town2.anims[`${id}_walk`] ? [`town2`, `${id}_walk`] : ['town2', id], m = { sheet: sh[0], npc: sh[1], x: x + s * 14, y, face: -s, ph: n * 0.7, temp: true, fade: 0 }; room.npcs.push(m); const c = { id: `crowd${n}`, n: m, x, y, out: [x + s * 70, y], wait: 0.1 + n * 0.09 }; m.stage = c; G0.cast.push(c); }
+}
 const storyOpenN = (k) => !(STORY[k] && STORY[k].ending) || !!SAVE.ending; // round 179: a chapter marked ending opens after the ending
 const lanternLit = () => storyN() >= 6; // Osanne's lantern, after THE LANTERN CHAPEL
 function storyComplete(k) { SAVE.story = Math.max(storyN(), k + 1); persist(); }
@@ -10852,17 +10937,17 @@ function qDef(id) {
 }
 const qName = (who) => (SPEAKER[who] || {}).name || who, qPlace = (who) => /^lodge/.test(who) ? ' AT THE LODGING HOUSE' : ''; // round 209
 // ------------------------------------------------- round 171: the campaign (docs/STORY.md) ---
-// The narrated opening: seven still pictures drawn from the game's own sprites, a narrator's line under each. New
-// characters see it before the Vestry; SKIP (top right) jumps to the end.
+// The narrated opening. Round 225: eight large pictures that move (sheet `opening`, with today's people in them), a line on a band under each.
+// New characters see it before the Vestry; SKIP (top right) jumps to the end. The ending uses the same pictures' kit.
 const NARRATION = [
-  ['VAEL STANDS ON A HILL ABOVE THE WOUND, A PIT UNDER ITS CATHEDRAL THAT NOBODY HAS SEEN THE BOTTOM OF.', 'vael'],
-  ['FORTY-FOUR YEARS AGO THE DEAD OF VAEL STOPPED STAYING DEAD. EVERY NIGHT THEY CLIMB OUT OF THE WOUND, AND OUT OF THEIR GRAVES.', 'risen'],
-  ['THE SAME NIGHT, EVERY FACE WENT DARK. SINCE THEN THERE IS ONLY BLACK UNDER EVERY HOOD, AND TWO SMALL LIGHTS.', 'faces'], // round 193: why nobody has a face
-  ['THE CHOIR RUNS THE CITY. IT BUILT THE CATHEDRAL OVER THE WOUND. ITS SIGN IS AN EMPTY HOOD.', 'choir'],
-  ['THE GATES WERE SHUT THAT YEAR. NOBODY GOES OUT. VERY LITTLE COMES IN.', 'gate'],
-  ['ONCE A YEAR A SAINT GOES DOWN INTO THE WOUND TO PUT THE DEAD BACK. THE CITY WATCHES IN THE SCRYING POOL, AND THE TAVERN TAKES BETS.', 'pool'],
+  ['VAEL STANDS ON A HILL. UNDER ITS CATHEDRAL IS THE WOUND, A PIT NOBODY HAS SEEN THE BOTTOM OF.', 'vael'],
+  ['FORTY-FOUR YEARS AGO THE DEAD OF VAEL GOT UP. THEY COME OUT OF THE WOUND, AND OUT OF THEIR GRAVES, EVERY NIGHT.', 'risen'],
+  ['ON THE FIRST OF THOSE NIGHTS EVERY FACE IN THE CITY WENT DARK. ONLY THE LIGHTS ARE LEFT.', 'faces'], // round 193: why nobody has a face
+  ['THE CHOIR RULES THE CITY. IT SINGS OVER THE PIT, AND TELLS NOBODY WHAT IS DOWN THERE.', 'choir'],
+  ['IT SHUT THE GATES. NOBODY GOES OUT. VERY LITTLE COMES IN.', 'gate'],
+  ['ONCE A YEAR A SAINT GOES DOWN TO PUT THE DEAD BACK. THE CITY WATCHES IN THE SCRYING POOL, AND BETS ON IT.', 'pool'],
   ['WHEN THE SAINT COMES BACK UP, THE BELLS RING.', 'bells'],
-  ['THIS YEAR, THE SAINT WAS FOUND ON THE CATHEDRAL STEPS AT DAWN.', 'steps'],
+  ['THIS YEAR\'S SAINT WAS FOUND ON THE CATHEDRAL STEPS AT DAWN.', 'steps'],
 ];
 SPEAKER.narr = { name: '' };
 const narrSkip = () => ({ x: W - 70, y: 8, w: 60, h: 20 });
@@ -10872,43 +10957,92 @@ function skipOpening() {
   game.dialog = null; game.state = 'play'; SAVE.walkStart = true; SAVE.walkDone = true; const q = qOf('walk_vael'); if (q) q.st = 'done'; persist(); ensureQuests();
   playScene([['odile', 'YOU HAVE BEEN ASLEEP SINCE THE BELLS RANG. ARCHDEACON VANE IS WAITING FOR YOU BY THE CATHEDRAL DOORS.']]);
 }
+// The sheet `opening` is only loaded when it is wanted (a new character, or the ending near).
+function openArt() { if (IMG.opening || openArt.on) return; openArt.on = true; const im = new Image(); let tries = 0; im.onload = () => { IMG.opening = im; }; im.onerror = () => { if (++tries < 6) setTimeout(() => { im.src = `assets/sprites/${SPR.opening.image}?v=${BUILD}&r=${tries}`; }, 500 * tries); }; im.src = `assets/sprites/${SPR.opening.image}?v=${BUILD}`; }
+const PIC_FOOT = 50; // the band the words stand on
 function drawNarration(kind, t) {
-  const gy = H - 86, cx = Math.round(W / 2), s2 = (sheet, anim, fr, x, y, o = {}) => { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(o.k || 1, o.k || 1); spr(sheet, anim, fr, 0, 0, { flip: o.flip }); ctx.restore(); };
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b0710'); g.addColorStop(0.65, kind === 'steps' ? '#352267' : kind === 'risen' ? '#1a2a22' : '#1f1828'); g.addColorStop(1, '#0b0710'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const ground = (c) => { ctx.fillStyle = c; ctx.fillRect(0, gy, W, H - gy); };
-  if (kind === 'vael') { ctx.fillStyle = PAL.cloth1; ctx.beginPath(); ctx.arc(W * 0.8, 40, 16, 0, Math.PI * 2); ctx.fill(); for (let k = 0; k < 40; k++) { ctx.fillStyle = k % 3 ? PAL.stone3 : PAL.cloth2; ctx.fillRect((k * 97) % W, (k * 53) % (gy - 60), 2, 2); } ground(PAL.ink2); const far = (sh, a, i, x, y) => { const f = frameOf(sh, a, i); ctx.drawImage(IMG[sh], f.x, f.y, f.w, f.h, Math.round(x - f.w / (2 * TK)), Math.round(y - f.h / TK) + 1, f.w / TK, f.h / TK); }; [-110, 0, 110].forEach((dx, i) => far('town2', 'tall', i * 2, cx + dx, gy)); far('town2', 'mausoleum', 0, cx + 200, gy); far('town2', 'tree', 0, cx - 210, gy); } // round 172: a far view of the city, so its buildings are drawn at their old size
-  // Round 193: townsfolk in a row, close up, their lights coming on one pair at a time as the rest goes dark.
-  if (kind === 'faces') { ground('#120c18'); const who = [['town2', 'peasant_walk'], ['town', 'hollis'], ['town2', 'penitent_walk'], ['town', 'odile'], ['town2', 'guard_walk'], ['town', 'pell'], ['town2', 'peasant2_walk']]; const n = Math.min(who.length, Math.max(3, Math.floor(W / 86))), dark = Math.min(1, t / 2.2);
-    who.slice(0, n).forEach(([sh, an], k) => { if (SPR[sh].anims[an]) s2(sh, an, 0, cx + (k - (n - 1) / 2) * 84, gy + 24, { k: 2, flip: k > n / 2 }); });
-    ctx.fillStyle = `rgba(6,3,10,${(0.25 + dark * 0.4).toFixed(2)})`; ctx.fillRect(0, 0, W, H); }
-  if (kind === 'risen') { ground(PAL.moss4); for (let k = -3; k <= 3; k++) { const x = cx + k * 52; s2('props', 'gravestone', k & 1, x + 14, gy - 4); const up = Math.max(0, Math.min(1, (t - Math.abs(k) * 0.25) / 1.4)); ctx.save(); ctx.beginPath(); ctx.rect(x - 40, 0, 80, gy + 2); ctx.clip(); s2('risen', 'walk', (k + 3) % 8, x - 6, gy + 50 * (1 - up), { flip: k > 0 }); ctx.restore(); } glow(cx, gy, 160, 'rgba(96,180,110,0.18)'); }
-  if (kind === 'choir') { ground(PAL.ink2); ctx.fillStyle = PAL.stone3; ctx.fillRect(cx - 30, gy - 10, 60, 10); ctx.fillStyle = PAL.stone2; ctx.fillRect(cx - 30, gy - 10, 60, 2); s2('town2', 'vane', 0, cx, gy - 10); for (const s0 of [-1, 1]) { s2('town2', 'priest_walk', 2, cx + s0 * 90, gy, { flip: s0 > 0 }); s2('props', 'candelabra', Math.floor(t * 6) % 4, cx + s0 * 50, gy); } glow(cx, gy - 60, 120, 'rgba(255,209,85,0.12)'); }
-  if (kind === 'gate') { ground(PAL.ink2); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, gy + 1); ctx.clip(); s2('town2', 'gate', 0, cx, gy + 30); ctx.restore(); s2('town2', 'guard_walk', 2, cx - 110, gy); }
-  if (kind === 'pool') { ground(PAL.ink2); s2('town2', 'pool', Math.floor(t * 3) % 3, cx, gy - 4); s2('town', 'barkeep', 0, cx + 90, gy, { flip: true }); [-150, -100, 100].forEach((dx, i) => s2('town2', 'peasant_walk', 2 + i, cx + dx - (dx > 0 ? 60 : 0), gy, { flip: dx < 0 ? false : true })); glow(cx, gy - 10, 80, 'rgba(138,224,255,0.2)'); }
-  if (kind === 'bells') { ground(PAL.ink1); s2('mon_warden', 'bellwright_walk', Math.floor(t * 4) % 8, cx, gy); if (Math.floor(t * 2) % 2 === 0) for (let r = 30; r < 140; r += 36) { ctx.strokeStyle = `rgba(255,209,85,${(0.25 - r / 700).toFixed(2)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, gy - 80, r + (t * 30) % 36, 0, Math.PI * 2); ctx.stroke(); } }
-  if (kind === 'steps') { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, gy - 22); ctx.clip(); s2('town2', 'cathedral', 0, cx, gy - 20); ctx.restore(); ground(PAL.stone3); for (let k = 0; k < 3; k++) { const y0 = gy - 22 + k * 8, w0 = 150 + k * 40; ctx.fillStyle = PAL.outline; ctx.fillRect(cx - w0 / 2 - 1, y0 - 1, w0 + 2, 9); ctx.fillStyle = PAL.stone3; ctx.fillRect(cx - w0 / 2, y0, w0, 8); ctx.fillStyle = PAL.stone2; ctx.fillRect(cx - w0 / 2, y0, w0, 2); } const n = SPR[saintSheet()] ? saintSheet() : 'saint'; s2(n, 'die', 3, cx + 6, gy - 13); glow(cx + W * 0.3, 20, 200, 'rgba(255,190,140,0.2)'); }
-  // Skip, top right.
-  const B = narrSkip(); ctx.fillStyle = 'rgba(11,7,16,0.7)'; ctx.fillRect(B.x, B.y, B.w, B.h); text('SKIP', B.x + B.w / 2, B.y + 5, PAL.stone1, { small: true, align: 'center', outline: null });
-  const B2 = narrSkipAll(); if (B2) { ctx.fillStyle = 'rgba(11,7,16,0.7)'; ctx.fillRect(B2.x, B2.y, B2.w, B2.h); text('SKIP THE OPENING', B2.x + B2.w / 2, B2.y + 5, PAL.gold1, { small: true, align: 'center', outline: null }); }
+  const foot = H - PIC_FOOT, gy = foot - 48, cx = Math.round(W / 2), r = Math.round, ease = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, T = game.real, soft = LOWFX;
+  const big = (an, fr, y, dx = 0) => { const f = SPR.opening && frameOf('opening', an, fr); if (f && IMG.opening) ctx.drawImage(IMG.opening, f.x, f.y, f.w, f.h, r(cx - f.w / 2 + dx), r(y), f.w, f.h); }, at = (sh, an, fr, x, y, flip, a) => { if (SPR[sh] && SPR[sh].anims[an]) spr(sh, an, Math.floor(fr), r(x), r(y), { flip, alpha: a ?? 1 }); };
+  const bands = (cs, y0 = 0, y1 = foot) => cs.forEach((c, i) => { ctx.fillStyle = c; const a = r(y0 + (y1 - y0) * i / cs.length); ctx.fillRect(0, a, W, r(y0 + (y1 - y0) * (i + 1) / cs.length) - a); }), stars = (y1, n = 60) => { for (let k = 0; k < n; k++) { const q = whash(k, 5, 3), tw = Math.sin(T * (1 + q * 2) + k) > -0.6; ctx.fillStyle = tw ? (k % 5 ? '#6f7a9c' : '#cdd6ee') : '#3d4561'; ctx.fillRect(r(whash(k, 1, 7) * W), r(whash(k, 2, 7) * y1), 1, k % 9 ? 1 : 2); } };
+  const folk = (id, act, x, y, flip, ph = 0, fps) => at('folk', `${id}_${act}`, T * (fps || (act === 'idle' ? 2.9 : act === 'say' ? 6 : (TASK[id] || { fps: 7 }).fps)) + ph, x, y, flip), shade0 = (a, c = '5,3,9') => { ctx.fillStyle = `rgba(${c},${a.toFixed(3)})`; ctx.fillRect(0, 0, W, foot); }, foot0 = (x, y, w) => { ctx.fillStyle = 'rgba(6,4,12,0.4)'; ctx.fillRect(r(x - w / 2), r(y - 1), w, 2); ctx.fillRect(r(x - w / 2 + 2), r(y - 2), w - 4, 4); };
+  const glow1 = (x, y, R0, c, a) => { ctx.globalCompositeOperation = 'lighter'; glowRGB(x, y, R0, c, a); ctx.globalCompositeOperation = 'source-over'; };
+  const P0 = drawNarration, cue = (id, at0, fn) => { const k = `${kind}|${id}`; if (P0.kind !== kind) { P0.kind = kind; P0.done = {}; P0.t0 = T; } if (t >= at0 && !P0.done[k]) { P0.done[k] = 1; fn(); } }; cue('in', 0, () => {});
+  ctx.fillStyle = '#07050b'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, foot); ctx.clip();
+  // Vael and what is under it: `down` 0 shows the city, 1 the depths; `lit` is the share of its windows that burn.
+  const hill = (down, lit, wound) => { const y0 = r(-58 - down * (640 - foot - 58 + 6)), hy = y0 + 236; bands(['#0b0a18', '#0f0e20', '#141229', '#1a1631', '#221b3a', '#2b2140'], 0, Math.max(1, hy + 150)); if (down < 0.5) { stars(hy + 40); ctx.fillStyle = '#e8e4d0'; const mx = r(W * 0.8), my = y0 + 104; for (let v = -13; v <= 13; v++) { const w = Math.floor(Math.sqrt(182 - v * v)); ctx.fillRect(mx - w, my + v, w * 2, 1); } ctx.fillStyle = '#c9c4b4'; for (const [a, b, c] of [[-6, -4, 5], [3, 3, 6], [-3, 7, 4], [5, -6, 3]]) ctx.fillRect(mx + a, my + b, c, 2); }
+    big('hill', 0, y0); const F = SPR.opening && frameOf('opening', 'hill', 0), x0 = cx - 330; if (F && F.win) F.win.forEach(([x, y, w, h, candle], i) => { const X = x0 + x, Y = y0 + y; if (Y < -4 || Y > foot) return; const q = whash(i, 3, 11), on = candle || q < lit; if (!on) return; const fl = whash(i, Math.floor(T * 7), 2) > 0.86; ctx.fillStyle = fl ? '#e08a34' : i % 3 ? '#f2a648' : '#ffd060'; ctx.fillRect(X, Y, w, h); if (w > 2) { ctx.fillStyle = '#7a3a1c'; ctx.fillRect(X + (w >> 1), Y, 1, h); } if (!soft && (candle || i % 3 === 0)) glow1(X + w / 2, Y + h / 2, candle ? 10 : 15, '255,150,60', candle ? 0.35 : 0.22); });
+    if (wound && !soft) { glow1(cx, y0 + 660, 210, '170,30,50', 0.42 + Math.sin(T * 1.3) * 0.08); glow1(cx + 4, y0 + 520, 120, '150,30,60', 0.16 + Math.sin(T * 1.7) * 0.04); } for (let k = 0; k < (wound ? 26 : 0); k++) { const q = whash(k, 9, 4), u = (T * (0.035 + q * 0.03) + q * 7) % 1, y = y0 + 640 - u * 380, w = 10 + (1 - u) * 60, x = cx + Math.sin(u * 14 + k * 2.1) * w * 0.7; ctx.fillStyle = u > 0.9 ? '#5c6f5a' : k % 3 ? '#9fd8a8' : '#d8f2d0'; ctx.fillRect(r(x), r(y), 1, 2); ctx.fillRect(r(x) + 2, r(y), 1, 2); } return y0; };
+  const grave = (up, x, y, i, back) => { at('props', 'gravestone', i & 1, x, y); foot0(x - 22, y + 3, 26); };
+  if (kind === 'vael') hill(ease((t - 1.6) / 7), 0.5, true);
+  else if (kind === 'risen' || kind === 'lie') { const lie = kind === 'lie'; // the Quiet Acre: hands, then those who own them; at the ending the other way round
+    bands(lie ? ['#10132a', '#171a36', '#202243', '#2c2a4e', '#3a3357'] : ['#0a1016', '#0d161b', '#111f21', '#172a28', '#20382f'], 0, gy); stars(gy - 70, 40); for (let k = 0; k < 9; k++) { const x = cx - 300 + k * 78 + (k * 37) % 23; if (k % 3 === 1) at('town2', 'oak', k & 1, x, gy + 2); } at('town2', 'mausoleum', 0, cx + 6, gy + 6); ctx.fillStyle = lie ? 'rgba(24,22,48,0.55)' : 'rgba(10,22,22,0.55)'; ctx.fillRect(0, 0, W, gy);
+    const fw = frameOf('town2', 'fence', 0); if (fw) for (let x = cx % fw.w - fw.w; x < W + fw.w; x += fw.w) at('town2', 'fence', 0, x, gy + 5); big('acre', 0, gy); const rows = [[gy + 12, 84, 0], [gy + 40, 104, 46]]; let n = 0;
+    for (const [y, gap, off] of rows) for (let k = -3; k <= 3; k++, n++) { const x = cx + k * gap + off - 20, q = whash(k + 5, y > gy + 20 ? 1 : 0, 8); if (x < -40 || x > W + 40) continue; grave(0, x + 20, y - 6, n); const s0 = 0.3 + q * 2.2, u = lie ? t - 0.4 - q * 2.6 : t - s0, foe = ['risen', 'risen', 'mourner', 'risen'][n & 3];
+      if (!lie) { const h = Math.min(4, u * 5), up = ease((u - 1.1) / 1.5); if (u > 0 && u < 1.7) at('grave', 'hand', Math.floor(h), x, y + 2); if (up > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, r(y + 2)); ctx.clip(); at('mon_common', `${foe}_walk`, up < 1 ? 2 : T * 5 + n, x + (up >= 1 ? Math.sin(n) * Math.min(26, (u - 2.6) * 7) : 0), y + 54 * (1 - up), n & 1); ctx.restore(); } }
+      else { const dn = ease(u / 1.8); if (dn < 1) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, r(y + 2)); ctx.clip(); at('mon_common', `${foe}_walk`, 2, x, y + 56 * dn, n & 1); ctx.restore(); } if (u > 1.2 && u < 2.2) at('grave', 'hand', 5 + Math.min(3, Math.floor((u - 1.2) * 4)), x, y + 2); if (dn >= 1) { at('props', 'candles', Math.floor(T * 7 + n) % 6, x, y + 3); if (!soft) glow1(x, y - 6, 26, '255,170,80', 0.3 * Math.min(1, u - 1.8)); } } ctx.fillStyle = '#3a2620'; ctx.fillRect(r(x - 9), r(y + 1), 18, 2); ctx.fillRect(r(x - 6), r(y), 12, 1); }
+    for (let k = 0; k < 7; k++) { const x = ((k * 131 + T * (4 + k)) % (W + 240)) - 120, y = gy + 4 + (k * 29) % 42; ctx.fillStyle = lie ? 'rgba(150,150,200,0.05)' : 'rgba(140,200,170,0.06)'; for (let v = 0; v < 4; v++) ctx.fillRect(r(x - 60 + v * 9), y + v * 3, 120 - v * 18, 3); } }
+  else if (kind === 'faces') { // one table, close up: the fire goes out, and then there are lights under the hoods
+    const w2 = W / 2, f2 = foot / 2, c2 = w2 / 2, out = t > 1.5, dark = out ? Math.min(1, (t - 1.5) * 3) : 0; cue('blow', 1.5, () => sfx('breath', { vol: 0.7, rate: 0.8 })); ctx.save(); ctx.scale(2, 2); const q2 = (sh, an, fr, x, y, flip) => at(sh, an, fr, x, y, flip), wl = frameOf('home', 'wall', 0);
+    for (let x = c2 - wl.w * 1.5; x < w2; x += wl.w) ctx.drawImage(IMG.home, wl.x, wl.y, wl.w, wl.h, r(x), r(f2 - 26 - wl.h), wl.w, wl.h); ctx.fillStyle = '#1b1220'; ctx.fillRect(0, 0, w2, Math.max(0, r(f2 - 26 - wl.h))); ctx.fillStyle = '#3a2219'; ctx.fillRect(0, r(f2 - 26), w2, 40); for (let k = 0; k < 6; k++) { ctx.fillStyle = k & 1 ? '#43281c' : '#352016'; ctx.fillRect(0, r(f2 - 26 + k * 5), w2, 4); }
+    q2('home', 'hearth', out ? 0 : 1 + T * 9 % 8, c2 - 92, f2 - 22); q2('home', 'cupboard', 0, c2 + 92, f2 - 22); [['peasant', -46, false, 0], ['penitent', -15, false, 2], ['peasant2', 17, true, 1], ['pell', 48, true, 3]].forEach(([id, x, fl, ph]) => q2('folk', `${id}_idle`, T * 2.9 + ph, c2 + x, f2 - 5, fl)); q2('home', 'table', 0, c2, f2 + 7); ctx.restore();
+    if (!out) { ctx.fillStyle = '#20120f'; [[-46, 0], [-15, 1], [17, 2], [48, 3]].forEach(([x, i]) => ctx.fillRect(cx + x * 2 + (x < 0 ? -4 : -14), foot - 104 + [2, 0, 3, 1][i] * 2, 18, 12)); } // no lights yet
+    if (!out && !soft) { glow1(cx - 184, foot - 76, 150, '255,140,60', 0.4 + Math.sin(T * 11) * 0.05); glow1(cx + 24, foot - 70, 90, '255,190,100', 0.3); } shade0(0.12 + dark * 0.78); if (!out) for (let k = 0; k < 1; k++) shade0(0);
+    if (out) [[-46, 0], [-15, 1], [17, 2], [48, 3]].forEach(([x, i]) => { const u = (t - 2.3 - i * 0.45) * 3; if (u <= 0) return; const a = Math.min(1, u) * (whash(i, Math.floor(T * 5), 6) > 0.93 ? 0.4 : 1), X = cx + x * 2 + (x < 0 ? 5 : -5), Y = foot - 98 + [2, 0, 3, 1][i] * 2, c = ['255,190,90', '240,90,60', '150,220,255', '180,240,150'][i]; ctx.fillStyle = `rgba(${c},${a})`; if (i === 0) { ctx.fillRect(X - 6, Y, 5, 2); ctx.fillRect(X + 3, Y, 5, 2); } else if (i === 1) ctx.fillRect(X - 5, Y, 11, 2); else if (i === 2) { ctx.fillRect(X, Y - 5, 2, 10); } else { ctx.fillRect(X, Y - 5, 2, 12); ctx.fillRect(X - 4, Y - 1, 10, 2); } if (!soft) glow1(X, Y, 24, c, a * 0.4); }); }
+  else if (kind === 'choir') { big('nave', 0, gy - 250 + Math.min(50, Math.max(0, 240 - gy) * 0.5)); big('flags', 0, gy); const K = [[-1, 150], [-1, 206], [-1, 262], [1, 150], [1, 206], [1, 262]]; for (const s0 of [-1, 1]) { at('props', 'candelabra', Math.floor(T * 7 + s0) % 6, cx + s0 * 92, gy + 12); if (!soft) glow1(cx + s0 * 92, gy - 24, 60, '255,170,80', 0.32); }
+    if (!soft) for (const i of [-2, -1, 0, 1, 2]) { const x = cx + i * 128, a = 0.05 + 0.02 * Math.sin(T * 0.9 + i); ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let v = 0; v < 5; v++) { ctx.fillStyle = `rgba(${i & 1 ? '120,60,190' : '190,60,70'},${a * 0.5})`; ctx.beginPath(); ctx.moveTo(x - 18 + v * 3, gy - 180); ctx.lineTo(x + 18 - v * 3, gy - 180); ctx.lineTo(x + 74 - v * 5, foot); ctx.lineTo(x + 6 + v * 5, foot); ctx.fill(); } ctx.restore(); }
+    for (let k = 0; k < 2; k++) { ctx.fillStyle = PAL.outline; ctx.fillRect(cx - 34 - k * 8, gy + 8 + k * 6, 68 + k * 16, 8); ctx.fillStyle = k ? '#5d5670' : '#787090'; ctx.fillRect(cx - 33 - k * 8, gy + 9 + k * 6, 66 + k * 16, 3); ctx.fillStyle = '#3e384f'; ctx.fillRect(cx - 33 - k * 8, gy + 12 + k * 6, 66 + k * 16, 3); } foot0(cx, gy + 11, 22); folk('vane', t % 7 < 4.5 ? 'say' : 'idle', cx, gy + 11, false);
+    K.forEach(([s0, d], i) => { foot0(cx + s0 * d, gy + 26 + (i % 3 & 1) * 8, 20); folk('priest', 'task', cx + s0 * d, gy + 26 + (i % 3 & 1) * 8, s0 > 0, i * 0.35 + (s0 > 0 ? 0.6 : 0)); }); [[-70, 42], [-28, 46], [22, 45], [66, 42]].forEach(([x, y], i) => { foot0(cx + x, gy + y, 20); at('folk', `${['penitent', 'peasant', 'peasant2', 'penitent'][i]}_bow`, Math.min(4, Math.max(0, (t - 0.8 - i * 0.2) * 6)), cx + x, gy + y, i > 1); });
+    if (!soft) for (let k = 0; k < 18; k++) { const u = (T * 0.05 + whash(k, 2, 5)) % 1; ctx.fillStyle = 'rgba(255,220,170,0.35)'; ctx.fillRect(r(whash(k, 3, 5) * W + Math.sin(T + k) * 6), r(gy - u * 200), 1, 1); } }
+  else if (kind === 'gate') { bands(['#0c0d1a', '#121325', '#191a30', '#22213a'], 0, gy); stars(80, 30); const k = t < 0.9 ? 0 : t < 1 ? 1 : t < 1.08 ? 2 : t < 1.16 ? 3 : 4, hit = Math.max(0, 1 - (t - 1.16) * 4) * (t > 1.16 ? 1 : 0), sh = opt('shake') ? r(Math.sin(T * 80) * 2 * hit) : 0, ty = gy + 18 + sh; cue('gate', 0.85, () => sfx('gate_lock', { vol: 0.8, rate: 0.9 })); cue('thud', 1.14, () => sfx('land_stone', { vol: 0.8, rate: 0.7 }));
+    const wf = frameOf('town2', 'wallface', 0), G1 = frameOf('town2', 'gate', 0), gx = cx - r(G1.w / 2); if (wf) for (const s0 of [-1, 1]) for (let i = 0; i < 3; i++) ctx.drawImage(IMG.town2, wf.x, wf.y, wf.w, wf.h, r(s0 < 0 ? gx - (i + 1) * wf.w : gx + G1.w + i * wf.w), r(ty - 4 - wf.h), wf.w, wf.h); big('flags', 1, gy + 14); ctx.drawImage(IMG.town2, G1.x, G1.y, G1.w, G1.h, gx, ty - G1.h, G1.w, G1.h); { const f = SPR.opening && frameOf('opening', 'fallen', k); if (f && IMG.opening) ctx.drawImage(IMG.opening, f.x, f.y, f.w, f.h, gx + 118, ty - G1.h + 194, f.w, f.h); }
+    if (t > 1.16 && t < 2.4) for (let q = 0; q < 26; q++) { const u = (t - 1.16) / 1.2, a = whash(q, 1, 9) - 0.5; ctx.fillStyle = `rgba(150,136,130,${(0.5 * (1 - u)).toFixed(2)})`; ctx.fillRect(r(cx - 8 + a * 100 + a * u * 90), r(ty - 3 - u * 18 * whash(q, 2, 9)), 3, 2); } for (const x of [gx + 59, gx + 287]) if (!soft) glow1(x, ty - 290, 40, '255,130,50', 0.3);
+    at('city', 'wagon', 0, cx - 128, gy + 36); foot0(cx - 52, gy + 38, 20); folk('peasant', 'idle', cx - 52, gy + 38, false); foot0(cx - 78, gy + 45, 20); folk('peasant2', 'idle', cx - 78, gy + 45, false, 2); for (const [x, y, fl] of [[60, 26, true], [104, 30, true]]) { foot0(cx + x, gy + y, 20); folk('guard', t > 2.4 ? 'task' : 'idle', cx + x, gy + y, fl, x * 0.03); } at('town2', 'brazier', T * 9 % 8, cx + 160, gy + 32); if (!soft) glow1(cx + 160, gy + 8, 70, '255,140,60', 0.35 + Math.sin(T * 9) * 0.04); }
+  else if (kind === 'pool') { const wl = frameOf('home', 'wall', 3); ctx.fillStyle = '#150d12'; ctx.fillRect(0, 0, W, gy); for (const y of [gy - wl.h * 3, gy - wl.h * 2, gy - wl.h]) for (let x = cx - wl.w * 2; x < W; x += wl.w) ctx.drawImage(IMG.home, wl.x, wl.y, wl.w, wl.h, r(x), y, wl.w, wl.h); for (let y = 0, k = 0; y < foot - gy; k++) { const h = 6 + k; ctx.fillStyle = k & 1 ? '#3b241c' : '#442a20'; ctx.fillRect(0, gy + y, W, h); ctx.fillStyle = '#24140f'; ctx.fillRect(0, gy + y + h - 1, W, 1); for (let x = (k * 71) % 90; x < W; x += 90) ctx.fillRect(x, gy + y, 1, h); y += h; }
+    ctx.fillStyle = 'rgba(12,6,14,0.45)'; ctx.fillRect(0, 0, W, gy); at('home', 'hearth', 1 + T * 9 % 8, cx - 210, gy + 4); at('home', 'cupboard', 0, cx + 196, gy + 4); at('props', 'rm_barrels', 0, cx + 250, gy + 10); at('props', 'rm_barrels', 1, cx - 272, gy + 10); for (const x of [-116, 0, 116]) { ctx.fillStyle = '#0b0710'; ctx.fillRect(cx + x, 0, 1, gy - 132); at('props', 'candelabra', Math.floor(T * 7 + x) % 6, cx + x, gy - 96); if (!soft) glow1(cx + x, gy - 124, 74, '255,170,80', 0.3); } // the slate with the odds
+    { const x = cx + 88, y = gy - 78; ctx.fillStyle = '#5a3a24'; ctx.fillRect(x - 2, y - 2, 62, 46); ctx.fillStyle = '#1a2220'; ctx.fillRect(x, y, 58, 42); ctx.fillStyle = '#c8d0c4'; for (let k = 0; k < 4; k++) { const n = [12, 7, 17, 3][k]; for (let q = 0; q < n && t > 0.5 + k * 0.5 + q * 0.06; q++) if (q % 5 === 4) for (let v = 0; v < 8; v++) ctx.fillRect(x + 4 + q * 3 - 11 + r(v * 1.4), y + 13 - v + k * 10 - 5, 1, 1); else ctx.fillRect(x + 4 + q * 3, y + 5 + k * 10 - 1, 1, 6); } }
+    const crowd = [['peasant', -150, 8, 0], ['peasant2', -108, 4, 2], ['peasant', -72, 2, 5], ['guard', 74, 3, 1], ['peasant2', 112, 5, 4], ['peasant', 152, 9, 3]]; for (const [id, x, y, ph] of crowd) { foot0(cx + x, gy + y + 8, 20); folk(id, id === 'peasant' ? 'task' : id === 'guard' ? 'idle' : 'say', cx + x, gy + y + 8, x > 0, ph); } at('town2', 'pool', T * 3 % 3, cx, gy + 38); if (!soft) glow1(cx, gy + 14, 130, '130,110,255', 0.4 + Math.sin(T * 2) * 0.05);
+    { const n = SPR[saintSheet()] ? saintSheet() : 'saint', x = cx, y = gy + 18; ctx.save(); ctx.globalAlpha = 0.62 + Math.sin(T * 6) * 0.08; ctx.globalCompositeOperation = 'lighter'; spr(n, 'run', Math.floor(T * 12), x, r(y - 4 + Math.sin(T * 2) * 2), {}); ctx.restore(); for (let k = 0; k < 14; k++) { const u = (T * 0.5 + k / 14) % 1; ctx.fillStyle = `rgba(190,180,255,${(0.7 * (1 - u)).toFixed(2)})`; ctx.fillRect(r(cx + (whash(k, 4, 4) - 0.5) * 70), r(gy + 16 - u * 60), 1, 2); } }
+    foot0(cx - 34, gy + 47, 20); folk('barkeep', 'say', cx + 128, gy + 42, true); foot0(cx - 122, gy + 46, 20); folk('peasant', 'task', cx - 122, gy + 44, false, 6); }
+  else if (kind === 'bells' || kind === 'ring') { const dawn = kind === 'ring', hx = cx - 330, F = SPR.opening && frameOf('opening', 'hill', 0); bands(dawn ? ['#1a1838', '#2a2148', '#452c56', '#6d3c5c', '#a35a58', '#d08a5c'] : ['#0b0a18', '#0f0e20', '#141229', '#1a1631', '#221b3a', '#2b2140'], 0, gy + 40); if (!dawn) stars(gy, 50); // the roofs of the city far below, through the openings
+    if (F && IMG.opening) { for (const [a, w, dx, dy] of [[20, 230, -330, 0], [410, 230, -110, -8], [60, 230, 110, 6]]) ctx.drawImage(IMG.opening, F.x + a, F.y + 150, w, 190, cx + dx, gy - 70 + dy, w, 190); ctx.fillStyle = dawn ? 'rgba(90,50,80,0.45)' : 'rgba(16,14,34,0.62)'; ctx.fillRect(0, gy - 120, W, 200); for (let k = 0; k < 26; k++) { if (whash(k, 7, 2) > (dawn ? 0.95 : 0.5)) continue; ctx.fillStyle = k % 3 ? '#e08a34' : '#ffd060'; ctx.fillRect(r(cx - 300 + whash(k, 8, 2) * 600), r(gy - 14 + whash(k, 9, 2) * 40), 2, 3); } }
+    const oy = Math.min(44, Math.max(0, 250 - foot) * 0.8); big('belfry', 0, foot - 236 + oy); const w0 = 2.35, A0 = Math.min(1, t / 2.4), a = Math.sin(t * w0) * A0, cy0 = foot - 212 + oy; for (const [dx, ph, k0] of [[-206, 0.9, 0.4], [206, 2.1, 0.4], [0, 0, 0.62]]) { const q = dx ? Math.sin(t * w0 * 1.06 + ph) * A0 * k0 : a * k0, i = Math.min(6, r(Math.abs(q) * 6)), f = SPR.opening && frameOf('opening', 'bell', i); if (f && IMG.opening) { ctx.save(); ctx.translate(cx + dx, cy0); if (q < 0) ctx.scale(-1, 1); ctx.drawImage(IMG.opening, f.x, f.y, f.w, f.h, -f.ax, -f.ay, f.w, f.h); ctx.restore(); } }
+    const beat = Math.floor((t * w0 + 0.6) / Math.PI), bt = t - (beat * Math.PI - 0.6) / w0; if (beat !== P0.beat) { P0.beat = beat; if (beat > 0 && t > 0.8) sfx('bell_great', { vol: dawn ? 0.62 : 0.5, rate: beat & 1 ? 0.94 : 1, gap: 0.2 }); } if (beat > 0 && !soft) for (let g = 0; g < 2; g++) { const R0 = 54 + bt * 130 - g * 22; if (R0 > 40) for (let k = 0; k < 72; k++) { if ((k * 7 + g * 3) % 5 === 0) continue; const an = k / 72 * Math.PI * 2; ctx.fillStyle = `rgba(255,214,120,${Math.max(0, 0.5 - bt * 0.45).toFixed(2)})`; ctx.fillRect(r(cx + Math.cos(an) * R0), r(cy0 + 100 + Math.sin(an) * R0 * 0.8), 2, 1); } }
+    for (let k = 0; k < 9; k++) { const u = t * 0.35 - 0.3 - k * 0.05; if (u < 0 || u > 1) continue; const x = cx + (whash(k, 1, 6) - 0.3) * 120 + u * W * 0.6, y = foot - 60 - u * 170 - whash(k, 2, 6) * 30; at('town2', 'crow', 1 + Math.floor(T * 12 + k) % 3, x, y, true); } }
+  else if (kind === 'steps') { const d = ease(t / 6), mix = (a, b) => `rgb(${a.map((v, i) => r(v + (b[i] - v) * d)).join(',')})`; bands([mix([20, 18, 44], [44, 36, 84]), mix([28, 22, 54], [70, 48, 100]), mix([40, 28, 62], [118, 66, 104]), mix([56, 36, 68], [176, 96, 98]), mix([76, 46, 70], [226, 146, 104])], 0, gy); at('town2', 'cathedral', 0, cx, gy + 8); big('steps', 0, gy + 4); shade0(0.42 * (1 - d * 0.7), '14,10,34'); if (!soft) { glow1(cx - W * 0.42, gy - 60, 260, '255,150,90', 0.3 * d); glow1(cx, gy - 40, 70, '255,170,80', 0.3); }
+    const n = SPR[saintSheet()] ? saintSheet() : 'saint', D = SPR[n].anims.die, sx = cx + 8, sy = Math.min(gy + 34, foot - 14); foot0(sx, sy, 44); spr(n, 'die', D.length - 1, sx, sy, {}); if (!soft) glow1(sx, sy - 6, 40, '255,210,120', 0.25 + Math.sin(T * 2) * 0.06); const go = (id, from, to, t0, y) => { const u = ease((t - t0) / 2.6), x = cx + from + (to - from) * u, m = u > 0 && u < 1; foot0(x, y, 20); if (m && id === 'guard') at('town2', 'guard_walk', T * 10, x, y, to < from); else if (u >= 1 && id === 'odile') at('folk', 'odile_bow', Math.min(4, (t - t0 - 2.6) * 6), x, y, to < 0 ? false : true); else at('folk', `${id}_${m ? 'walk' : 'idle'}`, T * (m ? 10 : 2.9), x, y, m ? to < from : to > 0); };
+    go('guard', -W * 0.6, -70, 0.3, gy + 30); go('odile', -W * 0.72, -34, 1, gy + 40); go('guard', W * 0.62, 92, 0.6, gy + 32); }
+  else if (kind === 'door' || kind === 'lantern' || kind === 'answer') { // below the thirtieth Station
+    const up = kind === 'answer' ? ease((t - 0.8) / 1.6) : 0, knock = kind !== 'answer' || t < 0.8 ? T % 2.4 : 9, kn = [0, 0.32, 0.64].some((q) => knock >= q && knock < q + 0.09), sh = kn && opt('shake') ? 1 : 0; if (kind !== 'answer') { const b = Math.floor(T / 2.4); if (P0.kn !== b) { P0.kn = b; for (const q of [0, 320, 640]) setTimeout(() => { if (game.state === 'dialog') sfx('knock', { vol: 0.8, rate: 0.62, gap: 0 }); }, q); } }
+    big('rock', 0, gy - 236, sh); big('flags', 1, gy + 12); const lamp = kind === 'door' ? 0.55 : 1, n = SPR[saintSheet()] ? saintSheet() : 'saint', sx = cx + (kind === 'door' ? -96 + ease(t / 2) * 34 : -62), sy = gy + 38, lx = sx + 17, ly = sy - 40; shade0(0.62 - lamp * 0.2, '5,3,10');
+    { const a = 0.5 + 0.3 * up + (kn ? 0.3 : 0), c = up > 0.5 ? '255,232,180' : '214,60,60'; ctx.fillStyle = `rgba(${c},${a})`; ctx.fillRect(cx - 43, gy + 11, 87, 2); ctx.fillRect(cx, gy - 176, 1, 188); if (!soft) { glow1(cx, gy + 12, 90 + up * 60, c, 0.45 * a + (kn ? 0.2 : 0)); glow1(cx, gy - 70, 60 + up * 90, c, 0.12 + up * 0.3); } if (kn) for (let k = 0; k < 8; k++) { ctx.fillStyle = '#8c8090'; ctx.fillRect(r(cx - 60 + whash(k, Math.floor(T / 2.4), 3) * 120), r(gy - 150 + knock * 120 + k * 9), 1, 2); } }
+    foot0(sx, sy, 24); spr(n, kind === 'door' && t < 2 ? 'run' : 'idle', Math.floor(T * (kind === 'door' && t < 2 ? 9 : 5)), r(sx), sy, {}); ctx.fillStyle = '#0b0710'; ctx.fillRect(r(lx - 4), ly - 1, 9, 12); ctx.fillStyle = '#c08a34'; ctx.fillRect(r(lx - 3), ly, 7, 2); ctx.fillRect(r(lx - 3), ly + 8, 7, 2); ctx.fillRect(r(lx), ly - 5, 1, 5); ctx.fillStyle = T * 7 % 2 < 1 ? '#fff0b8' : '#ffd878'; ctx.fillRect(r(lx - 2), ly + 2, 5, 6); if (!soft) { glow1(lx, ly + 4, 60 + lamp * 90, '255,200,110', 0.35 + lamp * 0.2 + Math.sin(T * 8) * 0.03); } 
+    if (kind !== 'door') { const u = Math.min(1, t / 3), L2 = [19, 15, 21, 12, 17]; ctx.fillStyle = '#ffd98a'; L2.forEach((w, i) => { for (let q = 0; q < w; q++) if (whash(q, i, 5) > 0.3 && (i + q / w) / 5 < u) ctx.fillRect(cx + (i & 1 ? 4 : -40) + q * 2, gy - 118 + i * 5, 1, 2 + (whash(q, i, 6) > 0.6 ? 1 : 0)); }); }
+    if (up > 0 && !soft) for (let k = 0; k < 40; k++) { const u = (T * 0.3 + whash(k, 1, 2)) % 1; ctx.fillStyle = `rgba(255,236,190,${(0.8 * up * (1 - u)).toFixed(2)})`; ctx.fillRect(r(cx + (whash(k, 2, 2) - 0.5) * (90 + u * 140)), r(gy + 10 - u * 170), 1, 1); } }
+  else if (kind === 'city') hill(0.62 * (1 - ease((t - 0.2) / 3.4)), 0.12 + ease((t - 1.6) / 4.5) * 0.9, true);
+  if (t < 0.5) shade0(1 - t * 2); ctx.restore();
 }
-const STORY_VESTRY = [ // round 177: seven lines cut to five
-  ['odile', 'EASY. DO NOT TRY TO STAND YET. THE WATCH FOUND YOU ON THE CATHEDRAL STEPS AT DAWN: NO NAME, NO MEMORY, NOT A SCRATCH ON YOU.'],
-  ['odile', 'I AM SISTER ODILE. THIS IS VAEL, AND OUR DEAD DO NOT STAY DOWN. EVERY NIGHT THEY CLIMB OUT OF THE WOUND UNDER THE CATHEDRAL.'],
-  ['odile', 'DO NOT LOOK FOR A MIRROR. YOU HAVE NO FACE. NOBODY HAS, SINCE THE NIGHT THE DEAD FIRST ROSE. THE LIGHTS ARE HOW WE KNOW SOMEONE IS STILL INSIDE.'],
-  ['odile', 'A SAINT GOES DOWN AND CLOSES THE WOUND FOR A WHILE. NOBODY REMEMBERS ANYTHING, COMING BACK UP. THE CHOIR CALLS THAT MERCY.'],
-  ['vane', 'SO THIS IS THE NEW ONE. I AM ARCHDEACON VANE, AND I SPEAK FOR THE CHOIR. TONIGHT THE DEAD COME UP. TOMORROW YOU GO DOWN.'],
-  ['odile', 'TODAY, LEARN THE CITY. I WILL SEND YOU TO FOUR PEOPLE. EACH HAS SOMETHING YOU WILL NEED.'],
-]
+function narrFrame(first) {
+  // The words: a dark band with a gold line, SKIP top right.
+  const foot = H - PIC_FOOT; ctx.fillStyle = '#07050b'; ctx.fillRect(0, foot, W, H - foot); ctx.fillStyle = '#8a6a30'; ctx.fillRect(0, foot, W, 1); ctx.fillStyle = '#2a2030'; ctx.fillRect(0, foot + 1, W, 1);
+  const B = narrSkip(); ctx.fillStyle = 'rgba(11,7,16,0.7)'; ctx.fillRect(B.x, B.y, B.w, B.h); text('SKIP', B.x + B.w / 2, B.y + 5, PAL.stone1, { small: true, align: 'center', outline: null });
+  const B2 = first && narrSkipAll(); if (B2) { ctx.fillStyle = 'rgba(11,7,16,0.7)'; ctx.fillRect(B2.x, B2.y, B2.w, B2.h); text('SKIP THE OPENING', B2.x + B2.w / 2, B2.y + 5, PAL.gold1, { small: true, align: 'center', outline: null }); }
+}
+function renderNarration(d) { // a picture and its line, typed out in the middle of the band
+  const full = caseOf(String(d.lines[d.i] ?? '')), kind = (d.act && d.act[d.i]) || (NARRATION[d.i] || [])[1]; openArt(); layerBreak(); const W0 = W, H0 = H; ctx.fillStyle = '#07050b'; ctx.fillRect(0, 0, W, H); ctx.save(); try { W = Math.min(W0, 656); H = Math.min(H0, 312); ctx.translate(Math.round((W0 - W) / 2), H0 - H); drawNarration(kind, d.t); } catch (err) { logError('narration', err); } W = W0; H = H0; ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; narrFrame(d.lines[0] === NARRATION[0][0]);
+  const L = wrapW(full, Math.min(W - 84, 460)), lh = 14, y0 = Math.round(H - PIC_FOOT / 2 - L.length * lh / 2 + 1); let left = Math.floor(d.t * 45); const done = left >= full.length; L.forEach((l, i) => { if (left <= 0) return; const s = l.slice(0, left); text(s, Math.round(W / 2 - textW(l, 1.1) / 2), y0 + i * lh, PAL.cloth0, { outline: null, sc: 1.1 }); left -= l.length + 1; });
+  for (let i = 0; i < d.lines.length; i++) { ctx.fillStyle = i <= d.i ? PAL.gold1 : '#39415a'; ctx.fillRect(Math.round(W / 2 - d.lines.length * 3 + i * 6), H - 5, 3, 2); } if (done) { const u = Math.floor(game.real * 2.5) % 2; ctx.fillStyle = PAL.gold1; for (let k = 0; k < 4; k++) ctx.fillRect(W - 23 + k, H - 24 + u + k, 7 - k * 2, 1); }
+}
+const STORY_VESTRY = [['odile', 'EASY. THE WATCH FOUND YOU ON THE STEPS AT DAWN. NO NAME, AND NOT A SCRATCH ON YOU.'], ['odile', 'I AM SISTER ODILE. AT NIGHT OUR DEAD CLIMB OUT OF THE WOUND, AND A SAINT GOES DOWN TO PUT THEM BACK. THAT IS YOU.'], ['odile', 'DO NOT LOOK FOR A MIRROR. YOU HAVE NO FACE. NONE OF US HAS.'], ['vane', 'SO THIS IS THE NEW ONE. TONIGHT THE DEAD COME UP. TOMORROW YOU GO DOWN.'], ['odile', 'THAT WAS THE ARCHDEACON. HE DOES NOT ASK. GO AND MEET THE CITY FIRST. FOUR PEOPLE HAVE SOMETHING FOR YOU.']] // round 177: seven lines cut to five; round 225: said on the cathedral steps, with both of them there
 // The walk through Vael: four people to talk to, then night falls on the Quiet Acre.
 const WALK_GOALS = [['talk_hollis', 1, 'TALK TO HOLLIS'], ['talk_pell', 1, 'TALK TO BROTHER PELL'], ['talk_barkeep', 1, 'TALK TO THE BOOKIE'], ['talk_crier', 1, 'TALK TO THE TOWN CRIER']]; // round 177: short, so they fit a small phone (the arrow shows where)
 const WALK_LINES = {
-  hollis: ['SO YOU ARE THIS YEAR\'S. HERE: THE CHOIR PAYS ME TO KEEP YOUR WEAPON. IT KEEPS COMING BACK UP WITHOUT YOU, SOMEHOW.', 'THE GATES HAVE BEEN SHUT SINCE THE DEAD FIRST ROSE. NO IRON IN FORTY YEARS. THE CHOIR SAYS IT IS FOR OUR SAFETY.'],
-  pell: ['A SAINT! GENUINE! YOU WILL WANT A RELIC OF SAINT OSANNE. EVERY SAINT DOES.', 'SHE IS IN EVERY CHAPEL IN VAEL: A WOMAN WALKING, WITH A LANTERN HELD UP. THE CHOIR\'S OWN SAINT, THEY SAY, THOUGH NOBODY REMEMBERS WHY SHE CARRIES THE LANTERN. HER FACE WENT DARK WITH OURS, EVEN IN THE PAINT.'],
-  barkeep: ['THERE YOU ARE. THE GILDED LAMB HAS YOU AT THREE TO ONE NOT TO LAST YOUR FIRST NIGHT. THE WHOLE CITY WATCHES IN THE POOL.', 'FUNNY. THE WAY YOU STAND IS FAMILIAR. THEN AGAIN, WITH NO FACES, ALL SAINTS LOOK ALIKE.'],
-  crier: ['HEAR YE! THE NEW SAINT WALKS AMONG US!', 'HEAR YE! THE QUIET ACRE IS CHAINED AT DUSK! THE DEAD OF VAEL ARE TO STAY IN THEIR GRAVES, BY ORDER OF THE CHOIR!'],
+  hollis: ['SO YOU ARE THIS YEAR\'S. HERE IS YOUR WEAPON. IT ALWAYS COMES BACK UP. THE HAND THAT HELD IT DOES NOT.', 'THE GATES ARE SHUT AND NO IRON COMES IN. I MELT DOWN THE BUCKLES OF THE DEAD.'],
+  pell: ['A RELIC OF SAINT OSANNE? GENUINE. SHE HANGS IN EVERY CHAPEL IN VAEL, WALKING, WITH A LANTERN HELD UP.', 'ASK THE CHOIR WHAT THE LANTERN IS FOR. THEY CHANGE THE SUBJECT.'],
+  barkeep: ['THREE TO ONE YOU DO NOT LAST THE NIGHT. NOTHING PERSONAL. THE WHOLE CITY WATCHES IN MY POOL.', 'FUNNY. I KNOW THE WAY YOU STAND. I MUST BE THINKING OF LAST YEAR\'S.'],
+  crier: ['HEAR YE! THE NEW SAINT WALKS AMONG US!', 'HEAR YE! THE QUIET ACRE IS CHAINED AT DUSK! THE DEAD ARE TO STAY IN THEIR GRAVES, BY ORDER OF THE CHOIR!'],
 };
-const WALK_NIGHT = [['crier', 'HEAR YE... WAS THAT A CHAIN? STAND BACK, SAINT! STAND BACK!'], ['odile', 'THE ACRE\'S CHAINS HAVE GIVEN WAY. THE DEAD ARE UP, SAINT, RIGHT HERE IN THE CITY.'], ['odile', 'LOOK AT THEIR LIGHTS. THE SHAPE IS WRONG. WHATEVER LOOKS OUT OF THEM NOW, IT IS NOT WHO WE BURIED.'], ['odile', 'THIS IS WHAT YOU ARE FOR. WALK AT THEM AND YOUR WEAPON DOES THE REST. I WILL BE BEHIND YOU.']];
-const WALK_AFTER = [['odile', 'THEY ARE DOWN. ALL OF THEM. THE CITY SLEPT THROUGH IT, AS IT ALWAYS DOES.'], ['odile', 'VANE WILL WANT YOU NOW. GO TO HIM; HE IS BY THE CATHEDRAL DOORS.']];
+const WALK_NIGHT = [['crier', 'HEAR YE... WAS THAT A CHAIN?'], ['odile', 'THE ACRE HAS GIVEN WAY. THEY ARE UP, SAINT, INSIDE THE WALLS.'], ['odile', 'WHATEVER LOOKS OUT OF THEM, IT IS NOT WHO WE BURIED. WALK AT THEM. YOUR WEAPON DOES THE REST.']];
+const WALK_AFTER = [['odile', 'THEY ARE DOWN. THE CITY SLEPT THROUGH IT. IT ALWAYS DOES.'], ['odile', 'VANE WANTS YOU NOW. HE IS BY THE CATHEDRAL DOORS.']];
 const walkActive = () => { const q = qOf('walk_vael'); return q && q.st === 'active'; };
 function walkTalk(npc) {
   const q = qOf('walk_vael'), key = `talk_${npc}`; if (!q || SAVE.walkDone || q.st !== 'active' || !WALK_LINES[npc] || (q.c[key] || 0) >= 1) return false;
@@ -11343,8 +11477,8 @@ function questFanfare(big) {
 }
 // Round 152: a banner that waits for the district's name card to fade, so the two never sit on top of each other.
 // Round 223: a message for Vael waits its turn: not in a menu or a talk, and not while another message or a slip is being read.
-function townSay(msg, ms, t) { setTimeout(() => { if (game.scene !== 'town') return; if (game.state !== 'play' || game.dialog || game.told || game.toast) return townSay(msg, 600, t); toast(msg, t); game.toastColor = PAL.gold1; }, ms); }
-function bannerSoon(b, ms = 0) { setTimeout(() => { const wait = Math.max(0, 3.5 - (game.real - (game.cardAt || 0))); setTimeout(() => { if (game.scene === 'town' || b.any) { game.banner = { ...b, t: 0 }; } }, wait * 1000); }, ms); }
+function townSay(msg, ms, t) { setTimeout(() => { if (game.scene !== 'town') return; if (game.state !== 'play' || game.dialog || game.told || game.toast || homeSoon()) return townSay(msg, 600, t); toast(msg, t); game.toastColor = PAL.gold1; }, ms); }
+function bannerSoon(b, ms = 0) { setTimeout(() => { const wait = Math.max(0, 3.5 - (game.real - (game.cardAt || 0))); const show = (n) => { if (game.scene !== 'town' && !b.any) return; if (n && (game.state !== 'play' || sceneUp() || (game.banner && game.scene === 'town'))) return setTimeout(() => show(n - 1), 400); game.banner = { ...b, t: 0 }; }; setTimeout(() => show(100), wait * 1000); }, ms); } // round 225: it waits until nobody speaks
 function rewardPiece(ri, il) { for (let i = 0; i < 4000; i++) { const c = rollItem(ri >= 4 ? 9 : 3, il); if (c.ri === ri) { c.run = false; return c; } } return null; }
 // A look given by a quest: it goes to the Plush stall, and a line says so once the reward has been read.
 function lookGrant(tag) { const K = looks(), [t, id] = tag.split(':'); if (!K.own.includes(tag)) K.own.push(tag); setTimeout(() => { const L0 = (t === 'd' ? DYES : t === 'b' ? TRAILS : DASHES).find((c) => c.id === id); if (L0) { toast(`NEW LOOK: ${L0.name}. WEAR IT AT THE PLUSH STALL.`, 3.5); game.toastColor = PAL.rose1; } }, 3200); }
@@ -11481,7 +11615,7 @@ function drawQuestTracker(x, y) {
   game.trackR = null;
   if (!list.length || game.state !== 'play') return y;
   const fold = !!SAVE.trackFold, y0 = y + 6;
-  const w = Math.min(170, Math.round(W * 0.3)), lim = H - 112, sm = { small: true }; let yy = y + 6;
+  const w = Math.min(170, Math.round(W * 0.3)), lim = H - 112, sm = { small: true }; let yy = y + 6, tw = 90;
   for (const id of list) {
     if (yy + 24 > lim) break; shown++;
     const q = QS()[id], d = qDef(id), rows = [];
@@ -11504,12 +11638,12 @@ function drawQuestTracker(x, y) {
     ctx.fillStyle = PAL.outline; ctx.beginPath(); ctx.moveTo(x + 5, yy); ctx.lineTo(x + 10, yy + 5); ctx.lineTo(x + 5, yy + 10); ctx.lineTo(x, yy + 5); ctx.fill();
     ctx.fillStyle = d.daily ? '#ffd155' : '#8ad4ff'; ctx.beginPath(); ctx.moveTo(x + 5, yy + 2); ctx.lineTo(x + 8, yy + 5); ctx.lineTo(x + 5, yy + 8); ctx.lineTo(x + 2, yy + 5); ctx.fill();
     { const pre = d.num ? `${d.num}` : '', pw = pre ? textW(pre, 1, true) + 5 : 0; if (pre) text(pre, x + 14, yy + 1, PAL.gold1, { small: true, bold: true }); text(fitText(d.title, w - 16 - pw, null, true), x + 14 + pw, yy + 1, d.daily ? '#ffd155' : '#8ad4ff', { small: true, bold: true }); } // the number apart, so the title keeps its capitals
-    let ry = yy + 13;
-    for (const [t, done, more] of lines) { if (ry + 10 > lim) break; if (!more) { ctx.fillStyle = done ? PAL.stone3 : PAL.gold1; ctx.fillRect(x + 5, ry + 4, 3, 3); } text(fitText(t, w - 16, null, true), x + 13, ry, done ? PAL.stone3 : PAL.cloth0, sm); ry += 11; }
+    tw = Math.max(tw, textW(d.title, 1, true) + (d.num ? 32 : 18)); let ry = yy + 13;
+    for (const [t, done, more] of lines) { if (ry + 10 > lim) break; tw = Math.max(tw, textW(t, 1, true) + 16); if (!more) { ctx.fillStyle = done ? PAL.stone3 : PAL.gold1; ctx.fillRect(x + 5, ry + 4, 3, 3); } text(fitText(t, w - 16, null, true), x + 13, ry, done ? PAL.stone3 : PAL.cloth0, sm); ry += 11; }
     yy = ry + 5;
   }
   if (all.length > shown && yy + 10 < lim + 12) { text(shown >= all.near ? `${all.length - shown} ELSEWHERE, SEE QUESTS` : `${all.length - shown} MORE IN QUESTS`, x + 13, yy - 1, PAL.cloth1, sm); yy += 11; }
-  game.trackR = { x: x - 2, y: y0 - 2, w, h: yy - y0 };
+  game.trackR = { x: x - 2, y: y0 - 2, w, h: yy - y0, tw: Math.min(w, tw) }; // tw: how wide its words really are
   return yy;
 }
 // Round 223: where the next step of a quest is: 'vael', 'down' (any descent), a region, or 'done'.
@@ -15288,7 +15422,7 @@ function drawFloatBowGhost() {
   sprC('weapon', an, i, x, y, { alpha: 0.45 });
 }
 function drawFloatBowGlow() {
-  const xb = player.xb; if (!xb || player.hp <= 0) return;
+  const xb = player.xb; if (!xb || player.hp <= 0 || sceneUp()) return;
   // The sigil that holds it aloft: a slowly turning ring of gold ticks.
   const r = 13, a0 = xb.t * 0.9;
   for (let k = 0; k < 12; k++) { const a = a0 + k * Math.PI / 6; ctx.fillStyle = `rgba(255,209,85,${k % 3 === 0 ? 0.55 : 0.28})`; ctx.fillRect(Math.round(xb.x + Math.cos(a) * r), Math.round(xb.y + Math.sin(a) * r * 0.45 + 2), k % 3 === 0 ? 2 : 1, 1); }
@@ -18124,7 +18258,7 @@ function update(realDt) {
   if (mus !== game.music) { game.music = mus; AUDIO.set(mus.startsWith('region_') ? REGION_MUSIC[mus.slice(7)] : mus === 'house' ? ['amb_wind'] : mus === 'town' || mus === 'title' ? ['music_town', 'amb_choir', 'amb_town', seasonNow().S.id === 'candles' ? 'amb_crickets' : 'amb_wind'] : mus === 'warden' ? [curDiff().vigil ? 'music_warden' : ['music_warden', 'music_warden', 'music_warden_nave', 'music_warden_ossuary', 'music_warden_hollow'][stratum()]] : mus === 'wound' ? [curDiff().vigil ? 'music_dungeon' : ['music_undercroft', 'music_undercroft', 'music_nave', 'music_ossuary', 'music_hollow'][stratum()]] : []); }
   // The altar's and the forge's fires crackle as the Saint walks by.
   // Near the cathedral doors the chant is sung: the choir rises as the organ falls away.
-  if (game.scene === 'town' && room && player && game.state !== 'title') { const D = room.interact && room.interact.find((q) => q.door); if (D) { const k = Math.max(0, Math.min(1, 1 - (Math.hypot(D.x - player.x, D.y - player.y) - 60) / 480)); AUDIO.level('amb_choir', k); AUDIO.level('music_town', 1 - k * 0.75); } }
+  if (game.scene === 'town' && room && player && game.state !== 'title') { const D = room.interact && room.interact.find((q) => q.door); if (D) { const sung = game.state === 'dialog' && game.dialog && game.dialog.who && game.dialog.who[0] === 'narr' || game.home0 && game.real - game.home0 < 60, k = sung ? 1 : Math.max(0, Math.min(1, 1 - (Math.hypot(D.x - player.x, D.y - player.y) - 60) / 480)); AUDIO.level('amb_choir', k); AUDIO.level('music_town', 1 - k * 0.75); } }
   if (game.scene === 'town' && room && player && game.state !== 'title') { let d = 1e9; for (const S of SITES) if (S.id === 'altar' || S.id === 'forge') d = Math.min(d, Math.hypot(S.x - player.x, room.top * TILE + S.dy - player.y)); AUDIO.level('amb_fire', Math.max(0, Math.min(1, 1 - (d - 60) / 260))); }
   else if (game.music !== 'town') AUDIO.level('amb_fire', 0);
   { const wx = game.scene === 'wound' && room && room.region && game.state !== 'dead' && opt('fx') !== 'off' ? weatherK() : 0; AUDIO.level('amb_rain', room && room.region && room.season === 'flood' ? (wx ? Math.max(0.5, wx) : 0) : room && room.region === 'moor' && room.season !== 'snow' ? wx : game.scene === 'town' && room && room.season === 'flood' && opt('fx') !== 'off' ? 0.45 : 0); AUDIO.level('amb_embers', room && room.region === 'ash' && stormNow() ? 1 : 0); } // round 179: weather sounds
@@ -18132,23 +18266,26 @@ function update(realDt) {
   // Round 154: a story Warden's entrance. While it speaks the view eases toward it (half way from the Saint) and back after.
   { const EE = game.enter && !game.enter.act && (!game.enter.done || game.enter.clock < game.enter.doneAt + 1.1) && !(game.warden && game.warden.dead) && game.state === 'play' && game.scene === 'wound' ? game.enter : game.state === 'play' && room && room.odd && room.odd.id === 'port' && room.odd.slip && room.odd.st !== 'done' && Math.hypot(player.x - room.odd.cap.x, player.y - room.odd.cap.y) < 90 ? { x: room.odd.slip.x, y: room.odd.slip.y - 30 } : game.state === 'play' && room && room.seeks && (game.leanTo = room.seeks.find((q) => q.p.anim === 'lastwin' && Math.hypot(q.x - player.x, q.y - player.y) < 100)) ? { x: game.leanTo.x, y: game.leanTo.y - 130 } : game.state === 'play' && room && room.gr && (game.leanTo = room.gr.find((q) => q.id !== 'clerks' && q.st !== 'done' && Math.hypot(q.x - player.x, q.y - player.y) < 105 && !q.foes.some((f) => !f.dead))) ? { x: game.leanTo.x, y: game.leanTo.y - 120 } : null; // round 218: and toward the slip at the harbour's winch; round 195: the view leans toward the room while its things act
     const I = game.bossIntro, on = I && game.state === 'dialog' && game.scene === 'wound' && I.e && !I.e.dead, O = game.camOff || (game.camOff = { x: 0, y: 0 });
-    let tx = EE ? Math.max(-W * 0.2, Math.min(W * 0.2, (EE.x - player.x) * 0.55)) : on ? Math.max(-W * 0.38, Math.min(W * 0.38, (I.e.x - player.x) * 0.55)) : 0, ty = EE ? Math.max(-H * 0.22, Math.min(H * 0.22, (EE.y - 30 - player.y) * 0.6)) : on ? Math.max(-H * 0.3, Math.min(H * 0.3, (I.e.y - player.y) * 0.55)) : 0, FL = !on && fightLean(EE), k = 1 - Math.exp(-realDt * (EE ? 3 : on ? 4 : 2.2));
+    let tx = EE ? Math.max(-W * 0.2, Math.min(W * 0.2, (EE.x - player.x) * 0.55)) : on ? Math.max(-W * 0.38, Math.min(W * 0.38, (I.e.x - player.x) * 0.55)) : 0, ty = EE ? Math.max(-H * 0.22, Math.min(H * 0.22, (EE.y - 30 - player.y) * 0.6)) : on ? Math.max(-H * 0.3, Math.min(H * 0.3, (I.e.y - player.y) * 0.55)) : 0, FL = !on && fightLean(EE), TS = !on && game.scene === 'town' && game.state === 'dialog' && !(game.dialog && game.dialog.who && game.dialog.who[0] === 'narr'), k = 1 - Math.exp(-realDt * (EE ? 3 : on ? 4 : 2.2));
+    if (TS) { const G0 = game.stage, c = G0 && G0.live ? G0.cast : []; ty = H * 0.27; if (c.length) tx = Math.max(-W * 0.16, Math.min(W * 0.16, (Math.max(player.x, ...c.map((q) => q.x)) + Math.min(player.x, ...c.map((q) => q.x))) / 2 - player.x)); } // round 225: a scene in Vael plays above the box
     if (FL) { if (!EE) { tx = FL[0]; ty = FL[1]; } else ty = Math.min(ty, FL[1]); }
     if (I && !on && I.banner && game.state === 'play') { game.banner = { ...I.banner, t: 0 }; I.banner = null; } // round 157: the name card waits until it has spoken
     if (on && game.enter && !game.enter.act) { safe('enter', () => updateEnter(realDt)); safe('vparts', () => updateVparts(realDt)); for (const q of rings) q.t += realDt; rings = rings.filter((q) => q.t < q.max); game.shake = Math.max(0, game.shake - realDt * 20); } // round 196: its room acts while it speaks
     if (on && I.e.spawnDelay > 0) I.e.spawnDelay -= realDt; else if (on && I.e.state === 'spawn') { I.e.t = Math.min(1.05, I.e.t + realDt); I.e.animT += realDt; } // round 156: the Warden rises while it speaks (play is paused under the dialogue)
-    O.x += (tx - O.x) * k; O.y += (ty - O.y) * k; if (!on && !EE && !FL && Math.abs(O.x) + Math.abs(O.y) < 0.5) { O.x = 0; O.y = 0; if (I && game.state !== 'dialog') game.bossIntro = null; }
+    O.x += (tx - O.x) * k; O.y += (ty - O.y) * k; if (!on && !EE && !FL && !TS && Math.abs(O.x) + Math.abs(O.y) < 0.5) { O.x = 0; O.y = 0; if (I && game.state !== 'dialog') game.bossIntro = null; }
     if (on) game.flash = Math.max(0, game.flash - realDt); // round 196: the flash of its coming stayed on, a grey wash over the whole scene
     I && (I.dim = Math.max(0, Math.min(1, (I.dim || 0) + (on ? realDt : -realDt) * 4)));
-    if (player && room && game.state === 'dialog' && game.scene === 'wound') camFollow(); }
+    if (player && room && game.state === 'dialog' && (game.scene === 'wound' || game.scene === 'town')) camFollow(); }
   if (game.state === 'dead' && game.scene === 'wound') safe('vparts', () => updateVparts(realDt)); // round 183: the light rising from the Saint's fall
   if (game.state === 'dialog' && game.scene === 'wound' && falls.some((f) => f.wd)) { updateFalls(realDt); safe('vparts', () => updateVparts(realDt)); } // round 158: a Warden keeps dying while it speaks its last lines
   if (game.newBuild && game.scene === 'town' && game.state === 'play' && game.real > (game.nbT || 0)) { game.nbT = game.real + 5; game.newBuild = false; checkBuild(); } // round 161: reload once back to plain play in town
   if (game.scene === 'town' && game.state === 'play' && !LOWFX && room && Math.random() < realDt * 2.2) { const n = room.npcs.find((q) => q.talk === 'enchanter'); if (n) vemit(n.x + 6 * (n.face || 1), n.y - 20, { n: 1, ramp: 'holy', sp: 3, up: 14, life: 1.3, grav: -6, size: 2, glow: 3 }); } // round 162: motes rise from the Enchanter's book
-  if (game.toast && game.state !== 'saintlv') { game.toast.t -= realDt; if (game.toast.t <= 0) game.toast = null; } // round 169: a message waits under the level summary
+  if (sceneUp()) game.cardAt = (game.cardAt || 0) + realDt;
+  if (game.toast && game.state !== 'saintlv' && !sceneUp()) { game.toast.t -= realDt; if (game.toast.t <= 0) game.toast = null; } // round 169: a message waits under the level summary
   for (const k of ['dash', 'm1', 'm2', 'pen']) if (HUD[k] && HUD[k].pressed) HUD[k].pressed = Math.max(0, HUD[k].pressed - realDt);
   if (game.state === 'dead' || game.state === 'tally') game.deathT += realDt;
   if (game.state === 'dialog') { if (!game.dialog || !game.dialog.lines) game.state = 'play'; else game.dialog.t += realDt; } // round 160
+  if (game.scene === 'town' && game.stage && (game.state === 'dialog' || game.state === 'play')) safe('stage', () => stageTick(realDt));
   if (game.state === 'stig') { if (game.stig.sac) updateSacrifice(realDt); else game.stig.t += realDt; if (game.stig && game.stig.peek) game.stig.peek.t += realDt; }
   if (game.state === 'loading') { game.loadT += realDt; if (game.loadT > 1.8 && (game.loadT > 6 || !landWait())) newRun(); }
   if (game.state !== 'play') return;
@@ -18391,7 +18528,7 @@ function render() {
   { const x0 = Math.max(0, cx), y0 = Math.max(0, cy), x1 = Math.min(roomCanvas.width, cx + W), y1 = Math.min(roomCanvas.height, cy + H);
     if (x1 > x0 && y1 > y0) ctx.drawImage(roomCanvas, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); }
   for (const d of room.decals) if (d.kind === 'weedmat' || d.kind === 'bonepile' || d.kind === 'web' || d.kind === 'hangchain') continue; else if (d.kind === 'kelp') spr('props', 'kelp', Math.floor(game.real * 2.5 + d.ph), d.x, d.y); else d.kind === 'skullcandle' ? spr('hall', 'skullcandle', Math.floor(game.real * 9 + d.x), d.x, d.y) : spr('props', 'candles', Math.floor(game.real * 9 + d.x), d.x, d.y);
-  windTick(); safe('waves', () => drawWaves(cx, cy)); safe('live', () => drawLive(cx, cy)); // round 206
+  windTick(); safe('waves', () => drawWaves(cx, cy)); safe('live', () => drawLive(cx, cy)); if (game.scene === 'town') safe('tapers', () => drawTapers(cx, cy)); // round 206
   for (const l of room.lights) if (l.sconce) bigFlame(l.x, l.y, l.flick);
   if (room.odd && room.odd.id !== 'port') safe('oddG', drawOddGround); if (room.rare) safe('rareG', drawRareGround); if (room.house) safe('houseG', drawHouseGround); if (room.hall) safe('hallG', drawHall); if (room.seam) safe('seamG', drawCrack);
   if (game.scene === 'town') safe('drawTownGround', () => { drawTownGround(cx, cy); drawRoseLight(); }); // round 204
@@ -18420,7 +18557,7 @@ function render() {
   mark('shadows');
   veilTick();
   // Y-sorted actors and props.
-  const actors = [player, ...(isAnch() && player.hp > 0 && player.shards ? player.shards.map((sh, i) => ({ shardA: sh, si: i, y: sh.y })) : []), ...(isMelee() && player.hp > 0 && player.vd ? player.vd.d.map((d, i) => ({ vdA: d, si: i, y: d.y })) : []), ...(player.xb && player.hp > 0 ? [{ bow: true, y: player.y + (Math.sin(player.xb.ang) > 0.35 ? 3 : -3) }] : []), ...(game.scene === 'wound' ? Array.from({ length: censers() }, (_, ci) => ({ th: true, ci, y: thuriblePos(ci).y + 12 })) : []), ...room.npcs, ...enemies.filter((e) => (e.state !== 'spawn' || e.elite) && !e.under && !(e.spawnDelay > 0) && onScreen(e.x, e.y, cx, cy, 90)), ...falls.filter((f) => !(f.wd && f.soul) && (!f.cr || onScreen(f.e.x, f.e.y, cx, cy, 120))).map((f) => ({ fall: f, y: f.y })), ...room.props.filter((p) => onScreen(p.x, p.y, cx, cy, p.big || 90)), ...gores.filter((g) => onScreen(g.x, g.y, cx, cy, 160)).map((g) => ({ gore: g, y: g.y }))];
+  const actors = [player, ...(isAnch() && player.hp > 0 && player.shards && !sceneUp() ? player.shards.map((sh, i) => ({ shardA: sh, si: i, y: sh.y })) : []), ...(isMelee() && player.hp > 0 && player.vd && !sceneUp() ? player.vd.d.map((d, i) => ({ vdA: d, si: i, y: d.y })) : []), ...(player.xb && player.hp > 0 && !sceneUp() ? [{ bow: true, y: player.y + (Math.sin(player.xb.ang) > 0.35 ? 3 : -3) }] : []), ...(game.scene === 'wound' ? Array.from({ length: censers() }, (_, ci) => ({ th: true, ci, y: thuriblePos(ci).y + 12 })) : []), ...room.npcs, ...enemies.filter((e) => (e.state !== 'spawn' || e.elite) && !e.under && !(e.spawnDelay > 0) && onScreen(e.x, e.y, cx, cy, 90)), ...falls.filter((f) => !(f.wd && f.soul) && (!f.cr || onScreen(f.e.x, f.e.y, cx, cy, 120))).map((f) => ({ fall: f, y: f.y })), ...room.props.filter((p) => onScreen(p.x, p.y, cx, cy, p.big || 90)), ...gores.filter((g) => onScreen(g.x, g.y, cx, cy, 160)).map((g) => ({ gore: g, y: g.y }))];
   for (const w of room.walls || []) for (const [tx, ty] of w.tiles) actors.push({ wall: w, tx, ty, y: ty * TILE + 15 });
   if (room.house && room.house.who.a > 0.02) actors.push({ tenant: room.house.who, y: room.house.who.y }); if (room.house) for (const s of room.house.s || []) if (onScreen(s.x, s.y - 40, cx, cy, 90)) actors.push({ dust: s, y: s.down ? s.y - 14 : s.y });
   if (game.rival && onScreen(game.rival.x, game.rival.y - 30, cx, cy, 90)) actors.push({ rival: game.rival, y: game.rival.y }); if (game.rival2 && onScreen(game.rival2.x, game.rival2.y - 30, cx, cy, 90)) actors.push({ rival: game.rival2, y: game.rival2.y }); if (room.duo) for (const F of room.duo.f) if (onScreen(F.x, F.y - 30, cx, cy, 90)) actors.push({ rival: F, y: F.y });
@@ -18458,7 +18595,7 @@ function render() {
     ctx.restore();
   }
   // Round 163: the crossbow shows through as a faint ghost when a tall prop or a big foe in front of it covers it.
-  if (player.xb && player.hp > 0 && !noBow()) { const xb = player.xb, by = player.y + (Math.sin(xb.ang) > 0.35 ? 3 : -3), covers = (sh, an, fr, x, y, k = 1) => { const A = SPR[sh] && SPR[sh].anims[an]; if (!A) return false; const f = A[(fr || 0) % A.length], ax = f.ax ?? SPR[sh].anchorX ?? f.w / 2, ay = f.ay ?? SPR[sh].anchorY ?? f.h - 1; return f.h * k >= 34 && xb.x > x - ax * k + 3 && xb.x < x + (f.w - ax) * k - 3 && xb.y > y - ay * k + 3 && xb.y < y - 2; };
+  if (player.xb && player.hp > 0 && !noBow() && !sceneUp()) { const xb = player.xb, by = player.y + (Math.sin(xb.ang) > 0.35 ? 3 : -3), covers = (sh, an, fr, x, y, k = 1) => { const A = SPR[sh] && SPR[sh].anims[an]; if (!A) return false; const f = A[(fr || 0) % A.length], ax = f.ax ?? SPR[sh].anchorX ?? f.w / 2, ay = f.ay ?? SPR[sh].anchorY ?? f.h - 1; return f.h * k >= 34 && xb.x > x - ax * k + 3 && xb.x < x + (f.w - ax) * k - 3 && xb.y > y - ay * k + 3 && xb.y < y - 2; };
     const hid = room.props.some((q) => q.y > by && Math.abs(q.x - xb.x) < 60 && covers(q.sheet || 'props', q.anim || q.kind, q.frame, q.x, q.y)) || enemies.some((e) => !e.dead && e.y > by && Math.abs(e.x - xb.x) < 70 && covers(e.def.sheet, e.def.walk, 0, e.x, e.y, e.scaleK || 1));
     xb.hid = hid; if (hid) drawFloatBowGhost(); }
   // Round 46: behind a town building the Saint shows as a faint ghost.
@@ -18509,7 +18646,7 @@ function render() {
   if (inSeam()) safe('seamAir', () => drawSeam(cx, cy)); if (game.seamFade > 0) { ctx.globalAlpha = Math.min(1, game.seamFade); ctx.fillStyle = PAL.outline; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; } // round 216
   mark('light');
   if (game.scene === 'house') drawQuestMarks(cx, cy);
-  if (game.scene === 'town') { drawTownForeground(cx, cy); drawSiteMarkers(cx, cy); drawQuestMarks(cx, cy); drawCrierPlates(cx, cy); }
+  if (game.scene === 'town') { drawTownForeground(cx, cy); if (!sceneUp()) { drawSiteMarkers(cx, cy); drawQuestMarks(cx, cy); drawCrierPlates(cx, cy); } }
   else if (room.region) drawRegionMarks(cx, cy); // round 171
 
   // Additive glow (VFX layer). Soft glows go to a half-size layer that is
@@ -18540,7 +18677,7 @@ function render() {
     for (const r of room.rooms) if (r.shrine && !r.shrine.used) glowRGB(r.shrine.x, r.shrine.y - 26, 26, SHRINES[r.shrine.shrineKind].rgb, 0.4);
   }
   drawAbilitiesGlow();
-  drawFloatBowGlow(); drawSwingGlow(); drawVDaggerGlow(); drawPfxGlow(); drawRelicGlow(); gemRing(false, true); candleRing(false, true); drawGraft('lit');
+  drawFloatBowGlow(); drawSwingGlow(); drawVDaggerGlow(); drawPfxGlow(); if (game.scene === 'town') drawTapers(cx, cy, true); drawRelicGlow(); gemRing(false, true); candleRing(false, true); drawGraft('lit');
   if (game.scene === 'wound') { drawSkillsGlow(); drawGlassGlow(); }
   glowVparts();
   const BF = boltFx();
@@ -18597,7 +18734,7 @@ function render() {
   }
   mark('nums');
   renderScreenFx();
-  if (!['stig', 'pause', 'autow', 'wounds'].includes(game.state)) renderHud(); // round 110: the pause screen hides it too // round 107: the level-up screen hides the HUD (the Warden's name showed through its title)
+  if (!['stig', 'pause', 'autow', 'wounds'].includes(game.state) && !sceneUp()) renderHud(); // round 110: the pause screen hides it too // round 107: the level-up screen hides the HUD (the Warden's name showed through its title)
   mark('hud');
   UI_SOFT = game.state !== 'play';
   if (game.state === 'pause') { layerBreak(); renderPause(); }
@@ -20824,7 +20961,7 @@ const monBust = (id) => (MON[id] && MON[id].sheet ? spriteBust(MON[id].sheet, MO
 const VOICE_OF = { corvin: ['mid', 1.05], bera: ['lo', 1.15], ilse: ['hi', 0.85], tack: ['hi', 1.05], seamstress: ['hi', 0.55], lodge0: ['mid', 0.9], lodge1: ['hi', 0.88], lodge2: ['lo', 0.95], lodge3: ['hi', 0.8], lodge4: ['mid', 1.02], lodge5: ['lo', 1.12], lodge6: ['hi', 0.96], lodge7: ['lo', 0.72], leechwife: ['hi', 0.62], berah: ['mid', 0.84], jorun: ['lo', 1.02], fed: ['mid', 0.6], odo: ['lo', 0.85], merrin: ['hi', 0.85], tamsin: ['mid', 0.85], ansel: ['lo', 0.9], hew: ['hi', 0.9], odile: ['hi', 1], plushseller: ['hi', 1.12], enchanter: ['hi', 0.9], vane: ['lo', 0.95], hollis: ['lo', 0.86], cinder: ['lo', 1.1], priest: ['lo', 1.1], guard: ['lo', 1], lamplighter: ['lo', 1.05], beggar: ['lo', 0.8], barkeep: ['mid', 0.9], crier: ['mid', 1.08], pell: ['mid', 1] };
 function renderDialog() {
   const d = game.dialog, x = 70, w = W - 140, who = d.who ? d.who[d.i] : d.id, SP = SPEAKER[who];
-  if (who === 'narr') { layerBreak(); try { drawNarration((NARRATION[d.i] || [])[1], d.t); } catch (err) { logError('narration', err); } } // round 171: the opening's pictures
+  if (who === 'narr') { renderNarration(d); return; } // round 171: the opening's pictures; round 225: with their own band for the words
   // Round 177: lines wrap by measured width, and the box grows to fit them (four lines ran off it on a small phone).
   const raw = String(d.lines[d.i] ?? ''), full = /[.!?,]\s*$/.test(raw) || !raw ? caseOf(raw) : caseOf(raw + '.').slice(0, -1), shown = full.slice(0, Math.floor(d.t * 45)); // round 151: case the whole line first, so words do not change case as they type out
   const hasB = !!(MON[who] && MON[who].sheet) || !!(room.npcs.find((n) => (n.talk || n.npc) === who) || (SP && SP.anim)), tx0 = hasB ? 64 : 10, named0 = who !== 'narr' && who !== 'see'; // round 207: `see` is what the Saint sees or feels, with no name on it
@@ -20841,7 +20978,7 @@ function renderDialog() {
     const ph = h + 8, py = y - 8, k = mon ? 1 : 2; ctx.fillStyle = PAL.outline; ctx.fillRect(x - 3, py - 3, pw + 6, ph + 6); ctx.drawImage(woundNiche(pw, ph, mon ? '196,40,56' : '122,108,190', 2), x, py);
     ctx.save(); ctx.beginPath(); ctx.rect(x + 3, py + 3, pw - 6, ph - 5); ctx.clip();
     const HD = SP && SP.head && B.sheet === SP.sheet ? SP.head : [B.hx, B.hy], fr0 = (SP && SP.fr) || 0; if (mon) ctx.translate(x + pw / 2 - B.cx * k, py + 14 - B.top * k); else ctx.translate(x + pw / 2 - HD[0] * k, py + 35 - HD[1] * k); ctx.scale(k, k); /* round 157: townsfolk centred on the head, 2x like the figure in the bag; Wardens 1x */
-    spr(B.sheet, B.anim, mon ? Math.floor(game.real * 3) : fr0, 0, 0, { ax: 0, ay: 0 }); ctx.restore(); ctx.fillStyle = 'rgba(13,16,27,0.6)'; ctx.fillRect(x + 3, py + ph - 7, pw - 6, 7);
+    const fk = !mon && SP && !SP.head && SPR.folk.anims[`${who}_idle`]; if (fk) { const ty0 = shown.length < full.length; spr('folk', `${who}_${ty0 ? 'say' : 'idle'}`, Math.floor(game.real * (ty0 ? 6 : 2.9)), B.hx - 1, B.hy + 36); } /* round 225 */ else spr(B.sheet, B.anim, mon ? Math.floor(game.real * 3) : fr0, 0, 0, { ax: 0, ay: 0 }); ctx.restore(); ctx.fillStyle = 'rgba(13,16,27,0.6)'; ctx.fillRect(x + 3, py + ph - 7, pw - 6, 7);
     ironFrame(x - 2, py - 2, pw + 4, ph + 4, mon ? '224,32,46' : '255,209,85');
   } catch (err) { ctx.restore(); logError('portrait', err); }
   if (named0) { const nm0 = d.who ? speakerName(who, d) : d.name, tw = Math.round(textW(nm0, 1.15, false, 't')), px = tx - 2; if (note) text(nm0, tx - 4, y - 1, INK.red, { outline: null, title: true, sc: 1.15 }); else { plate(px, y - 10, tw + 18, 19, mon ? ['#8c3440', '#5c1a28', '#41111e', '#280a14'] : ['#6b7690', '#454e66', '#343b50', '#22283a']); text(nm0, px + 9, y - 5, mon ? '#ffb0a0' : PAL.gold1, { outline: null, title: true, sc: 1.15 }); } }

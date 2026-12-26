@@ -97,6 +97,11 @@ to their new places and given more around them. Station 5 and its Warden are new
 
 ## The prologue (much longer, before the first level)
 
+Round 225: the narrated part is eight moving pictures (`NARRATION` in `index.html`): the hill and the Wound under it; the dead getting up in the Acre; every
+face going dark at a table; the Choir singing over the pit; the gates shut; the city betting at the Scrying Pool; the bells; the Saint found on the steps. The scenes of
+chapters 1 to 5 were cut to fewer, shorter lines. The ending (`ENDING`) is six pictures: the door in the
+rock, Osanne's words by lantern light, the answer, the dead lying down in the Acre, the bells, the city lighting up. After it Vael comes out to meet the Saint (`HOMECOMING`), once.
+
 1. **The bells (narrated, about one minute).** Dark screen cards over still pictures, a
    narrator's voice in text: Vael on its hill; the Plague of the Risen ("forty-four years
    ago the dead of Vael stopped staying dead"); the Choir and its cathedral over the Wound;
