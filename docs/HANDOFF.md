@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-25, after round 218 (build 218 on `master`). Read
+Last updated 2026-12-26, after round 218 (build 218 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -9,6 +9,9 @@ and 5 suggestions for what to do next, at least 2 of them revisiting
 things already built.** (The owner's standing request;
 see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
+
+**Rounds 219 to 228 are polish only: suggest nothing new until they are done.** The rule and the plan for
+all ten rounds are in "Rounds 219 to 228" below. The next round is 219.
 
 **Build 206 (fixes the owner reported while round 207 was being made):** dry-stone walls and stones could close off parts of a region,
 with landmarks behind them: `clearWays` in `makeRegion` now takes away what blocks a way (`tools/tests/ways.cjs` and `marks.cjs`, keep both
@@ -338,7 +341,7 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   re-checks to fill the "revisit" suggestions: pick polish, bugs or looks.
 - **After every completed prompt, reply with (1) a short list of what was
   done and (2) 5 suggestions for what to do next, at least 2 of which go
-  back over things already built (polish, fixes, tuning).**
+  back over things already built (polish, fixes, tuning).** For rounds 219 to 228 all 5 do.
 - **Nobody has a face (round 193, the owner's words: "never have any of the saints faces be visible. I don't want to
   see actual eyes, or anything. Just darkness with faint glowing eyes ... Use variations of shapes for the lighted eyes
   for enemies, not just dots. Make things unsettling").** The rule and its story reason are in `docs/STORY.md`.
@@ -376,7 +379,104 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   to `CHANGES` every round (the owner sees them on their phone). Keep updates short, lead with the
   outcome, attach screenshots.
 
-## Next steps (ideas, building on what is there)
+## Rounds 219 to 228: polish only (the owner's rule)
+
+The owner, after round 218: "For the next 10 rounds, only suggest things that are polishing, updating or improving current content. No adding of new
+things until the 10 rounds are up."
+
+**How to follow it**
+- It covers rounds 219 to 228. The five suggestions at the end of the replies for rounds 218 to 227 are all polish (the usual "at least 2 of 5" is 5 of 5
+  for now). The reply that ends round 228 may suggest new things again; say then that the ten rounds are up.
+- **Not allowed:** a new region, class, Warden, foe, attack, rite, set, item, currency, quest, story chapter, mode, page or system.
+- **Allowed:** better art, animation, sound, text, layout, pace, balance and speed of what is there; repairs; joining or removing pages; more frames for a
+  move that exists; redrawing or re-dressing a place that exists.
+- If something can only be fixed by adding a thing, ask the owner first. If the owner asks for something new themselves, do it: the rule is for suggestions.
+- Suggest the next round's five from the plan below. What the owner reports from play comes first; move the plan along and note here what changed.
+- Tick a round off here when it ships (`done, build N`), with one line on what was left over.
+
+The plan comes from a look at the game on 2026-12-26 (build 218: 39 menus, four regions with all their landmarks, seven fights, seven Wardens, both halls,
+Tarmouth). What was seen is written as seen; what still has to be checked says so.
+
+**Round 219: the regions** (first, because the snow lies on them until 17 January)
+1. Snow: it is large flat pale patches in two or three tones, the camouflage look the owner dislikes, and it makes all regions look alike. Let it drift against
+   walls, trees and roofs, thin out on open ground and be trodden down on the roads, so each region's own ground shows. Check the other three seasons the same way.
+2. The Hollow Moor and the Sallow Fen up to Tarmouth's level: the same landmarks, laid out as places somebody built and used.
+3. Landmarks that are hardly there: the Black Field, the Cairn Field, the Grey Tor, the Plague Pit and the Net Yard. Each should be known by sight before its name shows.
+4. The name of a found landmark lies on a band across the whole screen, over the landmark and the Saint, with a hint, a person's name and LOOK crowded under it.
+   Make it small and put it where it covers nothing (`renderBanner`).
+5. The side quests of the moor, the fen, the Ashfields and the Saltreach: clearer steps, better words, pay that fits the walk.
+
+**Round 220: movement in a fight** (remind the owner of `AUTO_CUT` in this reply)
+1. Rare and elite foes: every attack is 3 frames and every hit 2, beside walks of 8. Give the attacks a real wind-up, blow and recovery.
+2. The same for the common foes, starting with the ones met first.
+3. Packs of one kind stand in a tight lump in the same pose (seen in the test fights, which place them by hand: check real descents first). Vary pose, step and spacing.
+4. The three classes: hit, dash and death are 3 to 4 frames beside 8 for idle and run.
+5. Pets have 4 frames each: smoother walking and flying, and a proper idle.
+
+**Round 221: the Wardens**
+1. The Ash Widow, the Ossuarch and the Doorkeeper came up half hidden behind their own health bar. Keep every Warden whole and below the bar when it rises and in the fight.
+2. The oldest Wardens' own attacks: more frames, better timing, clearer warnings. No new attacks.
+3. A Warden has a big bar at the top and a small one over its head; THE WARDEN IS ENRAGED can lie across the fight. One bar, and a quieter message.
+4. Phases you can see on the body: torn robes, broken armour, bleeding, for all twelve.
+5. Length of the fights at Stations I to X (`autobench.cjs` FOCUS=1): none that drags, none that is over at once.
+
+**Round 222: the last old windows**
+1. Martyrdom is a few lines on an empty page and is itself a promise made before a descent: move it onto the Vows page.
+2. The Scrying Pool and the Vigil Roll: large empty areas, and halo stands that read as pale lumps. Dress them like the altar and the Rites page.
+3. The Plush Stall and the shop: a bigger figure to try things on, looks shown as pictures and not as lines of text.
+4. The Gaol and Those Before You: the list as cell doors and robes on hooks, in the style of their halls.
+5. The altar's memory (locked powers are too dark to read), Settings and the pause screen.
+
+**Round 223: fewer taps, less to read**
+1. The bag has ten tabs in one row: group them, and keep what is used most in reach of the thumb.
+2. An advanced save has about 20 quests open at once (a tracker read "17 more in quests"): sort them by place, show what can be done here, and say what each pays.
+3. The Descent panel shows about 25 numbers: first what matters for the choice, the rest behind one tap.
+4. A pass over every text in the menus: short, plain, nothing said twice (WHERE TO FIND, Omen Cards, lists World Bosses in two rows that read alike).
+5. Two messages at once: a parchment slip and a message lay over each other in Vael (`round210.cjs` photos `r210-gaol-town` and `past-town`), and a loot name over a hunt's
+   dialogue in Tarmouth (`round218.cjs` part port, now and then).
+
+**Round 224: the dungeons**
+1. The four strata's rooms: more difference between a chapel, a store, a crypt and a passage, from the pieces we have.
+2. The halls of the Gaol and Those Before You stand on plain Undercroft floor with the same patches of bare earth: give each its own floor, walls and light.
+3. The patches of broken floor look like brown spots laid on top: broken slabs with an edge, depth and rubble.
+4. The minimap: a small map on a large empty sheet. Scale it to what has been found.
+5. The ten story chapters' rooms and the rare rooms once more with today's furniture (`mapsurvey.cjs`).
+
+**Round 225: Vael and the story**
+1. The first five chapters date from rounds 150 to 172: their people should stand, turn and act in the scenes, with fewer and better lines.
+2. The walk through Vael and the narrated opening with today's art.
+3. The people of Vael: smoother idles, each at a task of their own.
+4. The Flood, the Candle Weeks and the Ashfall in Vael (seen only in tests; the Flood begins on 18 January).
+5. The ending and Vael after it: the biggest moment of the story should feel like it.
+
+**Round 226: pace and pay**
+1. How long a player waits between two finds that matter, from Station I to XXX, measured (`grind.cjs`, `keeps.cjs`, `glass.cjs`); fill the dry stretches.
+2. Every currency (gold, Emberstones, tears, Chrism, keys, ingredients, Testaments): where it piles up or runs out, and the prices to match.
+3. How often things turn up together: rare rooms, prisoners, the Leechwife, other Saints, quarrels, seams, hunting Wardens. No descent with nothing, none with five.
+4. The things from rounds 213 to 218 that were only ever played by the pilot: vows, grafts, seams, last stands, the second count. Are they fair by hand? Ask the owner.
+5. The end of a descent: the tally should show what was good about the run, and what to do with it.
+Set balance stays closed (see the preferences).
+
+**Round 227: sound and feel**
+1. The mix in a full crowd: what must be heard (warnings, the Saint being hit) over what may be lost.
+2. The weight of a blow for each class: sound, freeze, flash and shake together. Few white-outs: in the crowd photos the middle of the fight is a white blot.
+3. The big moments: a Hallowed drop, a level, a Warden's fall, a full set.
+4. The older sounds from round 205 that are heard most: steps, doors, menus, pickups. Pets and the buff chime stay very light.
+5. Music: smoother changes between calm, fight, Warden and Vael.
+
+**Round 228: speed, loading and the last pass**
+1. The first screen loads about 10 to 18 MB before one can play: load what the first minutes need, the rest behind them.
+2. An older iPhone: frame time in a crowd, memory after an hour, battery (`ab.cjs`, `perf.cjs`).
+3. Art, sounds, code and texts nothing uses any more.
+4. Tests that have gone stale: `town.cjs` crashes, `mapsurvey.cjs` gives up when a region loads slowly. Run every test once and repair or drop it.
+5. A full pass for bugs, and a page of photos before and after the ten rounds for the owner.
+
+**Kept for after round 228 (new things, do not suggest before):** a story chapter for Tarmouth with its own dungeon and Warden, a fourth class, new attacks for the oldest Wardens,
+new arenas and a great fallen Saint every fifth wave in Those Before You, captives seen from the street, rare rooms in the regions.
+
+## Next steps (older notes, round by round)
+
+Until round 228 is done the plan above decides; ideas for new things in these notes wait.
 
 - **After round 218:** (1) ask the owner how a brand new character's first hour feels: it was timed with the pilot and read, not played by hand; (2) ask whether the second count is fair (`TWO`: 35% more health, 12% more damage) and whether its calls can be read on a phone; (3) Tarmouth has no story chapter of its own (only its side quests and Bera's tenth robe); (4) quarrels come up in 6% of descents from IX: ask if that is too rare;
   (5) `AUTO_CUT` is still false at the owner's wish: reminded in round 217, remind again by round 220.
