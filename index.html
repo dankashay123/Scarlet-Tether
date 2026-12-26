@@ -110,9 +110,10 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // BUILD names this version. Raise it whenever a round ships: assets load
 // with it in their URL (so phones never keep stale sheets), and a running
 // game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '221';
+const BUILD = '222';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '222': ["THE MARTYR'S VOW IS SWORN ON THE VOWS PAGE, BESIDE THE OTHER TEN. ITS OLD PAGE IS GONE.", 'THE SCRYING POOL SHOWS WHAT YOU BET ON IN THE WATER. THE VIGIL ROLL HAS A NICHE FOR EVERY HALO: TAP ONE TO SEE HOW IT IS EARNED.', 'THE PLUSH STALL AND THE SHOP SHOW EVERY LOOK AS A PICTURE, ON A FIGURE TWICE AS BIG.', 'ROBE COLOURS NOW DYE THE WHOLE ROBE OF THE VESPER AND THE ANCHORESS. BEFORE, THEY CHANGED NEXT TO NOTHING ON THEM.', 'THE GAOL SHOWS ITS CELLS, AND THOSE BEFORE YOU HANG THEIR ROBES ON HOOKS. TAP ONE TO SEE WHO IT IS.', "POWERS YOU HAVE NOT LEARNED ARE EASY TO READ IN THE ALTAR'S MEMORY. SETTINGS AND THE PAUSE SCREEN ARE CLEARER."],
   '221': ['WARDENS SHOW WHAT YOU DO TO THEM. AT EACH PHASE ROBES TEAR, ARMOUR BREAKS AND PIECES FALL OFF.', 'A WARDEN HAS ONE HEALTH BAR. IT TAKES THE PLACE OF THE TOLL AS SOON AS THE WARDEN IS ON ITS WAY, AND IT TELLS YOU WHEN THE WARDEN IS ENRAGED.', 'THE VIEW MOVES IN A WARDEN FIGHT, SO MORE OF THE WARDEN SHOWS BELOW ITS BAR.', 'WARDENS STRIKE IN NINE STEPS. THEIR WARNINGS LAST AS LONG AS THEY SAY, REPEATED CHARGES ARE MARKED, AND BEAMS SHOW WHERE THEY WILL START.', 'A WARDEN THAT BREAKS FREE OF YOUR CHAINS IS NOW SEEN ATTACKING. BEFORE, IT STRUCK WHILE IT SEEMED TO STAND STILL.'],
   '220': ['FOES FIGHT MORE SMOOTHLY. EVERY COMMON, RARE AND ELITE FOE NOW WINDS UP, STRIKES AND RECOVERS IN NINE STEPS, SO A BLOW IS EASIER TO SEE COMING.', 'CROWDS STAND AS SEPARATE FIGURES. THEY FACE DIFFERENT WAYS, BREATHE, SHIFT THEIR WEIGHT AND COME AT YOU IN A LOOSE LINE.', 'ALL THREE CLASSES DASH, FLINCH AND FALL MORE SMOOTHLY.', 'PETS WALK, HOP AND FLY PROPERLY, AND REST WHEN YOU STAND STILL. BIRDS LAND.'],
   '219': ['THE HOLLOW MOOR, THE SALLOW FEN, THE ASHFIELDS AND THE SALTREACH ARE LAID OUT AGAIN. EVERY LANDMARK LOOKS LIKE THE PLACE IT IS NAMED AFTER.', 'SNOW AND ASH NOW DRIFT AGAINST BANKS AND ROADS, AND THE GROUND OF EACH REGION SHOWS BETWEEN THEM.', 'THE NAME OF A LANDMARK YOU FIND SHOWS ON A SMALL PLATE AT THE TOP. IT NO LONGER COVERS THE FIGHT.', 'ERRANDS OUT IN THE REGIONS SAY CLEARLY WHERE TO GO, AND THEY PAY MORE. PAST STATION VI THE PAY GROWS WITH YOUR DEEPEST STATION.'],
@@ -599,13 +600,17 @@ const SACKC = ['sand0h', 'sand1', 'sand1h', 'sand2', 'sand2h', 'sand3', 'sand3h'
 const rampOf = (name) => name === 'soot' ? SOOT : name === 'sack' ? SACKC : Object.keys(PAL).filter((k) => new RegExp(`^${name}\\d+h?$`).test(k)).sort((a, b) => parseFloat(a.replace(name, '').replace('h', '.5')) - parseFloat(b.replace(name, '').replace('h', '.5')));
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 // Recolour the given frames of an image into a new canvas.
-function recolour(img, rects, dye, halo, crowned) {
+// Round 222: a dye colours each class's own cloth: the Saint's red, the Vesper's grey, the Anchoress's violet (it used to look for red on
+// all three, so a robe bought for the other two changed next to nothing). 'crimson' is the class's own colour; a dye that is that colour already gives another.
+const clothOf = (sheet) => sheet === 'mendicant' ? 'stone' : sheet === 'anchoress' ? 'violet' : 'crimson';
+const dyeName = (c) => heroId() === 'saint' ? c.name : c.id === 'crimson' ? 'YOUR OWN COLOUR' : c.id === clothOf(HEROES[heroId()].sheet) && c.id === 'violet' ? 'PILGRIM RED' : c.name;
+function recolour(img, rects, dye, halo, crowned, cloth = 'crimson') {
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
   const D = x.getImageData(0, 0, c.width, c.height), px = D.data, key = (i) => (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
   const map = (from, to) => { const m = new Map(), A = rampOf(from), B = rampOf(to); A.forEach((n, i) => { const [r, g, b] = rgbOf(PAL[n]); m.set((r << 16) | (g << 8) | b, rgbOf(PAL[B[i]])); }); return m; };
   const put = (i, v) => { px[i] = v[0]; px[i + 1] = v[1]; px[i + 2] = v[2]; };
-  const dm = dye !== 'crimson' ? map('crimson', dye) : null, hm = halo !== 'gold' && !crowned ? map('gold', haloRamp(halo)) : null, crack = hm && (HALOS.find((q) => q.id === halo) || {}).crack;
+  const dm = dye !== 'crimson' ? map(cloth, dye !== cloth ? dye : cloth === 'violet' ? 'crimson' : 'slate') : null, hm = halo !== 'gold' && !crowned ? map('gold', haloRamp(halo)) : null, crack = hm && (HALOS.find((q) => q.id === halo) || {}).crack;
   for (const f of rects) {
     let top = -1;
     for (let yy = f.y; yy < f.y + f.h && top < 0; yy++) for (let xx = f.x; xx < f.x + f.w; xx++) if (px[(yy * c.width + xx) * 4 + 3]) { top = yy; break; }
@@ -630,7 +635,7 @@ function lookSheet(base, dye = looks().dye, halo = looks().halo) {
   if (!SPR[name] && IMG[base]) {
     const seen = new Set(), rects = [];
     for (const a of Object.values(SPR[base].anims)) for (const f of a) { const k = `${f.x},${f.y}`; if (!seen.has(k)) { seen.add(k); rects.push(f); } }
-    SPR[name] = SPR[base]; IMG[name] = recolour(IMG[base], rects, dye, halo, CROWNED.includes(base)); WHITE[name] = WHITE[base];
+    SPR[name] = SPR[base]; IMG[name] = recolour(IMG[base], rects, dye, halo, CROWNED.includes(base), clothOf(base)); WHITE[name] = WHITE[base];
   }
   return SPR[name] ? name : base;
 }
@@ -1214,7 +1219,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && game.state === 'vows') { vowsTap(-1, -1); return; }
   if (e.code === 'Escape' && game.state === 'deck') { deckTap(-1, -1); return; }
   if (e.code === 'Escape' && game.state === 'kin') { kinTap(-1, -1); return; }
-  if (e.code === 'Escape' && ['descent', 'site', 'map', 'vigil', 'week', 'shop', 'forge', 'enchant', 'canonry', 'gift', 'cells', 'gaol', 'past', 'wall', 'graft', 'board', 'altar', 'plush', 'pool', 'martyr', 'roll', 'story'].includes(game.state)) { game.state = 'play'; return; }
+  if (e.code === 'Escape' && ['descent', 'site', 'map', 'vigil', 'week', 'shop', 'forge', 'enchant', 'canonry', 'gift', 'cells', 'gaol', 'past', 'wall', 'graft', 'board', 'altar', 'plush', 'pool', 'roll', 'story'].includes(game.state)) { game.state = 'play'; return; }
   if (e.code === 'KeyM' && (game.scene === 'town' || game.scene === 'wound')) { if (game.state === 'play') game.state = 'map'; else if (game.state === 'map') game.state = 'play'; }
   if (game.state === 'descent' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { const D = game.descent; D.i = (D.i + (e.code === 'ArrowLeft' ? DIFF.length - 1 : 1)) % DIFF.length; }
   if (e.code === 'Enter' || (e.code === 'Space' && game.state !== 'play')) onTap(-1, -1);
@@ -5621,7 +5626,7 @@ function openSite(s) {
   if (s.id === 'altar' && siteDone(s)) return openAltar();
   if (s.id === 'plush' && siteDone(s)) return openPlush();
   if (s.id === 'pool' && siteDone(s)) return openPool();
-  if (s.id === 'martyr' && siteDone(s)) return openMartyr();
+  if (s.id === 'martyr' && siteDone(s)) return openVows('play');
   if (s.id === 'roll' && siteDone(s)) return openRoll();
   if (s.id === 'yard') return openYard();
   if (s.id === 'road' && gateOpen()) return openTravel(); // round 207: after its own quest's lines, which nobody could hear since the gate opened onto the moor
@@ -5648,9 +5653,9 @@ function featFrame(L, title, col = PAL.gold1, style = '') {
 }
 // Round 68: the list side of a town service sits in its own panel with a lit header strip (the card side already does).
 function listPanel(L, acc, label, note, bottom = L.y0 + L.ph - 7) {
-  inset(L.list.x - 4, L.list.y - 3, L.list.w + 8, bottom - (L.list.y - 3), acc);
-  if (label) text(label, L.list.x + 2, L.list.y - 1, PAL.gold1, { small: true, outline: null, bold: true });
-  if (note) text(fitText(note, L.list.w - textW(label || '', 1, true) - 16), L.list.x + L.list.w, L.list.y - 1, PAL.stone2, { small: true, outline: null, align: 'right' });
+  inset(L.list.x - 4, L.list.y - 1, L.list.w + 8, bottom - (L.list.y - 1), acc); // round 222: clear of the title's rail
+  if (label) text(label, L.list.x + 2, L.list.y + 1, PAL.gold1, { small: true, outline: null, bold: true });
+  if (note) text(fitText(note, L.list.w - textW(label || '', 1, true) - 16), L.list.x + L.list.w, L.list.y + 1, PAL.stone1, { small: true, outline: null, align: 'right' });
 }
 const featOut = (L, x, y) => Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6 || !inRect({ x: L.x0, y: L.y0, w: L.pw, h: L.ph }, x, y);
 // An item's card: name, rarity, Sanctity, stats (rows returned for taps).
@@ -6061,7 +6066,7 @@ function pieceFrame(S0, it, rgb, draw = null, forge = false) {
 }
 function renderForgeList(L, items, tab, F = game.forge, acc = '255,128,48', sub = `${items.length} PIECES`) {
   const Gm = gearGeo(L, F, items.length), B = Gm.box, small = { small: true, outline: null };
-  listPanel(L, acc, 'YOUR GEAR', sub); if (F === game.forge) whereBtn(L.list.x + 24 + textW('YOUR GEAR', 1, true, true), L.list.y - 4, tab === 1 ? 'tear' : 'ember', 0);
+  listPanel(L, acc, 'YOUR GEAR', sub); if (F === game.forge) whereBtn(L.list.x + 24 + textW('YOUR GEAR', 1, true, true), L.list.y - 2, tab === 1 ? 'tear' : 'ember', 0);
   ctx.save(); ctx.beginPath(); ctx.rect(B.x - 2, B.y - 1, B.w + 4, B.h + 2); ctx.clip();
   items.forEach((it, i) => {
     const r = Gm.row(i); if (r.y + r.h < B.y || r.y > B.y + B.h) return;
@@ -6901,52 +6906,81 @@ const plushList = (tab) => PLUSH_TABS[tab].list;
 const plushOwn = (tab, id) => looks().own.includes(`${PLUSH_TABS[tab].pre}:${id}`);
 const plushWorn = (tab) => looks()[PLUSH_TABS[tab].key];
 function plushGeo(tab = game.plush ? game.plush.tab : 0) {
-  const L = featLayout(), Lx = L.list, n = plushList(tab).length, top = L.y0 + 54, room = L.y0 + L.ph - 10 - top, one = n * 24 <= room;
-  const rows = one ? n : Math.ceil(n / 2), rh = Math.max(16, Math.min(22, Math.floor(room / rows) - 3)), cw = one ? Lx.w : Math.floor((Lx.w - 4) / 2), tw = Math.floor(Lx.w / 4);
-  return { L, tabs: PLUSH_TABS.map((_, i) => ({ x: Lx.x + i * tw, y: L.y0 + 30, w: tw - 3, h: 18 })),
-    row: (i) => (one ? { x: Lx.x, y: top + i * (rh + 2), w: cw, h: rh } : { x: Lx.x + (i % 2) * (cw + 4), y: top + Math.floor(i / 2) * (rh + 3), w: cw, h: rh }), btn: L.btnA };
+  const L = featLayout(), Lx = L.list, C = L.card, n = plushList(tab).length, top = L.y0 + 56, room = L.y0 + L.ph - 8 - top, cols = 6, rows = Math.ceil(n / cols), cw = Math.floor((Lx.w + 3) / cols), rh = Math.floor((room + 3) / rows), tw = Math.floor((Lx.w + 3) / 4);
+  return { L, tabs: PLUSH_TABS.map((_, i) => ({ x: Lx.x + i * tw, y: L.y0 + 35, w: tw - 3, h: 17 })), row: (i) => ({ x: Lx.x + (i % cols) * cw, y: top + Math.floor(i / cols) * rh, w: cw - 3, h: rh - 3 }),
+    show: { x: C.x, y: C.y + 2, w: C.w, h: C.h - Math.max(66, Math.min(80, Math.round(C.h * 0.33))) }, btn: { x: C.x + 6, y: L.btnA.y, w: C.w - 12, h: L.btnA.h } };
 }
 // A three-step swatch: a palette ramp (dyes, halos) or one colour in three strengths.
-function plushSwatch(tab, c, x, y, h) {
-  const w = Math.ceil(h / 3), rp = tab < 2 ? rampOf(c.ramp || c.id) : null, rgb = c.rgb || (tab === 2 ? '255,244,176' : '255,255,255');
-  [0, 1, 2].forEach((q) => { ctx.fillStyle = rp ? PAL[rp[q * 3]] : `rgba(${rgb},${[1, 0.7, 0.45][q]})`; ctx.fillRect(x + q * w, y, w, h); });
-  ctx.strokeStyle = PAL.outline; ctx.lineWidth = 1; ctx.strokeRect(x - 0.5, y - 0.5, w * 3 + 1, h + 1); return w * 3;
+// How an earned look is come by (the stall's card, the Vigil Roll).
+function earnNote(c) {
+  const e = c.earn; if (!e) return '';
+  if (e.startsWith('r:')) return `GIVEN BY ${RIVALS[e.slice(2)].name}, ONCE THEY ARE A FRIEND.`;
+  if (e.startsWith('lv')) return `EARNED AT SAINT LEVEL ${e.slice(2)}.`;
+  if (e.startsWith('q:h_')) return `EARNED BY THE HUNT ${e === 'q:h_isle' ? 'ON' : 'IN'} ${REGIONS[e.slice(4)].name}.`;
+  if (e.startsWith('q:sn_')) return `EARNED DURING ${SEASON_BY[e.slice(5)].name} IN VAEL.`;
+  if (e.startsWith('q:kin_')) return `EARNED BY HEARING ${e.split('_')[1].toUpperCase()}'S STORY TO THE END.`;
+  const O = { 'q:leech': 'EARNED BY FEEDING THE THIRSTY ONES FOR THE LEECHWIFE.', 'q:count2': 'EARNED BY BEATING THE SECOND COUNT UNDER THE SIXTH GRAVE.', 'q:odd': 'EARNED BY FINISHING THE STRANGE PLACE OF EVERY REGION.', 'q:vows': 'EARNED BY KEEPING EACH OF THE TEN VOWS ONCE.', wall: 'EARNED BY FILLING EVERY NICHE OF THE OFFERING WALL.', martyr: "EARNED BY DYING UNDER THE MARTYR'S VOW WITH THE TOLL AT 50% OR MORE." };
+  return O[e] || (e.startsWith('q:') ? 'EARNED BY FINISHING A QUEST FOR SOMEONE IN VAEL.' : `EARNED BY KILLING ${MON[e].name} AT STATION ${ROMAN[EARN_FROM - 1]}+.`);
 }
+// Round 222: one frame of a figure in a look, made once: menus show many looks at a time, and lookSheet makes a whole sheet of each.
+const LOOK_PICS = new Map();
+function lookPic(sheet, anim, i, dye, halo, flat = null) {
+  const A = SPR[sheet].anims[anim], n = ((Math.floor(i) % A.length) + A.length) % A.length, key = `${sheet}|${anim}|${n}|${dye}|${halo}|${flat}`; let P = LOOK_PICS.get(key); if (P) return P; if (!IMG[sheet]) return null;
+  if (LOOK_PICS.size > 260) LOOK_PICS.clear(); const f = A[n]; let c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(IMG[sheet], f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+  if (dye !== 'crimson' || halo !== 'gold') c = recolour(c, [{ x: 0, y: 0, w: f.w, h: f.h }], dye, halo, CROWNED.includes(sheet), clothOf(sheet)); if (flat) { const q = c.getContext('2d'); q.globalCompositeOperation = 'source-in'; q.fillStyle = `rgb(${flat})`; q.fillRect(0, 0, f.w, f.h); }
+  P = { c, ax: f.ax ?? SPR[sheet].anchorX ?? f.w >> 1, ay: f.ay ?? SPR[sheet].anchorY ?? f.h - 1 }; LOOK_PICS.set(key, P); return P;
+}
+const drawLook = (P, x, y, k = 1) => { if (P) ctx.drawImage(P.c, Math.round(x - P.ax * k), Math.round(y - P.ay * k), P.c.width * k, P.c.height * k); };
+// A halo by itself, seen from a little above (w its width).
+const haloPic = (id, w) => hudPic(`halo|${id}|${w}`, w + 2, Math.round(w * 0.46) + 2, (R) => {
+  const H0 = HALOS.find((q) => q.id === id) || HALOS[0], rp = rampOf(H0.ramp || H0.id).filter((q) => !q.endsWith('h')).map((q) => PAL[q]), h = Math.round(w * 0.46), cx = w / 2 + 0.5, cy = h / 2 + 0.5, t = Math.max(2, w * 0.09), inn = (x, y, o) => Math.hypot((x - cx) / (w / 2 - o), (y - cy) / (h / 2 - o * 0.72)) <= 1;
+  for (let y = 0; y < h + 2; y++) for (let x = 0; x < w + 2; x++) { const cut = H0.crack && Math.abs(x - w * 0.72 - (y - cy) * 0.3) < 1.3 && y > cy; const a = inn(x, y, 0), b = inn(x, y, t + 1.4); if (!a || b || cut) continue; const e = !inn(x, y, 1) || inn(x, y, t + 0.4); R(x, y, 1, 1, e ? PAL.outline : rp[Math.max(0, Math.min(rp.length - 1, (y < cy ? 2 : 0) + (inn(x, y, 1 + t * 0.5) ? 1 : 0) + (x > cx + w * 0.26 ? 1 : 0)))]); } });
+// What the class shoots, with its trail behind it.
+function drawTrail(x, y, len, rgb, k = 1) {
+  const an = isMelee() ? vdAnim() : isAnch() ? 'crystalbolt' : (G && G.xskin && SPR.fx.anims[`bolt_${G.xskin}`]) ? `bolt_${G.xskin}` : 'bolt'; for (const [h0, a, l] of [[5, 0.3, 0.7], [3, 0.55, 0.86], [1, 0.95, 1]]) for (let j = 0; j < 4; j++) { const u = Math.round(len * l * (1 - j / 4)); ctx.fillStyle = `rgba(${rgb},${a * (0.35 + j * 0.22)})`; ctx.fillRect(Math.round(x - u * k), Math.round(y - (h0 >> 1) * k), Math.round(u - len * l * (1 - (j + 1) / 4)) * k, h0 * k); }
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k); sprC('fx', an, 0, 0, 0); ctx.restore();
+}
+const plushBase = () => { const h = HEROES[heroId()].sheet; return G && G.skin && SPR[`${h}_${G.skin}`] ? `${h}_${G.skin}` : h; }, trailOf = (id) => { const T0 = TRAILS.find((q) => q.id === id); return T0 && T0.rgb ? T0.rgb : BOLT_FX[(G && G.xskin) || null].trail; };
+// A look as a picture in its tile.
+function plushThumb(tab, c, r, h) {
+  const cx = Math.round(r.x + r.w / 2), cl = HEROES[heroId()].sheet, K = looks(), foot = r.y + Math.max(h - 3, Math.min(62, h + 18)); ctx.save(); ctx.beginPath(); ctx.rect(r.x + 2, r.y + 2, r.w - 4, h - 3); ctx.clip();
+  if (tab === 0) drawLook(lookPic(cl, 'idle', 0, c.id, K.halo), cx, foot);
+  else if (tab === 1) { const w = Math.min(28, r.w - 12), y = r.y + Math.round(h / 2) - 1; glowRGB(cx, y, w * 0.8, hexRgb(PAL[rampOf(c.ramp || c.id)[2]]), 0.34); const p = haloPic(c.id, w); ctx.drawImage(p, cx - (w >> 1) - 1, y - (p.height >> 1)); }
+  else if (tab === 2) { const x = r.x + r.w - (isAnch() || isMelee() ? 14 : 15), y = r.y + Math.round(h / 2); glowRGB(x - 6, y, r.w * 0.45, trailOf(c.id), 0.3); drawTrail(x, y, r.w - 12, trailOf(c.id)); }
+  else { const s = Math.round(r.w * 0.17), x = cx + (isAnch() ? -6 : 1), foot = r.y + Math.max(h - 3, isAnch() ? 52 : 58); for (let k = 2; k >= 1; k--) { ctx.globalAlpha = 0.95 - k * 0.25; drawLook(lookPic(cl, 'dash', 3, 'crimson', 'gold', c.rgb || '255,255,255'), x - k * s, foot); } ctx.globalAlpha = 1; drawLook(lookPic(cl, 'dash', 3, K.dye, K.halo), x, foot); }
+  ctx.restore();
+}
+// Round 222: every look is a picture in a niche; the figure stands before the mirror at twice its size.
 function renderPlush() {
-  const P = game.plush, Gm = plushGeo(), L = Gm.L, list = plushList(P.tab), small = { small: true, outline: null };
+  const P = game.plush, Gm = plushGeo(), L = Gm.L, C = L.card, list = plushList(P.tab), small = { small: true, outline: null }, t = game.real, cur = P.sel ?? plushWorn(P.tab);
   ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H);
   panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26);
   text('THE PLUSH STALL', L.x0 + 12, L.y0 + 9, PAL.rose1 || RARITY[3].color); whereBtn(L.close.x - 80, L.y0 + 7, 'looks'); sprC('ui', 'close', 0, L.close.x, L.close.y);
   sprC('loot', 'coin', 0, L.close.x - 64, L.y0 + 13); text(String(SAVE.gold || 0), L.close.x - 57, L.y0 + 9, PAL.gold1);
-  Gm.tabs.forEach((r, i) => invButton(r, PLUSH_TABS[i].label, i === P.tab ? PAL.crimson3 : PAL.ink3, true));
+  tabButtons(Gm.tabs.map((r, i) => ({ ...r, t: PLUSH_TABS[i].label })), P.tab);
   list.forEach((c, i) => {
-    const r = Gm.row(i), own = plushOwn(P.tab, c.id), worn = plushWorn(P.tab) === c.id, sel = (P.sel ?? plushWorn(P.tab)) === c.id, locked = c.earn && !own;
-    rowPlate(r, !!(sel));
-    const sw = plushSwatch(P.tab, c, r.x + 4, r.y + 3, Math.min(14, r.h - 6));
-    const tx = r.x + 10 + sw, tag = worn ? 'WORN' : own ? 'OWNED' : locked ? 'EARN' : String(c.price), tw = textW(tag, 1, true) + (own || worn || locked ? 0 : 9);
-    text(fitText(c.name, r.x + r.w - tx - tw - 14, c.short), tx, r.y + Math.round(r.h / 2) - 4, worn ? PAL.gold0 : own ? PAL.cloth0 : locked ? PAL.stone2 : PAL.stone1, small);
-    if (!own && !worn && !locked) sprC('loot', 'coin', 0, r.x + r.w - tw - 1, r.y + Math.round(r.h / 2));
-    text(tag, r.x + r.w - 5, r.y + Math.round(r.h / 2) - 4, worn ? PAL.gold0 : own ? PAL.stone1 : locked ? PAL.rose1 : (SAVE.gold || 0) >= c.price ? PAL.gold1 : PAL.blood0, { ...small, align: 'right' });
-    if (c.earn && own && !LOWFX) twinkles(r.x + 4 + sw / 2, r.y + r.h / 2, 5, i * 0.17, 4, 1);
-    if (sel) { ctx.strokeStyle = Math.floor(game.real * 4) % 2 ? PAL.white : PAL.gold0; ctx.lineWidth = 1; ctx.strokeRect(r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3); }
+    const r = Gm.row(i), own = plushOwn(P.tab, c.id), worn = plushWorn(P.tab) === c.id, sel = cur === c.id, locked = c.earn && !own, h = r.h - 11, rich = (SAVE.gold || 0) >= c.price;
+    ctx.drawImage(woundNiche(r.w, h, worn ? '226,170,70' : own ? '150,150,190' : '92,98,128', 0), r.x, r.y); if (locked) ctx.globalAlpha = 0.6; plushThumb(P.tab, c, r, h); ctx.globalAlpha = 1;
+    ctx.fillStyle = PAL.outline; ctx.fillRect(r.x, r.y + h, r.w, 11); ctx.fillStyle = worn ? '#5a3f16' : own ? '#27314a' : '#171b28'; ctx.fillRect(r.x + 1, r.y + h + 1, r.w - 2, 9); const ty = r.y + h + 1, mx = r.x + r.w / 2;
+    if (worn || own) text(worn ? 'WORN' : 'OWNED', mx, ty, worn ? PAL.gold0 : PAL.cloth1, { ...small, align: 'center' }); else if (locked) text('EARN', mx, ty, PAL.rose1, { ...small, align: 'center' });
+    else { const w = textW(String(c.price), 1, true), cn = w + 13 <= r.w ? 6 : 0; if (cn) sprC('loot', 'coin', 0, Math.round(mx - w / 2) - 1, ty + 4); text(String(c.price), Math.round(mx - w / 2) + cn, ty, rich ? PAL.gold1 : PAL.blood0, small); }
+    if (locked) lockIcon(r.x + r.w - 10, r.y + 5, PAL.stone1); if (c.earn && own && !LOWFX) twinkles(r.x + r.w / 2, r.y + h / 2, 9, i * 0.17, 4, 1);
+    if (sel) { ctx.fillStyle = '#ffd155'; for (const q of [[r.x - 1, r.y - 1, r.w + 2, 1], [r.x - 1, r.y + r.h, r.w + 2, 1], [r.x - 1, r.y, 1, r.h], [r.x + r.w, r.y, 1, r.h]]) ctx.fillRect(...q); }
   });
-  // The preview: the Saint in the chosen look on a little dais, with a bolt or a dash to show trails.
-  const C = L.card; ctx.fillStyle = PAL.ink1; ctx.fillRect(C.x, C.y, C.w, C.h);
-  const pick = (t) => (P.tab === t && P.sel ? P.sel : plushWorn(t));
-  const sh = lookSheet(saintBase(), pick(0), pick(1));
-  const fh = frameOf(sh, 'idle', 0).h, sc = Math.max(1, Math.min(3, Math.floor((C.h - 84) / fh))), cx = Math.round(C.x + C.w / 2), fy = C.y + C.h - 34;
-  ctx.fillStyle = PAL.ink3; ctx.fillRect(cx - 34, fy, 68, 6); ctx.fillStyle = PAL.ink2; ctx.fillRect(cx - 30, fy + 6, 60, 4);
-  if (P.tab === 3) { const D0 = DASHES.find((q) => q.id === pick(3)), tk = D0 && D0.rgb ? tintKey(sh, D0.rgb) : null;
-    for (let k = 3; k >= 1; k--) { ctx.save(); ctx.translate(cx - k * 12 * sc, fy); ctx.scale(sc, sc); spr(sh, 'dash', 3, 0, 0, tk ? { tint: tk, alpha: 0.5 - k * 0.1 } : { white: true, alpha: 0.5 - k * 0.1 }); ctx.restore(); } }
-  ctx.save(); ctx.translate(cx, fy); ctx.scale(sc, sc); spr(sh, P.tab === 3 ? 'dash' : 'idle', P.tab === 3 ? 3 : Math.floor(game.real * 5), 0, 0); ctx.restore();
-  const H0 = HALOS.find((q) => q.id === pick(1)); if (H0 && H0.earn && !LOWFX) twinkles(cx, fy - (frameOf(sh, 'idle', 0).ay ?? fh) * sc + 6 * sc, 5 * sc, 0.2, 4, 2);
-  if (P.tab === 2) { const T0 = TRAILS.find((q) => q.id === pick(2)), c0 = T0 && T0.rgb ? T0.rgb : BOLT_FX[(G && G.xskin) || null].trail, ph = (game.real * 0.9) % 1, bx = Math.round(C.x + 12 + ph * (C.w - 24)), by = fy - Math.round(fh * sc * 0.55);
-    ctx.save(); ctx.beginPath(); ctx.rect(C.x, C.y, C.w, C.h); ctx.clip(); ctx.strokeStyle = `rgba(${c0},0.7)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - 34, by); ctx.stroke(); ctx.fillStyle = `rgb(${c0})`; ctx.fillRect(bx - 2, by - 2, 6, 4); ctx.fillStyle = PAL.white; ctx.fillRect(bx + 2, by - 1, 2, 2); ctx.restore(); }
-  const c = (P.sel && list.find((q) => q.id === P.sel)) || null, own = c && plushOwn(P.tab, c.id), worn = c && plushWorn(P.tab) === c.id;
-  text(c ? fitText(c.name, C.w - 16, c.short) : 'TRY ON A LOOK', C.x + 8, C.y + 8, c ? PAL.gold1 : PAL.stone1, small);
-  const note = c && c.earn && !own ? (c.earn.startsWith('r:') ? `GIVEN BY ${RIVALS[c.earn.slice(2)].name}, ONCE THEY ARE A FRIEND.` : c.earn.startsWith('lv') ? `EARNED AT SAINT LEVEL ${c.earn.slice(2)}.` : c.earn.startsWith('q:h_') ? `EARNED BY THE HUNT ${c.earn === 'q:h_isle' ? 'ON' : 'IN'} ${REGIONS[c.earn.slice(4)].name}.` : c.earn.startsWith('q:sn_') ? `EARNED DURING ${SEASON_BY[c.earn.slice(5)].name} IN VAEL.` : c.earn === 'q:leech' ? 'EARNED BY FEEDING THE THIRSTY ONES FOR THE LEECHWIFE.' : c.earn.startsWith('q:kin_') ? `EARNED BY HEARING ${c.earn.split('_')[1].toUpperCase()}'S STORY TO THE END.` : c.earn === 'q:count2' ? 'EARNED BY BEATING THE SECOND COUNT UNDER THE SIXTH GRAVE.' : c.earn === 'q:odd' ? 'EARNED BY FINISHING THE STRANGE PLACE OF EVERY REGION.' : c.earn === 'q:vows' ? 'EARNED BY KEEPING EACH OF THE TEN VOWS ONCE.' : c.earn.startsWith('q:') ? 'EARNED BY FINISHING A QUEST FOR SOMEONE IN VAEL.' : c.earn === 'wall' ? 'EARNED BY FILLING EVERY NICHE OF THE OFFERING WALL.' : c.earn === 'martyr' ? "EARNED BY DYING UNDER THE MARTYR'S VOW WITH THE TOLL AT 50% OR MORE." : `EARNED BY KILLING ${MON[c.earn].name} AT STATION ${ROMAN[EARN_FROM - 1]}+.`) : c && c.earn ? 'EARNED.' : ['COSMETIC.', 'COSMETIC. SET SKINS KEEP THEIR OWN HEADWEAR.', 'BOLT TRAIL. COSMETIC.', 'DASH TRAIL. COSMETIC.'][P.tab];
-  wrapW(note, C.w - 16, true).forEach((l, j) => text(l, C.x + 8, C.y + 20 + j * 9, c && c.earn && !own ? PAL.rose1 : PAL.stone2, small));
-  if (c && !(c.earn && !own)) invButton(Gm.btn, worn ? 'WORN' : own ? 'WEAR' : `BUY ${c.price}`, worn ? PAL.ink3 : own ? PAL.crimson3 : PAL.gold3, !worn && (own || (SAVE.gold || 0) >= c.price));
+  // The figure in the chosen look, in the alcove, with a bolt or a dash to show those.
+  const S = Gm.show, pick = (q) => (P.tab === q && P.sel ? P.sel : plushWorn(q)), base = plushBase(), cx = Math.round(S.x + S.w / 2), fy = S.y + S.h - 4, D0 = DASHES.find((q) => q.id === pick(3)); inset(C.x, C.y, C.w, C.h); dollAlcove(S.x, S.y, S.w, S.h);
+  ctx.save(); ctx.beginPath(); ctx.rect(S.x + 1, S.y - 3, S.w - 2, S.h + 2); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(cx - 26, fy - 1, 52, 3);
+  if (P.tab === 3) { const u = (t * 0.55) % 1, go = Math.min(1, u * 2.2), x = Math.round(cx - 34 + 68 * go); for (let k = 3; k >= 1; k--) { const a = (0.7 - k * 0.16) * (go < 1 ? 1 : Math.max(0, 1 - (u - 0.45) * 3)); if (a <= 0) continue; ctx.globalAlpha = a; drawLook(lookPic(base, 'dash', 3, 'crimson', 'gold', (D0 && D0.rgb) || '255,255,255'), x - k * 22 * Math.min(1, go * 2), fy, 2); } ctx.globalAlpha = 1; drawLook(lookPic(base, go < 1 ? 'dash' : 'idle', go < 1 ? 3 : t * 5, pick(0), pick(1)), x, fy, 2); }
+  else drawLook(lookPic(base, 'idle', t * 5, pick(0), pick(1)), cx, fy, 2);
+  const H0 = HALOS.find((q) => q.id === pick(1)); if (H0 && H0.earn && P.tab !== 3 && !LOWFX) twinkles(cx, fy - 112, 12, 0.2, 4, 2);
+  if (P.tab === 2) { const ph = (t * 0.7) % 1, bx = Math.round(S.x - 20 + ph * (S.w + 90)); drawTrail(bx, fy - 58, 46, trailOf(pick(2)), 2); }
+  ctx.restore();
+  // Under it: its name, how it is come by, the button.
+  const c = list.find((q) => q.id === cur) || list[0], own = plushOwn(P.tab, c.id), worn = plushWorn(P.tab) === c.id, locked = c.earn && !own; let y = S.y + S.h + 5;
+  text(fitText(P.tab ? c.name : dyeName(c), C.w - 16, c.short), C.x + C.w / 2, y, worn ? PAL.gold0 : PAL.white, { align: 'center' }); y += 12;
+  const note = locked ? earnNote(c) : P.tab < 2 && pskin() ? 'YOUR SKIN FROM THE SHOP COVERS ROBE AND HALO. TAKE IT OFF TO SEE THIS.' : P.tab === 1 && G && CROWNED.includes(base) ? 'THIS SET WEARS A CROWN IN PLACE OF A HALO.' : own && c.earn ? 'EARNED.' : 'LOOKS ONLY. NO EFFECT IN A FIGHT.';
+  wrapW(note, C.w - 14, true).forEach((l) => { if (y + 8 < (locked ? C.y + C.h : Gm.btn.y)) text(l, C.x + C.w / 2, y, locked ? PAL.rose1 : PAL.stone1, { ...small, align: 'center' }); y += 9; });
+  if (!locked) invButton(Gm.btn, worn ? 'WORN' : own ? 'WEAR' : `BUY FOR ${c.price} GOLD`, own ? PAL.crimson3 : PAL.gold3, !worn && (own || (SAVE.gold || 0) >= c.price));
 }
 function plushTap(x, y) {
   const P = game.plush, Gm = plushGeo(), L = Gm.L, K = looks();
@@ -6956,7 +6990,7 @@ function plushTap(x, y) {
   const c = P.sel && plushList(P.tab).find((q) => q.id === P.sel), T0 = PLUSH_TABS[P.tab];
   if (c && inRect(Gm.btn, x, y)) {
     const tag = `${T0.pre}:${c.id}`;
-    if (!K.own.includes(tag)) { if (c.earn) return; if (!spend(c.price)) { toast(`NEED ${c.price} GOLD`, 1.6); return; } K.own.push(tag); toast(`BOUGHT ${c.name}`, 1.8); game.toastColor = PAL.gold1; }
+    if (!K.own.includes(tag)) { if (c.earn) return; if (!spend(c.price)) { toast(`NEED ${c.price} GOLD`, 1.6); return; } K.own.push(tag); toast(`BOUGHT ${P.tab ? c.name : dyeName(c)}`, 1.8); game.toastColor = PAL.gold1; }
     K[T0.key] = c.id; persist(); sfx('shrine', { rate: 1.4, vol: 0.5 });
   }
 }
@@ -8046,7 +8080,7 @@ function boardTap(x, y) {
 const WAGER_MARKS = [
   { name: 'FILL THE TOLL', short: 'FILLING THE TOLL', base: 1.5, text: '' },
   { name: 'KILL THE WARDEN', short: 'KILLING THE WARDEN', base: 2.1, text: '' },
-  { name: 'RETURN ALIVE', short: 'RETURNING ALIVE', base: 2.6, text: 'KILL THE WARDEN AND USE THE WAYSTONE' },
+  { name: 'RETURN ALIVE', short: 'RETURNING ALIVE', base: 2.6, text: 'LEAVE BY THE WAYSTONE' },
 ];
 const WAGER_STAKES = [50, 100, 250, 500, 1000, 2500, 5000];
 const wagerCap = (i) => 250 * (i + 1);
@@ -8067,46 +8101,71 @@ function openPool() {
   game.pool = { i: diffOpen(i) ? i : 0, s: 1, mark: 1 }; game.state = 'pool'; sfx('tap');
 }
 function poolGeo() {
-  const L = featLayout(), x = L.x0 + 12, w = L.pw - 24, y = L.y0 + 54, step = Math.max(24, Math.min(30, Math.floor((L.ph - 150) / 4)));
-  const bw = Math.min(190, Math.floor(w / 2));
-  return { L, st: { x: x + w - bw, y, w: bw, h: 20 }, sk: { x: x + w - bw, y: y + step, w: bw, h: 20 }, mark: (k) => ({ x, y: y + step * 2 + 4 + k * step, w, h: step - 4 }),
-    go: { x: x + w - 130, y: L.y0 + L.ph - 30, w: 130, h: 20 }, x, w };
+  const L = featLayout(), C = L.card, x = C.x + 8, w = C.w - 16, y = C.y + 8, top = y + 50, go = { x, y: C.y + C.h - 26, w, h: 20 }, step = Math.min(38, Math.floor((go.y - 16 - top) / 3)), lab = Math.ceil(textW('STATION')) + 8;
+  return { L, box: { x: L.x0 + 8, y: L.y0 + 34, w: C.x - 8 - (L.x0 + 8), h: C.h - 2 }, st: { x: x + lab, y, w: w - lab, h: 20 }, sk: { x: x + lab, y: y + 24, w: w - lab, h: 20 }, mark: (k) => ({ x, y: top + k * step, w, h: step - 4 }), go, x, w };
 }
 const poolStakes = (i) => WAGER_STAKES.filter((v) => v <= wagerCap(i));
+// Round 222: the pool itself. Three ledges go down into it, one a mark: the chosen one is lit, and what lies there shows in the water.
+// Eight pictures of the water a ledge, made as they are needed. The stone and the lie of the water are worked out once a size (POOL_BASE); a picture only moves the rings.
+let POOL_BASE = null;
+function poolPic(w, h, f, lit) {
+  return hudPic(`pool|${w}|${h}|${f}|${lit}`, w, h, (_, g) => {
+    const im = g.createImageData(w, h), q = im.data, hold = POOL_BASE && POOL_BASE.key === `${w}|${h}` ? POOL_BASE : null, K = hold || (POOL_BASE = { key: `${w}|${h}`, px: null, at: [], n: [], wob: [], wy: [] }), V = ['violet0', 'violet1', 'violet2', 'violet3', 'violet4', 'ink2', 'ink1', 'ink0'].map((k) => hexArr(PAL[k])), S = ['stone1', 'stone2', 'stone3', 'stone4', 'ink3', 'ink2'].map((k) => hexArr(PAL[k])), F = [[27, 25, 43], [21, 20, 35], [15, 14, 26], [8, 8, 15]];
+    const cx = (w - 1) / 2, cy = Math.round(h * 0.47), rx = w / 2 - 7, ry = Math.min(h * 0.38, rx * 0.6), rim = Math.max(8, Math.round(rx * 0.085)), wall = Math.round(h * 0.09) + 5, TAU = Math.PI * 2;
+    const water = (n, wob, wy, i) => { // ledges at 0.7 and 0.4, rings running outward over them
+      const led = n > 0.7 ? 0 : n > 0.4 ? 1 : 2, e = led === 0 ? n - 0.7 : led === 1 ? n - 0.4 : 9, r = Math.sin((n * 7.5 - f / 8 + wob * 0.32) * TAU * 0.9), on = led === lit; let t = [3.3, 4.6, 5.9][led] - (r > 0.62 ? 1.2 : r > 0 ? 0.4 : 0) - (on ? 1.1 : 0);
+      if (e < 0.028) t = on ? 0.6 : 2.6 + led * 0.7; else if (e < 0.06) t += 0.8; if (n > 0.955) t = 6.6; else if (wy < -0.78) t += 0.9; const p = i >> 2, c = qhash(p % w, Math.floor(p / w), 17 + (f >> 1)) > 0.9985 ? V[0] : V[Math.max(0, Math.min(7, Math.round(t)))]; q[i] = c[0]; q[i + 1] = c[1]; q[i + 2] = c[2]; q[i + 3] = 255; };
+    if (hold) { q.set(K.px); for (let k = 0; k < K.at.length; k++) water(K.n[k], K.wob[k], K.wy[k], K.at[k]); g.putImageData(im, 0, 0); return; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry, d = Math.hypot(dx, dy), i = (y * w + x) * 4, a = Math.atan2(dy, dx), wx = (x - cx) / (rx - rim), wy = (y - cy) / (ry - rim * 0.62), n = Math.hypot(wx, wy); let c;
+      if (n < 1) { K.at.push(i); K.n.push(n); K.wob.push(qnoise(x, y, 26, 5) * 1.6 + qnoise(x, y, 9, 6) * 0.5); K.wy.push(wy); continue; }
+      else if (d <= 1) { const m = Math.floor(a * 7.6 + 40), u = a * 7.6 + 40 - m, edge = n < 1.022 || d > 0.985; c = S[Math.max(0, Math.min(5, Math.round((edge ? (d > 0.985 ? 0.4 : 3.6) : u < 0.07 ? 4 : 1.7 + qhash(m, 3, 9) * 0.9 + (qnoise(x, y, 5, 8) > 0.72 ? 0.8 : 0)) + dx * 0.4)))]; } // the kerb
+      else { const ed = Math.abs(dx) < 1 ? cy + ry * Math.sqrt(1 - dx * dx) : -1, v = y - ed; if (ed > 0 && v >= 0 && v < wall && y > cy) { const m = Math.floor(Math.asin(dx) * 9 + 40), u = Math.asin(dx) * 9 + 40 - m; c = v < 1 || v > wall - 2 ? F[3] : S[Math.min(5, Math.round(u < 0.08 ? 5 : 3 + qhash(m, 4, 9) * 0.9 + v / wall * 1.4))]; } // its side, down to the floor
+        else { const sy = Math.floor(Math.pow(y / h, 0.8) * 9), u = Math.abs(x - cx) * (1.25 - y / h * 0.45) + (sy % 2) * 17, m = Math.floor(u / 34), jy = Math.floor(Math.pow((y - 1) / h, 0.8) * 9) !== sy; c = jy || u - m * 34 < 1.1 ? F[3] : F[ed > 0 && v >= 0 && v < wall + 7 && y > cy ? 3 : qhash(m, sy, 12) > 0.62 ? 0 : qhash(m, sy, 12) > 0.25 ? 1 : 2]; } }
+      q[i] = c[0]; q[i + 1] = c[1]; q[i + 2] = c[2]; q[i + 3] = 255;
+    }
+    K.px = q.slice(); for (let k = 0; k < K.at.length; k++) water(K.n[k], K.wob[k], K.wy[k], K.at[k]); g.putImageData(im, 0, 0);
+  });
+}
+// What a mark shows in the water: the bell that rings when the Toll is full, the Warden, the way home. [sheet, anim, frame]
+const poolSees = (k, i) => k === 0 ? ['rare', 'bell', 0] : k === 2 ? ['town', 'waystone', Math.floor(game.real * 4) % 4] : (() => { const id = lairOf(Math.min(4, SAVE.stratum || 1), i + 1) || 'bellwright', d = MON[id]; return [d.sheet, d.walk, 0]; })();
+function drawPoolView(B, mark, i, coins, sunk) {
+  const t = game.real, f = LITE ? 0 : Math.floor(t * 5) % 8, cx = Math.round(B.x + B.w / 2), cy = B.y + Math.round(B.h * 0.47); ctx.drawImage(poolPic(B.w, B.h, f, mark), B.x, B.y); ironFrame(B.x, B.y, B.w, B.h, '190,130,255');
+  const [sh, an, fr] = poolSees(mark, i); let hh = 0;
+  if (SPR[sh] && IMG[sh] && SPR[sh].anims[an]) { const q = frameOf(sh, an, fr), x0 = cx - Math.round(q.w / 2), y0 = cy - Math.round(q.h * 0.56), top = B.y + 6; hh = q.h; ctx.globalAlpha = 0.62 + 0.12 * Math.sin(t * 1.3); // it bends as the rings go over it
+    for (let j = 0; j < q.h; j += 2) { const y = y0 + j; if (y < top) continue; ctx.drawImage(IMG[sh], q.x, q.y + j, q.w, Math.min(2, q.h - j), x0 + Math.round(Math.sin(t * 2.1 + j * 0.16) * 1.6), y, q.w, Math.min(2, q.h - j)); } ctx.globalAlpha = 1; }
+  glowRGB(cx, cy, B.w * 0.3, '154,106,230', 0.2 + 0.05 * Math.sin(t * 1.7));
+  // The stake: coins along the kerb, or on the ledge once the wager stands.
+  const rx = B.w / 2 - 7, ry = Math.min(B.h * 0.38, rx * 0.6), kr = sunk ? [0.8, 0.53, 0.3][mark] : 0.965; for (let c = 0; c < coins; c++) { const a = Math.PI / 2 + (c - (coins - 1) / 2) * (sunk ? 0.24 : 0.13), x = cx + Math.cos(a) * rx * kr, y = cy + Math.sin(a) * ry * kr; ctx.globalAlpha = sunk ? 0.75 : 1; sprC('loot', 'coin', sunk ? 0 : Math.floor(t * 6 + c) % SPR.loot.anims.coin.length, Math.round(x), Math.round(y)); } ctx.globalAlpha = 1;
+  for (const s of [-1, 1]) { const x = cx + s * Math.round(B.w / 2 - 20), y = B.y + B.h - 8; glowRGB(x, y - 12, 34, '255,176,72', 0.22 + 0.03 * Math.sin(t * 7 + s)); spr('props', 'candles', Math.floor(t * 8 + s) % 6, x, y, { flip: s > 0 }); }
+}
 function renderPool() {
-  const P = game.pool, Gm = poolGeo(), L = Gm.L, Wg = SAVE.wager, small = { small: true, outline: null };
+  const P = game.pool, Gm = poolGeo(), L = Gm.L, C = L.card, Wg = SAVE.wager, small = { small: true, outline: null };
   ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H);
   panelFrame(L.x0, L.y0, L.pw, L.ph, '_silver'); headerBar(L.x0, L.y0, L.pw, 26);
   text('THE SCRYING POOL', L.x0 + 12, L.y0 + 9, PAL.violet0 || PAL.gold1); sprC('ui', 'close', 0, L.close.x, L.close.y);
   sprC('loot', 'coin', 0, L.close.x - 64, L.y0 + 13); text(String(SAVE.gold || 0), L.close.x - 57, L.y0 + 9, PAL.gold1);
-  wrapW('BET ON HOW FAR YOUR NEXT DESCENT GOES. ODDS ARE LOCKED WHEN YOU BET.', Gm.w, true).slice(0, 2).forEach((l, j) => text(l, Gm.x, L.y0 + 31 + j * 9, PAL.stone1, small));
+  const st = poolStakes(Wg ? Wg.diff : P.i), stake = Wg ? Wg.stake : st[Math.min(P.s, st.length - 1)];
+  drawPoolView(Gm.box, Wg ? Wg.mark : P.mark, Wg ? Wg.diff : P.i, 1 + WAGER_STAKES.indexOf(stake), !!Wg); inset(C.x, C.y, C.w, C.h);
   if (Wg) {
     // A wager stands: show it, and let it be withdrawn.
-    const y = Gm.st.y, pay = Math.round(Wg.stake * Wg.k);
-    inset(Gm.x, y, Gm.w, Gm.go.y - y - 10);
-    text('YOUR WAGER', Gm.x + 8, y + 7, PAL.gold1);
-    [['STATION', DIFF[Wg.diff].name, DIFF[Wg.diff].col], ['THE MARK', WAGER_MARKS[Wg.mark].name, PAL.cloth0], ['STAKE', `${Wg.stake} GOLD`, PAL.gold1], ['ODDS', `X${Wg.k}`, PAL.flame1], ['IT PAYS', `${pay} GOLD`, PAL.gold0]]
-      .forEach(([a, b, c], j) => { text(a, Gm.x + 8, y + 24 + j * 13, PAL.stone1, small); text(b, Gm.x + Gm.w - 8, y + 24 + j * 13, c, { ...small, align: 'right' }); });
-    const ny = y + 24 + 5 * 13 + 4;
-    if (ny + 20 < Gm.go.y - 10) wrapW(`SETTLES ON YOUR NEXT DESCENT AT ${DIFF[Wg.diff].name}. VIGILS DO NOT COUNT.`, Gm.w - 16, true).forEach((l, j) => text(l, Gm.x + 8, ny + j * 9, PAL.stone2, small));
+    const pay = Math.round(Wg.stake * Wg.k), rh = Math.min(18, Math.floor((C.h - 80) / 5)); let y = C.y + 8; text('YOUR WAGER', Gm.x, y, PAL.gold1); y += 17;
+    [['STATION', DIFF[Wg.diff].name, DIFF[Wg.diff].col], ['MARK', WAGER_MARKS[Wg.mark].name, PAL.cloth0], ['STAKE', `${Wg.stake} GOLD`, PAL.gold1], ['ODDS', `X${Wg.k}`, PAL.flame1], ['IT PAYS', `${pay} GOLD`, PAL.gold0]]
+      .forEach(([a, b, c], j) => { ctx.fillStyle = 'rgba(122,136,170,0.2)'; ctx.fillRect(Gm.x, y + rh - 4, Gm.w, 1); text(a, Gm.x, y, PAL.stone1, small); text(b, Gm.x + Gm.w, y, c, { ...small, align: 'right' }); y += rh; });
+    wrapW(`SETTLED BY YOUR NEXT DESCENT AT ${DIFF[Wg.diff].name}. VIGILS DO NOT COUNT.`, Gm.w, true).forEach((l, j) => { if (y + 3 + j * 9 < Gm.go.y - 9) text(l, Gm.x, y + 3 + j * 9, PAL.stone1, small); });
     invButton(Gm.go, 'WITHDRAW', PAL.stone4);
     return;
   }
-  const st = poolStakes(P.i), stake = st[Math.min(P.s, st.length - 1)];
   text('STATION', Gm.x, Gm.st.y + 6, PAL.cloth0); invButton(Gm.st, `< ${DIFF[P.i].name} >`, PAL.crimson3, true);
-  text('STAKE', Gm.x, Gm.sk.y + 6, PAL.cloth0); invButton(Gm.sk, `< ${stake} GOLD >`, PAL.gold3, true);
-  text(`MAX BET: ${wagerCap(P.i)}`, Gm.st.x - 8, Gm.sk.y + 6, PAL.stone2, { ...small, align: 'right' });
+  text('STAKE', Gm.x, Gm.sk.y + 6, PAL.cloth0); invButton(Gm.sk, `< ${stake} GOLD >`, PAL.gold3, true); HOLD_TIPS.push({ ...Gm.sk, defer: true, title: 'STAKE', text: `YOU CAN BET UP TO ${wagerCap(P.i)} GOLD AT ${DIFF[P.i].name}.` });
   WAGER_MARKS.forEach((M, k) => {
-    const r = Gm.mark(k), sel = P.mark === k, odds = wagerOdds(P.i, k);
-    rowPlate(r, !!(sel));
-    const my = r.y + Math.round(r.h / 2);
-    text(M.name, r.x + 8, M.text ? my - 9 : my - 4, sel ? PAL.gold0 : PAL.cloth0); if (M.text) text(M.text, r.x + 8, my + 3, PAL.stone2, small);
-    text(`X${odds}`, r.x + r.w - 92, my - 4, PAL.flame1, { align: 'right' });
-    text(`PAYS ${Math.round(stake * odds)}`, r.x + r.w - 8, my - 4, PAL.gold1, { align: 'right' });
-    if (sel) { ctx.strokeStyle = Math.floor(game.real * 4) % 2 ? PAL.white : PAL.gold0; ctx.lineWidth = 1; ctx.strokeRect(r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3); }
+    const r = Gm.mark(k), sel = P.mark === k, odds = wagerOdds(P.i, k), pay = String(Math.round(stake * odds)), my = r.y + Math.round(r.h / 2), sub = M.text && r.h >= 24;
+    rowPlate(r, sel, '190,130,255');
+    text(M.name, r.x + 8, sub ? my - 10 : my - 4, sel ? PAL.gold0 : PAL.cloth0); if (sub) text(fitText(M.text, r.w - 16, null, true), r.x + 8, my + 2, sel ? PAL.cloth1 : PAL.stone1, small);
+    const py = sub ? my - 10 : my - 4, pw = textW(pay); text(pay, r.x + r.w - 6, py, PAL.gold1, { align: 'right' }); sprC('loot', 'coin', 0, r.x + r.w - 13 - pw, py + 4); text(`X${odds}`, r.x + r.w - 23 - pw, py + 1, PAL.flame1, { ...small, align: 'right' });
   });
   const front = (SAVE.cleared ?? -1) + 1;
-  text(fitText(P.i >= front ? 'NEW STATION: HIGHER ODDS.' : P.i < front - 1 ? 'EASIER STATION: LOWER ODDS.' : 'YOUR BEST STATION: NORMAL ODDS.', Gm.go.x - Gm.x - 8), Gm.x, Gm.go.y + 6, PAL.stone1, small);
+  text(fitText(P.i >= front ? 'A NEW STATION PAYS MORE.' : P.i < front - 1 ? 'AN EASIER STATION PAYS LESS.' : 'YOUR BEST STATION: NORMAL ODDS.', Gm.w), Gm.x + Gm.w / 2, Gm.go.y - 12, PAL.stone1, { ...small, align: 'center' });
   invButton(Gm.go, 'WAGER', PAL.crimson3, (SAVE.gold || 0) >= stake);
 }
 function poolTap(x, y) {
@@ -8125,38 +8184,6 @@ function poolTap(x, y) {
   }
 }
 
-// ----------------------------------------------------------- Martyrdom ---
-// Take the vow: the next descent at a Station is a Martyr's. One life, gold
-// and gear fall doubled, and a fall loses all you found (worn gear is safe).
-function openMartyr() { game.state = 'martyr'; sfx('tap'); }
-function martyrGeo() { const L = featLayout(); return { L, go: { x: L.x0 + L.pw - 152, y: L.y0 + L.ph - 30, w: 140, h: 20 } }; }
-function renderMartyr() {
-  const Gm = martyrGeo(), L = Gm.L, small = { small: true, outline: null }, vow = !!SAVE.vow, own = looks().own.includes('h:cracked');
-  ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H);
-  panelFrame(L.x0, L.y0, L.pw, L.ph, '_blood'); headerBar(L.x0, L.y0, L.pw, 26);
-  text('MARTYRDOM', L.x0 + 12, L.y0 + 9, PAL.blood0); sprC('ui', 'close', 0, L.close.x, L.close.y);
-  // The cracked halo on its stand, to the right.
-  const sc = L.ph >= 230 ? 2 : 1, sx = L.x0 + L.pw - 34 - 12 * sc, sy = L.y0 + Math.round(L.ph * 0.66);
-  ctx.save(); ctx.translate(sx, sy); ctx.scale(sc, sc); spr('town2', 'halostand', own ? 8 : 0, 0, 0); ctx.restore();
-  if (own && !LOWFX) twinkles(sx, sy - 32 * sc, 6 * sc, 0.3, 4, 2);
-  text(own ? 'YOURS' : 'NOT EARNED', sx, sy + 6, own ? PAL.rose1 : PAL.stone2, { ...small, align: 'center' });
-  const tw = L.pw - 24 - 30 * sc - 20; let y = L.y0 + 34;
-  for (const [t, c] of [['NEXT DESCENT: ONE LIFE, DOUBLE GOLD AND GEAR.', PAL.cloth0],
-    ['DIE AND YOU LOSE ALL GOLD AND GEAR FOUND. WORN GEAR IS SAFE.', PAL.blood0],
-    [own ? 'CRACKED HALO EARNED. WEAR IT AT THE PLUSH STALL.' : 'DIE WITH THE TOLL AT 50% OR MORE TO EARN THE CRACKED HALO.', PAL.rose1],
-    ['APPLIES TO YOUR NEXT STATION DESCENT, NOT TO VIGILS.', PAL.stone1]]) {
-    for (const l of wrapW(t, tw, true)) { text(l, L.x0 + 12, y, c, small); y += 10; } y += 4;
-  }
-  y += 2; text(`VOWS KEPT ${SAVE.vowsKept || 0}     VOWS FAILED ${SAVE.vowsFallen || 0}`, L.x0 + 12, Math.min(y, Gm.go.y - 16), PAL.gold1, small);
-  if (vow) text('VOW TAKEN', L.x0 + 12, Gm.go.y + 6, PAL.blood0);
-  invButton(Gm.go, vow ? 'BREAK THE VOW' : 'TAKE THE VOW', vow ? PAL.stone4 : PAL.crimson3);
-}
-function martyrTap(x, y) {
-  const Gm = martyrGeo();
-  if (featOut(Gm.L, x, y)) { game.state = 'play'; sfx('tap'); return; }
-  if (inRect(Gm.go, x, y)) { SAVE.vow = !SAVE.vow; persist(); if (SAVE.vow) { sfx('gate_lock', { rate: 0.7 }); toast('VOW TAKEN', 2.2); game.toastColor = PAL.blood0; } else sfx('tap'); }
-}
-
 // ------------------------------------------------------- the Vigil Roll ---
 // The best kept Vigils (level and time left) and every earnable halo on its stand.
 const EARNED = HALOS.filter((q) => q.earn);
@@ -8165,44 +8192,44 @@ function rollVigil(L, left) {
   R.push({ L, left: Math.round(left), at: Date.now() });
   R.sort((a, b) => b.L - a.L || (b.left ?? -1) - (a.left ?? -1)); R.length = Math.min(R.length, 5);
 }
-function openRoll() { game.state = 'roll'; sfx('tap'); }
+function openRoll() { game.state = 'roll'; game.rollSel = null; sfx('tap'); }
+// Round 222: the roll hangs on its rod at the left, the halos stand in a wall of niches, four, five and four. Tap one for how it is earned.
+function rollGeo() {
+  const L = featLayout(), top = L.y0 + 35, h = L.ph - 42, lw = Math.floor((L.pw - 26) * 0.36), lx = L.x0 + 8, rx = lx + lw + 8, rw = L.x0 + L.pw - 8 - rx, cw = Math.floor(rw / 5), ch = Math.floor((h - 24) / 3), R0 = [4, 5, 4];
+  return { L, roll: { x: lx, y: top, w: lw, h }, wall: { x: rx, y: top, w: rw, h }, foot: top + h - 15,
+    niche: (k) => { let r = 0, i = k; while (r < 2 && i >= R0[r]) i -= R0[r++]; const n = r === 2 ? Math.max(4, EARNED.length - 9) : R0[r]; return { x: Math.round(rx + (rw - n * cw) / 2) + i * cw + 1, y: top + r * ch, w: cw - 2, h: ch - 2 }; } };
+}
 function rollTrophyBtn() { const L = featLayout(); return { x: L.x0 + L.pw - 12 - 112, y: L.y0 + 5, w: 86, h: 17 }; } // round 84: the Warden trophies (the Codex's Wardens page)
 function renderRoll() {
-  const L = featLayout(), small = { small: true, outline: null }, own = looks().own;
+  const G0 = rollGeo(), L = G0.L, small = { small: true, outline: null }, own = looks().own, A = G0.roll, t = game.real;
   ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H);
   panelFrame(L.x0, L.y0, L.pw, L.ph, '_blood'); headerBar(L.x0, L.y0, L.pw, 26);
   text('THE VIGIL ROLL', L.x0 + 12, L.y0 + 9, PAL.rose1 || PAL.gold1); sprC('ui', 'close', 0, L.close.x, L.close.y);
   invButton(rollTrophyBtn(), 'TROPHIES', PAL.gold3);
-  // Left: the best kept Vigils.
-  const lw = Math.floor((L.pw - 30) * 0.42), lx = L.x0 + 12, top = L.y0 + 34, bot = L.y0 + L.ph - 24;
-  inset(lx, top, lw, bot - top, '255,209,85');
-  text('BEST KEPT VIGILS', lx + 6, top + 3, PAL.gold1, small);
-  const roll = (SAVE.vigilRoll && SAVE.vigilRoll.length) ? SAVE.vigilRoll : SAVE.vigilBest ? [{ L: SAVE.vigilBest, left: null }] : [];
-  const rh = Math.max(14, Math.min(22, Math.floor((bot - top - 18) / 5)));
-  if (!roll.length) wrapW('NO VIGILS YET. START ONE WITH A BLOODROSE KEY AT THE CATHEDRAL DOORS.', lw - 12, true).forEach((l, j) => text(l, lx + 6, top + 20 + j * 10, PAL.stone2, small));
-  roll.forEach((v, k) => {
-    const y = top + 18 + k * rh;
-    if (k % 2 === 0) { ctx.fillStyle = 'rgba(56,48,71,0.5)'; ctx.fillRect(lx + 2, y - 2, lw - 4, rh - 2); }
-    text(`${k + 1}`, lx + 6, y + Math.floor(rh / 2) - 6, k ? PAL.stone1 : PAL.gold0);
-    text(`VIGIL ${v.L}`, lx + 18, y + Math.floor(rh / 2) - 6, k ? PAL.cloth0 : PAL.gold0);
-    text(v.left == null ? 'KEPT' : `${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')} LEFT`, lx + lw - 6, y + Math.floor(rh / 2) - 5, PAL.stone1, { ...small, align: 'right' });
-  });
-  // Right: the halo stands, five to a row.
-  const rx = lx + lw + 6, rw = L.x0 + L.pw - 12 - rx;
-  inset(rx, top, rw, bot - top, '255,209,85');
+  // Left: the best kept Vigils, written on a roll that hangs from its rod, a candle at each side.
+  const py = A.y + 5, ph = A.h - 10; parchment(A.x + 7, py, A.w - 14, ph, { torn: 0, seed: 73, folds: false });
+  for (const y of [A.y, A.y + A.h - 10]) { const R = (c, a, b, p, q) => { ctx.fillStyle = c; ctx.fillRect(a, b, p, q); }; R('rgba(0,0,0,0.35)', A.x + 8, y + 10, A.w - 16, 3); R(PAL.outline, A.x, y, A.w, 10); R('#8a5a34', A.x + 5, y + 1, A.w - 10, 2); R('#6a4228', A.x + 5, y + 3, A.w - 10, 3); R('#402617', A.x + 5, y + 6, A.w - 10, 3); for (const x of [A.x + 1, A.x + A.w - 5]) { R('#d9a441', x, y + 1, 4, 8); R('#f6d684', x, y + 1, 4, 2); R('#7d4d18', x, y + 7, 4, 2); } }
+  const cx = A.x + A.w / 2, roll = (SAVE.vigilRoll && SAVE.vigilRoll.length) ? SAVE.vigilRoll : SAVE.vigilBest ? [{ L: SAVE.vigilBest, left: null }] : [], y0 = py + 26, fy = py + ph - 44, rh = Math.min(26, Math.floor((fy - 4 - y0) / 5)), IK = { outline: null };
+  text('BEST KEPT VIGILS', cx, py + 9, INK.red, { ...IK, align: 'center', title: true, sc: 1.1 });
+  for (let k = 0; k < 5; k++) { const v = roll[k], y = y0 + k * rh, my = y + Math.floor(rh / 2) - 5; ctx.fillStyle = INK.faint; ctx.fillRect(A.x + 16, y + rh - 2, A.w - 32, 1);
+    text(ROMAN[k], A.x + 26, my, v ? INK.red : INK.faint, { ...IK, align: 'center' }); if (v) { text(`VIGIL ${v.L}`, A.x + 38, my, k ? INK.line : INK.red, IK); text(v.left == null ? 'KEPT' : `${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')} LEFT`, A.x + A.w - 18, my + 1, INK.soft, { ...small, align: 'right' }); } else if (k === 0) text('NOT YET', A.x + 38, my, INK.soft, IK); }
+  const facts = [[`OPEN TO VIGIL ${SAVE.vigilOpen || 1}`, `KEYS ${SAVE.vkeys || 0}`], [`MARTYR'S VOWS KEPT`, `${SAVE.vowsKept || 0}`], ['DEEPEST STATION', (SAVE.cleared ?? -1) >= 0 ? ROMAN[SAVE.cleared] : 'NONE']]; facts.forEach(([a, b], j) => { text(fitText(a, A.w - 40 - textW(b, 1, true)), A.x + 17, fy + 4 + j * 10, INK.soft, small); text(b, A.x + A.w - 18, fy + 4 + j * 10, INK.line, { ...small, align: 'right' }); });
+  // Right: the halos.
   const n = EARNED.filter((q) => own.includes(`h:${q.id}`)).length;
-  text('EARNED HALOS', rx + 6, top + 3, PAL.gold1, small); text(`${n} / ${EARNED.length}`, rx + rw - 6, top + 3, PAL.stone1, { ...small, align: 'right' });
-  const per = Math.ceil(EARNED.length / 2), cw = Math.floor(rw / per), ch = Math.floor((bot - top - 16) / 2);
   EARNED.forEach((H0, k) => {
-    const has = own.includes(`h:${H0.id}`), cx = rx + cw * (k % per) + Math.floor(cw / 2), base = top + 14 + ch * Math.floor(k / per) + ch - 14;
-    const sc = ch >= 110 && cw >= 56 ? 2 : 1;
-    ctx.save(); ctx.translate(cx, base); ctx.scale(sc, sc); spr('town2', 'halostand', has ? k + 1 : 0, 0, 0); ctx.restore();
-    if (has && !LOWFX) twinkles(cx, base - 34 * sc, 6 * sc, k * 0.21, 4, sc);
-    text(fitText(H0.short, cw - 4), cx, base + 3, has ? PAL.cloth0 : PAL.stone2, { ...small, align: 'center' });
+    const has = own.includes(`h:${H0.id}`), r = G0.niche(k), sel = game.rollSel === k, bx = r.x + Math.round(r.w / 2), nh = r.h - 11, by = r.y + nh - 2, rgb = hexRgb(PAL[rampOf(H0.ramp || H0.id)[2]]);
+    ctx.drawImage(woundNiche(r.w, nh, has ? rgb : '96,100,122', has ? 2 : 0), r.x, r.y); if (has) glowRGB(bx, by - 31, 22, rgb, 0.3 + 0.06 * Math.sin(t * 2 + k));
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, nh); ctx.clip(); spr('town2', 'halostand', has ? k + 1 : 0, bx, by, { ay: 41 }); ctx.restore(); if (has && !LOWFX) twinkles(bx, by - 31, 8, k * 0.21, 4, 1);
+    ctx.fillStyle = PAL.outline; ctx.fillRect(r.x, r.y + nh, r.w, 11); ctx.fillStyle = sel ? '#5a3f16' : has ? '#3a2430' : '#1d2030'; ctx.fillRect(r.x + 1, r.y + nh + 1, r.w - 2, 9); text(fitText(H0.short, r.w - 2, null, true), bx, r.y + nh + 1, has ? PAL.gold1 : PAL.stone1, { ...small, align: 'center' });
+    if (sel) { ctx.fillStyle = '#ffd155'; for (const q of [[r.x - 1, r.y - 1, r.w + 2, 1], [r.x - 1, r.y + r.h, r.w + 2, 1], [r.x - 1, r.y, 1, r.h], [r.x + r.w, r.y, 1, r.h]]) ctx.fillRect(...q); }
   });
-  text(fitText(`VIGIL OPEN TO ${SAVE.vigilOpen || 1}   KEYS ${SAVE.vkeys || 0}   VOWS KEPT ${SAVE.vowsKept || 0}   DEEPEST STATION ${(SAVE.cleared ?? -1) >= 0 ? ROMAN[SAVE.cleared] : 'NONE'}`, L.pw - 24), L.x0 + 12, bot + 6, PAL.stone1, small);
+  const B = G0.wall, S0 = EARNED[game.rollSel], say = S0 ? (own.includes(`h:${S0.id}`) ? `${S0.name}. WEAR IT AT THE PLUSH STALL.` : earnNote(S0)) : `${n} OF ${EARNED.length} HALOS EARNED. TAP ONE TO SEE HOW.`, ls = wrapW(say, B.w - 8, true).slice(0, 2); inset(B.x, G0.foot - 7, B.w, 22); ls.forEach((l, j) => text(l, B.x + B.w / 2, G0.foot + (ls.length > 1 ? -5 : 0) + j * 9, S0 ? PAL.rose1 : PAL.stone1, { ...small, align: 'center' }));
 }
-function rollTap(x, y) { const b = rollTrophyBtn(); if (inRect(b, x, y)) return openCodex(1, 'roll'); game.state = 'play'; sfx('tap'); }
+function rollTap(x, y) {
+  const b = rollTrophyBtn(), G0 = rollGeo(), L = G0.L; if (inRect(b, x, y)) return openCodex(1, 'roll');
+  if (x < 0 || featOut(L, x, y)) { game.state = 'play'; sfx('tap'); return; }
+  const k = EARNED.findIndex((_, i) => inRect(G0.niche(i), x, y)); if (k >= 0) { game.rollSel = game.rollSel === k ? null : k; sfx('tap', { vol: 0.6 }); }
+}
 
 // ------------------------------------------------------------ the Codex ---
 // Round 84: what this character has met. Monsters (kills), Wardens (trophies: kills, the
@@ -8523,52 +8550,45 @@ const altarPickLegends = (k) => LEGENDS.filter((L) => (!L.hero || L.hero === her
 function openAltarPick(k) { game.altarPick = { k, sel: altar().sockets[k] || null }; sfx('tap'); }
 function altarPickGeo() {
   const P = game.altarPick, n = altarPickLegends(P.k).length;
-  const pw = Math.min(540, W - 20), ph = Math.min(H - 14, 280), x0 = Math.round(W / 2 - pw / 2), y0 = Math.round(H / 2 - ph / 2);
+  const pw = Math.min(600, W - 20), ph = Math.min(H - 14, 280), x0 = Math.round(W / 2 - pw / 2), y0 = Math.round(H / 2 - ph / 2);
   const det = { x: x0 + 12, w: pw - 24, h: 64 }; det.y = y0 + ph - det.h - 10;
   // Name cards (icon and name) when they fit, else a grid of icons.
   const top = y0 + 38, gap = 5, room = det.y - 6 - top, span = pw - 24;
   let cw = 0, ch = 0, cols = 1, named = false;
-  for (const c of [3, 4, 5]) { const w = Math.floor((span - gap * (c - 1)) / c), rows = Math.ceil(n / c), h = Math.floor((room + gap) / rows) - gap; if (w >= 104 && h >= 24) { cw = w; ch = Math.min(34, h); cols = c; named = true; break; } }
-  if (!named) { let cs = 36; for (; cs > 22; cs -= 2) { cols = Math.floor((span + gap) / (cs + gap)); if (cols * Math.floor((room + gap) / (cs + gap)) >= n) break; } cw = ch = cs; }
+  for (const c of [3, 4, 5]) { const w = Math.floor((span - gap * (c - 1)) / c), rows = Math.ceil(n / c), h = Math.floor((room + gap) / rows) - gap; if (w >= 104 && h >= 24) { cw = w; ch = Math.min(46, h); cols = c; named = true; break; } }
+  if (!named) { let cs = 46; for (; cs > 22; cs -= 2) { cols = Math.floor((span + gap) / (cs + gap)); if (cols * Math.floor((room + gap) / (cs + gap)) >= n) break; } cw = ch = cs; }
   const gx = x0 + Math.round((pw - Math.min(n, cols) * (cw + gap) + gap) / 2);
   return { pw, ph, x0, y0, det, named, close: { x: x0 + pw - 14, y: y0 + 13, r: 10 },
     cell: (i) => ({ x: gx + (i % cols) * (cw + gap), y: top + Math.floor(i / cols) * (ch + gap), w: cw, h: ch }),
     set: { x: det.x + det.w - 96, y: det.y + det.h - 26, w: 90, h: 20 }, clear: { x: det.x + det.w - 192, y: det.y + det.h - 26, w: 90, h: 20 } };
 }
+// Round 222: a power not learned yet stands as a clear grey stone copy of its piece, not a dark smudge.
+const GREY_ICONS = new Map();
+function greyIcon(i) {
+  let c = GREY_ICONS.get(i); if (c) return c; const f = SPR.loot.anims.legend[i]; if (!f || !IMG.loot) return null; c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(IMG.loot, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+  const D = g.getImageData(0, 0, f.w, f.h), q = D.data, S = ['#11131c', '#343a4d', '#4c546b', '#6b748d', '#8d96ad', '#b3bbcd'].map(hexArr); for (let k = 0; k < q.length; k += 4) { if (!q[k + 3]) continue; const v = (q[k] * 0.3 + q[k + 1] * 0.55 + q[k + 2] * 0.15) / 255, s = S[v < 0.1 ? 0 : Math.min(5, 1 + Math.floor((v - 0.1) * 6.5))]; q[k] = s[0]; q[k + 1] = s[1]; q[k + 2] = s[2]; } g.putImageData(D, 0, 0); GREY_ICONS.set(i, c); return c;
+}
 function renderAltarPick() {
-  const P = game.altarPick, G = altarPickGeo(), A = altar(), list = altarPickLegends(P.k), sock = ALTAR_SOCKETS.find((q) => q[0] === P.k), small = { small: true, outline: null };
+  const P = game.altarPick, G = altarPickGeo(), A = altar(), list = altarPickLegends(P.k), sock = ALTAR_SOCKETS.find((q) => q[0] === P.k), small = { small: true, outline: null }, hot = hexRgb(RARITY[3].color);
   const learned = list.filter((L) => A.known.includes(L.id)).length;
   ctx.fillStyle = 'rgba(11,7,16,0.6)'; ctx.fillRect(0, 0, W, H);
-  panelFrame(G.x0, G.y0, G.pw, G.ph); headerBar(G.x0, G.y0, G.pw, 26);
-  text("THE ALTAR'S MEMORY", G.x0 + 12, G.y0 + 9, RARITY[3].color);
-  text(`${sock[1]} SOCKET, ${learned} OF ${list.length} LEARNED`, G.x0 + 12 + textW("THE ALTAR'S MEMORY", 1.25, false, 't') + 12, G.y0 + 10, PAL.stone1, small);
+  panelFrame(G.x0, G.y0, G.pw, G.ph, '_iron'); headerBar(G.x0, G.y0, G.pw, 26);
+  text("THE ALTAR'S MEMORY", G.x0 + 12, G.y0 + 9, RARITY[3].color); { const s = `${learned} OF ${list.length} LEARNED`, x1 = G.close.x - 18; text(`${sock[1]} SOCKET, ${s}`, x1, G.y0 + 10, PAL.stone1, { ...small, align: 'right' }); }
   sprC('ui', 'close', 0, G.close.x, G.close.y);
   list.forEach((L, i) => {
-    const r = G.cell(i), on = A.known.includes(L.id), sel = P.sel === L.id, inSock = A.sockets[P.k] === L.id;
-    ctx.fillStyle = PAL.outline; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2);
-    ctx.fillStyle = on ? PAL.ink3 : PAL.ink1; ctx.fillRect(r.x, r.y, r.w, r.h);
-    if (on) { ctx.globalAlpha = 0.2; ctx.fillStyle = RARITY[3].color; ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2); ctx.globalAlpha = 1; ctx.strokeStyle = RARITY[3].color; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
-    ctx.fillStyle = 'rgba(11,7,16,0.4)'; ctx.fillRect(r.x, r.y + r.h - 3, r.w, 3);
-    const ic = G.named ? r.h : r.w, k = Math.min(r.h, r.w) >= 38 ? 1.5 : 1;
-    ctx.save(); ctx.translate(Math.round(r.x + ic / 2), Math.round(r.y + r.h / 2)); ctx.scale(k, k); itemIcon({ slot: L.slot, power: L.id }, 0, 0, { alpha: on ? 1 : 0.22 }); ctx.restore();
-    if (G.named) { const ws = wrapW(L.name.replace(/^THE /, ''), r.w - ic - 8, true).slice(0, 2), ty = r.y + Math.round(r.h / 2) - ws.length * 5 + 1; ws.forEach((l, j) => text(fitText(l, r.w - ic - 8), r.x + ic + 3, ty + j * 10, on ? RARITY[3].color : PAL.stone2, small)); }
-    if (!on) lockIcon(r.x + ic - 8, r.y + r.h - 9, PAL.stone2);
-    if (inSock) { ctx.fillStyle = PAL.outline; ctx.fillRect(r.x + r.w - 8, r.y + 1, 7, 7); ctx.fillStyle = PAL.crimson1; ctx.fillRect(r.x + r.w - 7, r.y + 2, 5, 5); ctx.fillStyle = PAL.crimson0; ctx.fillRect(r.x + r.w - 7, r.y + 2, 2, 2); }
-    if (sel) { ctx.strokeStyle = Math.floor(game.real * 4) % 2 ? PAL.white : PAL.gold0; ctx.lineWidth = 2; ctx.strokeRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4); }
+    const r = G.cell(i), on = A.known.includes(L.id), sel = P.sel === L.id, inSock = A.sockets[P.k] === L.id, li = LEGENDS.findIndex((q) => q.id === L.id); rowPlate(r, sel, on ? hot : '96,106,130', on);
+    const ic = G.named ? Math.min(r.h, 46) : r.w, k = Math.min(ic, r.h) >= 44 ? 1.5 : 1, ix = Math.round(r.x + ic / 2 + 1), iy = Math.round(r.y + r.h / 2);
+    if (on) { glowRGB(ix, iy, ic * 0.62, hot, 0.36); ctx.save(); ctx.translate(ix, iy); ctx.scale(k, k); itemIcon({ slot: L.slot, power: L.id }, 0, 0); ctx.restore(); } else { const c = greyIcon(li); if (c) ctx.drawImage(c, Math.round(ix - c.width * k / 2), Math.round(iy - c.height * k / 2), c.width * k, c.height * k); }
+    if (G.named) { const w0 = r.w - ic - (inSock ? 16 : 8), ws = wrapW(L.name.replace(/^THE /, ''), w0, true).slice(0, 2), ty = iy - ws.length * 5; ws.forEach((l, j) => text(fitText(l, w0, null, true), r.x + ic + 4, ty + j * 10, sel ? PAL.gold0 : on ? RARITY[3].color : PAL.stone1, small)); }
+    if (!on) lockIcon(r.x + ic - 7, r.y + r.h - 9, PAL.cloth1); if (inSock) stampIcon('gem', r.x + r.w - 7, r.y + 7, 'blood');
   });
-  const D = G.det, L = list.find((q) => q.id === P.sel);
-  inset(D.x, D.y, D.w, D.h);
-  ctx.fillStyle = 'rgba(255,122,31,0.12)'; ctx.fillRect(D.x, D.y, D.w, 14);
-  if (!L) { text('TAP A POWER TO READ IT.', D.x + D.w / 2, D.y + 26, PAL.stone1, { ...small, align: 'center' }); }
-  else {
-    const on = A.known.includes(L.id), inSock = A.sockets[P.k] === L.id;
-    text(fitText(L.name, D.w - 110), D.x + 8, D.y + 4, on ? RARITY[3].color : PAL.stone1, small);
-    text(inSock ? 'IN THE SOCKET' : on ? 'LEARNED' : 'NOT YET LEARNED', D.x + D.w - 8, D.y + 4, inSock ? PAL.crimson0 : on ? RARITY[4].color : PAL.stone2, { ...small, align: 'right' });
-    wrapW(heroText(POWERS[L.id] ? POWERS[L.id].text : L.text), D.w - (on ? 210 : 16), true).slice(0, 3).forEach((l, j) => text(l, D.x + 8, D.y + 19 + j * 10, on ? PAL.ember0 : PAL.stone2, small));
-    if (!on) text('BURN ONE AT THE ALTAR TO LEARN IT.', D.x + 8, D.y + D.h - 12, PAL.stone2, small);
-  }
-  if (L && A.known.includes(L.id)) invButton(G.set, A.sockets[P.k] === L.id ? 'SOCKETED' : 'SOCKET IT', PAL.gold3, A.sockets[P.k] !== L.id);
-  if (A.sockets[P.k] && L && A.known.includes(L.id)) invButton(G.clear, 'EMPTY', PAL.stone4, true);
+  // What it does, written on the altar's parchment.
+  const D = G.det, L = list.find((q) => q.id === P.sel), ink = { small: true, outline: null }; parchment(D.x, D.y, D.w, D.h, { torn: 3, seed: 91, folds: false });
+  if (!L) { text('TAP A POWER TO READ IT.', D.x + D.w / 2, D.y + Math.round(D.h / 2) - 4, INK.soft, { ...ink, align: 'center' }); return; }
+  const on = A.known.includes(L.id), inSock = A.sockets[P.k] === L.id, full = A.sockets[P.k] && on, tw = D.w - (on ? 122 : 22);
+  text(fitText(L.name, D.w - 120), D.x + 11, D.y + 6, on ? '#a3400c' : INK.line, { outline: null, bold: true }); text(inSock ? 'IN THE SOCKET' : on ? 'LEARNED' : 'NOT YET LEARNED', D.x + D.w - 11, D.y + 7, inSock ? INK.red : on ? INK.green : INK.soft, { ...ink, align: 'right' });
+  const say = wrapW(heroText(POWERS[L.id] ? POWERS[L.id].text : L.text), tw, true); say.slice(0, on ? 5 : 3).forEach((l, j) => { if (D.y + 19 + j * 9 < D.y + D.h - 9) text(l, D.x + 11, D.y + 19 + j * 9, INK.line, ink); }); if (!on && D.y + 19 + say.length * 9 < D.y + D.h - 16) text('BURN ONE AT THE ALTAR TO LEARN IT.', D.x + 11, D.y + D.h - 15, INK.red, ink);
+  if (on) { invButton(G.set, inSock ? 'SOCKETED' : 'SOCKET IT', PAL.gold3, !inSock); if (full) invButton(G.clear, 'EMPTY', PAL.stone4, true); }
 }
 function altarPickTap(x, y) {
   const P = game.altarPick, G = altarPickGeo(), A = altar(), list = altarPickLegends(P.k);
@@ -8730,8 +8750,8 @@ const OPT_ROWS = [
   { sec: 0, k: 'nums', name: 'DAMAGE NUMBERS', vals: ['all', 'crits', 'taken', 'off'], seg: ['ALL', 'CRITS', 'TAKEN', 'OFF'], show: (v) => (v === 'taken' ? 'DAMAGE TAKEN' : v === 'off' ? 'OFF (NONE)' : v.toUpperCase()) },
   { sec: 0, k: 'gore', name: 'GORE', vals: ['full', 'less', 'off'], seg: ['FULL', 'LESS', 'OFF'], show: (v) => (v === 'off' ? 'OFF (DUST)' : v.toUpperCase()) }, // round 181
   { sec: 0, k: 'light', name: 'BRIGHTNESS', vals: ['dark', 'normal', 'bright'], seg: ['DARK', 'NORMAL', 'BRIGHT'], show: (v) => v.toUpperCase() }, // round 194
-  { sec: 0, k: 'graftshow', name: 'GRAFTS ON YOUR BODY', vals: [false, true], seg: ['OFF', 'ON'], show: (v) => (v ? 'ON' : 'OFF') }, // round 216
-  { sec: 0, k: 'gemring', name: 'GEMS AROUND YOU', vals: [false, true], seg: ['OFF', 'ON'], show: (v) => (v ? 'ON' : 'OFF') }, // round 210
+  { sec: 0, k: 'graftshow', name: 'GRAFTS ON YOUR BODY', short: 'GRAFTS', vals: [false, true], seg: ['OFF', 'ON'], show: (v) => (v ? 'ON' : 'OFF') }, // round 216
+  { sec: 0, k: 'gemring', name: 'GEMS AROUND YOU', short: 'GEMS', vals: [false, true], seg: ['OFF', 'ON'], show: (v) => (v ? 'ON' : 'OFF') }, // round 210
   { sec: 0, k: 'text', name: 'TEXT SIZE', vals: ['small', 'normal', 'large'], seg: ['SMALL', 'NORMAL', 'LARGE'], show: (v) => v.toUpperCase() },
   { sec: 1, k: 'music', name: 'MUSIC', vals: [0, 1, 2, 3], seg: VOL_SEG, show: (v) => (v ? '#'.repeat(v) : 'OFF') },
   { sec: 1, k: 'sound', name: 'SOUNDS', vals: [0, 1, 2, 3], seg: VOL_SEG, show: (v) => (v ? '#'.repeat(v) : 'OFF') },
@@ -8742,35 +8762,31 @@ const OPT_ROWS = [
   { sec: 2, k: 'hand', name: 'MOVE STICK', vals: ['right', 'left'], seg: ['LEFT', 'RIGHT'], show: (v) => (v === 'right' ? 'STICK LEFT' : 'STICK RIGHT') },
   { sec: 2, k: 'stick', name: 'STICK BASE', vals: ['lock', 'follow'], seg: ['LOCKED', 'FOLLOWS'], show: (v) => (v === 'lock' ? 'LOCKED' : 'FOLLOWS') }, // round 167
 ];
-const SET_SECS = [['GRAPHICS', 'LOW EFFECTS RUNS BETTER ON OLDER PHONES. CRITS ONLY SHOWS BIG HITS. WITH GORE OFF, FOES FALL TO DUST.'], ['SOUND', 'FEWER CRIES PLAYS ONLY RARE, ELITE AND WARDEN VOICES. PRESS N TO MUTE ON A KEYBOARD.'], ['CONTROLS', 'HAPTICS VIBRATE ON BIG HITS IF YOUR PHONE SUPPORTS IT. A LOCKED STICK STAYS WHERE IT IS WHILE YOU DRAG; FOLLOWS LETS IT SLIDE AFTER YOUR THUMB.']];
+const SET_SECS = [['GRAPHICS', 'LOW EFFECTS RUNS BETTER ON OLDER PHONES. CRITS ONLY SHOWS BIG HITS. WITH GORE OFF, FOES FALL TO DUST.'], ['SOUND', 'FEWER CRIES PLAYS ONLY RARE, ELITE AND WARDEN VOICES.'], ['CONTROLS', 'HAPTICS VIBRATE ON BIG HITS IF YOUR PHONE SUPPORTS IT. A LOCKED STICK STAYS WHERE IT IS WHILE YOU DRAG; FOLLOWS LETS IT SLIDE AFTER YOUR THUMB.']];
 function setLayout() {
   const pw = Math.min(660, W - 12), ph = Math.min(H - 12, 300), x0 = Math.round(W / 2 - pw / 2), y0 = Math.round(H / 2 - ph / 2), sec = game.setSec || 0;
-  const rail = { x: x0 + 8, y: y0 + 36, w: Math.max(84, Math.min(120, Math.round(pw * 0.22))) }, ax = rail.x + rail.w + 12, aw = x0 + pw - 10 - ax, lw = Math.min(130, Math.round(aw * 0.36));
-  const rows = OPT_ROWS.filter((r) => r.sec === sec), rh = Math.max(20, Math.min(30, Math.floor((ph - 88) / rows.length)));
-  return { pw, ph, x0, y0, sec, rows, ax, aw, lw, rh, close: { x: x0 + pw - 14, y: y0 + 13, r: 10 },
-    tab: (i) => ({ x: rail.x, y: rail.y + i * 30, w: rail.w, h: 26 }),
-    line: (i) => ({ x: ax, y: y0 + 54 + i * rh, w: aw, h: rh - 3 }),
+  const rail = { x: x0 + 8, y: y0 + 36, w: Math.max(84, Math.min(120, Math.round(pw * 0.22))) }, ax = rail.x + rail.w + 8, aw = x0 + pw - 9 - ax, lw = Math.min(140, Math.round(aw * 0.36)), note = wrapW(SET_SECS[sec][1], aw - 24, true), nh = note.length * 9 + 12;
+  const rows = OPT_ROWS.filter((r) => r.sec === sec), top = y0 + 36, rh = Math.max(18, Math.min(33, Math.floor((ph - 36 - 8 - nh - 4) / rows.length)));
+  return { pw, ph, x0, y0, sec, rows, ax, aw, lw, rh, note, slip: { x: ax, y: y0 + ph - 8 - nh, w: aw, h: nh }, rail: { ...rail, h: ph - 44 }, close: { x: x0 + pw - 14, y: y0 + 13, r: 10 },
+    tab: (i) => ({ x: rail.x + 4, y: rail.y + 5 + i * 31, w: rail.w - 8, h: 26 }),
+    line: (i) => ({ x: ax, y: top + i * rh, w: aw, h: rh - 3 }),
     // row(i): the strip of choices of the section's i-th setting.
-    row: (i) => ({ x: ax + lw, y: y0 + 54 + i * rh + 2, w: aw - lw - 4, h: rh - 7 }) };
+    row: (i) => ({ x: ax + lw, y: top + i * rh + 2, w: aw - lw - 3, h: rh - 7 }) };
 }
-function renderSettings() {
-  const L = setLayout(), small = { small: true, outline: null };
+function renderSettings() { // round 222: plates, not see-through strips; what a page's settings do is written on a slip at its foot
+  const L = setLayout();
   panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26);
-  text('SETTINGS', L.x0 + 12, L.y0 + 9, PAL.gold1, { bold: true }); sprC('ui', 'close', 0, L.close.x, L.close.y);
-  SET_SECS.forEach(([name], i) => { const t = L.tab(i), on = i === L.sec;
-    if (on) { tabPlate(t, true); } else { ctx.fillStyle = 'rgba(4,7,13,0.5)'; ctx.fillRect(t.x, t.y, t.w, t.h); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(t.x, t.y, 2, t.h); }
-    text(name, t.x + 10, t.y + Math.round(t.h / 2) - 4, on ? TAB_INK : PAL.cloth1, { bold: on }); });
-  text(SET_SECS[L.sec][0], L.ax, L.y0 + 36, PAL.white, { bold: true }); goldRule(L.ax, L.y0 + 49, L.aw, '200,212,232', false);
+  text('SETTINGS', L.x0 + 12, L.y0 + 9, PAL.gold1, { bold: true }); sprC('ui', 'close', 0, L.close.x, L.close.y); inset(L.rail.x, L.rail.y, L.rail.w, L.rail.h);
+  SET_SECS.forEach(([name], i) => { const t = L.tab(i), on = i === L.sec; tabPlate(t, on); text(name, t.x + t.w / 2, t.y + Math.round(t.h / 2) - 4, on ? TAB_INK : PAL.cloth1, { align: 'center', bold: on, ...(on ? { outline: null } : {}) }); });
+  { const y = L.rail.y + L.rail.h - 14, cx = L.rail.x + L.rail.w / 2; text(`BUILD ${BUILD}`, cx, y, PAL.stone1, { small: true, outline: null, align: 'center' }); }
   L.rows.forEach((r, i) => {
-    const ln = L.line(i), b = L.row(i), cur = r.vals.indexOf(opt(r.k)), n = r.vals.length, sw = b.w / n;
-    ctx.fillStyle = 'rgba(4,7,13,0.45)'; ctx.fillRect(ln.x, ln.y, ln.w, ln.h); ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(ln.x, ln.y + ln.h, ln.w, 1);
-    text(fitText(r.name, L.lw - 10), ln.x + 8, ln.y + Math.round(ln.h / 2) - 4, PAL.cloth0);
-    ctx.fillStyle = PAL.outline; ctx.fillRect(b.x - 2, b.y - 1, b.w + 1, b.h + 2); ctx.fillStyle = '#151a28'; ctx.fillRect(b.x - 1, b.y, b.w - 1, b.h); ctx.fillStyle = '#38415a'; ctx.fillRect(b.x - 1, b.y + b.h, b.w - 1, 1);
+    const ln = L.line(i), b = L.row(i), cur = r.vals.indexOf(opt(r.k)), n = r.vals.length, sw = b.w / n; rowPlate(ln, false);
+    text(fitText(r.name, L.lw - 14, r.short, false), ln.x + 9, ln.y + Math.round(ln.h / 2) - 4, PAL.white);
+    ctx.fillStyle = PAL.outline; ctx.fillRect(b.x - 2, b.y - 1, b.w + 1, b.h + 2); ctx.fillStyle = '#0d101b'; ctx.fillRect(b.x - 1, b.y, b.w - 1, b.h); ctx.fillStyle = '#38415a'; ctx.fillRect(b.x - 1, b.y + b.h, b.w - 1, 1);
     r.seg.forEach((lab, j) => { const c = { x: Math.round(b.x + j * sw), y: b.y, w: Math.round(sw) - 3, h: b.h }, on = j === cur;
-      if (on) invButton(c, lab, PAL.gold3); else text(fitText(lab, c.w - 4, null, false), c.x + c.w / 2, c.y + Math.round(c.h / 2) - 4, PAL.stone1, { align: 'center' }); });
+      if (on) invButton(c, lab, PAL.gold3); else { if (j && j - 1 !== cur) { ctx.fillStyle = '#252c3f'; ctx.fillRect(c.x - 2, c.y + 3, 1, c.h - 6); } text(fitText(lab, c.w - 4, null, false), c.x + c.w / 2, c.y + Math.round(c.h / 2) - 4, PAL.cloth1, { align: 'center' }); } });
   });
-  const ny = L.y0 + 54 + L.rows.length * L.rh + 8;
-  wrapW(SET_SECS[L.sec][1], L.aw - 16, true).forEach((l, i) => text(l, L.ax + 8, ny + i * 10, PAL.stone2, small));
+  parchment(L.slip.x, L.slip.y, L.slip.w, L.slip.h, { torn: 2, seed: 61, folds: false }); L.note.forEach((l, i) => text(l, L.slip.x + 12, L.slip.y + 6 + i * 9, INK.line, { small: true, outline: null }));
 }
 function settingsTap(x, y) {
   const L = setLayout();
@@ -11812,29 +11828,69 @@ function vowSeals(X, y) {
 }
 function vowSealTap(x, y) { const V = vowsOn(); if (!V || !V.bx || game.real - V.bx.t > 0.3 || !inRect(V.bx, x, y) || !vowOn('bare') || !(game.run.pending > 0)) return false; const n = game.run.pending; ask(`BREAK YOUR VOW AND CHOOSE ${n} WOUND${n > 1 ? 'S' : ''}?`, () => vowBreak('bare'), 'BREAK IT'); return true; }
 // The page: a writ on parchment. Each vow is a line to seal.
-function openVows() { game.state = 'vows'; game.vowT = {}; sfx('page', { gap: 0 }); }
-function vowsLayout() { const L = descentLayout(), B = L.body, cw = Math.floor((B.w - 26) / 2), rh = Math.floor((B.h - 26) / 5); return { L, B, cw, rh, box: (i) => ({ x: B.x + 9 + (i % 2) * (cw + 8), y: B.y + 8 + (i >> 1) * rh, w: cw, h: rh }) }; }
+// Round 222: the Martyr's vow has no page of its own any more: it stands beside these ten as the great vow (`greatOpen`, SAVE.vow).
+// back: where the page returns to (the town's site opens it straight from play).
+const greatOpen = () => { const S0 = SITES.find((q) => q.id === 'martyr'); return !!SAVE.vow || !S0 || !!siteDone(S0); };
+function openVows(back = null) { game.state = 'vows'; game.vowT = {}; game.vowBack = back; sfx('page', { gap: 0 }); }
+// Its seal: red wax over a ribbon, a halo pressed into it, split at the top, a nail through it. off: only drawn in ink. n is its size (odd).
+function martyrSeal(x, y, n, on, k = 1) {
+  const m = (n - 1) / 2, pic = hudPic(`mseal|${n}|${on}`, n, n + 10, (R) => {
+    const C = ['#ff6a5c', '#d42a35', '#a81a2b', '#7d1224', '#520c1c', '#2f0813'], big = n > 30, rg = (dx, dy) => Math.hypot(dx / 1.12, dy + n * 0.05), r0 = n * 0.27, w = big ? 2.6 : 1.7;
+    const cut = (dx, dy) => { const d = rg(dx, dy), gap = dy < 0 && dx < (big ? 1.2 : 0.7) + (Math.round(dy) & 1) * 0.9; return (Math.abs(d - r0) < w && !gap) || (dx < (big ? 1.4 : 0.8) && dy > -r0 * 0.62 && dy < n * 0.3 - dx) || (dx < (big ? 4.4 : 2.6) && Math.abs(dy + r0 * 0.5) < (big ? 1.5 : 0.8)); };
+    if (on) for (const s of [-1, 1]) for (let j = 0; j < n * 0.34; j++) { const a = Math.round(m + s * (n * 0.12 + j * 0.34)), W0 = Math.round(n * 0.14), yy = Math.round(m + n * 0.3) + j; if (yy >= n + 9) break; const tip = n * 0.34 - j; for (let i = -W0; i <= W0; i++) { if (tip < 4 && Math.abs(i) < W0 - tip) continue; R(a + i, yy, 1, 1, Math.abs(i) === W0 ? PAL.outline : i < 0 ? C[3] : C[4]); } }
+    for (let Y = 0; Y < n; Y++) for (let X = 0; X < n; X++) { const dx = Math.abs(X - m), dy = Y - m, d = Math.hypot(dx, dy), an = Math.atan2(dy, dx), e = m - 1.6 + Math.sin(an * 5 + 1) * (big ? 1.2 : 0.6) + Math.cos(an * 9) * 0.5, c = cut(dx, dy);
+      if (!on) { if (Math.abs(d - e) < 0.6 && Math.round(an * 9) & 1) R(X, Y, 1, 1, INK.faint); else if (c) R(X, Y, 1, 1, cut(dx, dy - 1) && cut(dx, dy + 1) ? INK.faint : INK.soft); continue; }
+      if (d > e + 0.5) continue; if (d > e - 0.6) { R(X, Y, 1, 1, PAL.outline); continue; } const inn = e * 0.82; let t = d > inn ? 1.6 + dy / e * 2 : d > inn - 1.2 ? 4 - dy / e : 2.4 + dy / e * 0.8;
+      if (c) t = !cut(dx, dy - 1) ? 0 : !cut(dx, dy + 1) ? 3 : 1; else if (cut(dx, dy - 1) || cut(dx, dy - 2)) t = 4.4; R(X, Y, 1, 1, C[Math.max(0, Math.min(5, Math.round(t)))]); }
+  });
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (k !== 1) ctx.scale(k, k); ctx.drawImage(pic, -Math.ceil(m), -Math.ceil(m)); ctx.restore();
+}
+function greatTap() {
+  const put = (v) => { SAVE.vow = v; game.vowT.great = game.real; persist(); if (v) { sfx('gate_lock', { rate: 0.7 }); sfx('knock', { vol: 0.8, rate: 0.6, gap: 0 }); } else sfx('tap'); };
+  if (SAVE.vow) return put(false); if (vowsLayout().side) return put(true);
+  ask('ONE LIFE, DOUBLE GOLD AND GEAR. IF YOU DIE YOU LOSE ALL YOU FOUND. WORN GEAR IS SAFE.', () => put(true), 'SWEAR IT'); // a small phone has no room for the writ beside the page
+}
+function vowsLayout() {
+  const L = descentLayout(), B0 = L.body, great = greatOpen(), sw = great && B0.w >= 590 ? 166 : 0, B = { ...B0, w: B0.w - (sw ? sw + 6 : 0) }, cw = Math.floor((B.w - 26) / 2), rh = Math.floor((B.h - 26) / 5), side = sw ? { x: B.x + B.w + 6, y: B.y, w: sw, h: B.h } : null;
+  return { L, B, cw, rh, side, great, sworn: side ? { x: side.x + 10, y: side.y + side.h - 30, w: side.w - 20, h: 20 } : great ? { x: L.x0 + 12, y: L.go.y, w: L.back.x - 8 - (L.x0 + 12), h: 22 } : null,
+    box: (i) => ({ x: B.x + 9 + (i % 2) * (cw + 8), y: B.y + 8 + (i >> 1) * rh, w: cw, h: rh }) };
+}
 function renderVows() {
-  const G0 = vowsLayout(), { L, B } = G0, sel = vowSel(), i0 = game.descent ? game.descent.i : SAVE.diff || 0, K = vowKept(), ink = { small: true, outline: null };
+  const G0 = vowsLayout(), { L, B, side } = G0, sel = vowSel(), i0 = game.descent ? game.descent.i : SAVE.diff || 0, K = vowKept(), ink = { small: true, outline: null };
   ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H); panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26); text('VOWS', L.x0 + 12, L.y0 + 9, PAL.gold1); { const n = VOWS.filter((v) => K[v.id]).length, s = `KEPT AT LEAST ONCE: ${n} OF ${VOWS.length}`; text(s, L.close.x - 18, L.y0 + 10, n === VOWS.length ? PAL.gold1 : PAL.stone1, { small: true, align: 'right' }); } sprC('ui', 'close', 0, L.close.x, L.close.y);
   parchment(B.x, B.y, B.w, B.h, { torn: 4, seed: 12, folds: false });
   const slim = VOWS.some((v) => textW(`${v.name}.`) + textW('+24% GOLD', 1, true) + 40 > G0.box(0).w); // round 213: on a small phone the pay is the number alone
   VOWS.forEach((v, i) => { const b = G0.box(i), on = sel.includes(v.id), cy = b.y + 14, tx = b.x + 32, a = Math.min(1, (game.real - (game.vowT[v.id] ?? -9)) / 0.16);
     if (on) { ctx.fillStyle = 'rgba(138,47,47,0.10)'; ctx.fillRect(b.x, b.y, b.w, b.h - 3); }
     ctx.save(); ctx.translate(b.x + 15, cy); if (on && a < 1) { const k = 1.7 - 0.7 * a; ctx.scale(k, k); ctx.globalAlpha = 0.4 + 0.6 * a; } spr('ui', 'vow', i * 3 + (on ? 0 : 2), 0, 13); ctx.restore();
-    text(fitText(`${v.name}.`, b.w - (slim ? 58 : 74), v.bar), tx, b.y + 2, on ? INK.red : INK.line, { outline: null }); text(slim ? `+${v.p * 8}%` : `+${v.p * 8}% GOLD`, b.x + b.w - 4, b.y + 3, INK.gold, { ...ink, align: 'right' }); const kept = K[v.id] ? ` KEPT ${K[v.id]} TIME${K[v.id] > 1 ? 'S' : ''}.` : '';
-    wrapW(v.text + (b.h > 40 ? '' : ''), b.w - 34, true).slice(0, Math.max(1, Math.floor((b.h - 15) / 9))).forEach((l, j) => text(l, tx, b.y + 13 + j * 9, INK.soft, ink)); if (kept && b.h >= 32) { const n = wrapW(v.text, b.w - 34, true).length; if (b.y + 13 + n * 9 + 8 < b.y + b.h) text(kept.trim(), tx, b.y + 13 + n * 9, INK.gold, ink); }
+    text(fitText(`${v.name}.`, b.w - 42 - textW(`+${v.p * 8}%${slim ? '' : ' GOLD'}`, 1, true), v.bar, false), tx, b.y + 2, on ? INK.red : INK.line, { outline: null }); text(slim ? `+${v.p * 8}%` : `+${v.p * 8}% GOLD`, b.x + b.w - 4, b.y + 3, INK.gold, { ...ink, align: 'right' }); const kept = K[v.id] ? ` KEPT ${K[v.id]} TIME${K[v.id] > 1 ? 'S' : ''}.` : '';
+    wrapW(v.text, b.w - 34, true).slice(0, Math.max(1, Math.floor((b.h - 15) / 9))).forEach((l, j) => text(l, tx, b.y + 13 + j * 9, INK.soft, ink)); if (kept && b.h >= 32) { const n = wrapW(v.text, b.w - 34, true).length; if (b.y + 13 + n * 9 + 8 < b.y + b.h) text(kept.trim(), tx, b.y + 13 + n * 9, INK.gold, ink); }
     HOLD_TIPS.push({ ...b, defer: true, title: v.bar, text: `${v.text} ALONE IT PAYS ${vowPayText(vowPay([v.id], i0))}.${kept}` }); });
   const fy = B.y + B.h - 16; ctx.fillStyle = INK.faint; ctx.fillRect(B.x + 10, fy - 4, B.w - 20, 1);
-  const auto = SAVE.autoPlay && autoCan(i0); text(fitText(sel.length ? `KEEP ${sel.length > 1 ? 'THEM ALL' : 'IT'}: ${vowPayText(vowPay(sel, i0))}.` : 'CHOOSE UP TO THREE. EACH PAYS MORE GOLD. TWO KEPT TOGETHER PAY 50% MORE, THREE PAY DOUBLE.', B.w - 20), B.x + 11, fy, sel.length ? INK.green : INK.soft, ink);
-  { const w0 = L.back.x - 8 - (L.x0 + 12), s = auto ? 'AUTO PLAY IS ON: YOUR VOWS DO NOT COUNT.' : 'A BROKEN VOW COSTS ONLY ITS OWN PAY.'; wrapW(s, w0, true).slice(0, 2).forEach((l, j, a) => text(l, L.x0 + 12, L.go.y + (a.length > 1 ? 2 : 7) + j * 9, auto ? PAL.blood0 : PAL.stone1, { small: true })); }
-  invButton(L.back, 'CLEAR', PAL.stone4, sel.length > 0); invButton(L.go, sel.length ? 'SWEAR' : 'BACK', sel.length ? PAL.crimson3 : PAL.stone4);
+  const auto = SAVE.autoPlay && autoCan(i0), say = auto ? 'AUTO PLAY IS ON: THESE VOWS DO NOT COUNT.' : sel.length ? `KEEP ${sel.length > 1 ? 'THEM ALL' : 'IT'}: ${vowPayText(vowPay(sel, i0))}.` : 'CHOOSE UP TO THREE. TWO KEPT TOGETHER PAY 50% MORE, THREE PAY DOUBLE.';
+  text(fitText(say, B.w - 20), B.x + 11, fy, auto ? INK.red : sel.length ? INK.green : INK.soft, ink);
+  if (!G0.great || side) wrapW('A BROKEN VOW COSTS ONLY ITS OWN PAY.', L.back.x - 8 - (L.x0 + 12), true).slice(0, 2).forEach((l, j, a) => text(l, L.x0 + 12, L.go.y + (a.length > 1 ? 2 : 7) + j * 9, PAL.stone1, { small: true }));
+  if (G0.great) renderGreatVow(G0);
+  invButton(L.back, 'CLEAR', PAL.stone4, sel.length > 0); const any = sel.length || SAVE.vow; invButton(L.go, any ? 'DONE' : 'BACK', any ? PAL.crimson3 : PAL.stone4);
+}
+// The great vow: its own writ beside the ten, on red cloth, sealed when it is sworn. On a small phone it is one button at the foot.
+function renderGreatVow(G0) {
+  const S = G0.side, on = !!SAVE.vow, ink = { small: true, outline: null }, r = G0.sworn, a = Math.min(1, (game.real - (game.vowT.great ?? -9)) / 0.18), k = on && a < 1 ? 1.6 - 0.6 * a : 1, own = looks().own.includes('h:cracked');
+  const rules = 'ONE LIFE, DOUBLE GOLD AND GEAR. IF YOU DIE YOU LOSE ALL YOU FOUND. WORN GEAR IS SAFE. IT DOES NOT COUNT IN A VIGIL.', halo = own ? 'YOU HAVE THE CRACKED HALO.' : 'DIE UNDER IT WITH THE TOLL AT HALF OR MORE TO EARN THE CRACKED HALO.';
+  if (!S) { invButton(r, on ? "MARTYR'S VOW: ON" : "THE MARTYR'S VOW", on ? PAL.crimson3 : PAL.stone4); martyrSeal(r.x + 14, r.y + 11, 17, on || 1, k); HOLD_TIPS.push({ ...r, defer: true, title: "THE MARTYR'S VOW", text: `${rules} ${halo}` }); return; }
+  ctx.drawImage(hudPic(`redcloth|${S.w}|${S.h}`, S.w, S.h, (R) => { const C = ['#6e1626', '#5a1120', '#470d1a', '#350a15']; for (let Y = 0; Y < S.h; Y++) for (let X = 0; X < S.w; X++) { const dx = Math.min(X, S.w - 1 - X), t = Math.sin(dx * 0.24 + Math.sin(Y * 0.03) * 1.2) * 0.9 + qnoise(dx, Y, 16, 31) * 1.2 + (dx < 6 ? 0.8 : 0); R(X, Y, 1, 1, dx < 1 || Y < 1 || Y > S.h - 2 ? PAL.outline : dx === 3 || Y === 3 || Y === S.h - 4 ? ((X + Y) % 5 < 3 ? '#c69a5c' : C[2]) : C[Math.max(0, Math.min(3, Math.round(t + 0.6)))]); } }), S.x, S.y);
+  const px = S.x + 9, pw = S.w - 18, py = S.y + 10, ph = r.y - 8 - py; parchment(px, py, pw, ph, { torn: 3, seed: 44, folds: false });
+  text("THE MARTYR'S VOW", S.x + S.w / 2, py + 7, on ? INK.red : INK.line, { outline: null, align: 'center', title: true, sc: 1.1 }); const cy = py + 45; martyrSeal(S.x + S.w / 2, cy, 45, on, k);
+  let y = py + 76; const foot = py + ph - 12; for (const [t, c] of [['ONE LIFE. DOUBLE GOLD AND GEAR.', INK.green], ['IF YOU DIE YOU LOSE ALL YOU FOUND. WORN GEAR IS SAFE.', INK.red], [halo, INK.soft]]) { const ls = wrapW(t, pw - 18, true); if (y + ls.length * 9 > foot) break; for (const l of ls) { text(l, S.x + S.w / 2, y, c, { ...ink, align: 'center' }); y += 9; } y += 3; }
+  const kn = SAVE.vowsKept || 0, fn = SAVE.vowsFallen || 0; if (kn + fn && y < foot) text(`KEPT ${kn}, FAILED ${fn}`, S.x + S.w / 2, foot - 1, INK.gold, { ...ink, align: 'center' });
+  invButton(r, on ? 'TAKE IT BACK' : 'SWEAR IT', on ? PAL.stone4 : PAL.crimson3); HOLD_TIPS.push({ x: S.x, y: S.y, w: S.w, h: r.y - S.y - 4, defer: true, title: "THE MARTYR'S VOW", text: `${rules} ${halo}` });
 }
 function vowsTap(x, y) {
-  const G0 = vowsLayout(), L = G0.L, sel = vowSel(), back = () => { persist(); if (game.descent) game.state = 'descent'; else openDescent(); };
+  const G0 = vowsLayout(), L = G0.L, sel = vowSel(), back = () => { persist(); if (game.vowBack) game.state = game.vowBack; else if (game.descent) game.state = 'descent'; else openDescent(); };
   if (x < 0 || Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6 || !inRect({ x: L.x0, y: L.y0, w: L.pw, h: L.ph }, x, y)) { sfx('tap'); back(); return; }
-  if (inRect(L.go, x, y)) { if (sel.length) sfx('gate_lock', { rate: 0.7 }); else sfx('tap'); back(); return; }
+  if (inRect(L.go, x, y)) { if (sel.length || SAVE.vow) sfx('gate_lock', { rate: 0.7 }); else sfx('tap'); back(); return; }
   if (inRect(L.back, x, y)) { SAVE.vowSel = []; persist(); sfx('tap'); return; }
+  if (G0.sworn && (inRect(G0.sworn, x, y) || (G0.side && inRect(G0.side, x, y)))) return greatTap();
   VOWS.forEach((v, i) => { if (!inRect(G0.box(i), x, y)) return; if (sel.includes(v.id)) { SAVE.vowSel = sel.filter((q) => q !== v.id); sfx('tap'); } else if (sel.length >= VOW_MAX) { toast('THREE VOWS AT MOST. TAP ONE TO TAKE IT BACK.', 2); sfx('deny', { vol: 0.6 }); } else { sel.push(v.id); game.vowT[v.id] = game.real; sfx('knock', { vol: 0.8, rate: 0.8, gap: 0 }); } persist(); });
 }
 // Round 214: the omen deck's page. Left: the three places, each with its card and what it does. Right: the whole deck, a row a suit.
@@ -12188,7 +12244,7 @@ function renderDescent() {
   { const wide = L.omen.w >= 100, auto = !!SAVE.autoPlay && autoCan(D.i);
     if (dShow('omen')) { invButton(L.omen, om.length ? `${om.length} OMEN${om.length > 1 ? 'S' : ''} LAID` : wide ? 'LAY OMENS' : 'OMENS', om.length ? PAL.gold3 : PAL.violet3 || PAL.ink3, true); newBtn(L.omen, 'omen'); }
     if (dShow('auto')) invButton(L.auto, L.auto.w >= 96 ? `Auto Play: ${auto ? 'On' : 'Off'}` : `Auto: ${auto ? 'On' : 'Off'}`, auto ? PAL.gold3 : PAL.stone4, autoCan(D.i)); }
-  if (dShow('back')) { const n = vowSel().length; invButton(L.back, n ? `VOWS: ${n}` : 'VOWS', n ? PAL.gold3 : PAL.stone4); newBtn(L.back, 'back'); } // round 213
+  if (dShow('back')) { const n = vowSel().length + (SAVE.vow ? 1 : 0); invButton(L.back, n ? `VOWS: ${n}` : 'VOWS', n ? PAL.gold3 : PAL.stone4); newBtn(L.back, 'back'); } // round 213
   invButton(L.go, open ? 'DESCEND' : 'LOCKED', PAL.crimson3, open);
 }
 
@@ -15713,14 +15769,12 @@ const STORE_TABS = ['BATTLE PETS', 'DROP PETS', 'INDULGENCES', 'SKINS'], STORE_R
 function openStore(tab = 0, back = 'play') { AUDIO.wantSkins(); game.store = { tab, sel: 0, scroll: 0, back }; game.state = 'store'; sfx('tap'); }
 const storeTabs = (L) => { const ws = STORE_TABS.map((t) => Math.ceil(textW(t, 1, true)) + 12); let x = L.close.x - 84 - ws.reduce((a, b) => a + b + 3, 0); return STORE_TABS.map((t, i) => { const b = { t, x, y: L.y0 + 5, w: ws[i], h: 17 }; x += ws[i] + 3; return b; }); };
 const storeList = () => (game.store.tab === 2 ? [] : game.store.tab === 3 ? PSKINS : myPets(game.store.tab ? 'drop' : 'battle'));
-const storePackRow = (L, i) => ({ x: L.list.x, y: L.list.y + 16 + i * 40, w: L.list.w - 6, h: 36 });
+const storePackRow = (L, i) => ({ x: L.list.x + 2, y: L.list.y + 18 + i * 40, w: L.list.w - 6, h: 36 });
 const heroName = (h) => (HEROES[h] && HEROES[h].name) || h.toUpperCase();
-function storeRowBar(r, sel, edge) {
-  const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0); g.addColorStop(0, sel ? `rgba(${STORE_RGB},0.32)` : 'rgba(22,30,48,0.92)'); g.addColorStop(1, sel ? 'rgba(22,30,48,0.95)' : 'rgba(14,20,34,0.92)'); ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h);
-  ctx.fillStyle = sel ? `rgb(${STORE_RGB})` : 'rgba(170,190,225,0.16)'; ctx.fillRect(r.x, r.y, r.w, 1); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1);
-  if (edge) { ctx.fillStyle = PAL.gold1; ctx.fillRect(r.x, r.y, 2, r.h); }
+const storeRowBar = (r, sel, edge) => rowPlate(r, sel, edge ? '255,209,85' : STORE_RGB, edge);
+function storeRing(x, y, col, r0 = 10) { // a round socket in hard pixels
+  const n = Math.round(r0) * 2 + 3; ctx.drawImage(hudPic(`sring|${n}|${col}`, n, n, (R) => { const m = (n - 1) / 2; for (let Y = 0; Y < n; Y++) for (let X = 0; X < n; X++) { const d = Math.hypot(X - m, Y - m); if (d <= m + 0.3) R(X, Y, 1, 1, d > m - 0.7 ? PAL.outline : d > m - 2 ? (Y < m ? col : '#59647e') : d > m - 3 ? '#07090f' : Y > m + 1 ? '#1b2338' : '#121829'); } }), Math.round(x - n / 2), Math.round(y - n / 2));
 }
-function storeRing(x, y, col, r0 = 10) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(x, y + 1, r0 + 1, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#0d1220'; ctx.beginPath(); ctx.arc(x, y, r0 - 1.5, 0, Math.PI * 2); ctx.fill(); }
 function renderStore() {
   const L = featLayout(), S = game.store, small = { small: true, outline: null }, C = L.card;
   ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H); panelFrame(L.x0, L.y0, L.pw, L.ph, '_silver'); headerBar(L.x0, L.y0, L.pw, 26);
@@ -15742,19 +15796,17 @@ function renderStore() {
     T0(eq ? (shown === P.id ? 'EQUIPPED, FOLLOWS YOU' : 'EQUIPPED') : P.hero ? `${heroName(P.hero)} ONLY` : 'FOR ANY CLASS', tx, r.y + 17, eq ? PAL.gold1 : PAL.stone1, small);
     const bx = r.x + r.w - bw - 3; ctx.fillStyle = '#0a0d17'; ctx.fillRect(bx, r.y + 3, bw, r.h - 6); ctx.fillStyle = '#38415a'; ctx.fillRect(bx, r.y + r.h - 4, bw, 1);
     if (has) T0('OWNED', bx + bw / 2, r.y + 9, PAL.flame1, { ...small, align: 'center' });
-    else { T0('PRICE', bx + bw / 2, r.y + 2, PAL.stone1, { ...small, align: 'center' }); sprC('pets', 'indul', 0, bx + 11, r.y + r.h - 10); T0(String(P.price), bx + bw - 6, r.y + r.h - 15, indul() >= P.price ? '#d4b0ff' : PAL.blood0, { ...small, align: 'right' }); }
+    else { sprC('pets', 'indul', 0, bx + 11, r.y + Math.round(r.h / 2)); T0(String(P.price), bx + bw - 6, r.y + Math.round(r.h / 2) - 5, indul() >= P.price ? '#d4b0ff' : PAL.blood0, { ...small, align: 'right' }); }
   });
   ctx.restore();
   if (Gm.max > 0) { const th = Math.max(16, B.h * B.h / (list.length * FORGE_RH)), ty = B.y + (B.h - th) * (S.scroll / Gm.max); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(B.x + B.w - 3, B.y, 3, B.h); ctx.fillStyle = `rgba(${STORE_RGB},0.8)`; ctx.fillRect(B.x + B.w - 3, Math.round(ty), 3, Math.round(th)); }
   // The card: the pet in the frame, what it does, which slots are in use, and its buttons.
   inset(C.x, C.y, C.w, C.h); const P = list[S.sel]; if (!P) return;
-  const has = own.includes(P.id), eq = E[kind].includes(P.id), sz = Math.max(44, Math.min(64, Math.round(C.h * 0.27))), S0 = { x: C.x + 8, y: C.y + 8, w: sz, h: sz }, tx = S0.x + sz + 8, tw = C.x + C.w - 8 - tx;
-  pieceFrame(S0, null, STORE_RGB, () => { const k = sz >= 56 ? 1.5 : 1; ctx.scale(k, k); const [an, fr] = petStand(P.id, game.real); spr('pets', an, fr, 0, P.fly && an === P.id ? 20 : 13); }); // fliers hover higher in their frames
-  let y = S0.y + 2; for (const l of wrapW(P.name, tw).slice(0, 2)) { text(l, tx, y, PAL.white, { bold: true }); y += 12; }
-  text(`${kind === 'battle' ? 'BATTLE PET' : 'DROP PET'}${P.hero ? ` FOR ${heroName(P.hero)}` : ''}`, tx, y + 1, PAL.stone1, small); y += 11;
-  text(has ? (eq ? 'EQUIPPED' : 'OWNED') : `PRICE: ${P.price} ${indul() >= P.price ? '' : '(NOT ENOUGH)'}`.trim(), tx, y + 1, has ? PAL.flame1 : indul() >= P.price ? '#d4b0ff' : PAL.blood0, small);
-  y = S0.y + Math.max(sz, Math.ceil(40 * TEXT_K)) + 8;
-  for (const l of wrapW(heroText(P.text), C.w - 16, true)) { text(l, C.x + 8, y, PAL.cloth0, small); y += 10; }
+  const has = own.includes(P.id), eq = E[kind].includes(P.id), S0 = { x: C.x, y: C.y + 1, w: C.w, h: Math.max(74, Math.min(112, Math.round(C.h * 0.45))) }, px = Math.round(S0.x + S0.w / 2); // round 222: the pet at twice its size, in the alcove
+  dollAlcove(S0.x, S0.y, S0.w, S0.h); { const [an, fr] = petStand(P.id, game.real), fly = P.fly && an === P.id, fy = S0.y + S0.h - (fly ? 0 : 8); ctx.save(); ctx.beginPath(); ctx.rect(S0.x + 1, S0.y + 1, S0.w - 2, S0.h - 2); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(px - 17, S0.y + S0.h - 9, 34, 3); ctx.translate(px, fy); ctx.scale(2, 2); spr('pets', an, fr, 0, 0); ctx.restore(); }
+  let y = S0.y + S0.h + 5; { const s0 = has ? (eq ? 'EQUIPPED' : 'OWNED') : String(P.price), w0 = textW(s0, 1, true) + (has ? 0 : 20), col = has ? PAL.flame1 : indul() >= P.price ? '#d4b0ff' : PAL.blood0; text(fitText(P.name, C.w - 24 - w0), C.x + 8, y, PAL.white, { bold: true }); if (!has) sprC('pets', 'indul', 0, C.x + C.w - 19 - textW(s0, 1, true), y + 4); text(s0, C.x + C.w - 8, y + 1, col, { ...small, align: 'right' }); }
+  y += 12; text(`${kind === 'battle' ? 'BATTLE PET' : 'DROP PET'}${P.hero ? ` FOR ${heroName(P.hero)}` : ''}`, C.x + 8, y, PAL.stone1, small); y += 12;
+  for (const l of wrapW(heroText(P.text), C.w - 16, true)) { if (y > L.btnA.y - 10) break; text(l, C.x + 8, y, PAL.cloth0, small); y += 10; }
   const inUse = E[kind].filter(Boolean).map((id) => PET_BY[id].name), uy = L.btnA.y - 14;
   if (y + 4 < uy) text(fitText(`${kind === 'battle' ? 'Battle' : 'Drop'} slots in use: ${inUse.length} of ${PET_SLOTS}${inUse.length ? ` (${inUse.map((n) => titleWords(n, true)).join(', ')})` : ''}`, C.w - 16, `${kind === 'battle' ? 'Battle' : 'Drop'} slots in use: ${inUse.length} of ${PET_SLOTS}`), C.x + 8, uy, PAL.stone1, small);
   if (!has) { invButton(L.btnA, 'GET MORE', PAL.stone4, true); invButton(L.btnB, `BUY: ${P.price}`, PAL.gold3, indul() >= P.price); }
@@ -15786,20 +15838,15 @@ function renderStoreSkins(L) {
     T0(eq ? 'WORN' : 'HERO, WEAPONS, CENSER', tx, r.y + 17, eq ? PAL.gold1 : PAL.stone1, small);
     const bx = r.x + r.w - bw - 3; ctx.fillStyle = '#0a0d17'; ctx.fillRect(bx, r.y + 3, bw, r.h - 6); ctx.fillStyle = '#38415a'; ctx.fillRect(bx, r.y + r.h - 4, bw, 1);
     if (has) T0('OWNED', bx + bw / 2, r.y + 9, PAL.flame1, { ...small, align: 'center' });
-    else { T0('PRICE', bx + bw / 2, r.y + 2, PAL.stone1, { ...small, align: 'center' }); sprC('pets', 'indul', 0, bx + 11, r.y + r.h - 10); T0(String(P.price), bx + bw - 6, r.y + r.h - 15, indul() >= P.price ? '#d4b0ff' : PAL.blood0, { ...small, align: 'right' }); }
+    else { sprC('pets', 'indul', 0, bx + 11, r.y + Math.round(r.h / 2)); T0(String(P.price), bx + bw - 6, r.y + Math.round(r.h / 2) - 5, indul() >= P.price ? '#d4b0ff' : PAL.blood0, { ...small, align: 'right' }); }
   });
   ctx.restore();
   if (Gm.max > 0) { const th = Math.max(16, B.h * B.h / (list.length * FORGE_RH)), ty = B.y + (B.h - th) * (S.scroll / Gm.max); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(B.x + B.w - 3, B.y, 3, B.h); ctx.fillStyle = `rgba(${STORE_RGB},0.8)`; ctx.fillRect(B.x + B.w - 3, Math.round(ty), 3, Math.round(th)); }
   inset(C.x, C.y, C.w, C.h); const P = list[S.sel]; if (!P) return;
-  const has = own.includes(P.id), eq = worn === P.id, sh = Math.max(70, Math.min(104, L.btnA.y - 14 - (C.y + 8) - 46)), S0 = { x: C.x + 8, y: C.y + 8, w: Math.min(C.w - 16, 120), h: sh }; S.show = S0;
-  { const g = ctx.createLinearGradient(0, S0.y, 0, S0.y + S0.h); g.addColorStop(0, '#0a0f1c'); g.addColorStop(1, '#1a2238'); ctx.fillStyle = g; ctx.fillRect(S0.x, S0.y, S0.w, S0.h); ctx.fillStyle = `rgba(${STORE_RGB},0.7)`; ctx.fillRect(S0.x, S0.y, S0.w, 1); ctx.fillRect(S0.x, S0.y + S0.h - 1, S0.w, 1); ctx.fillRect(S0.x, S0.y, 1, S0.h); ctx.fillRect(S0.x + S0.w - 1, S0.y, 1, S0.h); }
-  ctx.save(); ctx.beginPath(); ctx.rect(S0.x + 1, S0.y + 1, S0.w - 2, S0.h - 2); ctx.clip(); skinPreview(P.id, S0.x + S0.w / 2 - 6, S0.y + S0.h - 12, sh >= 96 ? 1.25 : 1, game.real); ctx.restore();
-  const tx = S0.x + S0.w + 8, tw = C.x + C.w - 8 - tx; let y = S0.y + 2;
-  if (tw >= 60) { for (const l of wrapW(P.name, tw).slice(0, 2)) { text(l, tx, y, PAL.white, { bold: true }); y += 12; } text('PREMIUM SKIN', tx, y + 1, PAL.stone1, small); y += 11;
-    text(has ? (eq ? 'WORN' : 'OWNED') : `PRICE: ${P.price}`, tx, y + 1, has ? PAL.flame1 : indul() >= P.price ? '#d4b0ff' : PAL.blood0, small); y += 13;
-    for (const l of wrapW(P.text, tw, true)) { if (y > S0.y + S0.h - 8) break; text(l, tx, y, PAL.cloth0, small); y += 10; } }
-  y = S0.y + S0.h + 6;
-  for (const l of wrapW(tw >= 60 ? 'EVERY CLASS OF YOURS CAN WEAR IT. IT CHANGES LOOKS AND SOUNDS ONLY.' : `${P.name}. ${P.text}`, C.w - 16, true)) { if (y > L.btnA.y - 12) break; text(l, C.x + 8, y, PAL.stone1, small); y += 10; }
+  const has = own.includes(P.id), eq = worn === P.id, S0 = { x: C.x, y: C.y + 1, w: C.w, h: Math.max(126, Math.min(136, Math.round(C.h * 0.55))) }; S.show = S0; // round 222: worn, at twice its size
+  dollAlcove(S0.x, S0.y, S0.w, S0.h); ctx.save(); ctx.beginPath(); ctx.rect(S0.x + 1, S0.y - 3, S0.w - 2, S0.h + 2); ctx.clip(); skinPreview(P.id, S0.x + S0.w / 2 - 6, S0.y + S0.h - 7, 2, game.real); ctx.restore();
+  let y = S0.y + S0.h + 4; { const s0 = has ? (eq ? 'WORN' : 'OWNED') : String(P.price), w0 = textW(s0, 1, true) + (has ? 0 : 20), col = has ? PAL.flame1 : indul() >= P.price ? '#d4b0ff' : PAL.blood0; text(fitText(P.name, C.w - 24 - w0), C.x + 8, y, PAL.white, { bold: true }); if (!has) sprC('pets', 'indul', 0, C.x + C.w - 19 - textW(s0, 1, true), y + 4); text(s0, C.x + C.w - 8, y + 1, col, { ...small, align: 'right' }); }
+  y += 13; for (const [t0, c0] of [[P.text, PAL.cloth0], ['EVERY CLASS OF YOURS CAN WEAR IT. IT CHANGES LOOKS AND SOUNDS ONLY.', PAL.stone1]]) { const ls = wrapW(t0, C.w - 16, true); if (y + ls.length * 10 > L.btnA.y) break; for (const l of ls) { text(l, C.x + 8, y, c0, small); y += 10; } y += 2; }
   if (!has) { invButton(L.btnA, 'GET MORE', PAL.stone4, true); invButton(L.btnB, `BUY: ${P.price}`, PAL.gold3, indul() >= P.price); }
   else { invButton(L.btnA, 'TAKE OFF', PAL.stone4, eq); invButton(L.btnB, eq ? 'WORN' : 'WEAR', PAL.gold3, !eq); }
 }
@@ -15821,10 +15868,10 @@ function renderStorePacks(L) {
   PET_PACKS.forEach((n, i) => { const r = storePackRow(L, i); storeRowBar(r, false, false); storeRing(r.x + 17, r.y + r.h / 2, '#d4b0ff', 11); sprC('pets', 'indul', 0, r.x + 17, r.y + r.h / 2);
     text(`${n.toLocaleString('en-US')} INDULGENCES`, r.x + 35, r.y + 6, '#d4b0ff', { bold: true }); text('TAP TO TAKE THEM', r.x + 35, r.y + 20, PAL.stone1, small);
     invButton({ x: r.x + r.w - 62, y: r.y + 8, w: 58, h: 20 }, 'FREE', PAL.gold3, true); });
-  inset(C.x, C.y, C.w, C.h); const S0 = { x: C.x + 8, y: C.y + 8, w: 64, h: 64 }, tx = S0.x + 72;
-  pieceFrame(S0, null, STORE_RGB, () => { ctx.scale(3, 3); sprC('pets', 'indul', 0, 0, 0); });
-  text('INDULGENCES', tx, S0.y + 4, '#d4b0ff', { bold: true }); text(`OWNED: ${indul().toLocaleString('en-US')}`, tx, S0.y + 18, PAL.gold1, small);
-  let y = S0.y + 76; for (const l of wrapW('INDULGENCES BUY PETS AND SKINS, AND EVERY CHARACTER OF YOURS SHARES THEM. THE PACKS ARE FREE FOR NOW. THE TITHE CAT, A DROP PET, ALSO FINDS THEM ON FOES.', C.w - 16, true)) { text(l, C.x + 8, y, PAL.cloth0, small); y += 10; }
+  inset(C.x, C.y, C.w, C.h); const S0 = { x: C.x, y: C.y + 1, w: C.w, h: Math.max(70, Math.min(104, Math.round(C.h * 0.42))) }, px = Math.round(S0.x + S0.w / 2), py = S0.y + S0.h - 13; dollAlcove(S0.x, S0.y, S0.w, S0.h);
+  glowRGB(px, py - 12, 44, STORE_RGB, 0.34 + 0.04 * Math.sin(game.real * 2)); for (const [dx, dy] of [[-24, 0], [0, 0], [24, 0], [-12, -18], [12, -18], [0, -36]]) { ctx.save(); ctx.translate(px + dx, py + dy - 3); ctx.scale(2, 2); sprC('pets', 'indul', 0, 0, 0); ctx.restore(); }
+  text('INDULGENCES', C.x + 8, S0.y + S0.h + 6, '#d4b0ff', { bold: true }); text(`OWNED: ${indul().toLocaleString('en-US')}`, C.x + C.w - 8, S0.y + S0.h + 7, PAL.gold1, { ...small, align: 'right' });
+  let y = S0.y + S0.h + 21; for (const l of wrapW('INDULGENCES BUY PETS AND SKINS, AND EVERY CHARACTER OF YOURS SHARES THEM. THE PACKS ARE FREE FOR NOW. THE TITHE CAT, A DROP PET, ALSO FINDS THEM ON FOES.', C.w - 16, true)) { text(l, C.x + 8, y, PAL.cloth0, small); y += 10; }
 }
 function storeTap(x, y) {
   const L = featLayout(), S = game.store;
@@ -16963,22 +17010,45 @@ function drawSeam(cx, cy) {
 }
 
 function openGaol() { game.state = 'gaol'; game.gaol = { pick: [], sel: 0, page: 0 }; sfx('tap'); }
-function gaolGeo(L) { const n = gaolNames().length, rh = 27, per = Math.max(3, Math.floor((L.card.h - 20) / rh)), pages = Math.max(1, Math.ceil(n / per)); const S = game.gaol; S.page = Math.max(0, Math.min(S.page, pages - 1)); const y0 = L.list.y; return { per, pages, rh, row: (i) => ({ x: L.list.x, y: y0 + (i - S.page * per) * rh, w: L.list.w, h: rh - 3 }), prev: { x: L.list.x, y: L.card.y + L.card.h - 17, w: 40, h: 16 }, next: { x: L.list.x + L.list.w - 40, y: L.card.y + L.card.h - 17, w: 40, h: 16 } }; }
+// Round 222: the names are cell doors in the Gaol's own wall. A picked one has its grille drawn up.
+function gaolGeo(L) {
+  const n = gaolNames().length, S = game.gaol, w = L.list.w + 8, x0 = L.list.x - 4, y0 = L.card.y - 1, cols = Math.max(3, Math.floor(w / 74)), full = L.card.h + 1, rows0 = Math.max(1, Math.floor(full / 68)), paged = n > cols * rows0, h = full - (paged ? 20 : 0), rows = Math.max(1, Math.floor(h / 68)), per = cols * rows, pages = Math.max(1, Math.ceil(n / per)), cw = Math.floor(w / cols), rh = Math.floor(h / rows);
+  S.page = Math.max(0, Math.min(S.page, pages - 1)); const py = L.card.y + L.card.h - 17;
+  return { per, pages, cols, rows, box: { x: x0, y: y0, w: cw * cols, h: rh * rows }, row: (i) => { const k = i - S.page * per; return { x: x0 + (k % cols) * cw, y: y0 + Math.floor(k / cols) * rh, w: cw, h: rh }; }, prev: { x: x0, y: py, w: 40, h: 17 }, next: { x: x0 + w - 40, y: py, w: 40, h: 17 } };
+}
+// A stretch of the Gaol's wall (courses of worn stone), made once a size.
+const gaolWall = (w, h) => hudPic(`gwall|${w}|${h}`, w, h, (R) => { const C = ['#3b3947', '#312f3d', '#292734', '#21202b', '#16151d']; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const r = Math.floor(y / 11), u = x + (r % 2) * 11 + Math.floor(qhash(r, 1, 3) * 6), b = Math.floor(u / 22), e = y % 11 === 0 || u % 22 === 0; const n = qnoise(x, y, 7, 41); R(x, y, 1, 1, e ? C[4] : y % 11 === 1 ? C[n > 0.5 ? 0 : 1] : C[Math.min(3, 1 + Math.floor(qhash(b, r, 7) * 2) + (n > 0.78 ? 1 : 0))]); } });
+// Bars set wide enough to see who is behind them, the lock at the side.
+const gaolBars = () => hudPic('gbars', 52, 58, (R) => {
+  const v = (x) => { R(x - 1, 0, 4, 58, PAL.outline); R(x, 0, 1, 56, '#a3adc4'); R(x + 1, 0, 1, 56, '#566079'); }, h = (y) => { R(0, y - 1, 52, 5, PAL.outline); R(0, y, 52, 1, '#8d98b1'); R(0, y + 1, 52, 2, '#434c63'); for (let x = 5; x < 52; x += 10) { R(x, y, 2, 2, '#c4ccdc'); R(x + 1, y + 1, 1, 2, '#343b4e'); } }; for (let x = 5; x < 52; x += 10) v(x); h(13); h(46);
+  R(39, 25, 10, 12, PAL.outline); R(40, 26, 8, 10, '#5a647c'); R(40, 26, 8, 1, '#a3adc4'); R(40, 35, 8, 1, '#2f3649'); R(43, 29, 2, 4, '#0c0f18'); });
+// One cell: the vault, who stands in it, the grille down or drawn up. k its scale.
+function drawCell(c, x, y, v, up, k = 1, lit = 1) {
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k); spr('gaol', 'cell', v % 2, 0, 0); if (c) { ctx.fillStyle = up ? '#6b3a18' : '#3c2c26'; ctx.beginPath(); ctx.rect(-25, -34, 50, 32); ctx.ellipse(0, -33, 25, 23, 0, 0, Math.PI * 2); ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1; glowRGB(0, -28, 32, '255,150,60', (up ? 0.5 : 0.34) + 0.04 * Math.sin(game.real * 5 + v)); cellFigure(c, 0, 0, game.real + v * 0.7, up ? 1 : lit); } // a light behind it, so its shape shows through the bars
+  ctx.beginPath(); ctx.rect(-25, -34, 50, 33); ctx.ellipse(0, -33, 25, 23, 0, 0, Math.PI * 2); ctx.clip(); if (!c) { ctx.fillStyle = 'rgba(4,4,8,0.72)'; ctx.fillRect(-26, -58, 52, 58); } if (c && !up) ctx.drawImage(gaolBars(), -26, -58); else spr('gaol', 'grille', 0, 0, up ? -36 : 0); ctx.restore();
+}
 function renderGaol() {
-  const L = featLayout(), S = game.gaol, N = gaolNames(); ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H); panelFrame(L.x0, L.y0, L.pw, L.ph, '_iron'); headerBar(L.x0, L.y0, L.pw, 26); text('THE GAOL', L.x0 + 12, L.y0 + 9, PAL.gold1); text(`${N.length} OF ${GAOL.max} CELLS`, L.close.x - 18, L.y0 + 10, PAL.stone1, { align: 'right', small: true }); sprC('ui', 'close', 0, L.close.x, L.close.y);
-  const C = L.card; inset(C.x, C.y, C.w, C.h, '255,122,31');
-  if (!N.length) { wrapW('NO NAMES YET. AN ELITE YOU KILL IN A DESCENT, FROM STATION V ON, MAY BE LOCKED IN HERE.', L.list.w, false).forEach((l, i) => text(l, L.list.x, L.list.y + 6 + i * 13, PAL.cloth1)); wrapW('FIGHT IT AGAIN TO GET WHAT IT GUARDS.', C.w - 16, true).forEach((l, i) => text(l, C.x + 8, C.y + 10 + i * 10, PAL.stone1, { small: true })); return; }
-  const G0 = gaolGeo(L); S.sel = Math.min(S.sel, N.length - 1);
-  N.forEach((c, i) => { if (i < S.page * G0.per || i >= (S.page + 1) * G0.per) return; const r = G0.row(i), P = GAOL_PAY[c.pay] || GAOL_PAY.gear, on = S.pick.includes(c.u); rowPlate(r, i === S.sel, '255,122,31');
-    ctx.fillStyle = PAL.outline; ctx.fillRect(r.x + 5, r.y + 6, 12, 12); ctx.fillStyle = on ? PAL.gold3 : PAL.ink3; ctx.fillRect(r.x + 6, r.y + 7, 10, 10); if (on) checkMark(r.x + 11, r.y + 12);
-    text(fitText(titleWords(c.n, true), r.w - 28), r.x + 23, r.y + 3, on ? PAL.gold1 : PAL.cloth0); text(`STATION ${ROMAN[c.s - 1] || c.s}`, r.x + 23, r.y + 14, PAL.stone1, { small: true, outline: null }); text(P.short, r.x + r.w - 5, r.y + 14, P.col(), { small: true, align: 'right', outline: null }); });
-  if (G0.pages > 1) { invButton(G0.prev, '<', PAL.stone1, S.page > 0); invButton(G0.next, '>', PAL.stone1, S.page < G0.pages - 1); text(`${S.page + 1}/${G0.pages}`, L.list.x + L.list.w / 2, G0.prev.y + 4, PAL.stone1, { align: 'center', small: true }); }
-  const c = N[S.sel], P = GAOL_PAY[c.pay] || GAOL_PAY.gear, px = C.x + 42, py = C.y + 73, tx = C.x + 84, tw = C.w - 90; ctx.save(); spr('gaol', 'cell', S.sel % 2, px, py); cellFigure(c, px, py, game.real, 0.62); spr('gaol', 'grille', 0, px, py); ctx.restore();
-  let y = C.y + 8; wrapW(titleWords(c.n, true), tw).slice(0, 2).forEach((l) => { text(l, tx, y, PAL.gold1); y += 12; }); text(fitText(titleWords(MON[c.t] ? MON[c.t].name : '', true), tw, null, true), tx, y + 1, PAL.stone1, { small: true }); y += 12; wrapW(c.a.map((a) => AFFIX[a] ? AFFIX[a].label : '').join(', '), tw, true).slice(0, 3).forEach((l) => { text(l, tx, y, PAL.cloth1, { small: true }); y += 9; });
-  y = Math.max(y + 3, C.y + 80); text('IT GUARDS', C.x + 9, y, PAL.stone1, { small: true }); text(P.name, C.x + 9, y + 10, P.col()); y += 26; goldRule(C.x + 8, y, C.w - 16, '255,122,31', false); y += 5;
+  const L = featLayout(), S = game.gaol, N = gaolNames(), C = L.card, G0 = gaolGeo(L), B = G0.box, small = { small: true, outline: null }; ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H); panelFrame(L.x0, L.y0, L.pw, L.ph, '_iron'); headerBar(L.x0, L.y0, L.pw, 26);
+  text('THE GAOL', L.x0 + 12, L.y0 + 9, PAL.gold1); text(`${N.length} OF ${GAOL.max} CELLS`, L.close.x - 18, L.y0 + 10, PAL.stone1, { align: 'right', small: true }); sprC('ui', 'close', 0, L.close.x, L.close.y);
+  ctx.drawImage(gaolWall(B.w, B.h), B.x, B.y); inset(C.x, C.y, C.w, C.h, '255,122,31'); S.sel = Math.max(0, Math.min(S.sel, N.length - 1));
+  for (let k = 0; k < G0.per; k++) {
+    const i = S.page * G0.per + k, r = G0.row(i), c = N[i], on = c && S.pick.includes(c.u), sel = c && i === S.sel, cx = r.x + (r.w >> 1), ph = 11, by = r.y + r.h - ph - 1;
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x + 1, r.y, r.w - 2, r.h - ph - 1); ctx.clip(); drawCell(c, cx, by, i, on); ctx.restore(); const P = c && (GAOL_PAY[c.pay] || GAOL_PAY.gear);
+    ctx.fillStyle = PAL.outline; ctx.fillRect(r.x + 3, by, r.w - 6, ph + 1); ctx.fillStyle = on ? '#5a3f16' : c ? '#2b2f40' : '#1b1b26'; ctx.fillRect(r.x + 4, by + 1, r.w - 8, ph - 1); if (c) text(fitText(P.short, r.w - 10, null, true), cx, by + 1, on ? PAL.gold0 : P.col(), { ...small, align: 'center' });
+    if (on) { ctx.fillStyle = PAL.outline; ctx.fillRect(r.x + r.w - 17, r.y + 4, 13, 13); ctx.fillStyle = '#7a531b'; ctx.fillRect(r.x + r.w - 16, r.y + 5, 11, 11); checkMark(r.x + r.w - 10.5, r.y + 10.5); }
+    if (sel) { ctx.fillStyle = '#ffd155'; for (const q of [[r.x, r.y, r.w, 1], [r.x, r.y + r.h - 1, r.w, 1], [r.x, r.y, 1, r.h], [r.x + r.w - 1, r.y, 1, r.h]]) ctx.fillRect(...q); }
+  }
+  const W1 = (s, x, y, w, col, lim, o = small) => { for (const l of wrapW(s, w, true)) { if (y > lim) return y; text(l, x, y, col, o); y += 10; } return y; };
+  if (!N.length) { let y = C.y + 5; text('NO NAMES YET', C.x + 9, y - 3, PAL.gold1, small); drawCell(null, C.x + C.w / 2, C.y + 92, 0, false); y = W1('AN ELITE YOU KILL IN A DESCENT, FROM STATION V ON, MAY BE LOCKED IN HERE.', C.x + 9, C.y + 102, C.w - 18, PAL.cloth1, C.y + C.h - 12); W1('FIGHT IT AGAIN TO GET WHAT IT GUARDS.', C.x + 9, y + 4, C.w - 18, PAL.stone1, C.y + C.h - 12); return; }
+  if (G0.pages > 1) { invButton(G0.prev, '<', PAL.stone1, S.page > 0); invButton(G0.next, '>', PAL.stone1, S.page < G0.pages - 1); text(`${S.page + 1}/${G0.pages}`, B.x + B.w / 2, G0.prev.y + 5, PAL.stone1, { align: 'center', small: true }); }
+  // The card: the cell close by, who is in it, what it guards.
+  const c = N[S.sel], P = GAOL_PAY[c.pay] || GAOL_PAY.gear, on = S.pick.includes(c.u), k = C.h >= 220 && C.w >= 250 ? 2 : 1, cw = k === 2 ? 128 : 72, ch = k === 2 ? 122 : 70, py = C.y + 17 + ch - 2, tx = C.x + cw + 14, tw = C.x + C.w - 6 - tx; text('CELL', C.x + 6, C.y + 2, PAL.gold1, { ...small, bold: true }); text(ROMAN[S.sel] || `${S.sel + 1}`, C.x + 32, C.y + 2, PAL.gold1, { ...small, bold: true });
+  ctx.save(); ctx.beginPath(); ctx.rect(C.x + 7, C.y + 17, cw, ch); ctx.clip(); ctx.drawImage(gaolWall(cw, ch), C.x + 7, C.y + 17); drawCell(c, C.x + 7 + cw / 2, py, S.sel, on, k); ctx.restore(); ironFrame(C.x + 7, C.y + 17, cw, ch, '255,122,31');
+  let y = C.y + 18; const stop = C.y + 17 + ch - (k === 2 ? 24 : 0); wrapW(titleWords(c.n, true), tw).slice(0, 3).forEach((l) => { text(l, tx, y, PAL.gold1); y += 11; }); y = W1(titleWords(MON[c.t] ? MON[c.t].name : '', true), tx, y + 1, tw, PAL.stone1, stop - 10); text(`STATION ${ROMAN[c.s - 1] || c.s}`, tx, y, PAL.stone1, small); y += 12; W1(c.a.map((a) => AFFIX[a] ? AFFIX[a].label : '').filter(Boolean).join(', '), tx, y, tw, PAL.cloth1, stop - 10);
+  if (k === 2) { text('IT GUARDS', tx, stop, PAL.stone1, small); text(fitText(P.name, tw), tx, stop + 10, P.col()); y = C.y + 17 + ch + 6; } else { y = C.y + 17 + ch + 4; text('IT GUARDS', C.x + 9, y, PAL.stone1, small); text(P.name, C.x + C.w - 9, y - 1, P.col(), { align: 'right' }); y += 12; }
+  goldRule(C.x + 8, y, C.w - 16, '255,122,31', false); y += 5;
   const n = S.pick.length, say = n > 1 ? `${n} AT ONCE. WHEN ONE DIES THE OTHERS TAKE ONE OF ITS POWERS. THE LAST ONE DROPS ${n - 1} MORE ${n > 2 ? 'THINGS' : 'THING'}.` : n ? 'PICK MORE THAN ONE FOR EXTRA LOOT: THE LAST TO DIE DROPS ONE MORE THING FOR EACH OF THE OTHERS.' : `PICK UP TO ${GAOL.most} TO FIGHT AT STATION ${ROMAN[Math.max(0, SAVE.cleared ?? 0)] || 'I'}.`;
-  wrapW(say, C.w - 18, true).forEach((l) => { if (y > L.btnA.y - 11) return; text(l, C.x + 9, y, PAL.cloth1, { small: true }); y += 10; });
-  invButton({ x: L.btnA.x, y: L.btnA.y, w: C.w - 12, h: L.btnA.h }, n ? `FIGHT ${n === 1 ? 'IT' : n === 2 ? 'BOTH' : `ALL ${n}`}` : 'PICK A NAME', PAL.gold3, n > 0);
+  W1(say, C.x + 9, y, C.w - 18, PAL.cloth1, L.btnA.y - 10); invButton({ x: L.btnA.x, y: L.btnA.y, w: C.w - 12, h: L.btnA.h }, n ? `FIGHT ${n === 1 ? 'IT' : n === 2 ? 'BOTH' : `ALL ${n}`}` : 'TAP A CELL TO PICK IT', PAL.gold3, n > 0);
 }
 function gaolTap(x, y) {
   const L = featLayout(), S = game.gaol, N = gaolNames(); if (featOut(L, x, y)) { game.state = 'play'; sfx('tap'); return; } if (!N.length) return; const G0 = gaolGeo(L);
@@ -17001,18 +17071,35 @@ function pastAll() { const own = pastS().log.slice(), oth = []; try { const R0 =
 function pastSheet(q) { const b = SPR[q.b] ? q.b : HEROES[q.h] ? HEROES[q.h].sheet : 'saint'; return q.d ? lookSheet(b, q.d, q.o || 'gold') : b; }
 function pastCandle() { const S = pastS(); if (S.c >= PAST.candles) return; S.c++; persist(); }
 function openPast() { game.state = 'past'; game.past = { page: 0 }; pastS(); sfx('tap'); }
+// Round 222: their robes on the hooks they left them on. Tap one to see who wore it.
+function pastGeo(L) {
+  const n = pastAll().length, x0 = L.list.x - 4, w = L.list.w + 8, y0 = L.card.y, h = L.card.h, rows = 2, cols = Math.max(3, Math.min(5, Math.floor(w / 62))), cw = Math.floor(w / cols), rh = Math.floor(h / rows), C = L.card, k = C.h >= 220 && C.w >= 250 ? 2 : 1;
+  return { n: Math.min(n, cols * rows), cols, box: { x: x0, y: y0, w: cw * cols, h }, hook: (i) => ({ x: x0 + (i % cols) * cw, y: y0 + Math.floor(i / cols) * rh, w: cw, h: rh }), k, show: { x: C.x + 7, y: C.y + 7, w: k === 2 ? 132 : 82, h: k === 2 ? 120 : 72 } };
+}
+const pastRobe = (q, lit) => { if (!q) return lookPic('past', 'robe', 6, 'crimson', 'gold'); const b = { saint: 0, mendicant: 2, anchoress: 4 }[q.h] ?? 0, own = q.d && q.d !== 'crimson' && SPR[q.b] && !/_/.test(q.b) ? (q.d === 'violet' && q.h === 'anchoress' ? 'crimson' : q.d) : null; return lookPic('past', 'robe', (own ? 0 : b) + (lit ? 1 : 0), own || 'crimson', 'gold'); };
 function renderPast() {
-  const L = featLayout(), S = pastS(), C = L.card, A = pastAll(); ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H); panelFrame(L.x0, L.y0, L.pw, L.ph, '_silver'); headerBar(L.x0, L.y0, L.pw, 26); text('THOSE BEFORE YOU', L.x0 + 12, L.y0 + 9, PAL.gold1); sprC('ui', 'close', 0, L.close.x, L.close.y);
-  // The Saints who wait below, two rows of them, in the clothes they fell in.
-  const box = { x: L.list.x, y: L.list.y, w: L.list.w, h: C.h }; inset(box.x, box.y, box.w, box.h, '190,130,255'); const cols = Math.max(3, Math.floor(box.w / 62)), n = Math.min(A.length, cols * 2), rh = Math.floor((box.h - 8) / 2), cw = (box.w - 6) / cols;
-  for (let i = 0; i < n; i++) { const q = A[i], x = box.x + 3 + cw * (i % cols + 0.5), y = box.y + rh * (Math.floor(i / cols) + 1) - 24, sh = pastSheet(q); ctx.fillStyle = 'rgba(11,7,16,0.6)'; ctx.fillRect(Math.round(x - cw / 2 + 2), y - 1, Math.round(cw - 4), 3); if (SPR[sh]) spr(sh, 'idle', Math.floor(game.real * 5 + i), x, y); text(fitText(titleWords(q.n, true), cw - 2, null, true), x, y + 5, q.old ? PAL.stone1 : PAL.cloth0, { align: 'center', small: true }); text(q.old ? 'LONG AGO' : `STATION ${ROMAN[q.s - 1] || q.s}`, x, y + 14, PAL.stone1, { align: 'center', small: true, outline: null }); }
-  spr('past', 'five', Math.min(5, S.c), C.x + C.w / 2, C.y + 48); let y = C.y + 56; text(`${S.c} OF ${PAST.candles} CANDLES`, C.x + C.w / 2, y, S.c ? PAL.gold1 : PAL.blood0, { align: 'center', small: true }); y += 13;
-  const line = (s, c = PAL.cloth1) => { for (const l of wrapW(s, C.w - 18, true)) { if (y > L.btnA.y - 24) return; text(l, C.x + 9, y, c, { small: true }); y += 10; } y += 3; };
-  line('THEY COME IN WAVES, FASTER AND STRONGER, UNTIL YOU FALL. YOU LOSE NOTHING. THE MORE WAVES, THE MORE YOU ARE PAID.'); line('EACH VISIT BURNS A CANDLE. A WARDEN KILLED LIGHTS ONE.', PAL.stone1);
-  if (S.best) text(`BEST: ${S.best} ${S.best === 1 ? 'WAVE' : 'WAVES'}`, C.x + C.w / 2, L.btnA.y - 13, PAL.holy1, { align: 'center' });
+  const L = featLayout(), S = pastS(), C = L.card, A = pastAll(), G0 = pastGeo(L), B = G0.box, small = { small: true, outline: null }, P = game.past; ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H); panelFrame(L.x0, L.y0, L.pw, L.ph, '_silver'); headerBar(L.x0, L.y0, L.pw, 26); text('THOSE BEFORE YOU', L.x0 + 12, L.y0 + 9, PAL.gold1); sprC('ui', 'close', 0, L.close.x, L.close.y); if (S.best) text(`BEST: ${S.best} ${S.best === 1 ? 'WAVE' : 'WAVES'}`, L.close.x - 18, L.y0 + 9, PAL.holy1, { align: 'right' });
+  P.sel = Math.max(0, Math.min(P.sel || 0, G0.n - 1));
+  ctx.drawImage(gaolWall(B.w, B.h), B.x, B.y); for (let i = G0.n; i < G0.cols * 2; i++) { const r = G0.hook(i); drawLook(pastRobe(null), r.x + (r.w >> 1), r.y + r.h - 24); } // the hooks still free
+  for (let i = 0; i < G0.n; i++) {
+    const q = A[i], r = G0.hook(i), sel = i === P.sel, nh = r.h - 23, cx = r.x + (r.w >> 1); if (sel) glowRGB(cx, r.y + nh * 0.55, r.w * 0.5, '255,176,72', 0.28 + 0.03 * Math.sin(game.real * 6));
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x + 2, r.y, r.w - 4, nh); ctx.clip(); if (q.old && !sel) ctx.globalAlpha = 0.8; drawLook(pastRobe(q, sel), cx, r.y + nh - 1); ctx.restore();
+    ctx.fillStyle = PAL.outline; ctx.fillRect(r.x + 1, r.y + nh, r.w - 2, 21); ctx.fillStyle = sel ? '#5a3f16' : '#262338'; ctx.fillRect(r.x + 2, r.y + nh + 1, r.w - 4, 19); text(fitText(titleWords(q.n, true), r.w - 6, null, true), cx, r.y + nh + 1, sel ? PAL.gold0 : q.old ? PAL.stone1 : PAL.cloth0, { ...small, align: 'center' }); text(q.old ? 'LONG AGO' : `STATION ${ROMAN[q.s - 1] || q.s}`, cx, r.y + nh + 10, PAL.stone1, { ...small, align: 'center' });
+    if (sel) { ctx.fillStyle = '#ffd155'; for (const z of [[r.x, r.y - 1, r.w, 1], [r.x, r.y + r.h - 2, r.w, 1], [r.x, r.y, 1, r.h - 2], [r.x + r.w - 1, r.y, 1, r.h - 2]]) ctx.fillRect(...z); }
+  }
+  // The card: the one who wore it, the candles, the rules.
+  inset(C.x, C.y, C.w, C.h); const q = A[P.sel], F = G0.show, sh = SPR[q.b] ? q.b : HEROES[q.h] ? HEROES[q.h].sheet : 'saint', fx = F.x + (F.w >> 1), fy = F.y + F.h - 6; ctx.drawImage(woundNiche(F.w, F.h, '154,120,220', 2), F.x, F.y); glowRGB(fx, fy - 26 * G0.k, 34 * G0.k, '154,106,230', 0.22);
+  ctx.save(); ctx.beginPath(); ctx.rect(F.x + 1, F.y - 3, F.w - 2, F.h + 2); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(fx - 13 * G0.k, fy - 1, 26 * G0.k, 2); if (IMG[sh]) drawLook(lookPic(sh, 'idle', game.real * 5, q.d || 'crimson', q.o || 'gold'), fx, fy, G0.k); ctx.restore();
+  const rx = F.x + F.w + 4, rw = C.x + C.w - 4 - rx, mx = rx + (rw >> 1); spr('past', 'five', Math.min(5, S.c), mx, F.y + (G0.k === 2 ? 62 : 46)); let y = F.y + (G0.k === 2 ? 70 : 52); text(`${S.c} OF ${PAST.candles}`, mx, y, S.c ? PAL.gold1 : PAL.blood0, { align: 'center' }); text('CANDLES LIT', mx, y + 11, S.c ? PAL.gold1 : PAL.blood0, { ...small, align: 'center' });
+  y = F.y + F.h + 5; const pen = q.p && RITE_BY[q.p], hn = HEROES[q.h] ? HEROES[q.h].name : '', say = (...a) => a.filter(Boolean).map((s) => titleWords(s, true)).join(', '), full = say(hn, q.lv ? `LEVEL ${q.lv}` : '', pen ? pen.name : ''), about = textW(full, 1, true) <= C.w - 18 ? full : say(hn, pen ? pen.name : ''); text(fitText(titleWords(q.n, true), C.w - 16), C.x + 9, y, PAL.gold1); text(fitText(about, C.w - 18, null, true), C.x + 9, y + 12, PAL.stone1, small); y += 23; goldRule(C.x + 8, y, C.w - 16, '190,130,255', false); y += 4;
+  for (const [s, c] of [['THEY COME IN WAVES UNTIL YOU FALL. YOU LOSE NOTHING, AND MORE WAVES PAY MORE.', PAL.cloth1], ['EACH VISIT BURNS A CANDLE. A WARDEN KILLED LIGHTS ONE.', PAL.stone1]]) { const ls = wrapW(s, C.w - 18, true); if (y + ls.length * 9 > L.btnA.y) break; for (const l of ls) { text(l, C.x + 9, y, c, small); y += 9; } y += 2; }
   invButton({ x: L.btnA.x, y: L.btnA.y, w: C.w - 12, h: L.btnA.h }, S.c ? 'GO DOWN' : 'NO CANDLES', PAL.gold3, S.c > 0);
 }
-function pastTap(x, y) { const L = featLayout(), S = pastS(); if (featOut(L, x, y)) { game.state = 'play'; sfx('tap'); return; } if (inRect({ x: L.btnA.x, y: L.btnA.y, w: L.card.w - 12, h: L.btnA.h }, x, y)) { if (!S.c) return sfx('deny'); openHall('past', {}); } }
+function pastTap(x, y) {
+  const L = featLayout(), S = pastS(), G0 = pastGeo(L); if (featOut(L, x, y)) { game.state = 'play'; sfx('tap'); return; }
+  for (let i = 0; i < G0.n; i++) if (inRect(G0.hook(i), x, y)) { game.past.sel = i; sfx('tap', { vol: 0.6 }); return; }
+  if (inRect({ x: L.btnA.x, y: L.btnA.y, w: L.card.w - 12, h: L.btnA.h }, x, y)) { if (!S.c) return sfx('deny'); openHall('past', {}); }
+}
 function pastStart(H) {
   H.wave = 0; H.all = pastAll(); H.niche = [0, 1, 2, 3, 4].map((i) => ({ k: i - 2, h: i % 3, out: null })); H.lamps = room.props.filter((p) => p.kind === 'g_lamp'); hallWounds(PAST.wounds);
   const r = room.start; room.interact.push({ x: (r.cx + 0.5) * TILE, y: (r.cy + 1) * TILE, r: 40, lift: 30, label: 'KNEEL', icon: 'talk', use() { const S = pastS(); if (!S.c) return; this.done = true; S.c--; S.n++; persist(); H.st = 'fight'; H.gap = 1.6; sfx('knell', { rate: 0.6, gap: 0 }); game.shake = Math.max(game.shake, 4); rings.push({ x: this.x, y: this.y, t: 0, max: 1.1, r: 150, color: '190,130,255', flat: true }); } });
@@ -18324,7 +18411,6 @@ function render() {
   if (game.state === 'altar') renderAltar();
   if (game.state === 'plush') renderPlush();
   if (game.state === 'pool') renderPool();
-  if (game.state === 'martyr') renderMartyr();
   if (game.state === 'roll') renderRoll();
   if (game.state === 'codex') renderCodex();
   if (game.state === 'resume') renderResume();
@@ -20242,7 +20328,7 @@ function pauseLayout() {
   const tiles = [['bag', 'BAG'], ...(game.scene === 'wound' || game.scene === 'town' ? [['rites', 'RITES'], ['map', 'MAP']] : game.scene === 'house' ? [['rites', 'RITES']] : []), ...(game.scene === 'wound' && game.run && !game.run.yard ? [['wounds', 'WOUNDS']] : []), ['story', 'QUESTS'], ['codex', 'CODEX'], ['shop', 'SHOP'], ...(kinFree().length ? [['kin', 'COMPANION']] : []), ['news', 'NEWS'], ['settings', 'SETTINGS'], ['auto', 'AUTO'], ['sound', AUDIO.muted ? 'SOUND OFF' : 'SOUND ON'], ...(devOn() ? [['dev', 'DEV'], ['layout', 'LAYOUT']] : []), ['resume', 'RESUME']];
   const pw = Math.max(168, Math.min(232, Math.round(W * 0.4))), px = W - pw - SAFE.r, cols = 3, gap = 4, tw = Math.floor((pw - 16 - gap * (cols - 1)) / cols);
   const top = 46, rows = Math.ceil(tiles.length / cols), th = Math.max(36, Math.min(54, Math.floor((H - top - 10 - gap * (rows - 1)) / rows)));
-  return { px, pw, tiles: tiles.map(([id, label], i) => ({ id, label, x: px + 8 + (i % cols) * (tw + gap), y: top + Math.floor(i / cols) * (th + gap), w: tw, h: th })), back: { x: W - SAFE.r - 18, y: 17, r: 12 } };
+  return { px, pw, tiles: tiles.map(([id, label], i) => { const c = i % cols, span = id === 'resume' ? cols - c : 1; return { id, label, x: px + 8 + c * (tw + gap), y: top + Math.floor(i / cols) * (th + gap), w: tw * span + gap * (span - 1), h: th }; }), back: { x: W - SAFE.r - 18, y: 17, r: 12 } };
 }
 function pauseIcon(id, x, y) { // round 193: a relief per tile from the ui sheet (`tile_<id>`)
   if (id === 'rites') { sprC('ui', isMelee() ? 'tile_ritesm' : isAnch() ? 'tile_ritesa' : 'tile_rites', 0, x, y); return; }
@@ -20252,7 +20338,7 @@ function pauseIcon(id, x, y) { // round 193: a relief per tile from the ui sheet
 }
 function renderPause() {
   const P = pauseLayout(), lw = P.px;
-  { const g = ctx.createLinearGradient(0, 0, lw, 0); g.addColorStop(0, 'rgba(5,8,14,0.55)'); g.addColorStop(1, 'rgba(5,8,14,0.82)'); ctx.fillStyle = g; ctx.fillRect(0, 0, lw, H); }
+  ctx.fillStyle = 'rgba(5,8,14,0.62)'; ctx.fillRect(0, 0, lw, H);
   // The panel: deep navy glass, full height, with a light edge on its left.
   { const w = W - P.px; ctx.drawImage(backdrop(''), P.px, 0, w, H, P.px, 0, w, H); ctx.fillStyle = 'rgba(5,6,13,0.45)'; ctx.fillRect(P.px, 0, w, H);
     ctx.fillStyle = PAL.outline; ctx.fillRect(P.px - 3, 0, 5, H); ctx.fillStyle = IRON[1]; ctx.fillRect(P.px - 2, 0, 1, H); ctx.fillStyle = IRON[2]; ctx.fillRect(P.px - 1, 0, 1, H); ctx.fillStyle = IRON[3]; ctx.fillRect(P.px, 0, 1, H); }
@@ -20264,7 +20350,7 @@ function renderPause() {
     ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(P.px + 8, 38, P.pw - 16, 1); }
   for (const t of P.tiles) {
     const pressed = UI_PRESS && game.real - UI_PRESS.t < 0.14 && inRect(t, UI_PRESS.x, UI_PRESS.y);
-    plate(t.x, t.y, t.w, t.h, t.id === 'resume' ? ['#a87c34', '#5c401c', '#45300f', '#2a1c08'] : pressed ? ['#59647e', '#3a435a', '#323a50', '#1c2130'] : ['#59647e', '#2c3346', '#232939', '#151926'], pressed);
+    plate(t.x, t.y, t.w, t.h, t.id === 'resume' ? ['#e0a94a', '#7a531b', '#5a3a12', '#321f0a'] : pressed ? ['#59647e', '#3a435a', '#323a50', '#1c2130'] : ['#59647e', '#2c3346', '#232939', '#151926'], pressed);
     pauseIcon(t.id, t.x + t.w / 2, t.y + Math.round(t.h * 0.42)); if (t.id === 'codex' && Object.keys(codexNew()).length) newDot(t.x + t.w - 7, t.y + 6);
     text(fitText(t.label, t.w - 4, null, true), t.x + t.w / 2, t.y + t.h - 11, t.id === 'resume' ? PAL.gold1 : '#d8dde6', { small: true, align: 'center' });
   }
@@ -20283,8 +20369,9 @@ function renderPause() {
   // Round 110: held Wounds as the same tiles the Wounds page uses (tap one to open that page).
   const cs = 22, gp = 3, per = Math.max(1, Math.min(8, Math.floor((lw - 24) / (cs + gp)))), rows = Math.ceil(ws.length / per);
   const listH = ws.length ? 16 + rows * (cs + gp) : 0, blockH = 34 + (ws.length ? 10 + listH : 0), top = Math.max(8, Math.round((errY - 6 - blockH) / 2));
-  text('PAUSED', cx, top, PAL.gold1, { sc: 2.4, align: 'center', glow: true }); goldRule(cx - 70, top + 22, 140, '255,209,85', false);
-  text('TAP HERE TO RESUME', cx, top + 26, PAL.cloth1, { align: 'center', small: true });
+  { const bw = Math.min(lw - 16, Math.max(184, ws.length ? Math.min(per, ws.length) * (cs + gp) + 20 : 0)), bh = Math.min(H - top - 2, blockH + 16), bx = Math.round(cx - bw / 2), by = top - 8; ctx.fillStyle = 'rgba(9,10,18,0.82)'; ctx.fillRect(bx, by, bw, bh); ironFrame(bx, by, bw, bh, '255,209,85'); } // round 222: on an iron plate of its own
+  text('PAUSED', cx, top, PAL.gold1, { sc: 2.2, align: 'center', title: true }); goldRule(cx - 70, top + 23, 140, '255,209,85', false);
+  text('TAP HERE TO RESUME', cx, top + 27, PAL.cloth1, { align: 'center', small: true });
   game.pauseWounds = [];
   if (ws.length) {
     const ly = top + 44; text(`LEVEL ${game.run.level}  WOUNDS`, cx, ly, PAL.gold0, { align: 'center' });
@@ -22012,7 +22099,6 @@ function onTap(x, y) {
     case 'altar': altarTap(x, y); return true;
     case 'plush': plushTap(x, y); return true;
     case 'pool': poolTap(x, y); return true;
-    case 'martyr': martyrTap(x, y); return true;
     case 'roll': rollTap(x, y); return true;
     case 'codex': codexTap(x, y); return true;
     case 'resume': resumeTap(x, y); return true;
@@ -22141,7 +22227,7 @@ function propClash() {
   for (const sp of room.interact.filter((q) => !q.who)) for (const n of room.npcs) { if (n.path || n.circle) continue; const d = Math.hypot(sp.x - n.x, sp.y - n.y); if (d < sp.r + 8) out.push(`${n.npc}@${Math.round(n.x)},${Math.round(n.y)} on the ${sp.site ? sp.site.id : sp.label} spot (${Math.round(d)} px)`); }
   return out;
 }
-window.HS = { DEV_HELP, BEST, bestWear, bestBack, bestTake, bestGo, bestGear, HEARSAY, newsNote, newsLine, newsBark, newsFill, weekOf, weekS, openWeek, beginWeek, weekDone, weekPay, WEEK_RULES, WEEK_T, setSeason: (i) => { game.forceSeason = i == null ? null : +i; }, regionSeason, SEASONS, SEASON_BY, SEASON_DOORS, SEASON_SQ, seasonNow, seasonQ, seasonDone, seasonTurn, seasonArt, seasonMend, seasonLeft, guestBuild, GAOL, GAOL_PAY, gaolNames, gaolAdd, openGaol, gaolGeo, PAST, pastS, pastAll, openPast, openHall, inHall, hallLeave, WIN_STAT, WIN_SHAPE, WIN_TURN, WIN_RULE, WIN_COL, WIN_PART, WIN_OPEN, WIN_PIC, WIN_MOVES, picPiece, winFill, winAbs, winMid, winPoly, WIN_DROP, winPanes, winLaid, winRack, winCalc, winLay, winOut, winTurn, winCut, winBreak, winFit, paneMake, pickPane, maybePane, winLayout, winCells, openWindow, get WIN() { return WIN; }, openWhere, WHERE, WHERE_ALL, WHERE_BTNS, whereGeo, wherePages, swapGeo, swapFill, swapPaid, enchChip, gems, gsock, gemMake, gemSet, gemDrop, gemBuild, gemLine, gemFuse, gemRecut, gemRarity, maybeGem, pickGem, gemMight, GEM_STATS, GEM_STONES, GEM_RAR, GEM_DROP, GEM_MAX, get GEM_ON() { return GEM_ON; }, gemTick, gemFoeK, homePainting, homeSt, homeFresh, perfectDodge, enchOrder, enchOn, relicIngr, updateRelics, get relics() { return relics; }, set relics(v) { relics = v; }, openDescent, pitStep, HOMES, HOME_DOOR, enterHome, leaveHome, homesFound, trackList, questIds: () => ['walk_vael', ...Object.keys(RSIDE).map((k) => `rside_${k}`), ...Object.keys(SIDE).map((k) => `side_${k}`), ...Object.keys(QSITE).map((k) => `site_${k}`)], questInfo, sfx, soundTick, LAMP_ROUND, townNight, castPic, useStratum, captiveFree, captiveBuild, fedBuild, allyLeave, CAPTIVE, FREED_TOWN, leechCalls, revealAround, mapMarks, inkPaint, stampIcon, MAP_ICON, townInk, get fxs() { return fxs; }, TRADE, tradeBuild, tradeRoll, openTrade, closeTrade, tradeDo, tradeTap, tradeLayout, tradeStop, graveDrop, graveLegend, legDrops, tallyHit, tallyCut, deadHands, takeRanks, UNDER_MIX, graveKills, gravePay, underMix, huntState, huntsDone, sixthOpen, goUnder, GRAVES, UNDER, renderTravel, drawDropLabels, hudZones, HUNT_ATK, huntAttack, HUNT, huntShow, huntPart, rsideStart, rsideOffer, nightWakes, sutK, AFX, autoFx, GA, nightBuild, nightAttack, NIGHT, NIGHT_KIND, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openMartyr, martyrTap, martyrGeo, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, boardGeo, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
+window.HS = { DEV_HELP, BEST, bestWear, bestBack, bestTake, bestGo, bestGear, HEARSAY, newsNote, newsLine, newsBark, newsFill, weekOf, weekS, openWeek, beginWeek, weekDone, weekPay, WEEK_RULES, WEEK_T, setSeason: (i) => { game.forceSeason = i == null ? null : +i; }, regionSeason, SEASONS, SEASON_BY, SEASON_DOORS, SEASON_SQ, seasonNow, seasonQ, seasonDone, seasonTurn, seasonArt, seasonMend, seasonLeft, guestBuild, GAOL, GAOL_PAY, gaolNames, gaolAdd, openGaol, gaolGeo, PAST, pastS, pastAll, openPast, openHall, inHall, hallLeave, WIN_STAT, WIN_SHAPE, WIN_TURN, WIN_RULE, WIN_COL, WIN_PART, WIN_OPEN, WIN_PIC, WIN_MOVES, picPiece, winFill, winAbs, winMid, winPoly, WIN_DROP, winPanes, winLaid, winRack, winCalc, winLay, winOut, winTurn, winCut, winBreak, winFit, paneMake, pickPane, maybePane, winLayout, winCells, openWindow, get WIN() { return WIN; }, openWhere, WHERE, WHERE_ALL, WHERE_BTNS, whereGeo, wherePages, swapGeo, swapFill, swapPaid, enchChip, gems, gsock, gemMake, gemSet, gemDrop, gemBuild, gemLine, gemFuse, gemRecut, gemRarity, maybeGem, pickGem, gemMight, GEM_STATS, GEM_STONES, GEM_RAR, GEM_DROP, GEM_MAX, get GEM_ON() { return GEM_ON; }, gemTick, gemFoeK, homePainting, homeSt, homeFresh, perfectDodge, enchOrder, enchOn, relicIngr, updateRelics, get relics() { return relics; }, set relics(v) { relics = v; }, openDescent, pitStep, HOMES, HOME_DOOR, enterHome, leaveHome, homesFound, trackList, questIds: () => ['walk_vael', ...Object.keys(RSIDE).map((k) => `rside_${k}`), ...Object.keys(SIDE).map((k) => `side_${k}`), ...Object.keys(QSITE).map((k) => `site_${k}`)], questInfo, sfx, soundTick, LAMP_ROUND, townNight, castPic, useStratum, captiveFree, captiveBuild, fedBuild, allyLeave, CAPTIVE, FREED_TOWN, leechCalls, revealAround, mapMarks, inkPaint, stampIcon, MAP_ICON, townInk, get fxs() { return fxs; }, TRADE, tradeBuild, tradeRoll, openTrade, closeTrade, tradeDo, tradeTap, tradeLayout, tradeStop, graveDrop, graveLegend, legDrops, tallyHit, tallyCut, deadHands, takeRanks, UNDER_MIX, graveKills, gravePay, underMix, huntState, huntsDone, sixthOpen, goUnder, GRAVES, UNDER, renderTravel, drawDropLabels, hudZones, HUNT_ATK, huntAttack, HUNT, huntShow, huntPart, rsideStart, rsideOffer, nightWakes, sutK, AFX, autoFx, GA, nightBuild, nightAttack, NIGHT, NIGHT_KIND, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openVows, vowsLayout, rollGeo, greatTap, earnNote, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, boardGeo, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
 </script>
 </body>
 </html>

@@ -26,7 +26,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.waitForTimeout(200); await p.screenshot({ path: `${S}/shots/r25-pool-wager${tag}.png` });
   await p.evaluate(() => { HS.game.state = 'play'; });
   // Martyrdom: take the vow.
-  await p.evaluate(() => { HS.openMartyr(); const G = HS.martyrGeo(); HS.martyrTap(G.go.x + 4, G.go.y + 4); });
+  await p.evaluate(() => { HS.openVows('play'); HS.greatTap(); if (HS.game.ask) HS.game.ask.yes(); });
   await p.waitForTimeout(200); await p.screenshot({ path: `${S}/shots/r25-martyr${tag}.png` });
   out.vow = await p.evaluate(() => HS.SAVE.vow);
   // The descent panel shows the vow and the wager.
