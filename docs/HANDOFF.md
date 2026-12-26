@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-26, after round 225 (build 225 on `master`). Read
+Last updated 2026-12-26, after round 226 (build 226 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -11,7 +11,7 @@ see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
 
 **Rounds 219 to 228 are polish only: suggest nothing new until they are done.** The rule and the plan for
-all ten rounds are in "Rounds 219 to 228" below. The next round is 226.
+all ten rounds are in "Rounds 219 to 228" below. The next round is 227.
 
 **Build 206 (fixes the owner reported while round 207 was being made):** dry-stone walls and stones could close off parts of a region,
 with landmarks behind them: `clearWays` in `makeRegion` now takes away what blocks a way (`tools/tests/ways.cjs` and `marks.cjs`, keep both
@@ -328,6 +328,7 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   and asked to be reminded every now and then to turn it back on. Mention it in a reply every few rounds. To restore
   it, set `AUTO_CUT = true` in `index.html` (drop 0.25, XP 0.5; every text reads `AUTO_CUT`, and the turn-on question
   comes back with it).
+- **No hand holding (round 226):** "We don't need hand holding for everything." No new tips, advice or summaries of what was good; explain only what is really unclear.
 - **No more Sanctity or chest work for now (round 143):** the owner asked for different ideas.
 - **Maps should look decorated by a person (round 144):** the owner found statues, pews and torches placed at random
   ("looks very AI generated") and windows overlapping pilasters. Keep dressing planned and mirrored (`planRun`), not
@@ -449,7 +450,7 @@ Tarmouth). What was seen is written as seen; what still has to be checked says s
 4. The Flood, the Candle Weeks and the Ashfall in Vael (seen only in tests; the Flood begins on 18 January).
 5. The ending and Vael after it: the biggest moment of the story should feel like it.
 
-**Round 226: pace and pay**
+**Round 226: pace and pay** (done, build 226, with ripples and splashes in water, which the owner asked for. Number 5, the tally, was turned down: "we don't need hand holding for everything")
 1. How long a player waits between two finds that matter, from Station I to XXX, measured (`grind.cjs`, `keeps.cjs`, `glass.cjs`); fill the dry stretches.
 2. Every currency (gold, Emberstones, tears, Chrism, keys, ingredients, Testaments): where it piles up or runs out, and the prices to match.
 3. How often things turn up together: rare rooms, prisoners, the Leechwife, other Saints, quarrels, seams, hunting Wardens. No descent with nothing, none with five.
@@ -1075,6 +1076,12 @@ Until round 228 is done the plan above decides; ideas for new things in these no
   candles in dark windows, on doorsteps and paper boats on the canal, and fewer name garlands. (5) The ending is six pictures; then Vael welcomes the Saint home once
   (`homecoming`), more windows are lit, more people walk, candles stand at the doors and people bow as the Saint goes by. A companion's goodbye keeps off a Warden's
   card, the quests and the HUD; a place's name fits between the quests and the map where it can.
+- **Round 226:** the owner: "All except 5. We don't need hand holding for everything", then "make it so walking over water creates ripples or small splashes". Measured with the new `pay.cjs` (a whole career on paper).
+  (1) Finds that matter: climbing, about every 2.7 minutes (3.1 before); staying at one Station, about every 5 (6 before), because a descent that has given nothing useful by 40% of its Toll now gives one thing (`dryFind`).
+  (2) Prices: tempering a Hallowed piece three Stations up cost 629,000 gold at XXX (about 50 descents), now 12,200 (about one). All 45 Testaments took about 450 descents, now about 300. Spare Chrism and keys turn into Emberstones. Gold, tears and ingredients were fine.
+  (3) What a descent holds is chosen at once (`EV`, `eventsPick`): before, 4 in 10 held nothing; now 70% hold one thing, 25% two, 5% three, never the last descent's again.
+  (4) The hard extras, played by the pilot: last stands cost about as much as the fight before them, the second count less, seams leave most of the health. Changed: Candlemass's candle goes out sooner in the warning (1.4 s to reach the next one), blows in a last stand do not count against the vow of five blows, one vow alone pays a quarter more, EVERY ELITE is worth 2, the Spare Ribs work every 7, 5.5 or 4 s.
+  (5) Water: rings and drops wherever there is water to walk in, in hard pixels, cut off at dry ground (`wadeTick`, `ripple`, `splash`).
 - **Round 224:** the owner: "All" (the dungeons). (1) Every plain room is for something (`USE`): chapel, crypt, store, refectory, library, dorter, cells, cistern, charnel, robing room and more, each with its own floor, wall, light, shape and furniture (`rooms.mjs`); each stratum has its own list. (2) The Gaol stands on setts with drains and straw behind a rough wall; Those Before You on rings of dark stone round the nail, in violet light. (3) Broken floor is broken slabs with depth, shards and rubble. (4) The minimap is drawn larger while little has been walked and stays over the drawn part. (5) Each chapter's last room is laid for what is found in it (`STORY_USE`), nothing crowds the Warden's things any more, and the rare rooms have floors and walls of their own. Test: `round224.cjs`. `clearWays` now runs in dungeons too, so furniture cannot close off a corner. Speed against build 223: 0.86 to 0.98.
   Left over: `story.cjs` stops halfway (on build 223 as well; it no longer follows how a chapter is handed in; `storyplay.cjs` covers all ten chapters). Now and then a companion's or another Saint's goodbye lies over a Warden's name, a quest line or damage numbers (`round202.cjs` captive, `round217.cjs` rival).
 - **Round 223:** the owner: "All" (fewer taps, less to read), and two of their own: a stone box flashing through different pictures, and a better animation of the Ashen Altar. (1) The stone planter had three pictures to choose from and the game played them as frames; now only what is listed in `MOVES` moves, and `still.cjs` watches every map for it. (2) The bag's ten tabs are four groups, each with a dot when something in it waits and opening the page last used; the empty card of the gear page holds tiles to the other pages. (3) The quest log is sorted by place, this one first, every quest says what it pays, and the tracker shows what can be done here. (4) The Descent panel shows three cards (the Warden, the foes, the pay); the old tables are behind DETAILS. (5) The altar: the piece is laid down, catches, chars and glows; then its power rises into its socket, or it falls to ash; grinding melts three into a vial; a tap runs ahead. (6) Vael's messages wait for each other and for the menu to close; no loot names under a talk. (7) Every line of 87 windows was read: `WHERE` rows shortened and doubled ones joined, five guide entries cut, the town map's list laid out again (its names were cut off on the smallest phone). `round223.cjs` part `words` finds cut-off text from now on.
