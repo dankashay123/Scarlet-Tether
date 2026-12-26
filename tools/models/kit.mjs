@@ -4,7 +4,7 @@
 import { Art } from './build.mjs';
 import { skull as skullArt } from './chapel.mjs';
 import { tone, Fig, chain, ell, poly, rect, join, ring, mat, glow, pleats, bands } from '../ink.mjs';
-import { stride, bobAt } from './base.mjs';
+import { stride, bobAt, tweening } from './base.mjs';
 export * from '../ink.mjs';
 export * from './faces.mjs';
 import { eyes } from './faces.mjs';
@@ -124,6 +124,10 @@ export const halo = (F, x, y, rx, ry, M = C.gold, t = 1.7, rot = 0) => F.piece(r
 
 // Feet and bob for a walk (t runs 0 to 4) or a stance (atk 0: wind-up, 1: strike).
 export function gait(t, atk, amp, lift = 2.4, sp = 5) {
+  const W = tweening(); if (W) { const G = [0, 1, -1].map((a) => stance(t, a, amp, lift, sp)), mix = (f) => G.reduce((s, g, i) => s + f(g) * W[i], 0), ft = (q) => ({ x: mix((g) => g[q].x), up: Math.max(0, mix((g) => g[q].up)) }); return { B: Math.round(mix((g) => g.B)), b: ft('b'), f: ft('f'), s: mix((g) => g.s), lean: mix((g) => g.lean) }; } // round 220
+  return stance(t, atk, amp, lift, sp);
+}
+function stance(t, atk, amp, lift, sp) {
   if (atk === 0) return { B: 0, b: { x: -sp, up: 0 }, f: { x: sp - 1, up: 0 }, s: 0, lean: -1.5 };
   if (atk === 1) return { B: 1, b: { x: -sp - 2, up: 0 }, f: { x: sp + 2, up: 0 }, s: 0, lean: 3 };
   const b = stride(t / 4 + 0.5, amp, lift), f = stride(t / 4, amp, lift);

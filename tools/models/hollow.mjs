@@ -3,7 +3,7 @@
 // (the part of the Saint that stayed below) is a Warden's height, drawn on its own since round 193.
 //   mon_common: husk; mon_rare: lostSaint; mon_warden: hollowSaint. Facing right, ax/ay at the feet.
 import { deathFrames } from '../deaths.mjs';
-import { HALF, reactions, rear } from './base.mjs';
+import { HALF, reactions, rear, blowPose } from './base.mjs';
 import { saintModel } from './hero.mjs';
 import { chain, ell, poly, rect, ring, mat, C, robe, cape, hand, links, sag, stage, joint, leg, pleats, face, sin, cos, lerp } from './kit.mjs';
 
@@ -20,7 +20,7 @@ function walk(h, extra = {}) {
 // The Husk walks bent and slow; it claws down with the front hand.
 const husk = (o) => body('husk', { lean: 2.4, bob: 2, aim: 4, halo: 4, ...o });
 // The Lost Saint casts like the Saint (a gathered hand, then a thrust).
-const caster = (h) => [body(h, { lean: -1, reach: -0.6, aim: 2, cape: -1, halo: -1 }), body(h, { lean: -1.6, reach: -0.3, aim: -5, legs: [-1, 1], halo: -2 }), body(h, { lean: 1.5, reach: 1, legs: [-3, 2], cape: -4, halo: 1 })];
+const caster = (h) => blowPose((o) => body(h, o), { lean: 0.5, cape: -1 }, { lean: -1, reach: -0.6, aim: 2, cape: -1, halo: -1 }, { lean: -1.6, reach: -0.3, aim: -5, legs: [-1, 1], halo: -2 }, { lean: 1.5, reach: 1, legs: [-3, 2], cape: -4, halo: 1 });
 
 // ======================================================== the hollow saint ===
 // The Saint's own outline, twice the height and hollowed out: ink cloth split by violet cracks, a halo snapped and hung
@@ -60,7 +60,7 @@ function hollowSaint(t = 0, atk = -1) {
 
 const r1 = reactions(() => husk({}), 0), r2 = reactions(() => body('lostSaint', {}), 0.2), r3 = reactions(() => hollowSaint(0), 0.8);
 export default {
-  mon_common: { husk_walk: () => walk('husk', { amp: 4.5, lift: 2.2, lean: 2.4, aim: 4, halo: 4 }), husk_attack: () => [husk({ aim: -6, reach: -0.4 }), rear(() => husk({ aim: -6, reach: -0.4 })), husk({ aim: 8, reach: 1, lean: 3.4, legs: [-3, 3] })], husk_hit: r1.hit, husk_die: r1.die },
+  mon_common: { husk_walk: () => walk('husk', { amp: 4.5, lift: 2.2, lean: 2.4, aim: 4, halo: 4 }), husk_attack: () => { const w = { lean: 2.4, bob: 2, aim: -6, halo: 4, reach: -0.4 }, f = blowPose(husk, { lean: 2.4, bob: 2, aim: 4, halo: 4 }, w, w, { bob: 2, halo: 4, aim: 8, reach: 1, lean: 3.4, legs: [-3, 3] }); f[3] = rear(() => husk(w)); return f; }, husk_hit: r1.hit, husk_die: r1.die },
   mon_rare: { lostSaint_walk: () => walk('lostSaint', { lean: 0.5 }), lostSaint_attack: () => caster('lostSaint'), lostSaint_hit: r2.hit, lostSaint_die: r2.die },
   mon_warden: { hollowSaint_walk: () => HALF.map((t) => hollowSaint(t)), hollowSaint_attack: () => [0, 1, 2].map((a) => hollowSaint(0, a)), hollowSaint_hit: r3.hit, hollowSaint_die: () => deathFrames('hollowSaint', hollowSaint(0)) },
 };

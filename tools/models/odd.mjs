@@ -9,7 +9,7 @@ import { Art, rect, pg, oval, but, noise as nz, hash as hh, sin, cos, PI, abs, f
 import { candle } from './chapel.mjs';
 import { blaze } from './fire.mjs';
 import { Fig, chain, ell, poly, mat, C, leg, arm, stage, eyes, torso } from './kit.mjs';
-import { HALF, reactions } from './base.mjs';
+import { HALF, reactions, PV, blow } from './base.mjs';
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));
 
 // ---- the moor ----
@@ -96,22 +96,22 @@ function haulUp(i) { const W = 62, A = new Art(W, 58), g = 54, cx = 31; // 0 fis
 const W = 200, H = 176, GY = 162, CX = 86, start = stage(W, H, GY, CX), VOID = mat('ink', 1, 1, 0, 0, 0), FL = mat('bone', 1, 2, 3, 5, 7), FLD = mat('bone', 3, 4, 5, 6, 8), SKIN = mat('cloth', 2, 3, 5, 6, 8), SKIND = mat('cloth', 4, 5, 6, 7, 8), RAW = mat('crimson', 4, 5, 6, 7, 8);
 const lock = (F, x, y, r, i, M = FL) => F.piece(poly([[x - r, y - r * 0.4], [x - r * 0.4, y - r], [x + r * 0.6, y - r * 0.8], [x + r, y], [x + r * 0.5, y + r * 0.9], [x - r * 0.3, y + r * 1.2], [x - r * 0.9, y + r * 0.5]], { smooth: true }), M, { bev: 2, shift: hh(i, 5) < 0.35 ? 1 : 0 });
 function thirteenth(t = 0, atk = -1) {
-  const { F, G, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 8, 3, 9, 44, 40), B = bx + 5 + (k ? 6 : 0), S = sh + 4 - (w ? 6 : 0), hx = B + 13 + (k ? 5 : 0), hy = S - 5 - (w ? 4 : 0) + (k ? 5 : 0);
+  const { F, G, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 8, 3, 9, 44, 40), B = bx + 5 + (PV(w, k, 0, 6, 0)), S = sh + 4 - (PV(w, k, 6, 0, 0)), hx = B + 13 + (PV(w, k, 0, 5, 0)), hy = S - 5 - (PV(w, k, 4, 0, 0)) + (PV(w, k, 0, 5, 0));
   // far leg, far arm: long, thin, a man's, with the hand flat to the ground
   leg(F, [cx + 6, hip], [cx + 5 + G.f.x, gy - 4 - G.f.up], { thigh: SKIND, shin: SKIND, r: [4.4, 3, 2.2], shift: 1, toe: 9 });
-  const h1 = w ? [B + 30, S - 27] : k ? [B + 48, S + 22] : [B + 23 - s * 7, gy - 13 + (m ? -Math.abs(s) * 2 : 0)]; arm(F, [B + 9, S + 5], h1, { sleeve: SKIND, fore: SKIND, r: [4, 3, 2], len: [31, 32], shift: 1, side: w ? 1 : -1, hand: SKIND, kind: 'claw', hk: 2.1 });
+  const h1 = PV(w, k, [B + 30, S - 27], [B + 48, S + 22], [B + 23 - s * 7, gy - 13 + (-Math.abs(s) * 2)]); arm(F, [B + 9, S + 5], h1, { sleeve: SKIND, fore: SKIND, r: [4, 3, 2], len: [31, 32], shift: 1, side: PV(w, k, 1, -1, -1), hand: SKIND, kind: 'claw', hk: 2.1 });
   // the wool that hangs from the hips, then the body: ribs, a long belly, the seam where the fleece was sewn on
   for (let i = 0; i < 9; i++) lock(F, cx - 13 + i * 3.4 - s * 1.2, hip + 5 + (i % 3) * 4, 6.4, i, FLD);
   leg(F, [cx - 6, hip], [cx - 6 + G.b.x, gy - 1 - G.b.up], { thigh: SKIN, shin: SKIN, r: [5.2, 3.6, 2.4], toe: 10 });
   const T = torso(F, B, S, cx, hip + 2, 13, 8.6, SKIN, { bev: 6 }); for (let i = 0; i < 6; i++) { F.fold([[B - 3 - i * 0.7, S + 6 + i * 5], [B + 4 - i * 0.8, S + 9 + i * 5], [B + 11 - i * 1.2, S + 6 + i * 5]], 1, T); }
   // the fleece down the back, and the red thread that holds it
-  const P = []; for (let i = 0; i <= 13; i++) { const q = i / 13; P.push([B - 8 - q * (B - cx + 4) - sin(q * PI) * 9 - (k ? 3 : 0), S - 6 + q * (hip - S + 10)]); } for (let r = 2; r >= 0; r--) P.forEach(([x, y], i) => lock(F, x - 6 + r * 6 + (i % 2) * 2 - (m ? s * 1.4 * i / 13 : 0), y + (r - 1) * 1.6, 7 - (r === 2 ? 1 : 0) + (hh(i, r + 20) - 0.4) * 3.4, i * 3 + r, r === 0 ? FLD : FL));
+  const P = []; for (let i = 0; i <= 13; i++) { const q = i / 13; P.push([B - 8 - q * (B - cx + 4) - sin(q * PI) * 9 - (PV(w, k, 0, 3, 0)), S - 6 + q * (hip - S + 10)]); } for (let r = 2; r >= 0; r--) P.forEach(([x, y], i) => lock(F, x - 6 + r * 6 + (i % 2) * 2 - (PV(w, k, 0, 0, s * 1.4 * i / 13)), y + (r - 1) * 1.6, 7 - (r === 2 ? 1 : 0) + (hh(i, r + 20) - 0.4) * 3.4, i * 3 + r, r === 0 ? FLD : FL));
   for (let i = 1; i < 12; i++) { const [x, y] = P[i]; F.piece(chain([[x + 10, y - 1, 0.9], [x + 14.5, y + 1.4, 0.9]]), RAW, { cast: 0 }); }
   // near arm
-  const h2 = w ? [B + 12, S - 33] : k ? [B + 40, S + 34] : [B + 9 + s * 9, gy - 6 - (m ? Math.max(0, s) * 3 : 0)]; arm(F, [B - 3, S + 6], h2, { sleeve: SKIN, fore: SKIN, r: [5, 3.8, 2.4], len: [33, 34], side: w ? 1 : -1, hand: SKIN, kind: 'claw', hk: 2.4 }); for (let i = 0; i < 4; i++) lock(F, B - 9 + i * 4.2, S + 1 + (i % 2) * 3, 6.6, i + 40);
+  const h2 = PV(w, k, [B + 12, S - 33], [B + 40, S + 34], [B + 9 + s * 9, gy - 6 - (Math.max(0, s) * 3)]); arm(F, [B - 3, S + 6], h2, { sleeve: SKIN, fore: SKIN, r: [5, 3.8, 2.4], len: [33, 34], side: PV(w, k, 1, -1, -1), hand: SKIN, kind: 'claw', hk: 2.4 }); for (let i = 0; i < 4; i++) lock(F, B - 9 + i * 4.2, S + 1 + (i % 2) * 3, 6.6, i + 40);
   // the cowl: a sheep's head pulled down over nothing
   F.piece(chain([[B + 3, S + 1, 5], [hx - 3, hy + 6, 4.4]]), SKIN); for (let i = 0; i < 9; i++) { const a = PI * 0.62 + i * 0.46; lock(F, hx - 1 + cos(a) * 10, hy + sin(a) * 11, 6, i + 60, i < 2 ? FLD : FL); }
-  F.piece(poly([[hx - 13, hy - 5], [hx - 23, hy + 1], [hx - 20, hy + 7], [hx - 11, hy + 2]], { smooth: true }), SKIND, { bev: 2 }); const v = F.piece(poly([[hx - 4, hy - 9], [hx + 4, hy - 9], [hx + 9, hy - 2], [hx + 11, hy + 7], [hx + 7, hy + 14 + (k ? 4 : 0)], [hx, hy + 11], [hx - 5, hy + 3]], { smooth: true }), VOID, { cast: 0 }); eyes(F, hx + 4, hy + 1, { shape: 'bar', eye: 'gold0', glow: 'gold3', on: v, flare: k });
+  F.piece(poly([[hx - 13, hy - 5], [hx - 23, hy + 1], [hx - 20, hy + 7], [hx - 11, hy + 2]], { smooth: true }), SKIND, { bev: 2 }); const v = F.piece(poly([[hx - 4, hy - 9], [hx + 4, hy - 9], [hx + 9, hy - 2], [hx + 11, hy + 7], [hx + 7, hy + 14 + (PV(w, k, 0, 4, 0))], [hx, hy + 11], [hx - 5, hy + 3]], { smooth: true }), VOID, { cast: 0 }); eyes(F, hx + 4, hy + 1, { shape: 'bar', eye: 'gold0', glow: 'gold3', on: v, flare: k });
   for (let i = 0; i < 4; i++) lock(F, hx - 5 + i * 4.2, hy - 10 - (i % 2) * 2, 5.4, i + 80);
   return F.frame(cx, gy);
 }
@@ -122,5 +122,5 @@ function woolDown(i) { // it folds back into the fleece, smaller each time, unti
   if (i < 3) { const v = F.piece(ell([cx + 8, gy - h * 0.62], 6, 7 - i), VOID, { cast: 0 }); eyes(F, cx + 9, gy - h * 0.62, { shape: 'bar', eye: 'gold1', glow: 'gold4', dim: i > 0, on: v }); } else for (let q = 0; q < 6; q++) F.piece(chain([[cx - 16 + q * 6.4, gy - 6 - (q % 2) * 2, 0.9], [cx - 13 + q * 6.4, gy - 2 - (q % 3), 0.9]]), RAW, { cast: 0 });
   return F.frame(cx, gy);
 }
-const mon_guest = {}; { const fn = thirteenth, r = reactions(() => fn(0), 0.8); Object.assign(mon_guest, { thirteenth_walk: () => HALF.map((t) => fn(t)), thirteenth_attack: () => [fn(0, 0), fn(0, 1), fn(0, 2)], thirteenth_hit: r.hit, thirteenth_die: r.die, thirteenth_end: K(5, woolDown) }); }
+const mon_guest = {}; { const fn = thirteenth, r = reactions(() => fn(0), 0.8); Object.assign(mon_guest, { thirteenth_walk: () => HALF.map((t) => fn(t)), thirteenth_attack: () => blow(fn), thirteenth_hit: r.hit, thirteenth_die: r.die, thirteenth_end: K(5, woolDown) }); }
 export default { mon_guest, odd: { wrong: K(2, wrong), wool: K(1, wool), guide: K(4, guide), sunk: K(2, sunk), granary: K(3, granary), creep: K(8, creep), ribs: K(1, ribs), coffer: () => [coffer(0), coffer(1)], strong: () => [coffer(0, 1), coffer(1, 1)], tidebell: K(3, tidebell), toll: K(12, toll), hymnal: K(2, hymnal), slip: K(1, slip), derrick: K(1, derrick), catch: K(5, haulUp) } };

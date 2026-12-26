@@ -1,6 +1,6 @@
 // The Saint's animation set, sculpted (see base.mjs for the model).
 import { saintModel, SKINS } from './hero.mjs';
-import { posedFrame } from './base.mjs';
+import { flinch, dashing, falling } from './base.mjs';
 
 const A = (f) => f;
 const anims = (skin) => ({
@@ -29,25 +29,21 @@ const anims = (skin) => ({
       A(saintModel({ skin, bob: 2, lean: 2.4, reach: 0.7, aim: 2, legs: [-7, 5], cape: -4, halo: 1, nod: [0.6, 0.6] })),
     ],
     // A 3-frame flinch: knocked back, arm up; caught; recovering.
-    hit: () => [ // round 194: the chest is driven back and the head whips over it; a foot thrown out behind catches him; up again
-      A(saintModel({ skin, bob: 2, lean: -6, aim: -7, reach: 0.4, legs: [-8, 6], lift: [0, 2.4], bend: [1.5, 0], cape: 3, halo: -4, nod: [3, 2.4], blink: true })),
-      A(saintModel({ skin, bob: 4, lean: -4.4, aim: -1, reach: -0.3, legs: [-10, 3], bend: [2, 1], cape: 1, halo: -3, nod: [2.2, 2.4] })),
-      A(saintModel({ skin, bob: 2, lean: -1.4, aim: 2, legs: [-7, 3], bend: [1, 0], cape: -1, halo: -1, nod: [1, 1] })),
-    ],
-    die: () => {
-      const kneel = () => saintModel({ skin, bob: 6, bend: [3, 3], legs: [-2, 3], lean: 1.5, cape: 2, aim: 6, blink: true, haloAt: [9, -6] });
-      return [
-        A(saintModel({ skin, lean: -2.5, aim: -2, legs: [-3, 1], cape: 3, halo: -3, blink: true })),
-        A(saintModel({ skin, bob: 4, bend: [2, 2], legs: [-2, 2], lean: -1, cape: 2, aim: 3, blink: true, haloAt: [6, -14] })),
-        A(kneel()),
-        posedFrame(() => saintModel({ skin, bob: 6, bend: [3, 3], legs: [-2, 3], lean: 1.5, cape: 2, aim: 6, blink: true, haloAt: [80, 0] }), A(kneel()), { rot: 1.4, dx: 4, dy: 2 }), // keeps its own feet anchor
-      ];
-    },
-    dash: () => [ // round 194: a push off the back foot, a long low stretch, the front foot planted and the cape overtaking
-      A(saintModel({ skin, bob: 3, lean: 5, aim: 4, legs: [-12, 5], lift: [0, 3], bend: [0, 2], cape: -5, halo: 1, nod: [1.6, 1] })),
-      A(saintModel({ skin, bob: 5, lean: 8, reach: 0.5, aim: 2, legs: [-15, 10], lift: [4, 2], cape: -9, halo: 3, nod: [2.4, 2.4] })),
-      A(saintModel({ skin, bob: 4, lean: 1, aim: 3, legs: [-6, 9], bend: [2, 1], cape: -7, halo: 0, nod: [1.4, 1.6] })),
-    ],
+    hit: () => flinch((o) => saintModel({ skin, ...o }), [ // round 194: the chest is driven back and the head whips over it; a foot thrown out behind catches him; up again; round 220: six frames
+      { bob: 2, lean: -6, aim: -7, reach: 0.4, legs: [-8, 6], lift: [0, 2.4], bend: [1.5, 0], cape: 3, halo: -4, nod: [3, 2.4], blink: true },
+      { bob: 4, lean: -4.4, aim: -1, reach: -0.3, legs: [-10, 3], bend: [2, 1], cape: 1, halo: -3, nod: [2.2, 2.4] },
+      { bob: 2, lean: -1.4, aim: 2, legs: [-7, 3], bend: [1, 0], cape: -1, halo: -1, nod: [1, 1] },
+    ], { cape: -0.4 }),
+    die: () => falling((o) => saintModel({ skin, ...o }), [ // round 220: ten frames
+      { lean: -2.5, aim: -2, legs: [-3, 1], cape: 3, halo: -3, blink: true },
+      { bob: 4, bend: [2, 2], legs: [-2, 2], lean: -1, cape: 2, aim: 3, blink: true, haloAt: [6, -14] },
+      { bob: 6, bend: [3, 3], legs: [-2, 3], lean: 1.5, cape: 2, aim: 6, blink: true, haloAt: [9, -6] },
+    ]),
+    dash: () => dashing((o) => saintModel({ skin, ...o }), [ // round 194: a push off the back foot, a long low stretch, the front foot planted and the cape overtaking; round 220: eight frames
+      { bob: 3, lean: 5, aim: 4, legs: [-12, 5], lift: [0, 3], bend: [0, 2], cape: -5, halo: 1, nod: [1.6, 1] },
+      { bob: 5, lean: 8, reach: 0.5, aim: 2, legs: [-15, 10], lift: [4, 2], cape: -9, halo: 3, nod: [2.4, 2.4] },
+      { bob: 4, lean: 1, aim: 3, legs: [-6, 9], bend: [2, 1], cape: -7, halo: 0, nod: [1.4, 1.6] },
+    ], { cape: -0.4 }),
 });
 // One sheet per vestment set skin: saint_nails, saint_font and so on.
 export default { saint: anims(null), ...Object.fromEntries(Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'saint').map((k) => [`saint_${k}`, anims(k)])) };

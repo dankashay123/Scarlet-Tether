@@ -171,16 +171,19 @@ function drawSheet(name, anims, extra = {}) {
   const cellH = rows.map(([, fs]) => Math.max(...fs.map((f) => f.h)));
   const stripW = rows.map(([, fs], r) => fs.length * cellW[r]);
   const area = stripW.reduce((a, w, r) => a + w * cellH[r], 0);
-  const W = Math.max(...stripW, Math.ceil(Math.sqrt(area) * 1.15 / 2) * 2);
+  // Round 220: monster frames are cropped, so each finds its own place (tallest first) instead of a cell as wide as its
+  // anim's widest swing: the game keeps several copies of these sheets in memory.
+  const loose = name.startsWith('mon_') ? rows.flatMap(([, fs], r) => fs.map((f, c) => ({ f, r, c }))).sort((a, b) => b.f.h - a.f.h || b.f.w - a.f.w || a.r - b.r || a.c - b.c) : null, spot = {};
+  const W = loose ? Math.max(...loose.map((q) => q.f.w), Math.ceil(Math.sqrt(loose.reduce((a, q) => a + q.f.w * q.f.h, 0)) * 1.04 / 2) * 2) : Math.max(...stripW, Math.ceil(Math.sqrt(area) * 1.15 / 2) * 2);
   const at = []; let sx = 0, sy = 0, shelfH = 0;
-  rows.forEach((_, r) => { if (sx + stripW[r] > W) { sx = 0; sy += shelfH; shelfH = 0; } at.push([sx, sy]); sx += stripW[r]; shelfH = Math.max(shelfH, cellH[r]); });
+  if (loose) for (const { f, r, c } of loose) { if (sx + f.w > W) { sx = 0; sy += shelfH; shelfH = 0; } spot[`${r}.${c}`] = [sx, sy]; sx += f.w; shelfH = Math.max(shelfH, f.h); }
+  else rows.forEach((_, r) => { if (sx + stripW[r] > W) { sx = 0; sy += shelfH; shelfH = 0; } at.push([sx, sy]); sx += stripW[r]; shelfH = Math.max(shelfH, cellH[r]); });
   const H = sy + shelfH;
   const big = new Frame(W, H), falls = FALLS.includes(name) ? { [`${name}_s`]: new Frame(W, H), [`${name}_a`]: new Frame(W, H) } : null; // round 211: what a season lays on them
   const json = { image: `${name}.png`, ...extra, anims: {} };
   rows.forEach(([anim, frames], r) => {
-    const [ox, oy] = at[r];
     json.anims[anim] = frames.map((f, c) => {
-      const x0 = ox + c * cellW[r];
+      const [x0, oy] = loose ? spot[`${r}.${c}`] : [at[r][0] + c * cellW[r], at[r][1]];
       for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) big.px[(oy + y) * W + x0 + x] = f.px[y * f.w + x];
       if (falls) for (const k in falls) { const q = fall(anim, f, k.slice(-1)); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) falls[k].px[(oy + y) * W + x0 + x] = q.px[y * f.w + x]; }
       return f.ax !== undefined ? { x: x0, y: oy, w: f.w, h: f.h, ax: f.ax, ay: f.ay, ...live(f) } : { x: x0, y: oy, w: f.w, h: f.h, ...(f.win ? { win: f.win } : {}), ...live(f) };

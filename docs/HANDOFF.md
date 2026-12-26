@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-26, after round 219 (build 219 on `master`). Read
+Last updated 2026-12-26, after round 220 (build 220 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -11,7 +11,7 @@ see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
 
 **Rounds 219 to 228 are polish only: suggest nothing new until they are done.** The rule and the plan for
-all ten rounds are in "Rounds 219 to 228" below. The next round is 220.
+all ten rounds are in "Rounds 219 to 228" below. The next round is 221.
 
 **Build 206 (fixes the owner reported while round 207 was being made):** dry-stone walls and stones could close off parts of a region,
 with landmarks behind them: `clearWays` in `makeRegion` now takes away what blocks a way (`tools/tests/ways.cjs` and `marks.cjs`, keep both
@@ -406,7 +406,7 @@ Tarmouth). What was seen is written as seen; what still has to be checked says s
    Make it small and put it where it covers nothing (`renderBanner`).
 5. The side quests of the moor, the fen, the Ashfields and the Saltreach: clearer steps, better words, pay that fits the walk.
 
-**Round 220: movement in a fight** (remind the owner of `AUTO_CUT` in this reply)
+**Round 220: movement in a fight** (done, build 220; the owner was reminded of `AUTO_CUT`. Left over: Wardens still have 3 attack frames, see round 221; a few foes that hardly have arms, such as the Many-Mouthed, move little when they strike)
 1. Rare and elite foes: every attack is 3 frames and every hit 2, beside walks of 8. Give the attacks a real wind-up, blow and recovery.
 2. The same for the common foes, starting with the ones met first.
 3. Packs of one kind stand in a tight lump in the same pose (seen in the test fights, which place them by hand: check real descents first). Vary pose, step and spacing.
@@ -1067,6 +1067,9 @@ Until round 228 is done the plan above decides; ideas for new things in these no
 
 ## History by round
 
+- **Round 220:** the owner: "All" (movement in a fight). (1) and (2) All 58 foes with attacks of their own have nine attack frames in place of three (wind-up, held, swing, blow, carried past, back) and four for a flinch; frame 5 shows exactly as the blow lands, however long the wind-up is. (3) Packs:
+  real descents did show tight lumps in one pose. Foes scatter, then stand at odd distances, face different ways, breathe, shift their weight and come on in a loose line, each at its own pace; nobody starts inside a pillar any more. (4) The classes: dash 8 frames, flinch 6, death 10, and the beam of light no longer
+  hides the fall. (5) All twenty pets have eight frames going and most eight at rest; birds land and peck, the hare and the toad hop. The monster sheets are packed tighter and coloured rims are made only when needed, so all this takes little more memory. New test: `round220.cjs`.
 - **Round 219:** the plan's first five. (1) Snow and ash drift (against banks, along road edges, in long tongues drawn out by one wind) and the region's own ground shows between; the flood and the candles were checked. (2) and (3) The landmarks of the moor, the fen, the Ashfields and the Saltreach are laid out as places: each has its own ground (`SITE`) and its own pieces. New art for the Grey Tor, the Cairn Field, the barrows' spoil, the Choir's dam, the sunken chapel, the Black Field's ricks, the Plague Pit with its cart, the Net Yard and the wreck (`places.mjs`).
   (4) A found landmark's name is a small plate in the top band (`renderPlaceName`). (5) The errands name the place to go to, and pay about twice as much; past Station VI the pay grows with the deepest Station (`rsideGold`). New tests: `places.cjs`, `round219.cjs`. Seen on the way: two rows of pale wrapped bodies in an oval pit read as a mouth at phone size, so they lie lengthwise and half filled in.
 - **Round 218:** the owner: "All" (round 217's five ideas). (1) Last stands: weaker gear could be stuck in one for a minute; they are closer in length and a Warden tires after 22 s. (2) The first hour: tabs, buttons, quests, sites and slips open one after another instead of all at once. (3) Stories for Corvin (his own name on the torn register), Ilse (the last pane) and Bera (the tenth robe), and a descent where two of them quarrel over a body and the player chooses.

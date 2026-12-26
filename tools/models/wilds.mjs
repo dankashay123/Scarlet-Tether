@@ -4,7 +4,7 @@
 // last one stays on the ground), what it hides in (sheet `arrive`: gibbet, creel, scarecrow, saltcairn, lectern, four frames
 // each: still, stirring, bursting, left empty) and what it throws (wcage, weel, wsickle, wpage).
 import { Fig, chain, ell, poly, rect, ring, mat, bands, pleats, C, leg, arm, hand, robe, cape, links, sag, stage, eyes, torso, lerp, sin, cos, PI } from './kit.mjs';
-import { HALF, reactions } from './base.mjs';
+import { HALF, reactions, PV, blow } from './base.mjs';
 
 const W = 200, H = 176, GY = 164, CX = 84, start = stage(W, H, GY, CX), VOID = mat('ink', 1, 1, 0, 0, 0), FL = { flat: true, cast: 0, line: false };
 const hh = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -21,29 +21,29 @@ function cageBars(F, x, top, bot, w, wb, back, M = RUST) { // six uprights from 
 }
 function gibbeted(t = 0, atk = -1) {
   const { F, G, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 8, 3.4, 13, 45, 34), M = HIDE, top = sh - 33, cb = hip + 3;
-  F.piece(ring([bx, top - 5], 5, 5, 1.8), RUST); links(F, m ? sag([bx - 3, top - 7], [cx - 45 - s * 3, gy - 2], 15, 18) : sag([bx - 3, top - 7], [cx - 42, gy - 3], w ? 10 : 18, 18), C.ironD, 2.1); // the chain it hung by
+  F.piece(ring([bx, top - 5], 5, 5, 1.8), RUST); links(F, PV(w, k, sag([bx - 3, top - 7], [cx - 42, gy - 3], 10, 18), sag([bx - 3, top - 7], [cx - 42, gy - 3], 18, 18), sag([bx - 3, top - 7], [cx - 45 - s * 3, gy - 2], 15, 18)), C.ironD, 2.1); // the chain it hung by
   leg(F, [cx + 6, hip], [cx + 6 + G.f.x, gy - 4 - G.f.up], { thigh: M, shin: M, r: [4.4, 3.5, 2.4], shift: 1, toe: 9 });
   cageBars(F, bx, top, cb, 19, 13, true);
   // far arm out between the bars
-  const h1 = w ? [bx + 24, sh - 22] : k ? [bx + 41, sh + 30] : [bx + 26, sh + 37 + s * 1.6];
+  const h1 = PV(w, k, [bx + 24, sh - 22], [bx + 41, sh + 30], [bx + 26, sh + 37 + s * 1.6]);
   arm(F, [bx + 11, sh + 4], h1, { sleeve: M, fore: M, r: [4, 3.4, 2.4], len: [21, 21], shift: 1, side: 1, hand: M, kind: 'claw', hk: 1.8, nail: 'ink3', brace: C.ironD });
   if (k) links(F, [h1, [h1[0] + 12, gy - 16], [h1[0] + 22, gy - 2]], C.iron, 2.2);
   // the body: a hanged man's shirt, ribs, a rope still round the neck
   robe(F, cx, hip - 6, hip + 17, 9, 14, C.slateD, { n: 7, jag: 6, sway: -s * 2 - G.X || -s * 2 });
   const B = torso(F, bx, sh, cx, hip, 12, 8.4, M, { bev: 6 }); for (let i = 0; i < 5; i++) { F.fold([[bx - 9 + i * 0.4, sh + 4 + i * 5], [bx - 2, sh + 7 + i * 5], [bx + 1, sh + 6 + i * 5]], 1, B); F.fold([[bx + 3, sh + 6 + i * 5], [bx + 9 - i * 0.4, sh + 3 + i * 5]], 1, B); }
   F.piece(poly([[bx - 12, sh - 1], [bx - 3, sh - 3], [bx - 1, sh + 14], [bx - 4, sh + 22], [bx - 7, sh + 15], [bx - 10, sh + 25], [bx - 13, sh + 10]]), C.slateD, { bev: 2 });
-  const hx = bx + 3 + (k ? 3 : 0), hy = sh - 13 + (k ? 3 : 0);
+  const hx = bx + 3 + (PV(w, k, 0, 3, 0)), hy = sh - 13 + (PV(w, k, 0, 3, 0));
   F.piece(chain([[bx + 1, sh - 1, 4], [hx, hy + 6, 3.4]]), M); 
   F.piece(poly([[hx - 9, hy + 8], [hx - 10, hy - 2], [hx - 7, hy - 10], [hx + 1, hy - 13], [hx + 8, hy - 9], [hx + 10, hy - 1], [hx + 8, hy + 7], [hx + 3, hy + 12], [hx - 4, hy + 12]], { smooth: true }), C.sack, { bev: 6 }); // the hood they hanged it in
   F.fold([[hx - 6, hy - 9], [hx - 7, hy + 0], [hx - 4, hy + 9]], 1); F.fold([[hx + 1, hy - 12], [hx - 1, hy - 6]], 1);
-  { const v = F.piece(poly([[hx - 1, hy - 7], [hx + 5, hy - 8], [hx + 8, hy - 2], [hx + 7, hy + 5 + (k ? 2 : 0)], [hx + 3, hy + 8 + (k ? 3 : 0)], [hx - 1, hy + 4], [hx - 3, hy - 2]], { r: 0.6 }), VOID, { cast: 0 }); eyes(F, hx + 3, hy, { shape: 'halves', eye: 'moss0', glow: 'moss2', on: v, flare: k }); }
+  { const v = F.piece(poly([[hx - 1, hy - 7], [hx + 5, hy - 8], [hx + 8, hy - 2], [hx + 7, hy + 5 + (PV(w, k, 0, 2, 0))], [hx + 3, hy + 8 + (PV(w, k, 0, 3, 0))], [hx - 1, hy + 4], [hx - 3, hy - 2]], { r: 0.6 }), VOID, { cast: 0 }); eyes(F, hx + 3, hy, { shape: 'halves', eye: 'moss0', glow: 'moss2', on: v, flare: k }); }
   F.piece(chain([[hx - 7, hy + 10, 1.8], [hx, hy + 12.6, 1.9], [hx + 7, hy + 9, 1.8]]), C.rope); F.piece(chain([[hx - 6, hy + 11, 1.5], [bx - 9, sh + 8, 1.4], [bx - 10 - s, sh + 19, 1.6]]), C.rope);
   leg(F, [cx - 5, hip], [cx - 5 + G.b.x, gy - 3 - G.b.up], { thigh: M, shin: M, r: [4.8, 3.8, 2.6], toe: 9.5 });
   cageBars(F, bx, top, cb, 20, 14, false); F.piece(ell([bx, top], 5, 2.6), RUST);
   // the near arm
-  const h2 = w ? [bx - 20, sh - 24] : k ? [bx + 30, gy - 13] : [bx - 23 - s * 1.8, sh + 39];
-  arm(F, [bx - 13, sh + 5], h2, { sleeve: M, fore: M, r: [4.6, 3.8, 2.6], len: k ? [27, 27] : [22, 21], side: w ? -1 : 1, hand: M, kind: 'claw', hk: 2, nail: 'ink3', brace: C.iron });
-  links(F, w ? sag([h2[0] + 1, h2[1] + 4], [h2[0] - 17, h2[1] + 26], 3, 8) : k ? [h2, [h2[0] + 14, gy - 5], [h2[0] + 27, gy - 2]] : sag([h2[0], h2[1] + 2], [h2[0] - 6 - s * 3, gy - 2], 1, 8), C.iron, 2.2);
+  const h2 = PV(w, k, [bx - 20, sh - 24], [bx + 30, gy - 13], [bx - 23 - s * 1.8, sh + 39]);
+  arm(F, [bx - 13, sh + 5], h2, { sleeve: M, fore: M, r: [4.6, 3.8, 2.6], len: PV(w, k, [22, 21], [27, 27], [22, 21]), side: PV(w, k, -1, 1, 1), hand: M, kind: 'claw', hk: 2, nail: 'ink3', brace: C.iron });
+  links(F, PV(w, k, sag([h2[0] + 1, h2[1] + 4], [h2[0] - 17, h2[1] + 26], 3, 8), [h2, [h2[0] + 14, gy - 5], [h2[0] + 27, gy - 2]], sag([h2[0], h2[1] + 2], [h2[0] - 6 - s * 3, gy - 2], 1, 8)), C.iron, 2.2);
   return F.frame(cx, gy);
 }
 function cageDown(i) { // the cage comes down round it and rolls on its side; the door swings open on nothing but a hand
@@ -69,7 +69,7 @@ function eelkeeper(t = 0, atk = -1) {
   const { F, G, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 7, 2.6, 13, 35, 42), wv = t * PI / 2;
   const reedCape = (x, y, r0, r1, len, n, M, sd) => { for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, l = len * (0.86 + hh(i, sd) * 0.24); F.piece(poly([[x + u * r0 - 2, y], [x + u * r0 + 2, y], [x + u * r1 + 1.6 - s * 1.4, y + l * 0.8], [x + u * r1 - s * 2, y + l], [x + u * r1 - 1.8 - s * 1.4, y + l * 0.8]]), M, { shift: hh(i, sd + 1) < 0.4 ? 1 : 0, bev: 1.4 }); } };
   // the gleave (an eel spear) in the far hand
-  const h1 = w ? [bx + 20, sh - 8] : k ? [bx + 38, sh + 19] : [bx + 28, sh + 22 + s], a = w ? -1.9 : k ? 0.42 : -1.45 + s * 0.03, P = (l, q = 0) => [h1[0] + cos(a) * l - sin(a) * q, h1[1] + sin(a) * l + cos(a) * q];
+  const h1 = PV(w, k, [bx + 20, sh - 8], [bx + 38, sh + 19], [bx + 28, sh + 22 + s]), a = PV(w, k, -1.9, 0.42, -1.45 + s * 0.03), P = (l, q = 0) => [h1[0] + cos(a) * l - sin(a) * q, h1[1] + sin(a) * l + cos(a) * q];
   leg(F, [cx + 9, hip], [cx + 9 + G.f.x, gy - 4 - G.f.up], { thigh: C.leatherD, shin: C.leatherD, boot: C.leatherD, r: [6, 5.4, 4.4], shift: 1, toe: 8, cuff: C.leather });
   leg(F, [cx - 8, hip], [cx - 8 + G.b.x, gy - 3 - G.b.up], { thigh: C.leather, shin: C.leather, boot: C.leather, r: [6.4, 5.8, 4.6], toe: 8.4, cuff: C.tan });
   F.piece(chain([[...P(-34), 1.6], [...P(38), 1.5]]), C.wood); { const e = P(38); for (const q of [-7, -2.4, 2.4, 7]) F.piece(chain([[...e, 1.4], [...P(44, q), 1.4], [...P(60 - Math.abs(q), q * 1.15), 0.9]]), C.iron, { cast: 0 }); F.piece(chain([[...P(41, -7), 1.3], [...P(41, 7), 1.3]]), C.ironD); }
@@ -79,15 +79,15 @@ function eelkeeper(t = 0, atk = -1) {
   for (const [u, r] of [[0.22, 22], [0.5, 26.4], [0.82, 26]]) { const y = sh + (hip - sh) * u, x = bx + (cx - bx) * u, p = []; for (let q = 0; q <= 8; q++) { const an = PI * q / 8; p.push([x - cos(an) * r, y + sin(an) * 6, 1.8]); } F.piece(chain(p), WICKD); }
   // the mouth of it, and what is still in there
   const mx = cx + 6, my = hip - 14; F.piece(ell([mx, my], 15, 13), WICKD, { bev: 3, tex: (x, y) => (Math.floor(Math.atan2(y - my, x - mx) * 5) & 1 ? 1 : 0) }); const V = F.piece(ell([mx + 0.6, my + 0.6], 10.6, 9), VOID, { cast: 0 }); eyes(F, mx - 1, my - 2, { shape: 'scatter', eye: 'teal0', glow: 'teal2', on: V, flare: k });
-  const out = k ? 26 : 12; for (const [i, dx, dy, r] of [[0, 4, 24, 3], [1, -5, 30, 2.6], [2, 10, 19, 2.6]]) { const p = [], e = k ? [mx + 20 + i * 8, my + 2 + i * 9] : [mx + dx, my + dy]; for (let q = 0; q <= 7; q++) { const u = q / 7; p.push([mx - 3 + i * 3 + (e[0] - mx + 3 - i * 3) * u + sin(u * 7 + wv + i * 2) * (k ? 2 : 3.4) * u, my + 2 + (e[1] - my - 2) * u ** 0.8 + (k ? sin(u * PI) * 5 : 0)]); } eel(F, p, r, i === 1 ? C.scale : EEL); } void out;
+  const out = PV(w, k, 12, 26, 12); for (const [i, dx, dy, r] of [[0, 4, 24, 3], [1, -5, 30, 2.6], [2, 10, 19, 2.6]]) { const p = [], e = PV(w, k, [mx + dx, my + dy], [mx + 20 + i * 8, my + 2 + i * 9], [mx + dx, my + dy]); for (let q = 0; q <= 7; q++) { const u = q / 7; p.push([mx - 3 + i * 3 + (e[0] - mx + 3 - i * 3) * u + sin(u * 7 + wv + i * 2) * (PV(w, k, 3.4, 2, 3.4)) * u, my + 2 + (e[1] - my - 2) * u ** 0.8 + (PV(w, k, 0, sin(u * PI) * 5, 0))]); } eel(F, p, r, i === 1 ? C.scale : EEL); } void out;
   // the coat of reed, two layers, open in front
   reedCape(bx - 13, sh - 1, 8, 17, 38, 7, REEDD, 3); reedCape(bx + 14, sh - 1, 5, 9, 27, 4, REEDD, 9); reedCape(bx - 1, sh - 7, 15, 23, 20, 12, STRAWD, 5); F.piece(chain([[bx - 15, sh - 4, 2.4], [bx, sh - 0.6, 2.6], [bx + 15, sh - 4, 2.4]]), C.rope);
   // the hat and the lure under it
-  const hx = bx + 3 + (k ? 4 : 0), hy = sh - 13 + (k ? 3 : 0); F.piece(poly([[hx - 9, hy + 11], [hx - 9, hy - 2], [hx + 9, hy - 2], [hx + 9, hy + 10], [hx, hy + 13]], { smooth: true }), REEDD); const v2 = F.piece(poly([[hx - 6, hy + 8], [hx - 7, hy - 2], [hx + 8, hy - 2], [hx + 7, hy + 7], [hx + 1, hy + 10]]), VOID, { cast: 0 }); eyes(F, hx + 1, hy + 5, { shape: 'far', eye: 'teal0', glow: 'teal2', on: v2, flare: k });
+  const hx = bx + 3 + (PV(w, k, 0, 4, 0)), hy = sh - 13 + (PV(w, k, 0, 3, 0)); F.piece(poly([[hx - 9, hy + 11], [hx - 9, hy - 2], [hx + 9, hy - 2], [hx + 9, hy + 10], [hx, hy + 13]], { smooth: true }), REEDD); const v2 = F.piece(poly([[hx - 6, hy + 8], [hx - 7, hy - 2], [hx + 8, hy - 2], [hx + 7, hy + 7], [hx + 1, hy + 10]]), VOID, { cast: 0 }); eyes(F, hx + 1, hy + 5, { shape: 'far', eye: 'teal0', glow: 'teal2', on: v2, flare: k });
   F.piece(poly([[hx - 25, hy + 1], [hx - 12, hy - 7], [hx, hy - 19], [hx + 11, hy - 7], [hx + 24, hy + 0], [hx + 11, hy + 3.6], [hx - 12, hy + 4]]), STRAW, { bev: 7, tex: (x, y) => (Math.floor(Math.atan2(y - hy + 19, x - hx) * 9) & 1 ? 1 : 0) }); F.fold([[hx - 22, hy + 1], [hx, hy + 1.6], [hx + 21, hy]], 1); F.piece(ell([hx, hy - 18], 2.2), C.rope);
   { const lx = hx + 17, ly = hy + 17 + s; line(F, [[hx + 17, hy + 2], [lx, ly - 3]], 'sand6'); F.piece(ell([lx, ly], 3), C.flame, { cast: 0 }); F.dot(lx - 0.6, ly - 0.6, 'white'); } // the light it draws them with
   // the near arm drags a string of the catch
-  const h2 = w ? [bx - 21, sh - 11] : k ? [bx + 22, sh + 27] : [bx - 29 - s, sh + 31]; arm(F, [bx - 18, sh + 7], h2, { sleeve: REED, fore: C.drown, r: [6.6, 5.2, 3.4], len: k ? [24, 24] : [18, 17], side: w ? -1 : 1, hand: C.drown, kind: 'fist', hk: 1.9, wrap: true });
+  const h2 = PV(w, k, [bx - 21, sh - 11], [bx + 22, sh + 27], [bx - 29 - s, sh + 31]); arm(F, [bx - 18, sh + 7], h2, { sleeve: REED, fore: C.drown, r: [6.6, 5.2, 3.4], len: PV(w, k, [18, 17], [24, 24], [18, 17]), side: PV(w, k, -1, 1, 1), hand: C.drown, kind: 'fist', hk: 1.9, wrap: true });
   if (!k) for (let i = 0; i < 3; i++) { const x = h2[0] + (i - 1) * 4.4, p = []; for (let q = 0; q <= 5; q++) p.push([x + sin(q * 1.2 + i + wv) * 1.6 - s * q * 0.3, h2[1] + 3 + q * (4.6 + i * 0.7)]); eel(F, p, 2.2, i === 1 ? EEL : C.scale); }
   return F.frame(cx, gy);
 }
@@ -106,15 +106,15 @@ function creelDown(i) { // the trap gives at the ribs; the catch goes; the hat c
 const straw = (F, x, y, a, n, l, sp = 0.9, M = STRAW) => { for (let i = 0; i < n; i++) { const q = a + (i / Math.max(1, n - 1) - 0.5) * sp * 2 + (hh(i, Math.round(x + y)) - 0.5) * 0.3, L = l * (0.7 + hh(i, 7) * 0.5); F.piece(chain([[x, y, 1.1], [x + cos(q) * L, y + sin(q) * L, 0.6]]), i % 3 === 1 ? STRAWD : M, { cast: 0 }); } };
 const sickle = (F, p, a, k = 1, M = C.steel) => { const P = (l, q) => [p[0] + (cos(a) * l - sin(a) * q) * k, p[1] + (sin(a) * l + cos(a) * q) * k]; F.piece(chain([[...P(-6, 0), 1.6], [...P(5, 0), 1.5]]), C.woodD); const o = [], n = []; for (let i = 0; i <= 9; i++) { const u = i / 9, an = -PI / 2 + u * PI * 1.12, r = 13, w = 3.8 * sin(PI * (0.12 + u * 0.88)) ** 0.8; o.push(P(8 + cos(an) * r, 11 + sin(an) * r)); n.unshift(P(8 + cos(an) * (r - w), 11 + sin(an) * (r - w))); } F.piece(poly([...o, ...n]), M, { bev: 1.6 }); };
 function fieldhand(t = 0, atk = -1) {
-  const { F, s, cx, gy, sh, bx, w, k, m } = start(t, atk, 3, 3, 10, 52, 30), hop = m ? Math.abs(sin(t * PI / 2)) * 4 : 0, y = -hop, S = sh + y, lean = k ? 10 : w ? -4 : s * 2, bX = bx + lean * 0.4, foot = [cx - 1, gy - (m ? hop : 0)], hipY = sh + 30 + y;
+  const { F, s, cx, gy, sh, bx, w, k, m } = start(t, atk, 3, 3, 10, 52, 30), hop = PV(w, k, 0, 0, Math.abs(sin(t * PI / 2)) * 4), y = -hop, S = sh + y, lean = PV(w, k, -4, 10, s * 2), bX = bx + lean * 0.4, foot = [cx - 1, gy - (PV(w, k, 0, 0, hop))], hipY = sh + 30 + y;
   // the pole, sharpened, through the coat and out over the head
   F.piece(chain([[foot[0], foot[1], 1.4], [cx, gy - 12 + y, 2.6], [bX, S - 6, 2.4], [bX + lean * 0.3, S - 33, 2]]), LID, { tex: bands(9, 0.4) });
   const coat = C.char, coat2 = mat('shroud', 5, 6, 7, 8);
   // arms along the bar; at a blow they come off it
-  const yk = w ? -16 : k ? 10 : s * 2, eF = k ? [bX + 38, S + 14] : [bX + 35, S + yk], eN = k ? [bX + 20, S + 24] : [bX - 35, S - yk * 0.6 + (w ? -20 : 2)];
-  if (!k) F.piece(chain([[bX - 33, S + 2 + (w ? -8 : 0), 2.2], [bX + 33, S + 2 + (w ? -8 : 0), 2.2]]), LID, { tex: (x) => (Math.floor(x) % 9 === 0 ? 1 : 0) });
+  const yk = PV(w, k, -16, 10, s * 2), eF = PV(w, k, [bX + 35, S + yk], [bX + 38, S + 14], [bX + 35, S + yk]), eN = PV(w, k, [bX - 35, S - yk * 0.6 + (-20)], [bX + 20, S + 24], [bX - 35, S - yk * 0.6 + (2)]);
+  if (!k) F.piece(chain([[bX - 33, S + 2 + (PV(w, k, -8, 0, 0)), 2.2], [bX + 33, S + 2 + (PV(w, k, -8, 0, 0)), 2.2]]), LID, { tex: (x) => (Math.floor(x) % 9 === 0 ? 1 : 0) });
   const sl = (a, b, sf, r = 5) => { F.piece(poly([[a[0], a[1] - r], [lerp(a, b, 0.55)[0], lerp(a, b, 0.55)[1] - r - 0.6], [b[0], b[1] - r - 1], [b[0] + (b[0] > a[0] ? 2 : -2), b[1] + 3], [lerp(a, b, 0.8)[0], b[1] + r + 9], [lerp(a, b, 0.7)[0], b[1] + r], [lerp(a, b, 0.5)[0], lerp(a, b, 0.5)[1] + r + 6], [lerp(a, b, 0.35)[0], a[1] + r + 1], [a[0], a[1] + r + 2]]), coat, { shift: sf, bev: 3 }); F.fold([[a[0], a[1] + 1], [b[0], b[1] + 1]], 1); straw(F, b[0], b[1], b[0] > a[0] ? 0.1 : PI - 0.1, 7, 11, 0.8); };
-  sl([bX + 9, S + 3], eF, 1); sickle(F, [eF[0] + 8, eF[1] + 1], w ? -1.2 : k ? 0.8 : 0.1 + s * 0.05, 1.15);
+  sl([bX + 9, S + 3], eF, 1); sickle(F, [eF[0] + 8, eF[1] + 1], PV(w, k, -1.2, 0.8, 0.1 + s * 0.05), 1.15);
   // the legs hang empty but for straw
   for (const [dx, sf, d] of [[6, 1, 1], [-6, 0, -1]]) { const x = cx + dx, sw = -s * 4 * d; F.piece(poly([[x - 6, hipY - 3], [x + 6, hipY - 3], [x + 5 + sw * 0.6, hipY + 14], [x + 4 + sw, hipY + 25], [x + sw, hipY + 21], [x - 4 + sw, hipY + 27], [x - 5 + sw * 0.6, hipY + 13]]), coat2, { shift: sf, bev: 3 }); straw(F, x + sw, hipY + 22, PI / 2, 5, 9, 0.5); }
   // the coat: burnt through at the hem, tied with rope, stuffing out of the seams
@@ -122,11 +122,11 @@ function fieldhand(t = 0, atk = -1) {
   straw(F, bX + 2, S + 6, PI / 2, 6, 8, 0.7); straw(F, cx - 12, hipY - 5, PI * 0.8, 5, 8, 0.6); F.piece(chain([[cx - 12, hipY - 10, 1.8], [cx, hipY - 8, 1.9], [cx + 12, hipY - 10, 1.8]]), C.rope); F.piece(chain([[cx + 3, hipY - 8, 1.4], [cx + 5 - s * 2, hipY + 6, 1.4]]), C.rope);
   for (const [dx, dy] of [[-15, 9], [-8, 13], [9, 12], [15, 8]]) F.dot(cx + dx - s * 3, hipY + dy, 'ember1');
   // the sack, tied shut, burst along one seam, a coal alight in it
-  const hx = bX + lean * 0.3 + 2, hy = S - 13 + (k ? 2 : 0), tl = k ? 0.25 : 0.12 + s * 0.05, R = (x, q) => [hx + x * cos(tl) - q * sin(tl), hy + x * sin(tl) + q * cos(tl)]; straw(F, hx - 1, hy + 11, PI / 2, 9, 8, 1.3);
+  const hx = bX + lean * 0.3 + 2, hy = S - 13 + (PV(w, k, 0, 2, 0)), tl = PV(w, k, 0.12 + s * 0.05, 0.25, 0.12 + s * 0.05), R = (x, q) => [hx + x * cos(tl) - q * sin(tl), hy + x * sin(tl) + q * cos(tl)]; straw(F, hx - 1, hy + 11, PI / 2, 9, 8, 1.3);
   F.piece(poly([R(-10, 8), R(-12, -2), R(-9, -11), R(0, -14), R(9, -11), R(12, -2), R(9, 8), R(0, 11)], { smooth: true }), C.sack, { bev: 7, tex: (x, q) => ((Math.floor(x) + Math.floor(q)) % 4 === 0 && Math.floor(x) % 2 === 0 ? 1 : 0) }); const v = F.piece(poly([R(1, -10), R(5, -9), R(6, -3), R(8, 3), R(4, 8), R(0, 5), R(2, 0), R(-1, -4)]), VOID, { cast: 0 }); eyes(F, ...R(3.4, -0.6), { shape: 'candle', eye: 'gold0', glow: 'ember1', on: v, flare: k }); for (let i = 0; i < 4; i++) { const p = R(-3 + (i % 2), -8 + i * 4.4), q = R(9, -7 + i * 4); line(F, [p, [p[0] + 3, p[1]]], 'ink3'); line(F, [q, [q[0] - 2, q[1]]], 'ink3'); }
   F.piece(chain([[...R(-8, 9.4), 1.6], [...R(0, 11.4), 1.7], [...R(8, 9.4), 1.6]]), C.rope);
   F.piece(poly([R(-19, -8), R(-10, -11), R(-9, -21), R(4, -27, 1), R(9, -18), R(9, -12), R(19, -11), R(10, -6), R(-9, -5)]), coat2, { bev: 4 }); F.piece(chain([[...R(-9, -11), 1.5], [...R(9, -12), 1.5]]), C.brick); straw(F, ...R(6, -21), -0.9, 4, 7, 0.6);
-  sl([bX - 9, S + 3], eN, 0, 5.4); sickle(F, [eN[0] + (k ? 7 : -8), eN[1] + 1], w ? -1.9 : k ? 0.95 : PI - 0.15, k ? 1.25 : 1.1);
+  sl([bX - 9, S + 3], eN, 0, 5.4); sickle(F, [eN[0] + (PV(w, k, -8, 7, -8)), eN[1] + 1], PV(w, k, -1.9, 0.95, PI - 0.15), PV(w, k, 1.1, 1.25, 1.1));
   return F.frame(cx, gy);
 }
 function strawDown(i) { // it burns from the head down, and the cross is what is left standing
@@ -145,24 +145,24 @@ function strawDown(i) { // it burns from the head down, and the cross is what is
 const spar = (F, x, y, a, l, w, M = SALT, o = {}) => { const c = cos(a), q = sin(a), P = (u, v) => [x + c * u - q * v, y + q * u + c * v]; const id = F.piece(poly([P(0, -w), P(l * 0.74, -w * 0.86), P(l, 0), P(l * 0.74, w * 0.86), P(0, w)]), M, { bev: w, ...o }); F.fold([P(1, 0), P(l * 0.8, 0)], 1, id); return id; };
 const net = (x, y) => ((Math.floor(x + y) % 5 === 0 || Math.floor(x - y + 500) % 5 === 0) ? -1 : 0);
 function saltbride(t = 0, atk = -1) {
-  const { F, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 3, 1, 4, 47, 27), VEIL = mat('slate', 0, 1, 2, 4, 5), sw = m ? s * 2 : k ? -6 : 0, by = m ? 0 : 0;
+  const { F, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 3, 1, 4, 47, 27), VEIL = mat('slate', 0, 1, 2, 4, 5), sw = PV(w, k, 0, -6, s * 2), by = m ? 0 : 0;
   // the train of the veil
-  cape(F, [bx - 4, sh - 20], 88, 14, t, VEIL, { q: k ? 0.6 : 0.42, teeth: 6, rag: 4, floor: gy - 1 });
+  cape(F, [bx - 4, sh - 20], 88, 14, t, VEIL, { q: PV(w, k, 0.42, 0.6, 0.42), teeth: 6, rag: 4, floor: gy - 1 });
   for (const [x, a, l, r] of [[-31, -2.5, 15, 3], [-36, -2.0, 11, 2.4], [-22, -2.3, 19, 3.4]]) spar(F, cx + x - sw, gy - 1, a, l, r, SALTD, { shift: 1 });
-  const h1 = w ? [bx + 14, sh - 17] : k ? [bx + 33, sh - 1] : [bx + 15, sh + 17]; arm(F, [bx + 8, sh + 3], h1, { sleeve: SALTD, fore: SALT, r: [3.6, 3, 1.9], len: [15, 15], shift: 1, side: 1, hand: SALT, kind: 'open', hk: 1.4 });
+  const h1 = PV(w, k, [bx + 14, sh - 17], [bx + 33, sh - 1], [bx + 15, sh + 17]); arm(F, [bx + 8, sh + 3], h1, { sleeve: SALTD, fore: SALT, r: [3.6, 3, 1.9], len: [15, 15], shift: 1, side: 1, hand: SALT, kind: 'open', hk: 1.4 });
   // the gown: a bell of crusted tiers
   const y1 = gy, G1 = robe(F, cx, hip - 8, y1, 9, 27, SALT, { n: 9, sway: -sw, belly: 0.3, bow: 5 }); void G1; for (const [u, ww] of [[0.34, 16], [0.62, 21.4]]) { const y = hip - 8 + (y1 - hip + 8) * u; const pts = []; for (let i = 0; i <= 10; i++) { const q = i / 10 * 2 - 1; pts.push([cx - sw * u + q * ww, y + 5 * (1 - q * q) + (i % 2 ? 3 : 0)]); } F.piece(poly([[cx - sw * u - ww, y - 5], [cx - sw * u, y - 1], [cx - sw * u + ww, y - 5], ...pts.reverse()]), SALTD, { bev: 2 }); }
   for (const [x, a, l, r] of [[-25, -2.25, 17, 3.2], [-19, -1.9, 23, 3.4], [-12, -1.75, 13, 2.6], [23, -0.95, 16, 3.2], [17, -1.25, 22, 3.4], [10, -1.45, 12, 2.6], [-3, -1.6, 8, 2.2], [28, -0.6, 9, 2.4], [-29, -2.6, 9, 2.4]]) spar(F, cx + x - sw, gy + (Math.abs(x) < 16 ? 1 : 0), a, l, r, hh(x, 3) < 0.4 ? SALTD : SALT);
   // bodice, laced with weed
   const B = torso(F, bx, sh, cx, hip - 5, 10.5, 7, SALT, { bev: 5 }); for (let i = 0; i < 4; i++) { line(F, [[bx - 1, sh + 6 + i * 4], [bx + 5, sh + 8 + i * 4]], 'moss4'); line(F, [[bx + 5, sh + 6 + i * 4], [bx - 1, sh + 8 + i * 4]], 'moss4'); } F.fold([[bx - 7, sh + 4], [cx - 5, hip - 6]], 1, B); F.piece(chain([[cx - 7, hip - 6, 1.6], [cx, hip - 4, 1.7], [cx + 7, hip - 6, 1.6]]), C.mossD);
   // the head: under the veil a hollow with a cold light; a crown of driftwood and shell
-  const hx = bx + 2 + (k ? 3 : 0), hy = sh - 13 + (k ? 1 : 0); F.piece(chain([[bx + 1, sh, 3], [hx, hy + 6, 2.8]]), SALTD);
-  F.piece(ell([hx, hy], 9.4, 11), SALT, { bev: 6 }); const v = F.piece(poly([[hx - 2, hy - 7], [hx + 4, hy - 8], [hx + 7, hy - 2], [hx + 6, hy + 5 + (k ? 2 : 0)], [hx + 2, hy + 9 + (k ? 3 : 0)], [hx - 2, hy + 4]], { r: 0.6 }), VOID, { cast: 0 }); eyes(F, hx + 2, hy, { shape: 'weep', eye: 'holy0', glow: 'holy2', on: v, flare: k });
+  const hx = bx + 2 + (PV(w, k, 0, 3, 0)), hy = sh - 13 + (PV(w, k, 0, 1, 0)); F.piece(chain([[bx + 1, sh, 3], [hx, hy + 6, 2.8]]), SALTD);
+  F.piece(ell([hx, hy], 9.4, 11), SALT, { bev: 6 }); const v = F.piece(poly([[hx - 2, hy - 7], [hx + 4, hy - 8], [hx + 7, hy - 2], [hx + 6, hy + 5 + (PV(w, k, 0, 2, 0))], [hx + 2, hy + 9 + (PV(w, k, 0, 3, 0))], [hx - 2, hy + 4]], { r: 0.6 }), VOID, { cast: 0 }); eyes(F, hx + 2, hy, { shape: 'weep', eye: 'holy0', glow: 'holy2', on: v, flare: k });
   F.piece(poly([[hx - 1, hy - 11], [hx - 8, hy - 9], [hx - 12, hy + 0], [hx - 14 - sw * 0.4, hy + 14], [hx - 18 - sw * 0.6, hy + 31], [hx - 9 - sw * 0.5, hy + 27], [hx - 5, hy + 33], [hx - 3, hy + 14], [hx - 4, hy + 0]], { smooth: true }), VEIL, { bev: 3, tex: net });
   for (const [dx, a, l] of [[-7, -2.2, 10], [-3, -1.8, 14], [2, -1.45, 16], [6, -1.05, 12], [9, -0.7, 8]]) F.piece(chain([[hx + dx, hy - 9 + Math.abs(dx) * 0.2, 1.7], [hx + dx + cos(a) * l * 0.6, hy - 9 + sin(a) * l * 0.6, 1.3], [hx + dx + cos(a - 0.25) * l, hy - 9 + sin(a - 0.25) * l, 0.8]]), C.tan); F.piece(chain([[hx - 9, hy - 7, 1.7], [hx, hy - 10, 1.9], [hx + 9, hy - 7, 1.7]]), C.woodD); F.piece(ell([hx + 1, hy - 10], 2.4, 2), SALT);
   // the near arm; at rest it holds a wreath of weed
-  const h2 = w ? [bx - 12, sh - 20] : k ? [bx + 30, sh + 8] : [bx + 9, sh + 21]; if (m) { F.piece(ring([bx + 13, sh + 26], 8, 8, 3), C.mossD); for (let i = 0; i < 6; i++) F.piece(ell([bx + 13 + cos(i) * 6.6, sh + 26 + sin(i) * 6.6], 1.5), i % 2 ? SALT : C.tealD, { cast: 0 }); }
-  arm(F, [bx - 8, sh + 3], h2, { sleeve: SALT, fore: SALT, r: [4, 3.2, 2], len: k ? [19, 19] : [15, 15], side: w ? -1 : 1, hand: SALT, kind: 'open', hk: 1.5, bell: 6 }); for (const [dx, dy, a] of [[-12, 1, -2.4], [-9, -2, -2], [-14, 5, -2.9]]) spar(F, bx + dx, sh + dy, a, 9, 2);
+  const h2 = PV(w, k, [bx - 12, sh - 20], [bx + 30, sh + 8], [bx + 9, sh + 21]); if (m) { F.piece(ring([bx + 13, sh + 26], 8, 8, 3), C.mossD); for (let i = 0; i < 6; i++) F.piece(ell([bx + 13 + cos(i) * 6.6, sh + 26 + sin(i) * 6.6], 1.5), i % 2 ? SALT : C.tealD, { cast: 0 }); }
+  arm(F, [bx - 8, sh + 3], h2, { sleeve: SALT, fore: SALT, r: [4, 3.2, 2], len: PV(w, k, [15, 15], [19, 19], [15, 15]), side: PV(w, k, -1, 1, 1), hand: SALT, kind: 'open', hk: 1.5, bell: 6 }); for (const [dx, dy, a] of [[-12, 1, -2.4], [-9, -2, -2], [-14, 5, -2.9]]) spar(F, bx + dx, sh + dy, a, 9, 2);
   void by; return F.frame(cx, gy);
 }
 function saltDown(i) { // it cracks across, the top slides off, and there is a heap of salt with a net over it
@@ -180,24 +180,24 @@ function board(F, P, M = C.crimsonD, o = {}) { // a book's board: leather, a sun
   const id = F.piece(poly([P(0, 0), P(1, 0), P(1, 1), P(0, 1)]), M, { bev: 2, ...o }); line(F, [P(0.12, 0.1), P(0.88, 0.1), P(0.88, 0.9), P(0.12, 0.9), P(0.12, 0.1)], 'crimson8', id); for (const [a, b, c, d] of [[0, 0, 1, 1], [1, 0, -1, 1], [1, 1, -1, -1], [0, 1, 1, -1]]) F.piece(poly([P(a, b), P(a + c * 0.24, b), P(a, b + d * 0.15)]), C.goldD, { cast: 0 }); { const p = P(0.5, 0.5); F.piece(ell(p, 3.2), C.goldD); F.dot(p[0] - 0.5, p[1] - 0.5, 'gold7'); } return id;
 }
 function bookbinder(t = 0, atk = -1) {
-  const { F, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 4, 1.4, 5, 44, 24), sw = m ? s * 2 : k ? -5 : 1, S = sh + (m || w ? 5 : 2), B = bx + 4; // stooped
+  const { F, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 4, 1.4, 5, 44, 24), sw = PV(w, k, 1, -5, s * 2), S = sh + (PV(w, k, 5, 2, 5)), B = bx + 4; // stooped
   // the boards on its back, opening as it moves
-  const op = w ? 1 : k ? 0.8 : 0.42 + s * 0.05, brd = (d, sf) => { const x0 = B - 9 + d * 2, y0 = S - 17, X = d < 0 ? -26 - op * 12 : 13 + op * 15, lift = d < 0 ? -9 * op - 3 : -11 * op; return board(F, (u, v) => [x0 + X * u, y0 + lift * u + v * (52 - u * 3)], C.crimsonD, { shift: sf }); };
+  const op = PV(w, k, 1, 0.8, 0.42 + s * 0.05), brd = (d, sf) => { const x0 = B - 9 + d * 2, y0 = S - 17, X = d < 0 ? -26 - op * 12 : 13 + op * 15, lift = d < 0 ? -9 * op - 3 : -11 * op; return board(F, (u, v) => [x0 + X * u, y0 + lift * u + v * (52 - u * 3)], C.crimsonD, { shift: sf }); };
   for (let i = 0; i < 5; i++) { const u = i / 4; leaf(F, B - 6, S - 13 + i * 9, -0.5 + u * 0.7 - op * 0.3, 21 + op * 11, 4.6, i % 2 ? PAGED : PAGE, { shift: 1 }); } brd(1, 1); for (let i = 0; i < 6; i++) leaf(F, B - 9, S - 14 + i * 8.4, PI + 0.42 - i * 0.12 + op * 0.2, 27 + op * 9 - i, 4.6, i % 2 ? PAGED : PAGE); brd(-1, 0);
   F.piece(chain([[B - 9, S - 17, 3], [B - 10, S + 8, 3.2], [B - 9, S + 35, 3]]), C.crimson); for (const y of [-10, 2, 14, 27]) F.piece(chain([[B - 12.4, S + y, 1.3], [B - 6, S + y, 1.3]]), C.goldD);
   // the far hand and its needle
-  const h1 = w ? [bx + 23, S - 16] : k ? [bx + 38, S + 3] : [bx + 23, S + 15 + s]; arm(F, [B + 6, S + 4], h1, { sleeve: PAGED, fore: INKY, r: [4.4, 3.6, 1.8], len: [16, 17], bell: 7, shift: 1, side: 1, hand: INKY, kind: 'claw', hk: 1.8 }); 
+  const h1 = PV(w, k, [bx + 23, S - 16], [bx + 38, S + 3], [bx + 23, S + 15 + s]); arm(F, [B + 6, S + 4], h1, { sleeve: PAGED, fore: INKY, r: [4.4, 3.6, 1.8], len: [16, 17], bell: 7, shift: 1, side: 1, hand: INKY, kind: 'claw', hk: 1.8 }); 
   // the habit: rows of leaves from the hem up
   robe(F, cx, hip - 6, gy, 10, 19, C.brownD, { sway: -sw, n: 6, belly: 0.4 });
   for (let r = 0; r < 5; r++) { const y = gy - 11 - r * 10, u = r / 4, ww = 21 - u * 10, n = 7 - (r > 2 ? 1 : 0), x0 = cx - sw * (1 - u) + (B - cx) * u; for (let i = 0; i < n; i++) { const q = (i + (r % 2) * 0.5) / (n - 0.5) * 2 - 1; if (Math.abs(q) > 1.02) continue; leaf(F, x0 + q * ww, y - 3, PI / 2 - q * 0.16 + (hh(i, r) - 0.5) * 0.2 - s * 0.05, 15, 4.4, hh(i, r + 9) < 0.34 ? PAGED : PAGE); } }
   F.piece(chain([[cx - 10, hip - 3, 1.6], [cx + 1, hip - 1, 1.7], [cx + 11, hip - 3, 1.6]]), C.crimson); F.piece(chain([[cx + 4, hip - 1, 1.2], [cx + 6 - s, hip + 13, 1.2], [cx + 5 - s * 2, hip + 25, 1.3]]), C.crimson);
   F.piece(poly([[B - 13, S + 9], [B - 11, S - 1], [B - 3, S - 5], [B + 7, S - 3], [B + 11, S + 5], [B + 9, S + 15], [B - 1, S + 19], [B - 11, S + 17]], { smooth: true }), C.brownD, { bev: 6 }); for (let i = 0; i < 4; i++) leaf(F, B - 9 + i * 5.4, S + 1 + (i % 2), PI / 2 + 0.12 - i * 0.1, 14, 3.8, i % 2 ? PAGED : PAGE);
   // the head: an open book, its spine for a crown
-  const hx = B + 8 + (k ? 4 : 0), hy = S - 11 + (k ? 1 : 0), v = F.piece(poly([[hx - 7, hy + 9], [hx - 8, hy - 7], [hx, hy - 12], [hx + 8, hy - 7], [hx + 7, hy + 9], [hx, hy + 12]]), VOID, { cast: 0 }); eyes(F, hx + 0.6, hy + 1, { shape: 'column', eye: 'gold0', glow: 'ember2', on: v, flare: k });
-  const fl = k ? 3 : w ? 1.6 : 0; for (const d of [-1, 1]) { for (let i = 2; i >= 0; i--) F.piece(poly([[hx + d * 1, hy - 14 + i], [hx + d * (9 - i * 1.6 + fl), hy - 8 + i], [hx + d * (11 - i * 2.2 + fl * 1.6), hy + 11 - i], [hx + d * (6 - i * 1.4 + fl), hy + 10 - i], [hx + d * (4 - i * 0.6), hy - 5]]), i ? PAGE : PAGED, { bev: 1.4, shift: d > 0 ? 1 : 0 }); F.piece(poly([[hx, hy - 17], [hx + d * (11 + fl), hy - 11], [hx + d * (14 + fl * 1.8), hy + 12], [hx + d * (11 + fl * 1.6), hy + 13], [hx + d * (8 + fl), hy - 8], [hx, hy - 13]]), C.crimson, { bev: 2, shift: d > 0 ? 1 : 0 }); F.dot(hx + d * (12 + fl * 1.6), hy + 9, 'gold2'); } F.piece(chain([[hx - 1, hy - 15, 2.4], [hx + 1, hy - 15, 2.4]]), C.goldD);
+  const hx = B + 8 + (PV(w, k, 0, 4, 0)), hy = S - 11 + (PV(w, k, 0, 1, 0)), v = F.piece(poly([[hx - 7, hy + 9], [hx - 8, hy - 7], [hx, hy - 12], [hx + 8, hy - 7], [hx + 7, hy + 9], [hx, hy + 12]]), VOID, { cast: 0 }); eyes(F, hx + 0.6, hy + 1, { shape: 'column', eye: 'gold0', glow: 'ember2', on: v, flare: k });
+  const fl = PV(w, k, 1.6, 3, 0); for (const d of [-1, 1]) { for (let i = 2; i >= 0; i--) F.piece(poly([[hx + d * 1, hy - 14 + i], [hx + d * (9 - i * 1.6 + fl), hy - 8 + i], [hx + d * (11 - i * 2.2 + fl * 1.6), hy + 11 - i], [hx + d * (6 - i * 1.4 + fl), hy + 10 - i], [hx + d * (4 - i * 0.6), hy - 5]]), i ? PAGE : PAGED, { bev: 1.4, shift: d > 0 ? 1 : 0 }); F.piece(poly([[hx, hy - 17], [hx + d * (11 + fl), hy - 11], [hx + d * (14 + fl * 1.8), hy + 12], [hx + d * (11 + fl * 1.6), hy + 13], [hx + d * (8 + fl), hy - 8], [hx, hy - 13]]), C.crimson, { bev: 2, shift: d > 0 ? 1 : 0 }); F.dot(hx + d * (12 + fl * 1.6), hy + 9, 'gold2'); } F.piece(chain([[hx - 1, hy - 15, 2.4], [hx + 1, hy - 15, 2.4]]), C.goldD);
   // the near hand, the thread and the needle between them
-  const h2 = w ? [bx + 1, S - 21] : k ? [bx + 33, S + 16] : [bx + 13, S + 24]; arm(F, [B - 8, S + 6], h2, { sleeve: PAGE, fore: INKY, r: [5, 4, 2], len: k ? [21, 21] : [15, 16], bell: 8, side: w ? -1 : 1, hand: INKY, kind: 'claw', hk: 1.9 });
-  line(F, sag(h1, h2, k ? 3 : 6, 8), 'blood1'); { const a = k ? 0.1 : w ? -1.1 : -0.5; F.piece(chain([[h1[0] - cos(a) * 3, h1[1] - sin(a) * 3, 1.1], [h1[0] + cos(a) * 17, h1[1] + sin(a) * 17, 0.6]]), C.steel); }
+  const h2 = PV(w, k, [bx + 1, S - 21], [bx + 33, S + 16], [bx + 13, S + 24]); arm(F, [B - 8, S + 6], h2, { sleeve: PAGE, fore: INKY, r: [5, 4, 2], len: PV(w, k, [15, 16], [21, 21], [15, 16]), bell: 8, side: PV(w, k, -1, 1, 1), hand: INKY, kind: 'claw', hk: 1.9 });
+  line(F, sag(h1, h2, PV(w, k, 6, 3, 6), 8), 'blood1'); { const a = PV(w, k, -1.1, 0.1, -0.5); F.piece(chain([[h1[0] - cos(a) * 3, h1[1] - sin(a) * 3, 1.1], [h1[0] + cos(a) * 17, h1[1] + sin(a) * 17, 0.6]]), C.steel); }
   return F.frame(cx, gy);
 }
 function bookDown(i) { // the leaves come loose, the boards fall to, and a shut book lies there
@@ -269,6 +269,6 @@ function eelsOut(i) { const F = new Fig(W, H); for (let q = 0; q < 5; q++) { con
 
 const SETS = { gibbeted, eelkeeper, fieldhand, saltbride, bookbinder };
 const mon_wilds = {}, four = (f) => () => [0, 1, 2, 3].map(f);
-for (const [id, fn] of Object.entries(SETS)) { const r = reactions(() => fn(0), 0.8); mon_wilds[`${id}_walk`] = () => HALF.map((t) => fn(t)); mon_wilds[`${id}_attack`] = () => [fn(0, 0), fn(0, 1), fn(0, 2)]; mon_wilds[`${id}_hit`] = r.hit; mon_wilds[`${id}_die`] = r.die; mon_wilds[`${id}_end`] = () => [0, 1, 2, 3, 4].map(ends[id]); }
+for (const [id, fn] of Object.entries(SETS)) { const r = reactions(() => fn(0), 0.8); mon_wilds[`${id}_walk`] = () => HALF.map((t) => fn(t)); mon_wilds[`${id}_attack`] = () => blow(fn); mon_wilds[`${id}_hit`] = r.hit; mon_wilds[`${id}_die`] = r.die; mon_wilds[`${id}_end`] = () => [0, 1, 2, 3, 4].map(ends[id]); }
 export default { mon_wilds, arrive: { gibbet: four(gibbet), creel: four(creel), scarecrow: four(scarecrow), saltcairn: four(saltcairn), lectern: four(lectern), wcage: () => [wcage()], weel: four(weel), wsickle: () => [0, 1, 2, 3, 4, 5, 6, 7].map(wsickle), wpage: four(wpage) } };
 export { eel, sickle, spar, straw, leaf, cageBars, RUST, RUSTD, SALT, SALTD, PAGE, PAGED, WICK, WICKD, EARTH, PIT }; // round 199: for models/hunt.mjs

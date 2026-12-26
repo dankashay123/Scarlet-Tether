@@ -6,7 +6,7 @@
 import { Art, hash, noise, floor, round, abs, sin, cos, PI, min, max, clamp } from './build.mjs';
 import { block } from './masonry.mjs';
 import { chain, ell, poly, mat, pleats, C, arm, robe, stage, eyes, torso, sag } from './kit.mjs';
-import { HALF, reactions } from './base.mjs';
+import { HALF, reactions, PV, blow } from './base.mjs';
 
 // ---- the crack in the floor
 const CW = 156, CH = 78, CX = 78, CY = 40, L = 66;
@@ -70,9 +70,9 @@ const W = 224, H = 184, GY = 170, SX = 96, start = stage(W, H, GY, SX), VOID = m
 const PATCH = [mat('sand', 2, 3, 5, 6, 7), mat('crimson', 4, 5, 6, 7, 8), mat('cloth', 3, 4, 5, 6, 7), mat('shroud', 1, 2, 3, 4, 6), mat('skin', 3, 4, 5, 6, 7), mat('slate', 4, 5, 6, 7, 8)], GOWN = mat('shroud', 1, 2, 4, 5, 7), GOWND = mat('shroud', 3, 4, 5, 6, 8), SKIN = mat('cloth', 2, 3, 4, 5, 6), SKIND = mat('cloth', 4, 4, 5, 6, 7), CUSH = mat('crimson', 2, 3, 4, 5, 7);
 const sew = (F, a, b, n) => { for (let i = 0; i <= n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, u = Math.atan2(b[1] - a[1], b[0] - a[0]) + PI / 2 + 0.5; F.line([[x - cos(u) * 2, y - sin(u) * 2], [x + cos(u) * 2, y + sin(u) * 2]], i % 3 ? 'bone2' : 'bone3'); } };
 function seamstress(t = 0, atk = -1) {
-  const { F, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 4, 1, 5, 56, 34), sw = m ? s * 3 : k ? -9 : w ? 3 : 0, B = bx + (k ? 9 : w ? -2 : 4), S = sh + (k ? 7 : 1);
+  const { F, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 4, 1, 5, 56, 34), sw = PV(w, k, 3, -9, s * 3), B = bx + (PV(w, k, -2, 9, 4)), S = sh + (PV(w, k, 1, 7, 1));
   // the far arm and the shears
-  { const h = w ? [B + 24, S - 13] : k ? [B + 35, S + 26] : [B + 22, S + 30 + s], a = w ? -1.1 : k ? 0.3 : 1.15, op = w ? 0.42 : 0.12, P = (u, z, q) => { const b = a + q * op; return [h[0] + cos(b) * u - sin(b) * z, h[1] + sin(b) * u + cos(b) * z]; };
+  { const h = PV(w, k, [B + 24, S - 13], [B + 35, S + 26], [B + 22, S + 30 + s]), a = PV(w, k, -1.1, 0.3, 1.15), op = PV(w, k, 0.42, 0.12, 0.12), P = (u, z, q) => { const b = a + q * op; return [h[0] + cos(b) * u - sin(b) * z, h[1] + sin(b) * u + cos(b) * z]; };
     for (const q of [1, -1]) { F.piece(ell(P(-9, q * 5, q), 4.6, 3.4, a), C.ironD); F.piece(ell(P(-9, q * 5, q), 2.4, 1.6, a), VOID, { cast: 0 }); F.piece(poly([P(-5, q * 2, q), P(2, -q * 1.4, q), P(32, q * 0.4, q), P(24, q * 3.4, q), P(3, q * 3.2, q)]), q > 0 ? C.steel : C.iron); }
     F.piece(ell(h, 1.6, 1.6), C.goldD); arm(F, [B + 7, S + 6], P(-8, 0, 0), { sleeve: GOWND, fore: SKIND, r: [4, 3, 1.7], len: [21, 21], shift: 1, side: 1, hand: SKIND, kind: 'claw', hk: 1.6, bell: 6 }); }
   // the gown: patches of everything she has had to do with, sewn one over the other
@@ -84,20 +84,20 @@ function seamstress(t = 0, atk = -1) {
   F.piece(chain([[cx - 11, hip - 7, 1.7], [cx, hip - 5, 2], [cx + 11, hip - 7, 1.7]]), C.leatherD); for (const [x, M] of [[-8, C.crimson], [-1, C.creamD], [6, C.inkD]]) { F.piece(poly([[cx + x - 3, hip - 4], [cx + x + 3, hip - 4], [cx + x + 3, hip + 4], [cx + x - 3, hip + 4]]), M, { bev: 1 }); F.piece(ell([cx + x, hip - 4.4], 3.8, 1.3), C.wood); F.piece(ell([cx + x, hip + 4.6], 3.8, 1.3), C.woodD); }
   { const q = [[B + 9, S + 1], [B + 3, S - 4], [B - 9, S], [B - 14, S + 22 + s], [cx - 21 - sw, hip + 13], [cx - 25 - sw * 1.6, gy - 16 + s]]; F.piece(chain(q.map(([x, y]) => [x, y, 1.6])), mat('gold', 2, 3, 4, 5, 6), { cast: 0 }); }
   // the head: a pincushion, split down one seam; nothing in it but the light
-  const hx = B + 5 + (k ? 7 : w ? 1 : 0), hy = S - 15 + (k ? 3 : w ? -2 : 0); F.piece(chain([[B + 1, S - 1, 3.6], [hx - 1, hy + 9, 3]]), SKIND);
+  const hx = B + 5 + (PV(w, k, 1, 7, 0)), hy = S - 15 + (PV(w, k, -2, 3, 0)); F.piece(chain([[B + 1, S - 1, 3.6], [hx - 1, hy + 9, 3]]), SKIND);
   const pin = (a, l, c) => { const x = hx + cos(a) * 10.5, y = hy + sin(a) * 9.5; F.piece(chain([[x, y, 0.55], [x + cos(a) * l, y + sin(a) * l, 0.55]]), C.steel, { cast: 0 }); F.piece(ell([x + cos(a) * (l + 1), y + sin(a) * (l + 1)], 1.9, 1.9), c, { cast: 0 }); };
   [[-2.75, 9, C.gold], [-2.35, 13, C.cream], [-1.95, 8, C.teal], [-1.55, 14, C.crimson], [-1.1, 9, C.gold], [-0.7, 12, C.cream], [2.9, 7, C.crimson]].forEach((q) => pin(...q));
   const hd = F.piece(ell([hx, hy], 12, 11), CUSH, { bev: 6 }); for (const d of [-7, -2.4]) F.fold([[hx + d * 0.5, hy - 10.5], [hx + d * 1.3, hy], [hx + d * 0.6, hy + 10]], 2, hd); F.fold([[hx + 9, hy - 7], [hx + 11, hy], [hx + 8.4, hy + 7]], 2, hd);
-  const v = F.piece(poly([[hx + 4, hy - 9], [hx + (k ? 9 : 7.4), hy - 3], [hx + (k ? 9.4 : 7.6), hy + 3], [hx + 4.4, hy + 9.4], [hx + (k ? 0 : 1.6), hy + 3], [hx + (k ? 0 : 1.6), hy - 3]], { smooth: 3 }), VOID, { cast: 0 }); eyes(F, hx + 4.6, hy, { shape: 'seam', eye: 'violet0', glow: 'violet1', faint: 'violet3', on: v, flare: k });
+  const v = F.piece(poly([[hx + 4, hy - 9], [hx + (PV(w, k, 7.4, 9, 7.4)), hy - 3], [hx + (PV(w, k, 7.6, 9.4, 7.6)), hy + 3], [hx + 4.4, hy + 9.4], [hx + (PV(w, k, 1.6, 0, 1.6)), hy + 3], [hx + (PV(w, k, 1.6, 0, 1.6)), hy - 3]], { smooth: 3 }), VOID, { cast: 0 }); eyes(F, hx + 4.6, hy, { shape: 'seam', eye: 'violet0', glow: 'violet1', faint: 'violet3', on: v, flare: k });
   for (const [x, y] of [[hx + 1.4, hy - 6], [hx + 0.6, hy + 6.4]]) F.line([[x, y], [x + 7, y + (y < hy ? 0.8 : -0.8)]], 'bone2');
   // the needle and its thread, in the near hand
-  { const h = w ? [B - 17, S - 1] : k ? [B + 30, S + 13] : [B + 8, S + 30 - s], a = w ? 0.06 : k ? 0.14 : 1.28, P = (u, z = 0) => [h[0] + cos(a) * u - sin(a) * z, h[1] + sin(a) * u + cos(a) * z]; const l0 = w ? -22 : -26, l1 = k ? 62 : 48;
-    F.piece(chain([[...P(l0), 2.5], [...P(-12), 2.2], [...P(l1 * 0.6), 1.7], [...P(l1), 0.5]]), C.bone); F.line([P(l0 + 2), P(l0 + 8)], 'ink0'); F.line([P(l1 - 12), P(l1)], 'blood2'); F.line(sag(P(l0 + 4), [cx - 9, hip - 1], w ? 8 : 5, 9), 'crimson1');
-    arm(F, [B - 8, S + 6], h, { sleeve: GOWN, fore: SKIN, r: [4.8, 3.6, 1.9], len: k ? [22, 22] : [19, 19], side: w ? -1 : 1, hand: SKIN, kind: 'fist', hk: 1.8, bell: 7 }); }
+  { const h = PV(w, k, [B - 17, S - 1], [B + 30, S + 13], [B + 8, S + 30 - s]), a = PV(w, k, 0.06, 0.14, 1.28), P = (u, z = 0) => [h[0] + cos(a) * u - sin(a) * z, h[1] + sin(a) * u + cos(a) * z]; const l0 = PV(w, k, -22, -26, -26), l1 = PV(w, k, 48, 62, 48);
+    F.piece(chain([[...P(l0), 2.5], [...P(-12), 2.2], [...P(l1 * 0.6), 1.7], [...P(l1), 0.5]]), C.bone); F.line([P(l0 + 2), P(l0 + 8)], 'ink0'); F.line([P(l1 - 12), P(l1)], 'blood2'); F.line(sag(P(l0 + 4), [cx - 9, hip - 1], PV(w, k, 8, 5, 5), 9), 'crimson1');
+    arm(F, [B - 8, S + 6], h, { sleeve: GOWN, fore: SKIN, r: [4.8, 3.6, 1.9], len: PV(w, k, [19, 19], [22, 22], [19, 19]), side: PV(w, k, -1, 1, 1), hand: SKIN, kind: 'fist', hk: 1.8, bell: 7 }); }
   return F.frame(cx, gy);
 }
 const r = reactions(() => seamstress(0), 0.8), K = (n, f, x, y) => () => Array.from({ length: n }, (_, i) => Object.assign(f(i), { ax: x, ay: y }));
 export default {
   seam: { crack: K(8, crack, CX, CY), way: K(9, way, WX, WG), plinth: K(2, plinth, 26, 41), bind: K(2, bind, 26, 55), needle: K(1, needle, 12, 128) },
-  mon_guest: { seamstress_walk: () => HALF.map((t) => seamstress(t)), seamstress_attack: () => [seamstress(0, 0), seamstress(0, 1), seamstress(0, 2)], seamstress_hit: r.hit, seamstress_die: r.die },
+  mon_guest: { seamstress_walk: () => HALF.map((t) => seamstress(t)), seamstress_attack: () => blow(seamstress), seamstress_hit: r.hit, seamstress_die: r.die },
 };

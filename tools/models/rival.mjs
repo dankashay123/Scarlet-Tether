@@ -1,15 +1,15 @@
 // Round 217: the other Saints who go down on their own account (sheet `rival`): Corvin the Unsent, Bera of the harbour, Ilse who keeps the
-// glass. The bodies are HEROES in hero.mjs. For each: `<id>_idle` (8), `_walk` (8), `_attack` (3), `_hit`, `_die`, and `pack`, what they carry off.
+// glass. The bodies are HEROES in hero.mjs. For each: `<id>_idle` (8), `_walk` (8), `_attack` (9), `_hit`, `_die`, and `pack`, what they carry off.
 import { saintModel } from './hero.mjs';
-import { posedFrame } from './base.mjs';
+import { posedFrame, blowPose, between } from './base.mjs';
 import { Fig, chain, ell, poly, rect, C } from './kit.mjs';
 
 const leg = (p, A = 6.5, H = 3.6) => { p = ((p % 1) + 1) % 1; if (p < 0.5) return { x: A - 4 * A * p, up: 0, bend: 0 }; const u = (p - 0.5) * 2, e = u * u * (3 - 2 * u); return { x: -A + 2 * A * e, up: H * Math.sin(Math.PI * u), bend: 1.6 * Math.sin(Math.PI * u) }; };
 const set = (id, base, run, atk) => { const M = (o) => saintModel({ hero: id, ...base, ...o }); return {
   [`${id}_idle`]: () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const k = Math.sin(i / 8 * Math.PI * 2); return M({ ph: i / 2, bob: [0, 0, 1, 1, 1, 1, 0, 0][i], legs: [-2, 2], cape: k * 1.2 - 0.4, ...(base.fh ? { fh: [base.fh[0] + k * 0.5, base.fh[1] - k * 0.5, 3] } : { aim: (base.aim || 0) + k * 0.6 }) }); }),
   [`${id}_walk`]: () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const t = i / 8, w = Math.sin(t * Math.PI * 2), b = leg(t + 0.5), f = leg(t); return M({ bob: i % 4 < 2 ? 2 : 0, ph: i / 2, legs: [b.x, f.x], lift: [b.up, f.up], bend: [b.bend, f.bend], cape: -4, lean: 1.6, ...run(w) }); }),
-  [`${id}_attack`]: () => atk.map((o) => M(o)),
-  [`${id}_hit`]: () => [M({ bob: 2, lean: -5, legs: [-8, 6], lift: [0, 2.4], bend: [1.5, 0], cape: 3, halo: -3, blink: true, nod: [3, 2.4] }), M({ bob: 3, lean: -2.6, legs: [-8, 3], bend: [2, 1], cape: 1, halo: -2, nod: [1.6, 1.6] })],
+  [`${id}_attack`]: () => blowPose((o) => M(o), { ...base, legs: [-2, 2] }, ...atk), // round 220: nine frames
+  [`${id}_hit`]: () => { const a = { bob: 2, lean: -5, legs: [-8, 6], lift: [0, 2.4], bend: [1.5, 0], cape: 3, halo: -3, blink: true, nod: [3, 2.4] }, b = { bob: 3, lean: -2.6, legs: [-8, 3], bend: [2, 1], cape: 1, halo: -2, nod: [1.6, 1.6] }; return [a, between(a, b, 0.5), b, between(b, { legs: [-2, 2] }, 0.6)].map((o) => M(o)); },
   [`${id}_die`]: () => { const K = { bob: 6, bend: [3, 3], legs: [-2, 3], lean: 1.5, cape: 2, blink: true, ...(base.fh ? { fh: [6, 13, 3], swing: 1.5, bh: [2, 12, 1], swing2: 1.7 } : { aim: 6 }) }; return [M({ lean: -2.5, legs: [-3, 1], cape: 3, halo: -3, blink: true }), M({ ...K, haloAt: [9, -6] }), posedFrame(() => M({ ...K, haloAt: [80, 0] }), M({ ...K, haloAt: [9, -6] }), { rot: 1.4, dx: 4, dy: 2 })]; },
 }; };
 // What one of them carries off: a sack tied at the neck, a lantern hook, a cup's rim showing.

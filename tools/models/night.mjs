@@ -3,7 +3,7 @@
 // (both arms up under the load), attack, hit, die). Sheet `night`: what they carry (`load_<region>`: carried, stirring,
 // broken open on the ground, set down at the grave) and the grave they walk to (`grave`: open, filled with lights on it).
 import { Fig, chain, ell, poly, ring, mat, bands, pleats, C, leg, arm, robe, candle, sin, cos, PI, eyes, stage } from './kit.mjs';
-import { reactions, HALF } from './base.mjs';
+import { reactions, HALF, PV, blow } from './base.mjs';
 
 const VOID = mat('ink', 1, 1, 1, 0, 0), FL = { flat: true, cast: 0, line: false }, POLE = mat('wood', 3, 4, 6, 7, 8);
 const VEIL = mat('ink', 8, 7, 5, 4, 2), VEILD = mat('ink', 6, 5, 4, 2, 1), REED = mat('moss', 4, 5, 6, 7, 8), STRAW = mat('sand', 2, 3, 5, 6, 7), OIL = mat('slate', 3, 4, 6, 7, 8), SOOT = mat('stone', 5, 6, 7, 8, 8), SACK = mat('pot', 3, 4, 5, 6, 7), HABIT = mat('stone', 4, 5, 7, 8, 8), WIMP = mat('cloth', 1, 2, 3, 5, 6), PALL = mat('violet', 5, 6, 7, 8, 8), SHROUD = mat('cloth', 1, 2, 4, 5, 7);
@@ -25,14 +25,14 @@ function light(F, p, a, k, lo, hi, fk) {
   for (const w of [-4.4, 4.4]) F.piece(chain([[...at(hi, w), 0.8], [...at(hi + 9, w * 1.05), 0.7], [...at(hi + 14, w * 0.2), 0.7]]), C.ironD, { cast: 0 });
 }
 function mourner(k, t = 0, atk = -1, bear = false) {
-  const Q = KIN[k], q = S0(t, atk, 3, 1.4, 3.2, 21, 19), { F, G, s, cx, gy, hip, sh, bx } = q, bow = bear ? 0 : 1, hx = bx + 3.6 + bow + (q.k ? 3 : q.w ? -1 : 0), hy = sh - 6 + bow * 1.4;
+  const Q = KIN[k], q = S0(t, atk, 3, 1.4, 3.2, 21, 19), { F, G, s, cx, gy, hip, sh, bx } = q, bow = bear ? 0 : 1, hx = bx + 3.6 + bow + PV(q.w, q.k, -1, 3, 0), hy = sh - 6 + bow * 1.4;
   const legM = { thigh: Q.D, shin: Q.D, boot: C.leatherD, r: [3, 2.6, 2.2] };
   leg(F, [cx - 2, hip], [cx + G.b.x, gy - 2.7 - G.b.up], { ...legM, shift: 1 }); leg(F, [cx + 2, hip], [cx + G.f.x, gy - 2.7 - G.f.up], legM);
   // what hangs behind: the veil, the reed cloak, the net
   const back = (len, w, M, jag) => F.piece(poly([[bx - 2, sh - 3], [bx - 8, sh + 4], [cx - 11 - w - s, gy - len * 0.4], [cx - 15 - w - s * 1.6, gy - 1], ...(jag ? [[cx - 11 - w - s, gy - 4], [cx - 8 - w, gy], [cx - 5, gy - 5]] : [[cx - 4 - s, gy - 1]]), [cx, hip]]), M, { shift: 1, tex: pleats(cx - 7, sh, gy, 7, 13, 4, 0.3), bev: 2 });
   back(34, k === 'moor' ? 5 : 1, Q.D, k === 'fen' || k === 'ash');
   const armUp = (d) => arm(F, [bx + d * 5, sh + 2], [bx + d * 7.4 + 2, sh - 16 + (d > 0 ? 0 : 1)], { sleeve: Q.M, hand: C.skinD, kind: 'fist', shift: d < 0 ? 1 : 0, side: d, r: [3.2, 3, 2], bell: 4 });
-  const pole = bear ? null : q.w ? { p: [bx - 1, sh + 9], a: -0.62 - atk * 0.14, lo: 22, hi: 36 } : q.k ? { p: [bx + 14, sh + 9], a: 1.36, lo: 26, hi: 22 } : { p: [bx + 12, sh + 9 + s * 0.4], a: 0.04 + s * 0.015, lo: 27 - s, hi: 40 };
+  const pole = bear ? null : PV(q.w, q.k, { p: [bx - 1, sh + 9], a: -0.62 - Math.max(0, atk) * 0.14, lo: 22, hi: 36 }, { p: [bx + 14, sh + 9], a: 1.36, lo: 26, hi: 22 }, { p: [bx + 12, sh + 9 + s * 0.4], a: 0.04 + s * 0.015, lo: 27 - s, hi: 40 });
   if (bear) armUp(-1); else arm(F, [bx - 3.2, sh + 3.0], q.m ? [bx + 7.4, sh + 15] : [pole.p[0] - sin(pole.a) * 11, pole.p[1] + cos(pole.a) * 11], { sleeve: Q.D, hand: C.skinD, kind: 'fist', side: 1, r: [3, 2.7, 1.9], bell: 3.4, shift: 1 });
   // the gown: long, wet or burnt at the hem
   const R = robe(F, cx, hip - 9, gy - 1.6, 6.4, 11.6, Q.M, { n: 6, jag: k === 'isle' || k === 'moor' ? 0 : 5, sway: -s * 1.6, trim: k === 'isle' || k === 'moor' ? Q.trim : null, bow: 1.6 });
@@ -101,5 +101,5 @@ function grave(i) {
   return F.frame(cx, g);
 }
 const mon_night = {}, night = { grave: () => [0, 1].map(grave) };
-for (const k of Object.keys(KIN)) { const id = `mourn_${k}`, r = reactions(() => mourner(k, 0), 0.8); mon_night[`${id}_walk`] = () => HALF.map((t) => mourner(k, t)); mon_night[`${id}_bear`] = () => HALF.map((t) => mourner(k, t, -1, true)); mon_night[`${id}_attack`] = () => [0, 1, 2].map((a) => mourner(k, 0, a)); mon_night[`${id}_hit`] = r.hit; mon_night[`${id}_die`] = r.die; night[`load_${k}`] = () => [0, 1, 2, 3].map((i) => load(k, i)); }
+for (const k of Object.keys(KIN)) { const id = `mourn_${k}`, r = reactions(() => mourner(k, 0), 0.8); mon_night[`${id}_walk`] = () => HALF.map((t) => mourner(k, t)); mon_night[`${id}_bear`] = () => HALF.map((t) => mourner(k, t, -1, true)); mon_night[`${id}_attack`] = () => blow((t, a) => mourner(k, t, a)); mon_night[`${id}_hit`] = r.hit; mon_night[`${id}_die`] = r.die; night[`load_${k}`] = () => [0, 1, 2, 3].map((i) => load(k, i)); }
 export default { mon_night, night };

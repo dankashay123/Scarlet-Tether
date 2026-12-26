@@ -2,7 +2,7 @@
 // the id 'mendicant'): the assassin, built on the Saint's body (saintModel with hero 'mendicant'), a
 // blade in each hand. swing cuts with the front blade, then the back one.
 import { saintModel, SKINS } from './hero.mjs';
-import { posedFrame } from './base.mjs';
+import { flinch, dashing, falling } from './base.mjs';
 
 const H = 'mendicant';
 const A = (f) => f;
@@ -67,26 +67,22 @@ const anims = (skin) => { const M = (o) => saintModel({ hero: H, skin, ...STANCE
     A(M({ bob: 3, lean: 2, legs: [-7, 5], cape: -4, nod: [0.8, 0.8] })),
   ],
   // A 3-frame flinch: arms thrown up and out.
-  hit: () => [ // round 194: folded round the blow, a foot thrown back to catch him
-    A(M({ bob: 2, lean: -6, legs: [-8, 6], lift: [0, 2.4], bend: [1.5, 0], cape: 3, halo: -2, blink: true, fh: [6, -7, 2], swing: -1.3, bh: [-7, -4, -1], swing2: -2.7, nod: [3, 2.4] })),
-    A(M({ bob: 4, lean: -4.4, legs: [-10, 3], bend: [2, 1], cape: 1, halo: -2, fh: [7, 2, 2], swing: -0.3, bh: [-5, 1, 1], swing2: 2.9, nod: [2.2, 2.4] })),
-    A(M({ bob: 2, lean: -1.4, legs: [-7, 3], bend: [1, 0], cape: -1, halo: -1, nod: [1, 1] })),
-  ],
-  die: () => {
-    const kneel = () => M({ bob: 6, bend: [3, 3], legs: [-2, 3], lean: 1.5, cape: 2, blink: true, haloAt: [9, -6], fh: [6, 13, 3], swing: 1.5, bh: [2, 12, 1], swing2: 1.7 });
-    return [
-      A(M({ lean: -2.5, legs: [-3, 1], cape: 3, halo: -3, blink: true, fh: [2, -4, 2], swing: -0.9, bh: [-5, -3, -1], swing2: 2.8 })),
-      A(M({ bob: 4, bend: [2, 2], legs: [-2, 2], lean: -1, cape: 2, blink: true, haloAt: [6, -14], fh: [6, 10, 3], swing: 1.2, bh: [0, 9, 1], swing2: 1.4 })),
-      A(kneel()),
-      posedFrame(() => M({ bob: 6, bend: [3, 3], legs: [-2, 3], lean: 1.5, cape: 2, blink: true, haloAt: [80, 0], fh: [6, 13, 3], swing: 1.5, bh: [2, 12, 1], swing2: 1.7 }), A(kneel()), { rot: 1.4, dx: 4, dy: 2 }),
-    ];
-  },
+  hit: () => flinch(M, [ // round 194: folded round the blow, a foot thrown back to catch him; round 220: six frames
+    { bob: 2, lean: -6, legs: [-8, 6], lift: [0, 2.4], bend: [1.5, 0], cape: 3, halo: -2, blink: true, fh: [6, -7, 2], swing: -1.3, bh: [-7, -4, -1], swing2: -2.7, nod: [3, 2.4] },
+    { bob: 4, lean: -4.4, legs: [-10, 3], bend: [2, 1], cape: 1, halo: -2, fh: [7, 2, 2], swing: -0.3, bh: [-5, 1, 1], swing2: 2.9, nod: [2.2, 2.4] },
+    { bob: 2, lean: -1.4, legs: [-7, 3], bend: [1, 0], cape: -1, halo: -1, nod: [1, 1] },
+  ], { legs: [-2, 2], bend: [0.6, 0.6], cape: -0.4 }, STANCE),
+  die: () => falling(M, [ // round 220: ten frames
+    { lean: -2.5, legs: [-3, 1], cape: 3, halo: -3, blink: true, fh: [2, -4, 2], swing: -0.9, bh: [-5, -3, -1], swing2: 2.8 },
+    { bob: 4, bend: [2, 2], legs: [-2, 2], lean: -1, cape: 2, blink: true, haloAt: [6, -14], fh: [6, 10, 3], swing: 1.2, bh: [0, 9, 1], swing2: 1.4 },
+    { bob: 6, bend: [3, 3], legs: [-2, 3], lean: 1.5, cape: 2, blink: true, haloAt: [9, -6], fh: [6, 13, 3], swing: 1.5, bh: [2, 12, 1], swing2: 1.7 },
+  ], STANCE),
   // The dash: bent low, both blades trailing behind.
-  dash: () => [ // round 194: off the back foot, stretched flat behind his own shoulder, then a skid
-    A(M({ bob: 4, lean: 6, legs: [-13, 5], lift: [0, 3], bend: [0, 2], cape: -6, halo: 1, fh: [-5, 7, 1], swing: 2.8, bh: [-9, 4, -3], swing2: 3.0, nod: [2, 1.4] })),
-    A(M({ bob: 7, lean: 9, legs: [-16, 10], lift: [4, 2], cape: -9, halo: 2, fh: [-9, 4, 1], swing: 3.05, bh: [-12, 1, -3], swing2: 3.2, nod: [2.8, 3] })),
-    A(M({ bob: 5, lean: 1.6, legs: [-7, 10], bend: [2, 1], cape: -7, halo: 1, fh: [-3, 8, 1], swing: 2.5, bh: [-8, 5, -3], swing2: 2.8, nod: [1.4, 1.6] })),
-  ],
+  dash: () => dashing(M, [ // round 194: off the back foot, stretched flat behind his own shoulder, then a skid; round 220: eight frames
+    { bob: 4, lean: 6, legs: [-13, 5], lift: [0, 3], bend: [0, 2], cape: -6, halo: 1, fh: [-5, 7, 1], swing: 2.8, bh: [-9, 4, -3], swing2: 3.0, nod: [2, 1.4] },
+    { bob: 7, lean: 9, legs: [-16, 10], lift: [4, 2], cape: -9, halo: 2, fh: [-9, 4, 1], swing: 3.05, bh: [-12, 1, -3], swing2: 3.2, nod: [2.8, 3] },
+    { bob: 5, lean: 1.6, legs: [-7, 10], bend: [2, 1], cape: -7, halo: 1, fh: [-3, 8, 1], swing: 2.5, bh: [-8, 5, -3], swing2: 2.8, nod: [1.4, 1.6] },
+  ], { legs: [-2, 2], bend: [0.6, 0.6], cape: -0.4 }, STANCE),
 }; };
 // One sheet per vestment set (round 50), like the Saint's: mendicant_nails and so on.
 export default { mendicant: anims(null), ...Object.fromEntries(Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'mendicant').map((k) => [`mendicant_${k}`, anims(k)])) };

@@ -1,7 +1,7 @@
 // Round 218: what walks in Tarmouth (region `port`): the Dredger, its elite (sheet `mon_wilds`: `dredger_*`, its end in
 // five frames), the heap of nets it hides in (sheet `arrive`: `netheap`, four frames) and the anchor it throws (`wanchor`).
 import { Fig, chain, ell, poly, ring, mat, bands, C, leg, arm, hand, links, sag, stage, eyes, torso, lerp, sin, cos, PI } from './kit.mjs';
-import { HALF, reactions } from './base.mjs';
+import { HALF, reactions, PV, blow } from './base.mjs';
 
 const W = 200, H = 176, GY = 164, CX = 84, start = stage(W, H, GY, CX), VOID = mat('ink', 1, 1, 0, 0, 0), FL = { flat: true, cast: 0, line: false };
 const hh = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -26,13 +26,13 @@ function haul(F, x, y, r, s, open = 0) {
 function dredger(t = 0, atk = -1) {
   const { F, G, s, cx, gy, hip, sh, bx, w, k, m } = start(t, atk, 6.5, 2.4, 11, 44, 40), B = bx + 2;
   // what it drags, on the end of a rope behind it
-  const h2 = w ? [B - 19, sh + 25] : k ? [B - 26, sh + 17] : [B - 23 - s, sh + 27], nx = cx - 53 - (k ? 3 : 0) - s * 1.4; haul(F, nx, gy - 1, 20, s, w || k); F.piece(chain(sag([nx + 13, gy - 18], h2, 2, 6).map((p) => [...p, 1.5])), CORD, { tex: bands(3, 0.6) });
+  const h2 = PV(w, k, [B - 19, sh + 25], [B - 26, sh + 17], [B - 23 - s, sh + 27]), nx = cx - 53 - (PV(w, k, 0, 3, 0)) - s * 1.4; haul(F, nx, gy - 1, 20, s, w || k); F.piece(chain(sag([nx + 13, gy - 18], h2, 2, 6).map((p) => [...p, 1.5])), CORD, { tex: bands(3, 0.6) });
   // legs: canvas over boots soled with lead
   const L = { thigh: TARD, shin: TARD, boot: LEAD, r: [7, 6.4, 5.4], toe: 10, cuff: C.leatherD };
   leg(F, [cx + 8, hip], [cx + 8 + G.f.x, gy - 4 - G.f.up], { ...L, shift: 1 });
   // far arm: the anchor over its shoulder, up over its head, then thrown
-  const h1 = w ? [B + 13, sh - 23] : k ? [B + 41, sh + 9] : [B + 21, sh + 8 + s * 0.6]; if (!k) anchor(F, w ? [h1[0] + 6, h1[1] + 11] : [h1[0] + 5, h1[1] + 7], w ? -2.3 : -1.98 + s * 0.02, 1.16);
-  arm(F, [B + 14, sh + 5], h1, { sleeve: TARD, fore: TARD, r: [6.6, 5.8, 4.4], len: [20, 20], shift: 1, side: w ? -1 : 1, hand: C.leatherD, kind: k ? 'open' : 'fist', hk: 2.2, cuff: C.leather });
+  const h1 = PV(w, k, [B + 13, sh - 23], [B + 41, sh + 9], [B + 21, sh + 8 + s * 0.6]); if (!k) anchor(F, PV(w, k, [h1[0] + 6, h1[1] + 11], [h1[0] + 5, h1[1] + 7], [h1[0] + 5, h1[1] + 7]), PV(w, k, -2.3, -1.98 + s * 0.02, -1.98 + s * 0.02), 1.16);
+  arm(F, [B + 14, sh + 5], h1, { sleeve: TARD, fore: TARD, r: [6.6, 5.8, 4.4], len: [20, 20], shift: 1, side: PV(w, k, -1, 1, 1), hand: C.leatherD, kind: k ? 'open' : 'fist', hk: 2.2, cuff: C.leather });
   if (k) links(F, [[h1[0] + 3, h1[1]], [h1[0] + 14, h1[1] + 3], [h1[0] + 27, h1[1] + 10]], C.iron, 2.3);
   leg(F, [cx - 8, hip], [cx - 8 + G.b.x, gy - 3 - G.b.up], { ...L, thigh: TAR, shin: TAR, r: [7.6, 6.8, 5.8] });
   // the suit: one swollen skin of tarred canvas, sewn, patched, weighed down in front and behind
@@ -44,7 +44,7 @@ function dredger(t = 0, atk = -1) {
   F.piece(chain([[B - 15, sh + 2, 2.2], [B + 6, sh + 13, 2.2]]), C.leatherD); F.piece(chain([[B + 15, sh + 2, 2.2], [B + 6, sh + 13, 2.2]]), C.leatherD); F.piece(poly([[B - 1, sh + 10], [B + 13, sh + 10], [B + 14, sh + 19], [B + 6, sh + 24], [B - 2, sh + 19]]), LEAD, { bev: 3 }); for (const [x, y] of [[1, 13], [11, 13], [6, 20]]) F.dot(B + x, sh + y, 'iron2');
   F.piece(chain([[cx - 19, hip - 5, 2.6], [cx, hip, 2.8], [cx + 19, hip - 5, 2.6]]), C.leather, { tex: bands(7, 0.1) }); for (const [x, l] of [[-13, 8], [-6, 10], [12, 9]]) { const X = cx + x - s * 0.6, y = hip - 1; F.piece(chain([[X, y, 1.1], [X, y + l - 3, 1.2], [X + 2.6, y + l, 1.3], [X + 4.6, y + l - 3, 0.9]]), C.steel, { cast: 0 }); }
   // the helm: a ship's bell riveted to a collar; a grille over the mouth of it, and what light is left behind that
-  const hx = B + 4 + (k ? 5 : w ? -2 : 0), hy = sh - 15 + (k ? 3 : 0); F.piece(ell([B + 1, sh - 1], 16, 5.4), LEAD, { bev: 3 }); for (const x of [-11, -4, 4, 11]) F.dot(B + 1 + x, sh + 1 - Math.abs(x) * 0.16, 'iron1');
+  const hx = B + 4 + (PV(w, k, -2, 5, 0)), hy = sh - 15 + (PV(w, k, 0, 3, 0)); F.piece(ell([B + 1, sh - 1], 16, 5.4), LEAD, { bev: 3 }); for (const x of [-11, -4, 4, 11]) F.dot(B + 1 + x, sh + 1 - Math.abs(x) * 0.16, 'iron1');
   const HB = F.piece(poly([[hx - 14, hy + 13], [hx - 12, hy + 7], [hx - 11, hy - 4], [hx - 8, hy - 12], [hx, hy - 15], [hx + 8, hy - 12], [hx + 11, hy - 4], [hx + 12, hy + 7], [hx + 14, hy + 13], [hx, hy + 16]], { smooth: true }), BELL, { bev: 8 }); F.piece(chain([[hx - 13, hy + 11, 1.9], [hx, hy + 14, 2.1], [hx + 13, hy + 11, 1.9]]), BELL, { shift: -1 }); F.piece(ring([hx - 1, hy - 17], 3.6, 3.4, 1.6), BELL);
   F.line([[hx - 6, hy - 11], [hx - 9, hy - 1], [hx - 7, hy + 8]], 'teal4', HB); F.line([[hx - 5, hy - 9], [hx - 8, hy + 1]], 'teal5', HB);
   const v = F.piece(poly([[hx - 2, hy - 7], [hx + 5, hy - 8.4], [hx + 10, hy - 3], [hx + 10, hy + 5], [hx + 5, hy + 9], [hx - 2, hy + 8], [hx - 4, hy + 1]], { smooth: true }), VOID, { cast: 0 }); eyes(F, hx + 4, hy + 0.6, { shape: 'pipes', eye: 'teal0', glow: 'teal2', on: v, flare: k });
@@ -80,5 +80,5 @@ const r = reactions(() => dredger(0), 0.8);
 // A crane's hook at the end of its chain (its middle is a little above the ground).
 const whook = () => { const F = new Fig(56, 76), M = mat('iron', 3, 5, 6, 7, 8), x = 28, y = 10; F.piece(ring([x, y - 2], 4.6, 4.6, 1.9), C.ironD); F.piece(poly([[x - 5, y + 3], [x + 5, y + 3], [x + 7, y + 13], [x - 7, y + 13]]), C.woodD, { bev: 2.4 }); const A = [[x, y + 13, 3.6], [x, y + 24, 3.8]]; for (let i = 0; i <= 12; i++) { const a = -PI * 0.62 + i / 12 * PI * 1.42; A.push([x + 2 - cos(a + 0.35) * -13 - 6, y + 36 + sin(a + 0.35) * 13, 4.4 - Math.max(0, i - 7) * 0.62]); } F.piece(chain(A), M);
   F.piece(poly([[x - 7, y + 16], [x + 7, y + 16], [x + 7, y + 19], [x - 7, y + 19]]), C.ironD); return F.frame(28, 60); };
-export default { mon_wilds: { dredger_walk: () => HALF.map((t) => dredger(t)), dredger_attack: () => [dredger(0, 0), dredger(0, 1), dredger(0, 2)], dredger_hit: r.hit, dredger_die: r.die, dredger_end: () => [0, 1, 2, 3, 4].map(suitDown) },
+export default { mon_wilds: { dredger_walk: () => HALF.map((t) => dredger(t)), dredger_attack: () => blow(dredger), dredger_hit: r.hit, dredger_die: r.die, dredger_end: () => [0, 1, 2, 3, 4].map(suitDown) },
   arrive: { netheap: () => [0, 1, 2, 3].map(netheap), whook: () => [whook()], wanchor: () => Array.from({ length: 16 }, (_, n) => wanchor(n)) } };

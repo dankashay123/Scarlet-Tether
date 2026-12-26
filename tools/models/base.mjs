@@ -29,6 +29,53 @@ export const bobAt = (t) => (Math.floor(t * 2) % 4 < 2 ? 2 : 0);
 // Walk frames from half steps: t = 0, 0.5, ... 3.5.
 export const HALF = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5];
 
+// Round 220: poses between the poses. A model picks each number of a pose by "wind-up, strike or rest"; written as
+// PV(isWind, isStrike, wind, strike, rest) the same line also gives anything in between. Outside tween() PV simply picks.
+// tween([w, k, r], fn) draws fn with every PV mixed by those weights (they add up to 1; a weight past 1 overshoots).
+let TW = null;
+export const tweening = () => TW;
+export const PV = (w, k, A, B, C) => (TW ? blend(A, B, C) : w ? A : k ? B : C);
+export const tween = (W, fn) => { const was = TW; TW = W; try { return fn(); } finally { TW = was; } };
+export function blend(A, B, C) {
+  const [w, k, r] = TW;
+  if (typeof A === 'number' && typeof B === 'number' && typeof C === 'number') return A * w + B * k + C * r;
+  if (Array.isArray(A) && Array.isArray(B) && Array.isArray(C) && A.length === B.length && B.length === C.length) {
+    const o = A.map((v, i) => blend(v, B[i], C[i]));
+    // A hand goes from the wind-up to the strike round the shoulder, not straight through the chest.
+    if (w > 0 && k > 0 && o.length === 2 && typeof o[0] === 'number') { const dx = B[0] - A[0], dy = B[1] - A[1]; if (Math.hypot(dx, dy) > 9) { const u = 4 * w * k * 0.2, n = dy >= 0 ? [dy, -dx] : [-dy, dx]; o[0] += n[0] * u; o[1] += n[1] * u; } }
+    return o;
+  }
+  if (A && B && C && [A, B, C].every((q) => typeof q === 'object' && !Array.isArray(q))) return Object.fromEntries(Object.keys(k >= w && k >= r ? B : w >= r ? A : C).map((q) => [q, blend(A[q], B[q], C[q])]));
+  return k >= w && k >= r ? B : w >= r ? A : C;
+}
+// The nine frames of an attack: 0 1 the wind-up building, 2 and 3 it held (3 drawn back further), 4 the swing on its
+// way, 5 the blow, 6 carried past it, 7 8 back to the walk. `reared` draws frame 3; strike is the model's number for the blow.
+export const blow = (fn, strike = 2, reared = () => tween([1.16, 0, -0.16], () => fn(0, 1))) => [
+  tween([0.42, 0, 0.58], () => fn(0, -1)), tween([0.8, 0, 0.2], () => fn(0, 0)), fn(0, 0), reared(),
+  tween([0.46, 0.54, 0], () => fn(0, strike)), fn(0, strike), tween([-0.07, 1.07, 0], () => fn(0, strike)),
+  tween([0, 0.52, 0.48], () => fn(0, strike)), tween([0, 0.16, 0.84], () => fn(0, -1)),
+];
+
+// The same for the bodies posed by an object of numbers (saintModel): the pose u of the way from a to b (past 1 it
+// overshoots). A key only one of them has goes over from its usual value in D.
+const POSE0 = { bob: 0, legs: [0, 0], lift: [0, 0], bend: [0, 0], cape: 0, lean: 0, aim: 0, halo: 0, reach: 0, nod: [0, 0], ph: 0 };
+export function between(a, b, u, D = {}) {
+  const o = {}, mix = (p, q) => (typeof p === 'number' && typeof q === 'number' ? p + (q - p) * u : Array.isArray(p) && Array.isArray(q) && p.length === q.length ? p.map((v, i) => mix(v, q[i])) : u < 0.5 ? p : q), leg = (v) => (typeof v === 'number' ? [-v, v] : v);
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const z = D[k] ?? POSE0[k], p = a[k] ?? z, q = b[k] ?? z; o[k] = k === 'legs' ? mix(leg(p), leg(q)) : mix(p, q); }
+  if (o.bob != null) o.bob = Math.round(o.bob); if (o.halo != null) o.halo = Math.round(o.halo); if (o.lift) o.lift = o.lift.map((v) => Math.max(0, v)); if (o.bend) o.bend = o.bend.map((v) => Math.max(0, v));
+  return o;
+}
+// The nine frames of blow() for such a body: rest, wind-up, wind-up held, strike (all poses); draw makes the frame.
+export const blowPose = (draw, r, w, w2, k) => [between(r, w, 0.45), between(r, w, 0.85), w, w2, between(w2, k, 0.55), k, between(w2, k, 1.07), between(k, r, 0.5), between(k, r, 0.85)].map(draw);
+
+// Round 220: a hero's reactions, from the key poses. draw makes a frame of a pose, rest is how he stands.
+// The flinch, six frames: thrown back (0), folding (1, 2), the foot that catches him (3), up again (4, 5).
+export const flinch = (draw, [a, b, c], rest = {}, D) => [a, between(a, b, 0.5, D), b, between(b, c, 0.5, D), c, between(c, rest, 0.55, D)].map(draw);
+// The dash, eight frames: crouch, push, two of the long stretch, its height, the foot reaching (0 to 5), then the skid (6, 7).
+export const dashing = (draw, [a, b, c], rest = {}, D) => [between(rest, a, 0.6, D), a, between(a, b, 0.55, D), b, { ...b, ph: 2.4, cape: (b.cape || 0) + 1, bob: (b.bob || 0) - 1, halo: (b.halo || 0) - 1 }, between(b, c, 0.55, D), c, between(c, rest, 0.5, D)].map(draw);
+// The death, ten frames: struck, staggering, knees going, on his knees (4, 5: the head sinks), then over onto his front.
+export const falling = (draw, [a, b, k], D) => { const over = { ...k, haloAt: [80, 0] }, ref = draw(k), at = (rot, dx, dy) => posedFrame(() => draw(over), ref, { rot, dx, dy }); return [draw(a), draw(between(a, b, 0.5, D)), draw(b), draw(between(b, k, 0.6, D)), draw(k), draw({ ...k, nod: [1.2, 2.2], lean: (k.lean || 0) + 1, haloAt: [13, -3] }), at(0.36, 1, 0), at(0.86, 3, 1), at(1.5, 4, 2), at(1.4, 4, 2)]; };
+
 // Hit reactions and deaths for any model. make() draws the model at rest;
 // the same scene is re-rendered tipped back about its feet, so lighting and
 // outlines stay right. Frames are cropped to their pixels, anchor at the feet.
@@ -56,7 +103,7 @@ export const rear = (make, rot = -0.14, dx = -2, dy = 0) => posedFrame(make, mak
 export function reactions(make, heavy = 0, flat = false) {
   const k = 1 - heavy * 0.55;
   return {
-    hit: () => { const ref = make(); return [posedFrame(make, ref, { rot: -0.26 * k, dx: -2 }), posedFrame(make, ref, { rot: -0.12 * k, dx: -2 })]; },
+    hit: () => { const ref = make(), at = (q, rot, dx) => { const m = () => tween([q, 0, 1 - q], make); return posedFrame(m, ref, { rot: rot * k, dx }); }; return [at(0.12, -0.15, 0), at(0.28, -0.27, -2), at(0.18, -0.15, -2), at(0.06, -0.05, 0)]; }, // round 220: knocked back, held, coming up again
     // Struck, buckling, then flat on its back.
     die: () => { const ref = make(); return flat ? [
       posedFrame(make, ref, { rot: -0.6, dx: -2, mid: true }),

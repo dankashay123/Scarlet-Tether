@@ -110,9 +110,10 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // BUILD names this version. Raise it whenever a round ships: assets load
 // with it in their URL (so phones never keep stale sheets), and a running
 // game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '219';
+const BUILD = '220';
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '220': ['FOES FIGHT MORE SMOOTHLY. EVERY COMMON, RARE AND ELITE FOE NOW WINDS UP, STRIKES AND RECOVERS IN NINE STEPS, SO A BLOW IS EASIER TO SEE COMING.', 'CROWDS STAND AS SEPARATE FIGURES. THEY FACE DIFFERENT WAYS, BREATHE, SHIFT THEIR WEIGHT AND COME AT YOU IN A LOOSE LINE.', 'ALL THREE CLASSES DASH, FLINCH AND FALL MORE SMOOTHLY.', 'PETS WALK, HOP AND FLY PROPERLY, AND REST WHEN YOU STAND STILL. BIRDS LAND.'],
   '219': ['THE HOLLOW MOOR, THE SALLOW FEN, THE ASHFIELDS AND THE SALTREACH ARE LAID OUT AGAIN. EVERY LANDMARK LOOKS LIKE THE PLACE IT IS NAMED AFTER.', 'SNOW AND ASH NOW DRIFT AGAINST BANKS AND ROADS, AND THE GROUND OF EACH REGION SHOWS BETWEEN THEM.', 'THE NAME OF A LANDMARK YOU FIND SHOWS ON A SMALL PLATE AT THE TOP. IT NO LONGER COVERS THE FIGHT.', 'ERRANDS OUT IN THE REGIONS SAY CLEARLY WHERE TO GO, AND THEY PAY MORE. PAST STATION VI THE PAY GROWS WITH YOUR DEEPEST STATION.'],
   '218': ['TARMOUTH, BERA\'S HARBOUR, IS A NEW REGION. THE WEST GATE LEADS THERE ONCE THE STORY IS DONE AND STATION VI IS CLEARED. IT HAS A CAMP, LANDMARKS, A HUNT, A NIGHT PROCESSION AND ITS OWN ELITE.', 'CORVIN, BERA AND ILSE EACH HAVE A STORY TO FINISH ONCE THEY TRUST YOU. NOW AND THEN TWO OF THEM QUARREL IN ONE DESCENT.', 'THE SIXTH GRAVE HAS THREE NEW ROOMS. AFTER THREE KILLS THE TALLYMAN CAN COUNT YOU TWICE: A MUCH HARDER FIGHT THAT PAYS MORE.', 'NEW CHARACTERS SEE ONE NEW THING AT A TIME IN THE FIRST HOUR.', 'LAST STANDS ARE CLOSER TO EACH OTHER IN LENGTH, AND A WARDEN TIRES IF ONE GOES ON TOO LONG.'],
   '217': ['ANOTHER SAINT: FROM STATION IV, A SAINT FROM ANOTHER TOWN MAY BE DOWN THERE TOO. THEY FILL THEIR OWN TOLL, AND WHOEVER IS FIRST GETS THE FIRST SHARE OF THE WARDEN. GO TOGETHER, TAKE THEIR SACK OR FIGHT THEM. THEY REMEMBER WHAT YOU DO.', 'LAST STANDS: AT THE DEEPEST STATIONS A WARDEN GETS UP ONCE MORE, WITH A NEW ATTACK OF ITS OWN.', 'TACK, BY THE NEEDLE TABLE IN VAEL, HAS THREE ERRANDS ABOUT THE SEAMSTRESS. THE LAST ONE PAYS WITH A NEW LOOK.', 'GRAFTS SHOW ON YOUR SAINT, AND WHAT THEY TAKE IS EASIER TO SEE.', 'THREE NEW LOOKS, ONE FROM EACH OF THE OTHER SAINTS ONCE THEY ARE A FRIEND.'],
@@ -371,6 +372,11 @@ setTimeout(checkBuild, 4000);
 setInterval(checkBuild, 240000); // round 161: a long session in town picks up a new build too
 addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); });
 let SPR, PAL, IMG = {}, WHITE = {}, TINT = {};
+// Coloured silhouettes: the rare (blue), elite (gold) and illusion (violet) auras. Round 220: made when a sheet is first drawn
+// with one (populate asks ahead), as each is a whole copy of the sheet in memory.
+const AURA = { blue: '#5ab4ff', gold: '#ffd155', violet: '#b07aff' };
+function silhouette(im, col) { const t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const x = t.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, t.width, t.height); return t; }
+function auraOf(k, sheet) { const T0 = (TINT[k] = TINT[k] || {}); if (!T0[sheet] && AURA[k] && IMG[sheet]) T0[sheet] = silhouette(IMG[sheet], AURA[k]); return T0[sheet]; }
 async function loadAssets() {
   SPR = await (await fetch(`assets/sprites/sprites.json?v=${BUILD}`)).json();
   PAL = SPR.palette;
@@ -383,12 +389,7 @@ async function loadAssets() {
       const x = c.getContext('2d'); x.drawImage(im, 0, 0);
       x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
       WHITE[name] = c;
-      // Coloured silhouettes for the rare (blue) and elite (gold) auras.
-      if (name.startsWith('mon_') || name === 'risen' || name === 'gravewarden' || name === 'town2') for (const [k, col] of name === 'town2' ? [['black', '#07040b']] : [['blue', '#5ab4ff'], ['gold', '#ffd155'], ['violet', '#b07aff']]) {
-        const t = document.createElement('canvas'); t.width = im.width; t.height = im.height;
-        const tx = t.getContext('2d'); tx.drawImage(im, 0, 0); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = col; tx.fillRect(0, 0, t.width, t.height);
-        (TINT[k] = TINT[k] || {})[name] = t;
-      }
+      if (name === 'town2') (TINT.black = TINT.black || {}).town2 = silhouette(im, '#07040b');
       ok();
     };
     // Round 117: a sheet that fails to load is asked for again (four tries) before the load gives up; with 73 sheets
@@ -618,14 +619,15 @@ function lookSheet(base, dye = looks().dye, halo = looks().halo) {
 }
 function frameOf(sheet, anim, i) { const a = SPR[sheet].anims[anim]; return a[((i % a.length) + a.length) % a.length]; }
 // Draw a frame with its anchor at pixel (x, y). Default anchor: sheet anchor, else bottom-centre.
-function spr(sheet, anim, i, x, y, { flip = false, white = false, tint = null, alpha = 1, ax, ay, c = ctx } = {}) {
+function spr(sheet, anim, i, x, y, { flip = false, white = false, tint = null, alpha = 1, ax, ay, c = ctx, dip = 0 } = {}) { // dip (round 220): the upper part of a figure sinks that many pixels, a breath
   const s = SPR[sheet], f = frameOf(sheet, anim, i);
   const axx = ax ?? f.ax ?? s.anchorX ?? Math.floor(f.w / 2), ayy = ay ?? f.ay ?? s.anchorY ?? f.h - 1;
   const img = tint ? TINT[tint][sheet] : white ? WHITE[sheet] : IMG[sheet];
   if (NOTE_R && c === ctx && f.w * f.h < 9000) { const m = ctx.getTransform(); NOTE_R.push([m.e + x - (flip ? f.w - axx : axx), m.f + y - ayy, f.w, f.h, 1]); }
   if (alpha !== 1) c.globalAlpha = alpha;
   x = Math.round(x); y = Math.round(y);
-  if (flip) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(img, f.x, f.y, f.w, f.h, -(f.w - axx), y - ayy, f.w, f.h); c.restore(); }
+  if (dip) { const h = Math.round(ayy * 0.62), dx = flip ? -(f.w - axx) : x - axx; if (flip) { c.save(); c.translate(x, 0); c.scale(-1, 1); } c.drawImage(img, f.x, f.y + h, f.w, f.h - h, dx, y - ayy + h, f.w, f.h - h); c.drawImage(img, f.x, f.y, f.w, h, dx, y - ayy + dip, f.w, h); if (flip) c.restore(); }
+  else if (flip) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(img, f.x, f.y, f.w, f.h, -(f.w - axx), y - ayy, f.w, f.h); c.restore(); }
   else c.drawImage(img, f.x, f.y, f.w, f.h, x - axx, y - ayy, f.w, f.h);
   if (alpha !== 1) c.globalAlpha = 1;
 }
@@ -2952,11 +2954,16 @@ function populate() {
 // Round 197: a pack stands in a loose group, not in one heap of the same picture. Foes that start on top of each other
 // step apart (no rolls, so a resumed run has the same places); bodies still hidden stay where they are.
 function packSpread() {
-  const L = enemies.filter((e) => !e.boss && !e.def.fly), by = new Map(); for (const e of L) { const k = e.room; if (!by.has(k)) by.set(k, []); by.get(k).push(e); }
-  for (const g of by.values()) for (let it = 0; it < 10; it++) { let moved = false;
-    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { const a = g[i], b = g[j]; let dx = b.x - a.x, dy = (b.y - a.y) * 1.5; if (Math.abs(dx) > 40 || Math.abs(dy) > 40) continue; let d = Math.hypot(dx, dy); const min = Math.min(38, Math.max(23, (a.r + b.r) * 1.35)); if (d >= min) continue; if (d < 0.5) { const q = whash(i, j, 197) * 6.2832; dx = Math.cos(q); dy = Math.sin(q); d = 1; }
-      const m = (min - d) * 0.5 / d; for (const [e, s] of [[a, -1], [b, 1]]) { if (e.arr) continue; const x = e.x + dx * m * s, y = e.y + dy * m * s / 1.5; if (!boxSolid(x, y, e.r + 2) && (!room.zone || roomOf(x, y) === e.room || roomOf(e.x, e.y) !== e.room)) { e.x = x; e.y = y; moved = true; } } }
+  const L = enemies.filter((e) => !e.boss), by = new Map(), wide = (a, b) => (a.elite || b.elite ? 1 : 1.25 + 0.6 * whash(a.sid ?? 0, b.sid ?? 0, 220)); // round 220: a crowd of one kind stands at odd distances, wider than before; fliers too
+  // First each common foe is thrown a little way from where it was put, so two crowds on one spot mix instead of one lying flat against the other.
+  for (const e of L) if (!e.elite && !e.arr) { const q = whash(e.sid ?? 0, 7, 220) * 6.2832, d = 8 + 26 * whash(e.sid ?? 0, 8, 220), x = e.x + Math.cos(q) * d, y = e.y + Math.sin(q) * d * 0.7; if (!boxSolid(x, y, e.r + 2) && !boxSolid(x, y, 4) && !boxSolid((x + e.x) / 2, (y + e.y) / 2, 4)) { e.x = x; e.y = y; } }
+  for (const e of L) { const k = e.room; if (!by.has(k)) by.set(k, []); by.get(k).push(e); }
+  for (const g of by.values()) for (let it = 0; it < 16; it++) { let moved = false;
+    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { const a = g[i], b = g[j]; let dx = b.x - a.x, dy = (b.y - a.y) * 1.5; if (Math.abs(dx) > 46 || Math.abs(dy) > 46) continue; let d = Math.hypot(dx, dy); const min = Math.min(46, Math.max(23, (a.r + b.r) * 1.35) * wide(a, b)); if (d >= min) continue; if (d < 0.5) { const q = whash(i, j, 197) * 6.2832; dx = Math.cos(q); dy = Math.sin(q); d = 1; }
+      const m = (min - d) * 0.5 / d; for (const [e, s] of [[a, -1], [b, 1]]) { if (e.arr) continue; const x = e.x + dx * m * s, y = e.y + dy * m * s / 1.5; if (!boxSolid(x, y, e.r + 2) && !boxSolid(x, y, 4)) { e.x = x; e.y = y; moved = true; } } }
     if (!moved) break; }
+  for (const e of L) if (!e.arr && !e.def.fly && boxSolid(e.x, e.y, 4)) unstick(e, walkR(e)); // nobody waits inside a pillar
+  for (const e of L) if (e.elite) auraOf(e.tier === 'elite' ? 'gold' : 'blue', e.def.sheet); // their rims are made now, not when they first come into view
 }
 // Round 196: some rare and elite packs are not there until the Saint comes near. They break out of coffins (which stand
 // in the room, shut), drop from the vault, dig up through the floor or gather out of the air. Until then they are held
@@ -3408,6 +3415,15 @@ function drawArrival(e) {
     if (v <= 0) { ctx.beginPath(); ctx.rect(p.x - 160, y0 - 400, 320, 400); ctx.clip(); } ctx.translate(Math.round((p.x - e.x) * (1 - v)), Math.round((y0 - e.y) * (1 - v) + (1 - u * (2 - u)) * h - Math.sin(v * Math.PI) * 10)); drawEnemy(e); return true; }
   if (K === 'mist') { const k = Math.min(1, e.t / 0.9), h = spriteTop(e) + 10; ctx.beginPath(); for (let y = -8; y < h; y += 3) if (whash(e.sid || 1, y, 7) < k * 1.1) ctx.rect(e.x - 90, e.y - y, 180, 3); ctx.clip(); ctx.globalAlpha = 0.4 + 0.6 * k; ctx.translate(Math.round(Math.sin(e.t * 40) * (1 - k) * 2), 0); drawEnemy(e); return true; }
   return false;
+}
+// Round 220: no two of a crowd stand, turn or walk quite alike. ownK is a foe's own number, 0 to 1.
+const ownK = (e) => (e.ownN ??= e.sid != null ? whash(e.sid, 3, 220) : Math.random());
+// A sleeper stands on its own two feet, breathes, looks the other way for a while, shifts its weight or tries its weapon.
+// Returns [anim, frame, face, dip].
+function sleepPose(e, walk, atk, n) {
+  const k = ownK(e), per = 3.4 + k * 3.8, T0 = game.time + k * 40, c = Math.floor(T0 / per), t = T0 - c * per, q = whash(e.sid ?? 0, c, 221), f0 = [1, 5, 2, 6][Math.floor(k * 4) % 4] * n >> 3, face = e.pricked ? e.face : q < 0.5 ? -1 : 1, left = per - t, dip = (T0 * 0.8) % 1 < 0.45 ? 1 : 0;
+  if (!e.still && left < 0.9) { const u = 1 - left / 0.9, kind = Math.floor(whash(e.sid ?? 0, c, 222) * 3); if (kind === 1) return [walk, f0 + Math.floor(u * n / 2), face, 0]; if (kind === 2 && SPR[e.def.sheet].anims[atk].length === 9) return [atk, [8, 0, 1, 1, 0, 8][Math.min(5, Math.floor(u * 6))], face, 0]; }
+  return [walk, f0, face, dip];
 }
 // Wake a sleeper and its pack.
 const STILL_SHARE = 0.07;
@@ -4316,7 +4332,7 @@ function drawCritters(cx, cy) {
     const moving = Math.abs(c.vx) + Math.abs(c.vy) > 1;
     if (c.kind === 'crab') spr('salt', 'crab', moving ? Math.floor(game.real * 10) % 2 : 0, c.x, c.y);
     else if (c.kind === 'frog') spr('salt', 'frog', moving ? 1 : 0, c.x, c.y, { flip: c.vx < 0 });
-    else if (c.kind === 'hare') spr('pets', 'hare', moving ? 1 + Math.floor(game.real * 10) % 3 : 0, c.x, c.y, { flip: c.vx < 0 });
+    else if (c.kind === 'hare') spr('pets', moving ? 'hare' : 'hare_idle', moving ? Math.floor(game.real * 15 + c.x * 0.01) % 8 : petStand('hare', game.real + (c.seat ??= Math.random() * 9))[1], c.x, c.y, { flip: c.vx < 0 });
     else if (c.kind === 'gull') spr('salt', 'gull', moving ? Math.floor(game.real * 8) % 2 : 0, c.x, c.y - (moving ? 26 : 0), { flip: c.vx < 0 });
     else spr('mon_common', 'rat_walk', moving ? Math.floor(game.real * 12) : 0, c.x, c.y, { flip: c.vx < 0 });
   }
@@ -6902,8 +6918,8 @@ function renderPlush() {
   const fh = frameOf(sh, 'idle', 0).h, sc = Math.max(1, Math.min(3, Math.floor((C.h - 84) / fh))), cx = Math.round(C.x + C.w / 2), fy = C.y + C.h - 34;
   ctx.fillStyle = PAL.ink3; ctx.fillRect(cx - 34, fy, 68, 6); ctx.fillStyle = PAL.ink2; ctx.fillRect(cx - 30, fy + 6, 60, 4);
   if (P.tab === 3) { const D0 = DASHES.find((q) => q.id === pick(3)), tk = D0 && D0.rgb ? tintKey(sh, D0.rgb) : null;
-    for (let k = 3; k >= 1; k--) { ctx.save(); ctx.translate(cx - k * 12 * sc, fy); ctx.scale(sc, sc); spr(sh, 'dash', 1, 0, 0, tk ? { tint: tk, alpha: 0.5 - k * 0.1 } : { white: true, alpha: 0.5 - k * 0.1 }); ctx.restore(); } }
-  ctx.save(); ctx.translate(cx, fy); ctx.scale(sc, sc); spr(sh, P.tab === 3 ? 'dash' : 'idle', P.tab === 3 ? 1 : Math.floor(game.real * 5), 0, 0); ctx.restore();
+    for (let k = 3; k >= 1; k--) { ctx.save(); ctx.translate(cx - k * 12 * sc, fy); ctx.scale(sc, sc); spr(sh, 'dash', 3, 0, 0, tk ? { tint: tk, alpha: 0.5 - k * 0.1 } : { white: true, alpha: 0.5 - k * 0.1 }); ctx.restore(); } }
+  ctx.save(); ctx.translate(cx, fy); ctx.scale(sc, sc); spr(sh, P.tab === 3 ? 'dash' : 'idle', P.tab === 3 ? 3 : Math.floor(game.real * 5), 0, 0); ctx.restore();
   const H0 = HALOS.find((q) => q.id === pick(1)); if (H0 && H0.earn && !LOWFX) twinkles(cx, fy - (frameOf(sh, 'idle', 0).ay ?? fh) * sc + 6 * sc, 5 * sc, 0.2, 4, 2);
   if (P.tab === 2) { const T0 = TRAILS.find((q) => q.id === pick(2)), c0 = T0 && T0.rgb ? T0.rgb : BOLT_FX[(G && G.xskin) || null].trail, ph = (game.real * 0.9) % 1, bx = Math.round(C.x + 12 + ph * (C.w - 24)), by = fy - Math.round(fh * sc * 0.55);
     ctx.save(); ctx.beginPath(); ctx.rect(C.x, C.y, C.w, C.h); ctx.clip(); ctx.strokeStyle = `rgba(${c0},0.7)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - 34, by); ctx.stroke(); ctx.fillStyle = `rgb(${c0})`; ctx.fillRect(bx - 2, by - 2, 6, 4); ctx.fillStyle = PAL.white; ctx.fillRect(bx + 2, by - 1, 2, 2); ctx.restore(); }
@@ -9468,7 +9484,7 @@ function renderKin() {
   parchment(B.x, B.y, B.w, B.h, { torn: 4, seed: 21, folds: false });
   // who it is, in a niche, moving
   const a = G0.alcove; ctx.fillStyle = PAL.outline; ctx.fillRect(a.x - 1, a.y - 1, a.w + 2, a.h + 2); ctx.fillStyle = PAL.ink1; ctx.fillRect(a.x, a.y, a.w, a.h); ctx.fillStyle = PAL.ink2; for (let k = 0; k < 4; k++) ctx.fillRect(a.x + 6 + k * 5, a.y + a.h - 6 - k * 4, a.w - 12 - k * 10, 5); for (const x of [a.x, a.x + a.w - 5]) { ctx.fillStyle = PAL.stone4; ctx.fillRect(x, a.y, 5, a.h); ctx.fillStyle = PAL.stone3; ctx.fillRect(x, a.y, 2, a.h); }
-  { const t = game.real - Q.t, hit = t % 5 < 0.62, n = kinAnim(id), f = hit ? (t % 5 < 0.2 ? 0 : t % 5 < 0.38 ? 1 : 2) : Math.floor(t * 8) % 8, x = Math.round(a.x + a.w / 2 - 2), y = a.y + a.h - 9; glowRGB(x, y - 30, 60, '255,190,110', 0.35); ctx.save(); ctx.beginPath(); ctx.rect(a.x + 5, a.y, a.w - 10, a.h); ctx.clip(); spr('captive', `${n}_${hit ? 'attack' : 'walk'}`, f, x, y); ctx.restore(); }
+  { const t = game.real - Q.t, hit = t % 5 < 0.62, n = kinAnim(id), f = hit ? blowAt(9, t % 5, 0.34, t % 5 < 0.34 ? null : t % 5 - 0.34) : Math.floor(t * 8) % 8, x = Math.round(a.x + a.w / 2 - 2), y = a.y + a.h - 9; glowRGB(x, y - 30, 60, '255,190,110', 0.35); ctx.save(); ctx.beginPath(); ctx.rect(a.x + 5, a.y, a.w - 10, a.h); ctx.clip(); spr('captive', `${n}_${hit ? 'attack' : 'walk'}`, f, x, y); ctx.restore(); }
   let y = a.y + a.h + 6; text(C0.short, a.x + a.w / 2, y, INK.line, { outline: null, align: 'center', title: true }); y += 14; text(fitText(K.who, lw), a.x + a.w / 2, y, INK.soft, { ...ink, align: 'center' }); y += 13;
   const lo = KIN_XP[lv - 1], hi = KIN_XP[lv]; gauge(a.x + 6, y, a.w - 12, 7, lv > 9 ? 1 : (X.x - lo) / (hi - lo), 'gold', {}); y += 12; text(lv > 9 ? 'BOND 10' : `BOND ${lv}. ${X.x - lo} OF ${hi - lo}`, a.x + a.w / 2, y, INK.line, { ...ink, align: 'center' }); if (y + 18 < B.y + B.h) text(fitText(lv > 9 ? 'KNOWS ALL SIX' : `+${(lv - 1) * KIN_UP}% DAMAGE`, lw), a.x + a.w / 2, y + 9, INK.soft, { ...ink, align: 'center' });
   HOLD_TIPS.push({ x: a.x, y: a.y + a.h, w: a.w, h: B.y + B.h - a.y - a.h, title: 'BOND', text: `FOES KILLED WHILE THEY ARE WITH YOU RAISE THE BOND. EACH LEVEL MAKES THEM HIT ${KIN_UP}% HARDER. THEIR BLOWS ALSO GROW WITH YOUR OWN DAMAGE. AT A HIGH BOND THEY DO ABOUT A TENTH OF THE WORK BESIDE A STRONG SAINT. LEVELS 2, 5 AND 8 TEACH THEM SOMETHING AND START A PART OF THEIR STORY. AT 10 THEY KNOW ALL SIX SKILLS.` });
@@ -9662,7 +9678,7 @@ function captiveTick(dt) {
   A.stuck = A.moving ? 0 : A.stuck + dt; if (A.stuck > 1.2) { A.stuck = 0; A.tg = null; A.lookT = 0.8; if (!e) { A.x = p.x; A.y = p.y + 2; } }
 }
 function drawAlly(A = game.ally) {
-  if (!A) return; const a = A.st === 'bye' ? Math.max(0, Math.min(1, (4 - A.t) * 1.2)) : 1, who = A.comp ? kinAnim(A.id) : A.id, anim = A.atk ? `${who}_attack` : `${who}_walk`, i = A.atk ? (A.atk.hit ? 2 : A.atk.t > A.K.wind * 0.5 ? 1 : 0) : A.moving ? Math.floor(A.animT * 11) : 2;
+  if (!A) return; const a = A.st === 'bye' ? Math.max(0, Math.min(1, (4 - A.t) * 1.2)) : 1, who = A.comp ? kinAnim(A.id) : A.id, anim = A.atk ? `${who}_attack` : `${who}_walk`, i = A.atk ? blowAt(9, A.atk.t, A.K.wind, A.atk.hit ? Math.max(0, A.atk.t - A.K.wind) : null) : A.moving ? Math.floor(A.animT * 11) : 2;
   A.cast = ['captive', anim, i, A.face < 0, 1]; // round 203: its shadow, and a thin gold ring so it is never taken for a foe
   for (let q = 0; q < 28; q++) { const t = q / 28 * Math.PI * 2 + game.time * 0.4; if (q % 7 < 4) px2(A.x + Math.cos(t) * 14, A.y + Math.sin(t) * 5.5, '255,209,85', 0.75 * a, 1); }
   spr('captive', anim, i, A.x, A.y, { flip: A.face < 0, alpha: a });
@@ -9835,7 +9851,7 @@ function rivalBeaten(e) {
   game.slowmo = Math.max(game.slowmo || 0, 0.35); sfx('legend', { gap: 0.3, vol: 0.8 }); later(2.4, () => rareSay(`${K.short} WILL COME BACK STRONGER.`, 3)); persist();
 }
 function drawRival(A = game.rival) {
-  const Q = A.Q, id = A.id, K = A.K, a = A.out != null && Q.st === 'gone' ? Math.max(0, Math.min(1, A.out * 1.4)) : 1; let anim = `${id}_idle`, i = Math.floor(A.animT * 5); if (A.kneel) { anim = `${id}_die`; i = 1; } else if (A.atk) { anim = `${id}_attack`; i = A.atk.hit ? 2 : A.atk.t > K.wind * 0.5 ? 1 : 0; } else if (A.moving) { anim = `${id}_walk`; i = Math.floor(A.animT * (Q.st === 'flee' ? 15 : 12)); }
+  const Q = A.Q, id = A.id, K = A.K, a = A.out != null && Q.st === 'gone' ? Math.max(0, Math.min(1, A.out * 1.4)) : 1; let anim = `${id}_idle`, i = Math.floor(A.animT * 5); if (A.kneel) { anim = `${id}_die`; i = 1; } else if (A.atk) { anim = `${id}_attack`; i = blowAt(9, A.atk.t, K.wind, A.atk.hit ? Math.max(0, A.atk.t - K.wind) : null); } else if (A.moving) { anim = `${id}_walk`; i = Math.floor(A.animT * (Q.st === 'flee' ? 15 : 12)); }
   A.cast = ['rival', anim, i, A.face < 0, 1]; const gold = Q.st === 'with'; for (let q = 0; q < 28; q++) { const t = q / 28 * Math.PI * 2 + game.time * 0.4; if (q % 7 < (gold ? rivalTold(id) ? 7 : 4 : 2)) px2(A.x + Math.cos(t) * 14, A.y + Math.sin(t) * 5.5, gold ? '255,209,85' : K.rgb, 0.75 * a, 1); } // round 217: broken while they are on their own, gold and nearly whole beside you
   if (Q.st === 'flee') spr('rival', 'pack', 0, A.x - A.face * 9, A.y - 18 + (Math.floor(A.animT * 12) % 4 < 2 ? 1 : 0), { flip: A.face < 0 }); spr('rival', anim, i, A.x, A.y, { flip: A.face < 0, alpha: a }); if (A.fl.length) drawRivalShots(A);
 }
@@ -11637,7 +11653,7 @@ function houseLight(q, i) {
   else { rareSay(`${H.n} OF ${H.c.length}. ${H.n === 2 && H.s.length ? 'THE SHEETS HAVE MOVED.' : H.n === 3 && H.s.length ? 'IT CAN GET UP UNDER ANY SHEET.' : H.n === H.c.length - 1 ? 'ONE MORE.' : 'IT WALKS FASTER.'}`, 2.6); }
 }
 function drawTenant(w) {
-  const S = SPR.mon_guest.anims, over = room.house.over; let an = 'tenant_walk', i = Math.floor(w.w / 11); if (w.st === 'reach') { an = 'tenant_attack'; i = w.t < HOUSE.wind * 0.5 ? 0 : w.t < HOUSE.wind ? 1 : 2; } else if (over) { an = 'tenant_die'; i = Math.min(2, Math.floor((1 - w.a) * 3)); }
+  const S = SPR.mon_guest.anims, over = room.house.over; let an = 'tenant_walk', i = Math.floor(w.w / 11); if (w.st === 'reach') { an = 'tenant_attack'; i = blowAt(9, w.t, HOUSE.wind, w.t < HOUSE.wind ? null : w.t - HOUSE.wind); } else if (over) { an = 'tenant_die'; i = Math.min(2, Math.floor((1 - w.a) * 3)); }
   const n = S[an].length, sway = w.held ? Math.round(Math.sin(game.real * 1.3) * 1.4) : 0; spr('mon_guest', an, ((i % n) + n) % n, Math.round(w.x) + sway, Math.round(w.y), { flip: w.f < 0, alpha: w.a }); w.cast = null;
 }
 // The light of a burning candle: a warm pool with a clear edge, for that edge is where the tenant stops.
@@ -12628,11 +12644,12 @@ function updateEnemy(e, dt) {
 }
 
 function moveEnemy(e, dt, dx, dy, dist) {
-  const d = e.def, sp = d.speed * e.speedK * e.slowK * (e.still ? 1.5 : 1) * (gf('lamp') ? 1.15 : 1);
+  const d = e.def, com = !e.elite && !e.boss, own = ownK(e), sp = d.speed * (com ? 0.93 + 0.14 * own : 1) * e.speedK * e.slowK * (e.still ? 1.5 : 1) * (gf('lamp') ? 1.15 : 1);
   let vx = 0, vy = 0;
   const way = !d.fly && d.move !== 'flee' ? foeWay(e, dt, dist) : null; // round 202: round a corner; round 210: as soon as something stands between
   const to = (k) => { if (way && k > 0) { vx = way[0] * sp * k; vy = way[1] * sp * k; return; } vx = dx / dist * sp * k; vy = dy / dist * sp * k; };
-  if (d.move === 'chase' || (way && d.move === 'circle')) to(1);
+  if (com && !way && d.move === 'chase' && dist > 70) { const a = Math.atan2(dy, dx) + (own - 0.5) * 1.3 * Math.min(1, (dist - 70) / 130); vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; } // round 220: a crowd comes on in a loose line, each a little to its own side, and closes in at the end
+  else if (d.move === 'chase' || (way && d.move === 'circle')) to(1);
   else if (d.move === 'kite' || d.move === 'fly') {
     if (way) to(1); else if (dist < d.keep - 15) to(-0.9); else if (dist > d.keep + 25) to(1);
     else { const s = (Math.sin(e.animT * 0.7 + e.x) > 0 ? 1 : -1) * (e.turn || 1); vx = -dy / dist * sp * 0.6 * s; vy = dx / dist * sp * 0.6 * s; }
@@ -12643,9 +12660,9 @@ function moveEnemy(e, dt, dx, dy, dist) {
     if (dist < 160) to(-1.1); else { vx = Math.cos(e.animT) * sp * 0.4; vy = Math.sin(e.animT * 1.3) * sp * 0.4; }
     if (e.hp < e.maxHp) { e.escape = (e.escape ?? 12) - dt; if (e.escape <= 0) { rings.push({ x: e.x, y: e.y - 10, t: 0, max: 0.6, r: 30, color: '154,106,230' }); playFx('fx', 'smoke', e.x, e.y - 8, 12); e.dead = true; e.escaped = true; toast('THE IMP ESCAPED', 2); return; } }
   }
-  if (!d.fly) for (const o of awake) {
-    if (o === e || o.dead || o.state === 'spawn') continue;
-    const ox = e.x - o.x, oy = e.y - o.y, od = Math.hypot(ox, oy), min = e.r + o.r + 3;
+  const room4 = com && dist > 70 ? 1.6 : 1; for (const o of awake) {
+    if (o === e || o.dead || o.state === 'spawn' || !o.def.fly !== !d.fly) continue;
+    const ox = e.x - o.x, oy = e.y - o.y, od = Math.hypot(ox, oy), min = (e.r + o.r + 3) * (o.elite ? 1 : room4);
     if (od > 0 && od < min) { vx += ox / od * 80 * (1 - od / min); vy += oy / od * 80 * (1 - od / min); }
   }
   e.vx = vx; e.vy = vy;
@@ -13999,7 +14016,7 @@ function drawPfx(ground) {
     if (!ground && tal('mark')) for (const e of enemies) if (e.markT > game.time && !e.dead && Math.abs(e.x - P.x) < 340 && Math.abs(e.y - P.y) < 220) { const y = e.y - spriteTop(e) - 8, b = 5 + (Math.floor(game.real * 6) % 2) * 2; for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { px2(e.x + sx * b, y + sy * b, FXR.blood[2], 0.9); px2(e.x + sx * (b - 2), y + sy * b, FXR.blood[3], 0.9); px2(e.x + sx * b, y + sy * (b - 2), FXR.blood[3], 0.9); } }
     if (!ground && ((P.wardT || 0) > game.time || (P.vowT || 0) > game.time || (P.sanctT || 0) > game.time)) { const R0 = (P.vowT || 0) > game.time ? FXR.iron : (P.wardT || 0) > game.time ? FXR.gold : FXR.holy, rr = 22 + Math.sin(game.real * 6) * 1.5; for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2 + game.real * 1.5; if (i % 9 > 6) continue; px2(P.x + Math.cos(a) * rr, P.y - 18 + Math.sin(a) * rr * 1.1, R0[i % 9 === 3 ? 0 : 2], 0.85, i % 9 === 3 ? 2 : 1); } }
   }
-  for (const f of pfx) {
+  for (const f of pfx) { if (f.t < 0) continue;
     if (!!f.ground !== ground) continue;
     const k = f.t / f.max, R = dimR(f.ramp);
     if (f.kind === 'hzmark') { hzMark(f.mat, f.x, f.y, f.r, 2, Math.min(1, (f.max - f.t) / 0.9)); continue; } // round 197
@@ -14054,7 +14071,7 @@ function drawPfx(ground) {
 }
 function drawPfxGlow() {
   { const L = lastOn(), e = game.warden; if (L && !e.under) { glowRGB(e.x, e.y - 6, 58, L.D.rgb, 0.3 + 0.1 * Math.sin(game.real * 3)); for (const p of L.props || []) if (p.anim === 'candlemass_low' && !p.frame) glowRGB(p.x, p.y - 14, 46, '255,192,74', 0.6 + 0.08 * Math.sin(game.real * 11 + p.x)); if (L.pulls) glowRGB(L.dx, L.dy - 30, 60, L.D.rgb, 0.5); } }
-  for (const f of pfx) {
+  for (const f of pfx) { if (f.t < 0) continue;
     const k = f.t / f.max, R = dimR(f.ramp);
     if (f.kind === 'muzzle') glowRGB(f.x, f.y, 16 * (1 - k), R[2], 0.7);
     if (f.kind === 'hit' && !f.small) glowRGB(f.x, f.y, (f.crit ? 24 : 12) * (1 - k), R[2], f.crit ? 0.55 : 0.35);
@@ -15590,8 +15607,11 @@ function updatePets(dt) {
       vemit(p.x + rand(-13, 13), p.y - rand(0, 8), { n: 1, ramp: P.ramp === 'psy' ? PSY_RAMPS[Math.floor(Math.random() * 7)] : P.ramp, sp: 6, up: rand(24, 44), life: 0.8, size: 2, glow: 4 }); } }
   if (id) {
     const tx = p.x - p.face * 20, ty = p.y + 5; if (!PETF.on || Math.hypot(tx - PETF.x, ty - PETF.y) > 160) { PETF.x = tx; PETF.y = ty; PETF.on = true; }
-    const d = Math.hypot(tx - PETF.x, ty - PETF.y); PETF.moving = d > 3; PETF.t += dt; if (PETF.hop > 0) PETF.hop -= dt;
-    if (d > 3) { const v = Math.min(d, (50 + d * 3) * dt); PETF.x += (tx - PETF.x) / d * v; PETF.y += (ty - PETF.y) / d * v; PETF.face = tx > PETF.x ? 1 : -1; } else PETF.face = p.face;
+    const d = Math.hypot(tx - PETF.x, ty - PETF.y), was = PETF.moving; let v = 0; PETF.moving = d > (was ? 3 : 7); PETF.t = PETF.moving ? 0 : PETF.t + dt; if (PETF.hop > 0) PETF.hop -= dt; // round 220: t is how long it has stood
+    if (PETF.moving) { v = Math.min(d / Math.max(dt, 0.001), 50 + d * 3); PETF.x += (tx - PETF.x) / d * v * dt; PETF.y += (ty - PETF.y) / d * v * dt; PETF.face = tx > PETF.x ? 1 : -1; } else PETF.face = p.face;
+    // Round 220: a bird that has caught up comes down and stands; air is how high it still is.
+    const F = PET_BY[id].fly, sits = F && !!(SPR.pets && SPR.pets.anims[`${id}_idle`]); PETF.air = !sits ? 1 : PETF.moving ? Math.min(1, (PETF.air ?? 1) + dt * 7) : PETF.t > 0.35 ? Math.max(0, (PETF.air ?? 1) - dt * 3.2) : PETF.air ?? 1;
+    PETF.ph = ((PETF.ph || 0) + dt * (F ? (PETF.moving ? 21 : sits ? 17 : 10) : Math.max(11, Math.min(20, v * 0.2)))) % 8;
   } else PETF.on = false;
   if (game.scene !== 'wound' || p.hp <= 0) return;
   const T0 = (p.petT ||= {}), every = (k, s0) => { T0[k] = (T0[k] || 0) + dt; if (T0[k] >= s0) { T0[k] = 0; return true; } return false; }, from = PETF.on ? PETF : p, t = p.target && !p.target.dead ? p.target : null;
@@ -15606,8 +15626,15 @@ function updatePets(dt) {
   if (pet('lamb') && every('lamb', 4) && p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.01); act('lamb', null, 'bleat', { gap: 11.5 }); rings.push({ x: p.x, y: p.y - 4, t: 0, max: 0.5, r: 26, color: '120,220,130', flat: true }); vemit(p.x, p.y - 12, { n: 4, ramp: 'life', sp: 14, up: 40, life: 0.6, size: 2, glow: 4, spread: 6 }); }
 }
 // A pet as a list icon: its 36 px sprite at two thirds, feet a little under the ring's centre.
-function petIcon(id, x, y, fr = 0, k = 0.67) { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k); spr('pets', id, fr, 0, 0); ctx.restore(); }
-function drawPet() { const id = petShown(); if (!id || !PETF.on || !SPR.pets || !SPR.pets.anims[id]) return; spr('pets', id, PET_BY[id].fly || PETF.moving ? Math.floor(PETF.t * 6) % 4 : 0, PETF.x, PETF.y - (PETF.hop > 0 ? Math.round(Math.sin((1 - PETF.hop / 0.24) * Math.PI) * 3) * 2 : 0), { flip: PETF.face < 0 }); }
+// Round 220: eight frames of going and eight of standing (`<id>_idle`: 0 to 3 breathing, 4 to 7 something it does now and
+// then). t runs on; a moth, the wisp and the cherub never settle and hang on slower wings.
+function petStand(id, t) { if (!SPR.pets.anims[`${id}_idle`]) return [id, Math.floor(t * 9) % 8]; const c = t % 6.2; return [`${id}_idle`, c < 5.4 ? Math.floor(c * 3) % 4 : 4 + Math.min(3, Math.floor((c - 5.4) * 5))]; }
+function petIcon(id, x, y, fr = 0, k = 0.67) { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k); if (SPR.pets.anims[`${id}_idle`]) spr('pets', `${id}_idle`, fr, 0, 0); else spr('pets', id, fr * 2, 0, 0); ctx.restore(); }
+function drawPet() {
+  const id = petShown(); if (!id || !PETF.on || !SPR.pets || !SPR.pets.anims[id]) return; const F = PET_BY[id].fly, sits = !!SPR.pets.anims[`${id}_idle`], go = PETF.moving || (F && (!sits || PETF.air > 0)), [an, fr] = go ? [id, Math.floor(PETF.ph || 0)] : petStand(id, PETF.t);
+  const down = go && F && sits ? Math.round((1 - PETF.air) * (id === 'rubricowl' ? 4 : 8)) : 0, hop = PETF.hop > 0 ? Math.round(Math.sin((1 - PETF.hop / 0.24) * Math.PI) * 6) : 0;
+  spr('pets', an, fr, PETF.x, PETF.y + down - hop, { flip: PETF.face < 0 });
+}
 // The Tithe Cat: a foe may drop an Indulgence.
 function maybeIndul(e, ch) { if (autoSkip() || !pet('tithecat') || game.yard || e.minion || e.illusion || rng() >= ch) return; drops.push({ kind: 'indul', x: e.x, y: e.y, z: 8, vx: rand(-40, 40), vy: rand(-20, 30), vz: rand(90, 140), t: 0 }); }
 function pickIndul() { SAVE.indul = indul() + 1; persist(); toast('INDULGENCE FOUND', 2.4); game.toastColor = '#d4b0ff'; sfx('legend', { gap: 0.2, vol: 0.7 }); }
@@ -15690,7 +15717,7 @@ function renderStore() {
   // The card: the pet in the frame, what it does, which slots are in use, and its buttons.
   inset(C.x, C.y, C.w, C.h); const P = list[S.sel]; if (!P) return;
   const has = own.includes(P.id), eq = E[kind].includes(P.id), sz = Math.max(44, Math.min(64, Math.round(C.h * 0.27))), S0 = { x: C.x + 8, y: C.y + 8, w: sz, h: sz }, tx = S0.x + sz + 8, tw = C.x + C.w - 8 - tx;
-  pieceFrame(S0, null, STORE_RGB, () => { const k = sz >= 56 ? 1.5 : 1; ctx.scale(k, k); spr('pets', P.id, Math.floor(game.real * 5) % 4, 0, P.fly ? 20 : 13); }); // fliers hover higher in their frames
+  pieceFrame(S0, null, STORE_RGB, () => { const k = sz >= 56 ? 1.5 : 1; ctx.scale(k, k); const [an, fr] = petStand(P.id, game.real); spr('pets', an, fr, 0, P.fly && an === P.id ? 20 : 13); }); // fliers hover higher in their frames
   let y = S0.y + 2; for (const l of wrapW(P.name, tw).slice(0, 2)) { text(l, tx, y, PAL.white, { bold: true }); y += 12; }
   text(`${kind === 'battle' ? 'BATTLE PET' : 'DROP PET'}${P.hero ? ` FOR ${heroName(P.hero)}` : ''}`, tx, y + 1, PAL.stone1, small); y += 11;
   text(has ? (eq ? 'EQUIPPED' : 'OWNED') : `PRICE: ${P.price} ${indul() >= P.price ? '' : '(NOT ENOUGH)'}`.trim(), tx, y + 1, has ? PAL.flame1 : indul() >= P.price ? '#d4b0ff' : PAL.blood0, small);
@@ -16328,7 +16355,7 @@ const picFoeK = (e) => ((e.sunT || 0) > game.time ? 1.5 : 1) * (player && player
 function picTie(e, dmg) { const r = e.tie; if (!r || TIE_HIT || r.t >= r.max) return; TIE_HIT = true; RELIC_HIT = true; try { for (const o of [...r.L]) if (o !== e && !o.dead) hurtEnemy(o, dmg * 0.3, false, 0, 0, 0, { share: true, kind: 'relic', status: true }); } finally { TIE_HIT = false; RELIC_HIT = false; } }
 const PIC_MIGHT = [['eclipse', 'candles', 'thread'], ['bell', 'sower', 'grave']], picMight = (i) => PIC_MIGHT[i].reduce((k, id) => k * (winPic(id) ? 1.06 : 1), 1);
 function drawPicRelic(r) { // among the figures: a shade that rose, a stand of wheat
-  if (r.kind === 'risen') { const A = SPR[r.sheet] && SPR[r.sheet].anims, hit = r.hit != null && r.t - r.hit < 0.22, an = hit && A[`${r.id}_attack`] ? `${r.id}_attack` : `${r.id}_walk`; if (!A || !A[an]) return; const u = Math.min(1, r.t / 0.6), al = 0.72 * Math.min(1, u * 1.5, (r.max - r.t) / 0.5), f = hit ? 2 : Math.floor(r.t * 9); ctx.save(); ctx.beginPath(); ctx.rect(r.x - 90, r.y - 160, 180, 164); ctx.clip(); ctx.translate(Math.round(r.x), Math.round(r.y + (1 - u) * 34)); ctx.scale(r.sc, r.sc); spr(r.sheet, an, f, 0, 0, { flip: r.flip, alpha: al, tint: tintKey(r.sheet, '58,34,104') }); ctx.globalAlpha = al * 0.4; spr(r.sheet, an, f, 0, 0, { flip: r.flip, alpha: al * 0.4 }); ctx.restore(); ctx.globalAlpha = 1; return; }
+  if (r.kind === 'risen') { const A = SPR[r.sheet] && SPR[r.sheet].anims, hit = r.hit != null && r.t - r.hit < 0.22, an = hit && A[`${r.id}_attack`] ? `${r.id}_attack` : `${r.id}_walk`; if (!A || !A[an]) return; const u = Math.min(1, r.t / 0.6), al = 0.72 * Math.min(1, u * 1.5, (r.max - r.t) / 0.5), f = hit ? blowAt(A[an].length, 0, 1, r.t - r.hit) : Math.floor(r.t * 18); ctx.save(); ctx.beginPath(); ctx.rect(r.x - 90, r.y - 160, 180, 164); ctx.clip(); ctx.translate(Math.round(r.x), Math.round(r.y + (1 - u) * 34)); ctx.scale(r.sc, r.sc); spr(r.sheet, an, f, 0, 0, { flip: r.flip, alpha: al, tint: tintKey(r.sheet, '58,34,104') }); ctx.globalAlpha = al * 0.4; spr(r.sheet, an, f, 0, 0, { flip: r.flip, alpha: al * 0.4 }); ctx.restore(); ctx.globalAlpha = 1; return; }
   const u = Math.min(1, r.t / 0.5), a = Math.min(1, (r.max - r.t) / 0.4); ctx.globalAlpha = a; for (let k = 0; k < 13; k++) { const h = Math.round((13 + (k * 7) % 6) * u), x = r.x - 18 + k * 3, y = r.y + [0, 4, -4, 2, -2][k % 5], w = Math.sin(game.time * 2.2 + r.ph + k * 0.5) * 1.6 + (typeof windAt === 'function' ? windAt(x, y) * 1.2 : 0); for (let j = 0; j < h; j++) { const X = Math.round(x + w * (j / 14) ** 2); ctx.fillStyle = j > h - 7 ? (j % 2 ? PAL.gold1 : PAL.gold2) : j < 3 ? PAL.gold4 : PAL.sand1; ctx.fillRect(j > h - 7 && j % 2 ? X - 1 : X, Math.round(y - j), j > h - 7 && j % 2 ? 3 : 1, 1); } } ctx.globalAlpha = 1;
 }
 function drawPics(ground) { // the thread, the candles round the Saint and the dark of the sun
@@ -17700,7 +17727,7 @@ function updatePlayer(dt) {
     if (p.dashT <= 0 && (sb('stride', 2) || p.stepTrail)) skillFx.push({ kind: 'trail', rite: p.stepTrail ? p.trailRite || null : null, seed: rng() * 9, x0: p.dashX, y0: p.dashY, x1: p.x, y1: p.y, t: 0, max: p.stepTrail ? 3 + wound('riteStep') : 2, tick: 0, k: p.stepTrail ? 4 * (1 + wound('riteStep') * 0.5) * (p.trailRite === 'step' && mSyn('step') ? 1.3 : 1) : 1 });
     if (p.dashT <= 0 && p === player) { p.skidT = game.time + 0.09; sfx('land', { gap: 0.1 }); kickDust(p.x, p.y, p.dashDx, p.dashDy, 7); } // round 194: he plants a foot and skids
     p.ghostT -= dt;
-    if (p.ghostT <= 0) { p.ghostT = 0.025; ghosts.push({ x: p.x, y: p.y, face: p.face, i: Math.floor((T.dash.time - p.dashT) / T.dash.time * 3), t: 0 }); }
+    if (p.ghostT <= 0) { p.ghostT = 0.025; ghosts.push({ x: p.x, y: p.y, face: p.face, i: dashAt(p), t: 0 }); }
     p.anim = 'dash';
   } else {
     const k = (p.slowT > 0 ? 0.55 : 1) * (game.buff && game.buff.kind === 'haste' ? 1.5 : 1) * (p.rootT > 0 ? 0 : 1);
@@ -17725,7 +17752,7 @@ function die() {
   sfx('death'); AUDIO.set([]);
   nums = []; bolts = []; // the world holds still while the Saint falls: clear what hung in the air
   game.state = 'dead'; game.deathT = 0;
-  if (player && game.scene === 'wound') { addPfx({ kind: 'beam', x: player.x, y: player.y, max: 1.2, ramp: 'gold' }); addPfx({ kind: 'quake', x: player.x, y: player.y, r: 70, max: 0.8, ramp: 'holy', ground: true }); if (!LOWFX) { vemit(player.x, player.y - 20, { n: 26, ramp: 'gold', sp: 14, up: 50, life: 1.6, grav: -24, size: 2, glow: 5, spread: 10 }); vemit(player.x, player.y - 10, { n: 12, ramp: 'holy', sp: 10, up: 30, life: 1.4, grav: -20, size: 2, glow: 4, spread: 8 }); } } // round 183: the Saint falls in Vael's gold and blue, light rising out of him
+  if (player && game.scene === 'wound') { addPfx({ kind: 'beam', x: player.x, y: player.y, t: -0.62, max: 1.2, ramp: 'gold' }); /* round 220: the light comes once the Saint is down */ addPfx({ kind: 'quake', x: player.x, y: player.y, r: 70, max: 0.8, ramp: 'holy', ground: true }); if (!LOWFX) { vemit(player.x, player.y - 20, { n: 26, ramp: 'gold', sp: 14, up: 50, life: 1.6, grav: -24, size: 2, glow: 5, spread: 10 }); vemit(player.x, player.y - 10, { n: 12, ramp: 'holy', sp: 10, up: 30, life: 1.4, grav: -20, size: 2, glow: 4, spread: 8 }); } } // round 183: the Saint falls in Vael's gold and blue, light rising out of him
   if (inHall() === 'past') { const P = pastPay(room.hall); bankRun(false); game.receipt.past = P; persist(); return; } // round 210
   SAVE.deaths = (SAVE.deaths || 0) + 1; censerCheck();
   SAVE.lastDeath = rng() < 0.25 ? 'A STAIRCASE' : game.lastHit === 'gravewarden' ? "A GRAVEWARDEN'S SHIELD" : 'A RISEN WITH NO LOWER JAW';
@@ -17816,7 +17843,7 @@ function update(realDt) {
     awake = [];
     for (const e of enemies) if (!e.dead) {
       const far = Math.abs(e.x - player.x) + Math.abs(e.y - player.y);
-      if (e.asleep) { if (far < (e.arr ? ARR_FAR : gf('lamp') ? 600 : 300) || (e.hp < e.maxHp && far < 700)) wake(e); else { if (far < 460) e.face = player.x < e.x ? -1 : 1; continue; } }
+      if (e.asleep) { if (far < (e.arr ? ARR_FAR : gf('lamp') ? 600 : 300) || (e.hp < e.maxHp && far < 700)) wake(e); else { if (far < (e.elite ? 460 : 330 + ownK(e) * 90)) { e.face = player.x < e.x ? -1 : 1; e.pricked = true; } continue; } }
       else if (far > 600 && !e.boss && e.state === 'move' && e.type !== 'imp') { e.asleep = true; continue; }
       awake.push(e);
       safe(`enemy ${e.type}`, () => updateEnemy(e, dt), () => { e.dead = true; });
@@ -18487,30 +18514,33 @@ function gemRing(front, glowOnly) {
   for (const o of P) if (o.s >= 0 === front) sprC('gems', 'gem_mote', o.c * 5 + o.q.r, o.x, o.y);
 }
 function drawPlayer() { gemRing(false); candleRing(false); drawSaint(); gemRing(true); candleRing(true); }
+// Round 220: six frames of a dash over its length (6 and 7 are the skid after it), and when each frame of the Saint's fall ends.
+const dashAt = (p) => Math.max(0, Math.min(5, Math.floor((1 - p.dashT / (T.dash.time * (p.dashLen || 1))) * 6)));
+const DIE_AT = [0.07, 0.14, 0.22, 0.31, 0.43, 0.6, 0.68, 0.75, 0.83];
 function drawSaint() {
   const p = player; drawSkinAura(p);
   const fps = p.anim === 'dash' ? 18 : p.anim === 'run' ? 16 : 6;
   let i = Math.floor(p.animT * fps);
-  if (p.anim === 'dash') i = Math.min(2, Math.floor((T.dash.time - p.dashT) / T.dash.time * 3));
+  if (p.anim === 'dash') i = dashAt(p);
   const blink = p.iframes > 0 && p.hurt > 0 && Math.floor(game.real * 30) % 2 === 0;
-  if (p.anim === 'idle' && (p.skidT || 0) > game.time) { p.anim = 'dash'; i = 2; }
+  if (p.anim === 'idle' && (p.skidT || 0) > game.time) { p.anim = 'dash'; i = p.skidT - game.time > 0.045 ? 6 : 7; }
   if ((p.castT || 0) > (p.castPrev || 0)) p.castMax = p.castT; p.castPrev = p.castT || 0; // a cast just began: its length paces the four cast frames
   // Hand-posed reactions over the move cycle: death, a rite cast, a flinch.
   let anim = p.anim;
-  if (game.state === 'dead' || p.hp <= 0) { anim = 'die'; i = Math.min(3, Math.floor((game.deathT || 0) / 0.13)); }
+  if (game.state === 'dead' || p.hp <= 0) { anim = 'die'; const t = game.deathT || 0; i = DIE_AT.findIndex((q) => t < q); if (i < 0) i = DIE_AT.length; }
   // Round 122: the Vesper's own poses: a whirl (spinning round, turned to the other side each half turn), a
   // throw, a clash, each over the move cycle; then his casts, flinches and eight-frame cuts.
   else if (isMelee() && (p.spinUntil || 0) > game.time) { anim = 'spin'; const k = Math.floor(game.time * 26) % 8; i = k; p.spinFlip = k >= 4; }
   else if (isMelee() && p.poseA && game.time - p.poseA.t < p.poseA.dur && p.anim !== 'dash') { anim = p.poseA.anim; i = Math.min(3, Math.floor((game.time - p.poseA.t) / p.poseA.dur * 4)); }
   else if (p.anim !== 'dash' && (p.castT || 0) > 0) { anim = 'cast'; i = Math.min(3, Math.floor((1 - p.castT / (p.castMax || 0.3)) * 4)); }
-  else if (p.anim !== 'dash' && p.hurt > 0.1) { anim = 'hit'; i = p.hurt > 0.24 ? 0 : p.hurt > 0.17 ? 1 : 2; }
+  else if (p.anim !== 'dash' && p.hurt > 0.1) { anim = 'hit'; i = Math.max(0, Math.min(5, Math.floor((0.3 - p.hurt) * 30))); }
   else if (isAnch() && p.anim === 'idle' && (p.raiseT || 0) > game.time && SPR[saintBase()] && SPR[saintBase()].anims.raise) { anim = 'raise'; const t = game.time - (p.raise0 || 0); i = t < 0.08 ? 0 : (p.raiseT - game.time) < 0.1 ? 2 : 1; }
   else if (p.anim !== 'dash' && p.swingT > 0 && isMelee() && p.rainT > 0 && p.penRite === 'hundredblows') { anim = 'flurry'; i = Math.floor(game.time * 28) % 4; } // round 123: the Thousand Cuts
   else if (p.anim !== 'dash' && p.swingT > 0 && isMelee()) { anim = 'swing'; const t = MELEE.swing - p.swingT; i = t < 0.025 ? 0 : t < 0.07 ? 1 : t < 0.11 ? 2 : t < 0.135 ? 3 : t < 0.18 ? 4 : t < 0.22 ? 5 : t < 0.26 ? 6 : 7; }
   if (G.quiver && anim !== 'die' && !noBow()) spr('weapon', G.quiver, 0, p.x - p.face * 10, p.y - 23 + (anim === 'run' && i % 4 < 2 ? 2 : 0), { flip: p.face < 0 });
   const flip = anim === 'spin' ? (p.face < 0) !== !!p.spinFlip : p.face < 0;
   // Round 194: a blow shoves the whole body back a step; the crossbow's kick rocks it a pixel.
-  const shove = anim === 'hit' ? (i === 0 ? 3 : i === 1 ? 2 : 1) : anim === 'idle' && p.xb && p.xb.recoil > 0.55 ? 1 : 0;
+  const shove = anim === 'hit' ? 3 - (i >> 1) : anim === 'idle' && p.xb && p.xb.recoil > 0.55 ? 1 : 0;
   p.cast = [saintSheet(), anim, i, flip, 1, -p.face * shove]; // round 203
   drawGraft('back'); spr(saintSheet(), anim, i, p.x - p.face * shove, p.y, { flip, white: anim !== 'die' && (p.hurt > 0.25 || blink) }); drawGraft('front'); // round 217
   if (anim === 'die' && game.state === 'dead') { // round 183: the fallen Saint washes gold and his halo lifts away
@@ -18526,7 +18556,7 @@ function drawSaint() {
 function spriteTop(e) { const s = SPR[e.def.sheet], f = s.anims[e.def.walk][0]; return Math.round((f.ay ?? s.anchorY ?? f.h) * (e.scaleK || 1)); }
 // A struck monster flinches for HIT_T seconds; a slain one takes DIE_STEP
 // per frame to fall (longer for elites), lies still a beat, then bursts.
-const HIT_T = 0.16, DIE_STEP = 0.07;
+const HIT_T = 0.2, DIE_STEP = 0.07;
 const dieStep = (e) => DIE_STEP * (e.tier === 'elite' ? 1.6 : 1);
 // Round 158: a Warden dies its own way (tools/deaths.mjs: 16 frames over WDIE.step each), its remains lie there
 // until the level is left (round 161; a soul rises after WDIE.hold s). WDIE_FX adds what a frame cannot: live flames, ripples, embers, sound.
@@ -18712,7 +18742,7 @@ function drawFall(f) {
   if (f.cr) return drawCrumble(f);
   if (f.we) { const e = f.e, a = Math.min(1, (WEND.stay - f.t) / 3), k = e.scaleK || 1; ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(k, k); spr(e.def.sheet, `${e.type}_end`, Math.max(0, f.fi), 0, 0, { flip: e.face < 0, alpha: Math.max(0, a) }); if (f.t < 0.05) spr(e.def.sheet, `${e.type}_end`, 0, 0, 0, { flip: e.face < 0, white: true, alpha: 0.5 }); ctx.restore(); return; }
   const e = f.e, d = e.def, k = e.scaleK;
-  let i = Math.min(2, Math.floor(f.t / dieStep(e))), alpha = e.illusion ? 0.6 : 1;
+  const nd = SPR[d.sheet].anims[d.die].length; let i = nd > 4 ? Math.min(nd - 1, Math.floor(f.t / dieStep(e) * 3)) : Math.min(2, Math.floor(f.t / dieStep(e))), alpha = e.illusion ? 0.6 : 1;
   if (f.wd) { const n = SPR[d.sheet].anims[d.die].length, end = n * WDIE.step + WDIE.hold; i = Math.min(n - 1, Math.floor(f.t / WDIE.step)); if (f.t > end) alpha = Math.max(0.35, 1 - (f.t - end) / 60 * 0.65); } // round 163: remains dim to a third over a minute
   // The first instant of a death washes white over the sprite (round 64: not a solid white shape).
   const draw = (o) => { if (k !== 1) { ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(k, k); spr(d.sheet, d.die, i, 0, 0, o); ctx.restore(); } else spr(d.sheet, d.die, i, e.x, e.y, o); };
@@ -18731,28 +18761,43 @@ function drawRising(e) {
   ctx.beginPath(); ctx.rect(e.x - 160, e.y - 400, 320, 401); ctx.clip();
   ctx.translate(Math.round(Math.sin(game.real * 40) * (1 - u) * 1.5), off); drawEnemy(e);
 }
+// Round 220: which frame of a blow shows. Nine frames (blow() in tools/models/base.mjs): 0 and 1 draw back, 2 and 3 hold, 4 is
+// on its way, 5 lands exactly when the blow does its work, 6 carries past, 7 and 8 come back. A Warden still has three, a class's
+// cast four, a cut eight. t: seconds into the wind-up of W seconds; past: seconds since it landed, null before.
+function blowAt(n, t, W, past) {
+  if (n === 9) {
+    if (past != null) return past < 0.1 ? 5 : past < 0.2 ? 6 : past < 0.3 ? 7 : 8;
+    const sw = Math.min(0.07, W * 0.2), u = t / (W - sw); if (t >= W - sw) return 4;
+    return u < 0.2 ? 0 : u < 0.42 ? 1 : u < 0.6 ? 2 : (t - W * 0.6) % 0.24 > 0.18 ? 2 : 3; // a long hold strains
+  }
+  if (past != null) return n === 8 ? Math.min(7, 2 + Math.floor(past / 0.045)) : n === 4 ? (past < 0.12 ? 2 : 3) : n > 2 ? 2 : 1;
+  return n === 8 ? (t < W * 0.6 ? 0 : 1) : n > 2 ? (t < W / 2 ? 0 : 1) : 0;
+}
+const ACT_BEAT = { volley: 1, spiral: 1, sweep: 1 };
 function drawEnemy(e) {
-  const d = e.def, flip = e.face < 0;
+  const d = e.def; let flip = e.face < 0, dip = 0;
   const nAtk = SPR[d.sheet].anims[d.attack].length, nWalk = SPR[d.sheet].anims[d.walk].length;
   // Walk speed is set per 4-frame cycle, so 8-frame walks step twice as often.
-  let anim = d.walk, i = Math.floor(e.animT * (e.tier === 'elite' ? 7 : 9) * nWalk / 4);
-  if (e.hitT > 0 && d.hit && SPR[d.sheet].anims[d.hit] && (e.state === 'move' || e.state === 'recover' || e.state === 'idle')) { anim = d.hit; i = e.hitT > HIT_T / 2 ? 0 : 1; }
+  let anim = d.walk, i = Math.floor(e.animT * (e.tier === 'elite' ? 7 : 8.2 + ownK(e) * 1.6) * nWalk / 4);
+  const fl = d.hit && SPR[d.sheet].anims[d.hit]; if (e.hitT > 0 && fl && (e.state === 'move' || (e.state === 'recover' && e.t > 0.2) || e.state === 'idle')) { anim = d.hit; i = Math.min(fl.length - 1, Math.floor((1 - e.hitT / HIT_T) * fl.length)); }
   if (d.past && e.state === 'move' && Math.hypot(e.vx || 0, e.vy || 0) < 4) { anim = d.idle || 'idle'; i = Math.floor(e.animT * 5); }
-  if (e.state === 'windup') { anim = d.attack; i = nAtk > 2 ? (e.t < e.atk.windup / 2 ? 0 : 1) : 0; }
-  else if (e.state === 'act' || (e.state === 'recover' && e.t < 0.2)) { anim = d.attack; i = nAtk > 2 ? 2 : 1; }
+  if (e.state === 'windup') { anim = d.attack; i = blowAt(nAtk, e.t, e.atk.windup * (e.cdK < 1 ? 0.8 : 1)); e.acted = false; }
+  else if (e.state === 'act') { anim = d.attack; i = nAtk === 9 ? (e.atk && ACT_BEAT[e.atk.type] ? 5 + Math.floor(e.t * 7) % 2 : e.t < 0.12 ? 5 : 6) : blowAt(nAtk, 0, 1, 0.1); e.acted = true; } // a leap or a volley stays in the blow
+  else if (e.state === 'recover' && anim !== d.hit && (e.t < 0.2 || nAtk === 9 || (nAtk > 3 && e.t < 0.36))) { anim = d.attack; i = blowAt(nAtk, 0, 1, e.t + (e.acted ? 0.1 : 0)); } // and stands in the last pose until it moves again
   if (e.bound > 0) { anim = d.walk; i = 0; }
+  else if (e.asleep && !e.boss && !(e.arr && !e.arr.on) && !d.past) { const [a, f, fc, dp] = sleepPose(e, d.walk, d.attack, nWalk); anim = a; i = f; flip = fc < 0; dip = d.fly ? 0 : dp; }
   const tele = e.state === 'windup' && e.t > e.atk.windup - 0.18 && Math.floor(game.real * 24) % 2 === 0;
   const shake = e.bound > 0 ? Math.round(Math.sin(game.real * 60)) : 0;
   const lift = d.fly ? -6 + Math.round(Math.sin(game.real * 3 + e.x) * 2) : 0;
   const x = Math.round(e.x + shake), y = Math.round(e.y + lift), k = e.scaleK;
   const draw = (o, ox = 0, oy = 0) => {
-    if (k !== 1) { ctx.save(); ctx.translate(x + ox, y + oy); ctx.scale(k, k); spr(d.sheet, anim, i, 0, 0, { flip, ...o }); ctx.restore(); }
-    else spr(d.sheet, anim, i, x + ox, y + oy, { flip, ...o });
+    if (k !== 1) { ctx.save(); ctx.translate(x + ox, y + oy); ctx.scale(k, k); spr(d.sheet, anim, i, 0, 0, { flip, dip, ...o }); ctx.restore(); }
+    else spr(d.sheet, anim, i, x + ox, y + oy, { flip, dip, ...o });
   };
   e.cast = [d.sheet, anim, i, flip, k, shake]; // round 203
   // Rare monsters glow blue, elites gold (illusions a ghostly violet).
   const aura = e.illusion || e.mir ? 'violet' : e.last ? tintKey(d.sheet, e.last.D.rgb) : e.tier === 'rare' ? 'blue' : e.tier === 'elite' ? 'gold' : null;
-  if (aura && TINT[aura] && TINT[aura][d.sheet]) { const a = e.illusion ? 0.5 : 0.6 + 0.4 * Math.sin(game.real * 5 + e.x); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) draw({ tint: aura, alpha: a }, ox, oy); }
+  if (aura && auraOf(aura, d.sheet)) { const a = e.illusion ? 0.5 : 0.6 + 0.4 * Math.sin(game.real * 5 + e.x); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) draw({ tint: aura, alpha: a }, ox, oy); }
   // A hit shows as a white wash over the sprite, not a solid white shape (round 61), so crowds stay readable.
   draw({ alpha: e.illusion ? 0.6 : 1, tint: e.frozen ? stoneKey(d.sheet) : e.umbra ? tintKey(d.sheet, '9,7,16') : null }); if (e.flash > 0) draw({ white: true, alpha: 0.5 });
   if (tele) draw({ white: true, alpha: 0.45 });
