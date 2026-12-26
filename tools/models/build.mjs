@@ -21,6 +21,7 @@ export const and = (a, b) => { const f = (x, y) => a(x, y) && b(x, y); f.bb = a.
 // Leaves lying over one another: the nearest of a jittered grid of leaf points; returns a tone offset.
 export const leaf = (x, y, size, seed) => { let d1 = 99, d2 = 99, k = 0, lx = 0, ly = 0; const X = floor(x / size), Y = floor(y / size); for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const px = (X + i + 0.15 + hash(X + i, Y + j, seed) * 0.7) * size, py = (Y + j + 0.15 + hash(X + i, Y + j, seed + 1) * 0.7) * size, a = hash(X + i, Y + j, seed + 2) * 3.1, dx = x - px, dy = y - py, u = dx * cos(a) + dy * sin(a), v = -dx * sin(a) + dy * cos(a), d = hypot(u * 0.72, v * 1.25); if (d < d1) { d2 = d1; d1 = d; k = hash(X + i, Y + j, seed + 3); lx = dx; ly = dy; } else if (d < d2) d2 = d; } return (k - 0.5) * 1.8 + (d2 - d1 < 0.55 ? 1.8 : lx + ly < -0.8 ? -1 : 0); };
 
+const STILL = typeof process !== 'undefined' && process.env.STILL; // for previews: moving parts drawn into the picture
 export class Art {
   constructor(w, h) { this.w = w; this.h = h; this.r = new Array(w * h).fill(null); this.s = new Float32Array(w * h); }
   set(x, y, r, s) { x = round(x); y = round(y); if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = y * this.w + x; this.r[i] = r; this.s[i] = s; }
@@ -137,7 +138,7 @@ export class Art {
   // Round 206: what moves. part() draws a piece on a layer of its own (n frames of it for a fire or a wheel); the game lays
   // it over the picture and moves it by its kind (`MOVES` in index.html). still: the first frame is drawn into the picture
   // too (a fire whose place is wholly covered by every frame). wick() marks the tip of a candle.
-  part(kind, draw, { n = 1, still = false, line = true } = {}) { const fr = []; for (let i = 0; i < n; i++) { const B = new Art(this.w, this.h); draw(B, i); fr.push(B.frame({ line })); } (this.parts ||= []).push({ kind, fr }); if (still) draw(this, 0); return this; }
+  part(kind, draw, { n = 1, still = false, line = true } = {}) { const fr = []; for (let i = 0; i < n; i++) { const B = new Art(this.w, this.h); draw(B, i); fr.push(B.frame({ line })); } (this.parts ||= []).push({ kind, fr }); if (still || STILL) draw(this, 0); return this; }
   wick(x, y) { (this.wicks ||= []).push([round(x), round(y)]); return this; }
   frame(o = {}) {
     const { w, h } = this, px = new Int16Array(w * h).fill(-1), X = { ...(this.up ? { up: Uint8Array.from(this.up, (q, i) => (q && (this.r[i] === q || /^(grass|moss)$/.test(this.r[i])) ? 1 : 0)) } : {}), ...(this.parts ? { parts: this.parts } : {}), ...(this.wicks ? { wicks: this.wicks } : {}) };

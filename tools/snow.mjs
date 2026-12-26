@@ -6,7 +6,7 @@ import { IDX, FINE } from './palette.mjs';
 import { noise as nz, hash as hh } from './models/build.mjs';
 const R = (ramp, s) => IDX[FINE[ramp][Math.max(0, Math.min(8, Math.round(s)))]];
 export const FALLS = ['city', 'town', 'town2', 'street', 'moor', 'fen', 'ash', 'salt', 'wild', 'camp', 'offer', 'port']; // round 212: the regions too
-const FIGURE = /(walk|kid|odile|vane|pell|crier|hollis|barkeep|beggar|enchanter|plushseller|cat)/, NONE = /^(wallside|wallfoot|quay|setts|bridge|yard|chalk|fence|street\d|gravebed|puddle|worn|decal|heather|lily|scum|ashpatch|saltpan|leaves|needles|pebbles|roots|flower|fringe|frog|crab|pot~|lampole~|furnace~|kiln)/;
+const FIGURE = /(walk|kid|odile|vane|pell|crier|hollis|barkeep|beggar|enchanter|plushseller|cat)/, NONE = /^(wallside|wallfoot|quay|setts|bridge|yard|chalk|fence|street\d|gravebed|puddle|worn|decal|heather|lily|scum|plaguepit|rick|netline|ashpatch|saltpan|leaves|needles|pebbles|roots|flower|fringe|frog|crab|pot~|lampole~|furnace~|kiln)/;
 export function fall(name, f, kind) {
   const { w, h, px } = f, out = new Int16Array(w * h).fill(-1), ink = IDX.outline, at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? -1 : px[y * w + x]), snow = kind === 's';
   if (NONE.test(name)) return { w, h, px: out };

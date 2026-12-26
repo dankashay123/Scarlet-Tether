@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-26, after round 218 (build 218 on `master`). Read
+Last updated 2026-12-26, after round 219 (build 219 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -11,7 +11,7 @@ see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
 
 **Rounds 219 to 228 are polish only: suggest nothing new until they are done.** The rule and the plan for
-all ten rounds are in "Rounds 219 to 228" below. The next round is 219.
+all ten rounds are in "Rounds 219 to 228" below. The next round is 220.
 
 **Build 206 (fixes the owner reported while round 207 was being made):** dry-stone walls and stones could close off parts of a region,
 with landmarks behind them: `clearWays` in `makeRegion` now takes away what blocks a way (`tools/tests/ways.cjs` and `marks.cjs`, keep both
@@ -397,7 +397,7 @@ things until the 10 rounds are up."
 The plan comes from a look at the game on 2026-12-26 (build 218: 39 menus, four regions with all their landmarks, seven fights, seven Wardens, both halls,
 Tarmouth). What was seen is written as seen; what still has to be checked says so.
 
-**Round 219: the regions** (first, because the snow lies on them until 17 January)
+**Round 219: the regions** (done, build 219. Left over: the Abbey Isle's landmarks still use their old layouts, only their snow and name plates changed)
 1. Snow: it is large flat pale patches in two or three tones, the camouflage look the owner dislikes, and it makes all regions look alike. Let it drift against
    walls, trees and roofs, thin out on open ground and be trodden down on the roads, so each region's own ground shows. Check the other three seasons the same way.
 2. The Hollow Moor and the Sallow Fen up to Tarmouth's level: the same landmarks, laid out as places somebody built and used.
@@ -1067,6 +1067,8 @@ Until round 228 is done the plan above decides; ideas for new things in these no
 
 ## History by round
 
+- **Round 219:** the plan's first five. (1) Snow and ash drift (against banks, along road edges, in long tongues drawn out by one wind) and the region's own ground shows between; the flood and the candles were checked. (2) and (3) The landmarks of the moor, the fen, the Ashfields and the Saltreach are laid out as places: each has its own ground (`SITE`) and its own pieces. New art for the Grey Tor, the Cairn Field, the barrows' spoil, the Choir's dam, the sunken chapel, the Black Field's ricks, the Plague Pit with its cart, the Net Yard and the wreck (`places.mjs`).
+  (4) A found landmark's name is a small plate in the top band (`renderPlaceName`). (5) The errands name the place to go to, and pay about twice as much; past Station VI the pay grows with the deepest Station (`rsideGold`). New tests: `places.cjs`, `round219.cjs`. Seen on the way: two rows of pale wrapped bodies in an oval pit read as a mouth at phone size, so they lie lengthwise and half filled in.
 - **Round 218:** the owner: "All" (round 217's five ideas). (1) Last stands: weaker gear could be stuck in one for a minute; they are closer in length and a Warden tires after 22 s. (2) The first hour: tabs, buttons, quests, sites and slips open one after another instead of all at once. (3) Stories for Corvin (his own name on the torn register), Ilse (the last pane) and Bera (the tenth robe), and a descent where two of them quarrel over a body and the player chooses.
   (4) Tarmouth, Bera's harbour: a sixth region with all that belongs to one. (5) The sixth grave: a writing room, a weighing room and a deep shaft, and the Tallyman counting twice, with five graves and called numbers as his last stand. New: `port.mjs`, `tarfolk.mjs`, `saga.mjs`, `count.mjs`, `round218.cjs`.
 - **Round 217:** the owner: "All" (round 216's five ideas). (1) Grafts: all ten show on the body, their costs are felt and seen. (2) The best builds wear their best three grafts (`best.cjs` stage `graft`: +36% for the Saint, +23% the Vesper, +17% the Anchoress), also in the dev BUILD tab. (3) The Seamstress's story: Tack, her apprentice, at the needle table, three quests, the red thread as a look.
