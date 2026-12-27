@@ -8,7 +8,7 @@ const S = process.argv[2], secs = +(process.argv[3] || 60), hero = process.argv[
 require('fs').mkdirSync(`${S}/shots`, { recursive: true });
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(), errs = [];
-  p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400))); await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1300);
+  p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400))); await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1300);
   await p.evaluate(([hero, seed]) => {
     const S = HS.SAVE; HS.tut.on = false; HS.game.dialog = null; S.hero = hero; Object.assign(S, { descents: 40, cleared: 22, lvl: 70, gold: 9e6, embers: 400, vkeys: 9, chrism: [3, 3, 3, 3], indul: 9000, tears: 9, testaments: 20, story: 9, ending: 1, homecoming: 1, vigil: 30 });
     for (let k = 0; k < 40; k++) S.bag.push(HS.rollItem(1 + k % 3, 18)); for (let k = 0; k < 14; k++) { S.gems = [...(S.gems || []), HS.gemMake(k % 5, k % 4)]; HS.winPanes().push(HS.paneMake(k % 4, k % 4)); HS.gaolAdd({ name: `OTTILIE OF THE LAST PEW ${k}`, type: ['seraph', 'golem', 'abbess'][k % 3], affixes: ['swift', 'warded'] }); } HS.pastS().c = 5; HS.applyGear(); HS.persist && HS.persist();

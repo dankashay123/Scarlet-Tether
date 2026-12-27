@@ -9,7 +9,7 @@ const S = process.argv[2], SECS = +(process.argv[3] || 180);
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
-  await p.goto('http://localhost:8123/?fps'); await p.waitForTimeout(900);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?fps`); await p.waitForTimeout(900);
   const W = await p.evaluate(() => HS.W), H = await p.evaluate(() => HS.H);
   const box = await p.evaluate(() => { const r = document.getElementById('screen').getBoundingClientRect(); return { l: r.left, t: r.top, k: r.width / HS.W }; });
   const tap = (x, y) => p.mouse.click(box.l + x * box.k, box.t + y * box.k);

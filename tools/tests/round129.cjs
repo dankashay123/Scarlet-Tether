@@ -7,7 +7,7 @@ const { chromium } = (() => { try { return require('/opt/node-tools/node_modules
   const b = await chromium.launch(); const errs = [], out = {};
   const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   out.k = await p.evaluate(() => {
     const R = {}, foe = { boss: false, burn: 0, bound: 0 }; // the Confessor stands in (round 130 took the Stride's factor out)
     const wear = (id, n, other) => { HS.SAVE.equip = {}; HS.VSETS[id].slots.slice(0, n).forEach((sl) => { const it = HS.makeItem(sl, 4, 'X', undefined, 12); it.set = id; HS.SAVE.equip[sl] = it; });
