@@ -38,6 +38,15 @@ function tree(v) {
   else { root(A, [[cx - 14, g], [cx - 20, 40], [cx - 6, 24], [cx + 12, 26], [cx + 20, 40], [cx + 10, 50]], 8, 3, 4); crown(A, [[cx - 18, 24, 9, 0.8], [cx - 4, 16, 10, 0.2], [cx + 13, 18, 10, 0.8], [cx + 25, 30, 8, 1.6]], 5); for (let i = 0; i < 26; i++) for (let j = 0; j < 3; j++) A.set(cx - 12 + i, 25 + j + round(sin(i * 0.3)), 'cloth', 3.6 + j + (i % 5 === 0 ? 1 : 0)); tag(A, cx + 3, 30); } // curled up, its head wrapped in cloth against the bells
   A.grass(cx - 18, cx + 18, g + 1, { h: 5, seed: v, ramp: 'grass', base: 5.4 }); for (let k = 0; k < 12; k++) { const x = cx - 20 + hh(k, v, 3) * 40; A.set(x, g + hh(k, v) * 2, 'crimson', 4.6); A.set(x + 1, g + hh(k, v) * 2, 'crimson', 5.8); } return A.frame();
 }
+// Round 238: the sapling the Grafted Bow plants: 0 a sprout, 1 half grown, 2 in leaf with its fruit, 3 bent back to throw, 4 let go, 5 bare.
+function sap(i) {
+  const A = new Art(38, 46), g = 42, cx = 19, m = oval(cx, g - 1, 8 - (i === 0 ? 2 : 0), 3); A.rim(m); A.fill(m, 'earth', 5.4, (x, y) => (y - g) * 0.3 + (hh(x >> 1, y, 3) > 0.7 ? -1 : 0)); const lean = i === 3 ? -5 : i === 4 ? 5 : 0;
+  if (i === 0) { root(A, [[cx, g - 2], [cx + 1, g - 7], [cx - 1, g - 12]], 2.4, 1.4, 1); crown(A, [[cx - 3, g - 13, 3, 0.4], [cx + 3, g - 14, 3, 0]], 3); return A.frame(); }
+  const top = i === 1 ? 24 : 14, X = (y) => cx + lean * ((g - y) / 30); root(A, [[cx, g - 2], [X(32) + 1, 32], [X(top + 8) - 1, top + 8], [X(top), top]], 4, 2, 2); root(A, [[X(26), top + 12], [X(20) - 5, top + 5], [X(18) - 8, top + 2]], 2.4, 1.2, 4); root(A, [[X(26), top + 10], [X(20) + 5, top + 4], [X(18) + 8, top + 3]], 2.4, 1.2, 5);
+  if (i < 5) crown(A, i === 1 ? [[cx - 5, top + 2, 4, 0.8], [cx + 5, top + 2, 4, 1], [cx, top - 1, 5, 0]] : [[X(18) - 8, top + 3, 6, 1], [X(18) + 8, top + 3, 6, 1.2], [X(12), top - 3, 7.4, 0], [X(18), top + 6, 5, 1.6]], 6);
+  if (i === 2 || i === 3) for (const [x, y] of [[-7, 7], [6, 8], [1, 2]]) { const q = oval(X(18) + x, top + y, 2, 2); A.rim(q); A.fill(q, 'ember', 3, (a, b) => (a - X(18) - x) * 0.7 + (b - top - y) * 0.7); }
+  return A.frame();
+}
 function plot(i) {
   const A = new Art(150, 112), g = 104, cx = 92;
   // the ground dug for it
@@ -59,5 +68,26 @@ function plot(i) {
   // the stake with the tag, written already
   A.beam([cx + 33, 104], [cx + 33, 78], 2.6, { base: 5 }); const t = rect(cx + 26, 72, cx + 41, 82); A.rim(t); A.fill(t, 'bone', 3.6, (x, y) => (y - 72) * 0.12); if (i < 6) for (let k = 0; k < 3; k++) for (let j = 0; j < 11 - k * 3; j++) if (j % 4) A.set(cx + 28 + j, 74 + k * 3, 'ink', 3); return A.frame();
 }
-function white() { const A = new Art(92, 108), g = 104, cx = 46; A.tree(cx, g, 66, 5.6, { ramp: 'shroud', base: 5, seed: 11, depth: 4, spread: 0.64, fork: 0.42, knot: false }); bloom(A, [[cx - 22, 40, 13, 1.4], [cx + 22, 38, 13, 1.6], [cx, 24, 15, 0.4], [cx - 14, 26, 13, 0], [cx + 14, 24, 13, 0.4], [cx - 30, 52, 8, 1.8], [cx + 30, 50, 8, 2], [cx, 44, 12, 1.2]], 6); A.grass(cx - 14, cx + 14, g, { h: 5, seed: 2, ramp: 'grass', base: 5.2 }); petals(A, 26, cx - 28, cx + 28, g - 4, g + 2, 5); return A.frame(); }
-export default { plant: { root0: () => [root0()], root1: () => [root1()], root2: () => [root2()], tag0: () => [tree(0)], tag1: () => [tree(1)], tag2: () => [tree(2)], plot: () => [0, 1, 2, 3, 4, 5, 6].map(plot), white: () => [white()] } };
+// The tree in Vael (round 238: it grows, and it changes with the season). v = how grown (0 to 2) * 5 + season: 0 none of
+// them, 1 snow (bare, snow lying on it), 2 flood (in full flower, petals coming down), 3 the candle weeks (candles set in
+// it), 4 ash (its leaves turned). `apple`: the six kinds it drops (order of APPLES in index.html), then each bitten into.
+function white(v) {
+  const k = floor(v / 5), sn = v % 5, H = [66, 80, 94][k], w = [92, 112, 136][k], h = [108, 128, 156][k], A = new Art(w, h), g = h - 4, cx = w >> 1, q = H / 66, b = sn === 1 ? 0.52 : 1;
+  A.tree(cx, g, H, 5.6 + k * 1.5, { ramp: 'shroud', base: 5, seed: 11, depth: 4 + (k > 1 ? 1 : 0), spread: 0.64, fork: 0.42, knot: false }); if (k) { root(A, [[cx - 4, g - 5], [cx - 11, g - 2], [cx - 17 - k * 3, g + 1]], 3.4, 1.4, 21); root(A, [[cx + 4, g - 4], [cx + 11, g - 1], [cx + 18 + k * 3, g + 1]], 3.2, 1.4, 22); }
+  const T = (x, y) => [cx + x * q, g - (g0 - y) * q], g0 = 104, L = [[-22, 40, 13, 1.4], [22, 38, 13, 1.6], [0, 24, 15, 0.4], [-14, 26, 13, 0], [14, 24, 13, 0.4], [-30, 52, 8, 1.8], [30, 50, 8, 2], [0, 44, 12, 1.2], ...(k > 1 ? [[-34, 38, 8, 1], [35, 36, 8, 1.4], [-6, 13, 9, 0], [9, 12, 8, 0.4]] : k ? [[-34, 41, 7, 1.4], [5, 13, 8, 0.2]] : [])].map(([x, y, r, d]) => [...T(x, y), r * q * (0.9 + 0.1 / q) * b, d]);
+  if (sn === 1) { for (const [x, y, r] of L) for (let n = 0; n < r * 5; n++) { const a = hh(n, x | 0, 3) * 6.283, d = Math.sqrt(hh(n, y | 0, 4)) * r * 1.9, X = round(x + cos(a) * d), Y = round(y + sin(a) * d * 0.8); if (A.has(X, Y)) { let t = Y; while (A.has(X, t - 1) && Y - t < 8) t--; for (let d = -1; d < 2; d++) if (A.has(X + d, t) || A.has(X + d, t + 1)) { A.set(X + d, t, 'cloth', 0.6); A.set(X + d, t + 1, 'cloth', 2); if (!d) A.set(X, t - 1, 'cloth', 0); } } } // snow along the boughs, and red buds waiting
+    for (let n = 0; n < 26 + k * 14; n++) { const [x, y, r] = L[n % L.length], X = round(x + (hh(n, 6) - 0.5) * r * 3), Y = round(y + (hh(n, 7) - 0.5) * r * 2.6); if (A.has(X, Y)) { A.set(X, Y, 'crimson', 3); A.set(X, Y + 1, 'crimson', 5); } } A.each(oval(cx, g, 17 + k * 5, 3), (x, y) => A.set(x, y, 'cloth', 0.6 + (y - g + 3) * 0.5)); return A.frame(); }
+  if (sn === 4) crown(A, L, 6, { under: 'crimson', over: 'cloth', base: 3.8 }); else if (sn === 2) crown(A, L, 6, { under: 'rose', over: 'bone', base: 4 }); else bloom(A, L, 6, sn === 3 ? { base: 5 } : {});
+  A.grass(cx - 14 - k * 5, cx + 14 + k * 5, g, { h: 6, seed: 3, ramp: 'grass', base: 4.6 }); const Rw = 34 + k * 9; if (sn === 4) for (let n = 0; n < 34 + k * 10; n++) { const x = cx - Rw + hh(n, 1, 2) * Rw * 2, y = g - 5 + hh(n, 2, 2) * 6; A.set(x, y, 'crimson', 3 + hh(n, 3) * 2.4); A.set(x + 1, y, 'crimson', 5); } else petals(A, (sn === 2 ? 56 : 30) + k * 12, cx - Rw, cx + Rw, g - 5, g + 2, 2);
+  if (sn === 2) for (let n = 0; n < 12 + k * 6; n++) { const x = cx - Rw + hh(n, 5, 2) * Rw * 2, y = g - 44 + hh(n, 6, 2) * 40; if (!A.has(round(x), round(y))) continue; A.set(x, y, 'bone', 2); A.set(x + 1, y, 'bone', 3); } // only where the tree itself is behind them: nothing hangs in the air
+  if (sn === 3) for (const [n, [x, y, r]] of L.entries()) { const X = round(x + (hh(n, 8) - 0.5) * r), Y = round(y + r * 0.3); const c = rect(X - 1, Y - 5, X + 2, Y + 1); A.rim(c); A.fill(c, 'bone', 0.8, (a) => (a - X) * 1.4); A.fill(rect(X - 2, Y + 1, X + 3, Y + 2), 'bone', 4.4); A.set(X, Y - 6, 'ember', 1); A.set(X, Y - 7, 'gold', 1); A.set(X, Y - 8, 'gold', 0); A.set(X + 1, Y - 6, 'ember', 3); }
+  return A.frame();
+}
+const APPLE = [['crimson', 3.4], ['bone', 2.6], ['gold', 3], ['ember', 3.6], ['moss', 3], ['violet', 4]];
+function apple(i) { // 18 x 19, light from the upper left
+  const A = new Art(18, 19), [r, b] = APPLE[i % 6], bit = i > 5, f = (x, y) => { const X = x - 8.5, Y = y - 11; return (X * X) / 42 + (Y * Y) / (Y < 0 ? 28 : 34) < 1 - (abs(X) < 1.6 && Y < -3 ? 0.5 : 0) && !(abs(X) < 1.4 && Y > 4.4); }; f.bb = [0, 3, 18, 18]; A.rim(f); A.fill(f, r, b, (x, y) => (hypot(x - 6, y - 8.4) - 3.6) * 0.5);
+  A.set(5, 7, r, 0); A.set(6, 7, r, 0.4); A.set(5, 8, r, 0.4); if (i % 6 === 3) for (const [x, y] of [[8, 13], [11, 11], [6, 12], [10, 8]]) { A.set(x, y, 'bone', 2); A.set(x, y + 1, 'bone', 4); } if (i % 6 === 4) for (let x = 4; x < 14; x++) if (x % 2) for (const y of [9, 13]) A.set(x, y + ((x >> 1) & 1), 'gold', 3); if (i % 6 === 5) for (const [x, y] of [[4, 12], [5, 13], [12, 9], [12, 10], [11, 14]]) A.set(x, y, 'ink', 1);
+  if (bit) { const c = (x, y) => hypot(x - 14.6, y - 9.4) < 5.2 || hypot(x - 14, y - 13) < 3.4; c.bb = [6, 3, 18, 18]; A.each(c, (x, y) => { if (A.has(x, y)) A.set(x, y, 'bone', 1.8 + (hh(x, y, 2) > 0.7 ? 1.4 : 0) + (x > 13 ? 1.6 : 0)); }); }
+  A.beam([8.5, 6], [10, 1.6], 1.6, { ramp: 'wood', base: 5 }); A.set(11, 2, 'grass', 3); A.set(12, 2, 'grass', 4); A.set(12, 3, 'grass', 5); A.set(13, 3, 'grass', 4); return A.frame();
+}
+export default { plant: { root0: () => [root0()], root1: () => [root1()], root2: () => [root2()], tag0: () => [tree(0)], tag1: () => [tree(1)], tag2: () => [tree(2)], plot: () => [0, 1, 2, 3, 4, 5, 6].map(plot), white: () => Array.from({ length: 15 }, (_, i) => white(i)), apple: () => Array.from({ length: 12 }, (_, i) => apple(i)), sap: () => [0, 1, 2, 3, 4, 5].map(sap) } };

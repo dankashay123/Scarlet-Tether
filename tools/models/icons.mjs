@@ -373,6 +373,14 @@ export const LEGENDS = [
   H('gsword', { me: C.steel, tr: C.iron, wo: C.brownD }, none, (F) => { for (const [y, l] of [[7, 4.6], [11, 5.6]]) for (const s of [-1, 1]) F.piece(poly([[12 + s * 3.2, y - 1.2], [12 + s * (3.6 + l), y - 1.6], [12 + s * 3.2, y + 1.2]]), C.steel, { cast: 0 }); }),
   // The Tallyman's Bellows: grave cloth and rib, five strokes cut into the board.
   H('bellows', { cl: C.stoneD, le: C.brownD, wo: C.boneD, tr: C.boneD, me: C.ironD }, at((F, x, y) => { for (const q of [-3, -1]) F.line([[x + q, y - 5], [x + q, y + 2]], 'bone1'); F.line([[x - 5, y - 4], [x, y - 2]], 'crimson1'); })),
+  // Round 238, what only the Red Orchard's Wardens hold. The Grafted Bow: grey bark still growing, bound with cloth, in leaf.
+  H('bow', { wo: mat('shroud', 1, 3, 5, 6, 8), me: C.iron }, none, (F) => { const LF = mat('crimson', 1, 2, 4, 6); for (const [x, y, a] of [[2.6, 5, -2.4], [6, 2.6, -1.8], [18, 2.6, -1.2], [21.6, 5.4, -0.6], [4.6, 7.6, 2.6], [20, 8, 0.5]]) sliver(F, x, y, a, 2.8, LF, 1.7); for (const y of [13, 15]) F.line([[10, y], [14, y - 0.6]], 'bone2'); F.piece(ell([17.4, 11.6], 1.8, 1.7), C.gore, { cast: 0 }); F.dot(17, 11, 'crimson0'); }),
+  // The Pruner's Hands: long shears strapped along the fingers.
+  H('gloves', { le: C.leatherD, cl: C.pine, ld: D, me: C.iron }, none, (F) => { for (const s of [-1, 1]) { sliver(F, 8 + s * 2.4, 5.4, -PI / 2 + s * 0.42, 6, C.steel, 1.4); F.piece(ell([8 + s * 1.2, 10.4], 1.1), C.goldD, { cast: 0 }); } F.dot(11, 1, 'blood2'); F.dot(12, 2, 'blood3'); }),
+  // The Beekeeper's Veil: straw and net, honey at the hem.
+  H('hood', { cl: mat('sand', 1, 2, 4, 6, 7), cd: D, tr: C.brownD }, at((F) => { for (let y = 8; y < 16; y++) for (let x = 7; x < 16; x++) if ((x + y) % 3 === 0) F.dot(x, y, 'sand6'); }), (F) => { for (const [x, y] of [[3, 6], [19, 9], [16, 20]]) { F.piece(ell([x, y], 1.5, 1.2), C.gold, { cast: 0 }); F.dot(x, y - 2, 'crimson1'); F.dot(x + 1, y - 2, 'crimson2'); } }),
+  // Bark of the First Tree: a mantle of it, sap in the cracks, a few leaves.
+  H('mantle', { cl: mat('shroud', 1, 3, 5, 6, 8), cd: mat('shroud', 4, 6, 7, 8), tr: C.woodD, me: C.iron }, none, (F) => { for (const [x, y] of [[7, 9], [9, 14], [6, 19]]) F.line([[x, y], [x + 1, y + 2], [x, y + 4]], 'shroud8'); F.line([[15, 9], [14, 13], [15, 18]], 'blood1'); F.line([[16, 10], [15, 13], [16, 17]], 'blood3'); const LF = mat('crimson', 1, 2, 4, 6); for (const [x, y, a] of [[4, 5, -2.2], [7, 3.6, -1.5], [19, 5, -0.8], [21, 8, 0]]) sliver(F, x, y, a, 2.8, LF, 1.7); }),
 ];
 
 // -------------------------------------------------------- mythic Wounds ---

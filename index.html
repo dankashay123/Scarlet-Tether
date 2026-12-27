@@ -4098,7 +4098,7 @@ function wardenSlain(e) {
     const story = game.run.story != null, first = !story && (SAVE.cleared ?? -1) < df.n - 1;
     if (story) { questBump('warden'); const C = STORY[game.run.story]; game.bossSay = null; sceneSoon(C.death.map((t) => [e.type, t]), 1600, 'wound'); }
     if (e.type === 'tallyman' && isUnder()) { if (sixthQ().st === 'active' && !(sixthQ().c.tallyman > 0)) { game.bossSay = null; sceneSoon(UNDER.death.map((t) => ['tallyman', t]), 1600, 'wound'); } questBump('tallyman'); gravePaid(); graveDrop(e); } // round 200
-    bumpBounty('wardens'); if (game.time - (e.bornT || 0) < 75) bumpBounty('fast');
+    if (!story) orchDrop(e); bumpBounty('wardens'); if (game.time - (e.bornT || 0) < 75) bumpBounty('fast');
     if (!story) { SAVE.cleared = Math.max(SAVE.cleared ?? -1, df.n - 1); if (!game.yard) questBump('warden'); }
     if (first && [3, 6, 9].includes(df.n)) { SAVE.gifts = (SAVE.gifts || 0) + 1; toast("SISTER ODILE HAS A GIFT FOR YOU IN VAEL", 3); }
     else if (first && df.n <= TAL_STATIONS) { toast('STATION CLEARED: +1 TALENT POINT', 3); game.toastColor = PAL.holy0; }
@@ -4231,7 +4231,7 @@ function bankRun(died) {
   // Round 139: the last run for the Descent panel's footer (not the yard or a cell).
   if (!R.yard && !R.cell && !R.hall) { const st = Object.entries(G.sets || {}).filter(([, n]) => n >= 4).sort((a, b) => b[1] - a[1])[0];
     SAVE.lastRun = { d: R.diff || 0, k: R.stratum || 1, t: Math.round(game.time), n: game.kills, set: st ? st[0] : null, died: !!died, vigil: !!R.vigil, auto: !!R.auto }; }
-  safe('hunter', () => hunterLearn(R), () => {}); safe('news', () => newsNote(R, !!died), () => {}); safe('past', () => pastRecord(R)); const pool = R.hall || portalOpen() ? null : settleWager(R);
+  safe('hunter', () => hunterLearn(R), () => {}); safe('news', () => newsNote(R, !!died), () => {}); safe('apple', () => appleFall(R)); safe('past', () => pastRecord(R)); const pool = R.hall || portalOpen() ? null : settleWager(R);
   SAVE.bag = SAVE.bag.filter((it) => !lost.includes(it));
   for (const it of SAVE.bag) it.run = false;
   R.lostItems = lost.length;
@@ -4768,7 +4768,7 @@ function newRun() {
   game.cell = null;
   if (R0.story != null) { R0.auto = false; R0.martyr = false; }
   R0.region = game.buildRegion; game.buildRegion = null; if (R0.region) { R0.auto = false; R0.martyr = false; }
-  vowsBegin(game.nextVows, resume && resume.vows); game.nextVows = null;
+  vowsBegin(game.nextVows, resume && resume.vows); game.nextVows = null; appleTake(R0, resume);
   populate(); if (R0.under) { room.name = 'THE SIXTH GRAVE'; if (!resume) setTimeout(() => { if (game.run === R0 && game.state === 'play') { toast(R0.count2 ? 'THE TALLYMAN COUNTS TWICE. HE IS STRONGER, AND SO IS WHAT HE CARRIES.' : UNDER_MIX[R0.mix].say, 4); game.toastColor = PAL.gold1; } }, 3800); }
   if (R0.region) { game.toll = null; if (R0.region !== 'acre') setTimeout(() => { if (regionRun() && game.state === 'play') { toast('FIND THE LANDMARKS. THE WAYSTONE AT THE CAMP TAKES YOU HOME.', 4); game.toastColor = PAL.gold1; } }, 3800); }
   if (bare) { R0.houseXp = enemies.reduce((s, e) => s + xpOf(e), 0); enemies.length = 0; } // round 215
@@ -5571,7 +5571,7 @@ function makeTown() {
   const lampL = LAMPS.map(([x, y], i) => { const p = place('lamp', x, y, 1, { sheet: 'town', anim: 'lamp', ph: rng() * 9 }), L = { x, y: p.y - 52, gy: p.y, r: 120, c: 'ember', a: 0.95, flick: rng() * 9 }; block(x - 5, p.y - 6, x + 5, p.y + 1); lights.push(L); return { p, L, x, y: p.y, on: true, k: 1, t: 0 }; });
   const brazier = (x, y) => { place('brazier', x, y, 1, { ph: rng() * 9 }); lights.push({ x, y: Math.floor(y / TILE) * TILE - 24, r: 100, c: 'ember', a: 0.95, flick: rng() * 9 }); block(x - 9, y - 6, x + 9, y + 4); };
   const st = (anim, x, y, o = {}) => place(anim, x, y, 1, { sheet: 'street', ...o });
-  if (orchDone(2)) { const T = place('white', ...WHITE_AT, 1, { sheet: 'plant' }); if (T) block(T.x - 6, T.y - 8, T.x + 6, T.y + 1); } // round 237: what came up beside the cathedral
+  treeP = null; if (orchDone(2)) treePlace(place, block, lights, interact); // round 237: what came up beside the cathedral
   if (isSmith() && nailDone(2)) place('keep', 2164, 1290, 1, { sheet: 'maker' }); // round 233: the Bloodsmith's own things, back at the forge
   for (const [s, anim, x, y, fr, flip] of TOWN_THINGS) { const o = { sheet: SH[s] }; if (fr !== undefined) o.frame = fr; if (flip) o.flip = true; if (anim === 'vigil') o.ph = rng() * 9; const p = place(anim, x, y, 1, o), f = frameOf(p.sheet, anim, fr || 0); if (f.h > 100) p.big = f.h + 20;
     if (anim === 'vigil') lights.push({ x, y: p.y - 14, r: 58, c: 'gold', a: 0.7, flick: rng() * 9 });
@@ -6755,7 +6755,7 @@ const ingrChanceLine = () => `NEXT WARDEN OF STATION ${ROMAN[ENCH_FROM - 1]}+: $
 // Enchant effects tied to a kill (the yard too, except the orb).
 function enchKill(e) {
   if (!G || !G.ench || !G.ench.size || !player) return;
-  relicKill(e);
+  relicKill(e); appleKill(e);
   if (ench('hunger')) { player.hungerN = Math.min(E2('hunger', 30, 45), ((player.hungerT || 0) > game.time ? player.hungerN || 0 : 0) + 1); player.hungerT = game.time + 6; }
   // Relentless: at most 0.6 s (II: 1 s) off the cooldowns a second, or a
   // crowd keeps the rites up for good (it doubled kill rates in enchbal.cjs).
@@ -6774,7 +6774,7 @@ function enchKill(e) {
 // Round 208. Everything they put into the world is in `relics`; updateRelics moves it, relicActor draws what stands among
 // the foes, drawRelics the rest (floor and air), drawRelicGlow the light. RELIC_HIT marks their own damage, so a kill
 // by one never sets off another soul.
-let relics = [], RELIC_HIT = false;
+let relics = [], RELIC_HIT = false; const ORCH_KIND = new Set(['sapling', 'bee', 'fruit', 'snip']);
 const relicN = (kind) => relics.reduce((n, r) => n + (r.kind === kind ? 1 : 0), 0);
 function relicHurt(e, k, dx = 0, dy = 0, kb = 0) { // k is in bolts (round 209: about 2.4 times what they were; they hardly showed beside the rites)
   const [lo, hi] = T.crossbow.dmg, crit = rng() < T.crossbow.crit + G.crit / 100; RELIC_HIT = true;
@@ -6785,6 +6785,40 @@ function relicKill(e) {
     relics.push({ kind: 'soul', x: e.x, y: e.y, z: (e.hy || 10) + 4, vx: rand(-30, 30), vy: rand(-20, 20), t: 0, max: 5, ph: rng() * 6 }); sfxAt('puff', e.x, e.y, { vol: 0.35, rate: 1.5, gap: 0.12 });
   }
   if (ench('longfuse') && !e.boss && !e.minion && (e.tier === 'rare' || e.tier === 'elite')) { relics.push({ kind: 'fuse', x: e.x, y: e.y, t: 0, max: 0.9, dmg: e.maxHp * E2('longfuse', 0.2, 0.3), r: 74 * WS }); sfxAt('fire_up', e.x, e.y, { vol: 0.6, rate: 1.5, gap: 0.2 }); }
+}
+// Round 238, the Red Orchard's pieces (and the seeded apple): trees that throw fruit, bees, shears, roots.
+function plantTree(x, y) {
+  const L = relics.filter((r) => r.kind === 'sapling' && r.t < r.max - 0.5); if (L.length >= ORCH.trees || (player.sapT || 0) > game.time || L.some((r) => Math.hypot(r.x - x, r.y - y) < 26)) return false;
+  player.sapT = game.time + 0.8; relics.push({ kind: 'sapling', x, y: y + 2, t: 0, max: ORCH.life + 0.8, cd: 0.6, shot: -9, flip: rng() < 0.5 }); sfxAt('dig', x, y, { vol: 0.7, rate: 1.4, gap: 0.2 }); vemit(x, y, { n: LOWFX ? 4 : 10, ramp: 'earth', sp: 60, up: 60, life: 0.4, grav: 220, size: 2, glow: 0 }); return true;
+}
+function orchHit(e, b) { // a bolt that lands: the Grafted Bow
+  if (!G.powers.has('sapling') || RELIC_HIT || b.splint || b.rico || b.nailSplit) return; player.sapN = (player.sapN || 0) + 1; if (player.sapN >= ORCH.hits && plantTree(e.x, e.y)) player.sapN = 0;
+}
+function letBees(e) {
+  if (!G.powers.has('hive')) return; for (const k of [-1, 1]) { if (relicN('bee') >= 8) return; relics.push({ kind: 'bee', x: e.x + k * 5, y: e.y, z: (e.hy || 10) + 8, vx: k * 90, vy: rand(-60, 20), t: 0, max: 5, left: ORCH.stings, cd: 0.25, ph: rng() * 6 }); }
+  sfxAt('bees', e.x, e.y, { vol: 0.55, rate: 1.25, gap: 0.6 });
+}
+function snipOut(a) {
+  if (!G.powers.has('snipLine')) return; const p = player, x = p.x + Math.cos(a) * 12, y = p.y - 14 + Math.sin(a) * 9; relics.push({ kind: 'snip', x, y, a, len: 176, t: 0, max: 0.3 }); sfx('shing', { vol: 0.7, rate: 0.62, gap: 0.12 });
+  later(0.1, () => { if (!player) return; let n = 0; for (const e of enemies) { if (e.dead || e.state === 'spawn' || e.under || e.spawnDelay > 0) continue; const dx = e.x - x, dy = (e.y - (e.hy || 10) - y) / 0.8, d = Math.hypot(dx, dy), da = Math.atan2(dy, dx) - a, off = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); if (d > 182 + (e.hr || 8) || (off > 0.2 && Math.abs(Math.sin(off)) * d > (e.hr || 8) + 4) || off > 1.4) continue; relicHurt(e, ORCH.snip, Math.cos(a), Math.sin(a), 24); pfxHit(e.x, e.y - (e.hy || 10), false, dimName()); n++; } if (n > 2) game.shake = Math.max(game.shake, 1.6); });
+}
+const dimName = () => shotRamp();
+function rootPay() {
+  if (!G.powers.has('rootpay') || (player.rootT || 0) > game.time) return; const L = nearestFoes(player.x, player.y, ORCH.roots, 170).filter((e) => smAlive(e)); if (!L.length) return; player.rootT = game.time + 0.8; sfx('dig', { vol: 1, rate: 1.1, gap: 0.1 });
+  L.forEach((e, i) => later(i * 0.04, () => { if (!smAlive(e)) return; for (const k of [-1, 0, 1]) addPfx({ kind: 'rise', mat: 'root', v: k + 1, x: e.x + k * (e.r || 8) * 0.9, y: e.y + (k ? 3 : -3), k: k ? 0.8 : 1, flip: k < 0, max: 1 }); vemit(e.x, e.y, { n: LOWFX ? 3 : 8, ramp: 'earth', sp: 70, up: 70, life: 0.4, grav: 220, size: 2, glow: 0 }); if (!e.boss) e.bound = Math.max(e.bound || 0, 1); smithHurt(e, ORCH.root, 1, { bleed: 2 }); }));
+}
+function orchRelic(r, dt) {
+  if (r.kind === 'bee') { r.cd -= dt; if (!r.tgt || r.tgt.dead || r.tgt.under) r.tgt = nearestFoes(r.x, r.y, 1, 240)[0]; const e = r.tgt, tx = e && r.cd <= 0 ? e.x : player.x + Math.cos(r.ph + r.t * 3) * 26 + (e ? (e.x - player.x) * 0.7 : 0), ty = e && r.cd <= 0 ? e.y : player.y + Math.sin(r.ph + r.t * 3) * 16 + (e ? (e.y - player.y) * 0.7 : 0), dx = tx - r.x, dy = ty - r.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, dt * 8);
+    r.vx += (dx / d * 210 - r.vx) * k; r.vy += (dy / d * 210 - r.vy) * k; r.z += ((e ? (e.hy || 10) : 24) + Math.sin(r.t * 11 + r.ph) * 3 - r.z) * k; r.x += r.vx * dt; r.y += r.vy * dt;
+    if (e && r.cd <= 0 && d < 9 + (e.r || 8) * 0.5) { relicHurt(e, ORCH.sting, r.vx / 210, r.vy / 210, 12); pfxHit(e.x, e.y - (e.hy || 10), false, 'fire'); r.cd = 0.45; r.vx *= -0.8; r.vy = -r.vy * 0.8 + rand(-60, 60); r.tgt = null; if (--r.left <= 0) r.max = 0; } }
+  else if (r.kind === 'sapling') { r.cd -= dt; if (r.cd <= 0 && r.t < r.max - 0.7) { const e = nearestFoes(r.x, r.y, 1, 190)[0]; r.cd = e ? 0.75 : 0.25; if (e) { r.shot = r.t; r.flip = e.x < r.x; relics.push({ kind: 'fruit', x: r.x, y: r.y, x0: r.x + (r.flip ? -8 : 8), y0: r.y, e, x1: e.x, y1: e.y, t: 0, max: 0.42 }); sfxAt('swing', r.x, r.y, { vol: 0.4, rate: 1.3, gap: 0.08 }); } } }
+  else if (r.kind === 'fruit') { if (!r.e.dead) { r.x1 = r.e.x; r.y1 = r.e.y; } const u = Math.min(1, r.t / r.max); r.x = r.x0 + (r.x1 - r.x0) * u; r.y = r.y0 + (r.y1 - r.y0) * u; r.z = 30 * (1 - u) + 8 * u + Math.sin(u * Math.PI) * 26;
+    if (u >= 1 && !r.done) { r.done = true; for (const e of nearestFoes(r.x, r.y, 5, 30)) relicHurt(e, ORCH.fruit * (e === r.e ? 1 : 0.5), 0, 0, 30); pfxHit(r.x, r.y - 8, false, 'fire'); sfxAt('splat', r.x, r.y, { vol: 0.6, gap: 0.06 }); vemit(r.x, r.y - 6, { n: LOWFX ? 4 : 10, ramp: 'fire', sp: 90, up: 40, life: 0.4, grav: 200, size: 2, glow: 3 }); } }
+}
+function drawSnip(r) { // two long blades that close: a pale edge inside, dark steel behind it, a rivet's gleam where they cross
+  const R = dimR(FXR[shotRamp()]), u = Math.min(1, r.t / 0.12), op = 0.36 * (1 - u * u), L = r.len * Math.min(1, 0.6 + r.t / 0.1), gone = Math.max(0, r.t - 0.14) / 0.16;
+  for (const s of [-1, 1]) { const a = r.a + s * op, c = Math.cos(a), q = Math.sin(a) * 0.8; for (let d = 6; d < L; d++) { const k = d / L; if (k < gone * 1.05) continue; const w = Math.max(1, Math.round(8 * Math.min(1, 0.35 + k * 2.4) * Math.pow(1 - k, 0.7) * (1 - gone * 0.7)));
+    for (let m = 0; m < w; m++) px2(r.x + c * d - q * s * m, r.y + q * d + c * s * m * 0.8, m === 0 ? R[0] : m < w * 0.4 ? R[1] : m < w * 0.75 ? R[2] : R[4], 1, 1); } }
 }
 function relicCoin() {
   if (!ench('plate') || relicN('coin') >= 10 || (player.coinT || 0) > game.time) return; const e = nearestFoes(player.x, player.y, 1, 240)[0]; if (!e) return;
@@ -6815,8 +6849,8 @@ function updateRelics(dt) {
     if (ench('lots') && (p.lotT = (p.lotT ?? 4) - dt) <= 0) { if (!nearestFoes(p.x, p.y, 1, 260).length) p.lotT = 0.5; else { p.lotT = 10; const K = Object.keys(LOTS), a = Math.floor(rng() * 3), L = enchT('lots') > 1 ? [K[a], K[(a + 1 + Math.floor(rng() * 2)) % 3]] : [K[a]]; p.lots = p.lots || {};
       L.forEach((k, i) => { p.lots[k] = game.time + 6; relics.push({ kind: 'lot', lot: k, off: L.length > 1 ? (i ? 9 : -9) : 0, x: p.x, y: p.y, t: 0, max: 1.1 }); vemit(p.x, p.y - 20, { n: 10, ramp: LOTS[k].ramp, sp: 60, up: 40, life: 0.5, glow: 5 }); }); sfx('clatter', { vol: 0.5, rate: 1.4, gap: 0.2 }); } }
   }
-  for (const r of relics) {
-    r.t += dt;
+  for (const r of [...relics]) {
+    r.t += dt; if (ORCH_KIND.has(r.kind)) { orchRelic(r, dt); continue; }
     if (r.kind === 'soul') { if (!r.tgt || r.tgt.dead || r.tgt.under) r.tgt = r.t > 0.35 ? nearestFoes(r.x, r.y, 1, 260)[0] : null; const e = r.tgt, sp = Math.min(230, 60 + r.t * 260);
       if (e) { const dx = e.x - r.x, dy = e.y - r.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, dt * 7); r.vx += (dx / d * sp - r.vx) * k; r.vy += (dy / d * sp - r.vy) * k; r.z += ((e.hy || 10) - r.z) * k;
         if (d < 12 + e.r * 0.5) { relicHurt(e, 10, dx / d, dy / d, 30); pfxHit(e.x, e.y - (e.hy || 10), false, 'holy'); r.max = 0; } }
@@ -6853,6 +6887,7 @@ const LOT_PIC = (k) => hudPic(`lot|${k}`, 13, 17, (R) => { R(1, 0, 11, 17, PAL.o
   if (k === 'blood') { R(6, 5, 1, 2, c); R(5, 7, 3, 2, c); R(4, 9, 5, 3, c); R(5, 12, 3, 1, d); } else if (k === 'swift') { for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { R(6 - i, 5 + j * 3 + i * 0.8 | 0, 1, 2, d); R(6 + i, 5 + j * 3 + i * 0.8 | 0, 1, 2, d); } } else { R(3, 5, 7, 5, '#8c7f6c'); R(4, 10, 5, 2, '#8c7f6c'); R(6, 12, 1, 1, '#8c7f6c'); R(4, 6, 5, 3, '#b8a98a'); } });
 function relicActor(r) {
   if (r.kind === 'risen' || r.kind === 'wheat') { drawPicRelic(r); return; }
+  if (r.kind === 'sapling') { const left = r.max - r.t, since = r.t - r.shot; if (!got('plant')) return; spr('plant', 'sap', r.t < 0.12 || left < 0.12 ? 0 : r.t < 0.28 ? 1 : left < 0.4 ? 5 : since < 0.1 ? 3 : since < 0.28 ? 4 : 2, r.x, r.y, { flip: !!r.flip }); return; }
   if (r.kind === 'mill') { const w = Math.max(5, Math.round(10 * Math.abs(Math.cos(r.a)) * 0.75 + 2.5)), fr = ((Math.floor(r.roll * 16 / Math.PI) * (Math.cos(r.a) < 0 ? 1 : -1)) % 4 + 4) % 4; ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(Math.round(r.x) - 9, Math.round(r.y) - 1, 26, 3); ctx.drawImage(millPic(fr, w), Math.round(r.x) - 15, Math.round(r.y) - 30); return; }
   const k = Math.min(1, r.t / 0.2, (r.max - r.t) / 0.25), A = r.shot && r.t - r.shot < 0.14; spr(saintSheet(), A && !noBow() ? 'run' : 'idle', A && !noBow() ? 0 : Math.floor(r.t * 4) % 2, r.x - (A ? r.face : 0), r.y, { flip: r.face < 0, tint: tintKey(saintSheet(), '92,62,170'), alpha: 0.7 * k });
 }
@@ -6864,6 +6899,7 @@ function drawRelics(ground) {
       if (r.kind === 'clock') { const f = Math.min(1, r.t / 0.12), a = Math.min(1, (r.max - r.t) / 0.4), R1 = r.r * f; ctx.globalAlpha = 0.85 * a; pxRing(r.x, r.y, R1, FXR.gold, 3, 0.75, 0, 1); pxRing(r.x, r.y, R1 - 5, FXR.gold, 4, 0.75, 2, 1); for (let k = 0; k < 12; k++) { const q = k * Math.PI / 6; pxRay(r.x + Math.cos(q) * (R1 - (k % 3 ? 16 : 24)), r.y + Math.sin(q) * (R1 - (k % 3 ? 16 : 24)) * 0.75, q, k % 3 ? 8 : 16, FXR.gold.slice(2), k % 3 ? 1 : 2); } pxRay(r.x, r.y, -Math.PI / 2, R1 * 0.5, FXR.gold.slice(2), 2); pxRay(r.x, r.y, 0.5, R1 * 0.34, FXR.gold.slice(2), 2); ctx.globalAlpha = 1; }
       if (r.kind === 'fuse') { const k = r.t / r.max, bl = Math.floor(r.t * (8 + k * 14)) % 2; pxRing(r.x, r.y, r.r * (0.3 + 0.7 * k), FXR.fire, bl ? 2 : 3, 0.62, 3, 1); for (let i = 0; i < 26 * (1 - k); i++) px2(r.x + 6 + i * 0.8, r.y - 2 + Math.sin(i * 0.5) * 3, '84,66,48', 1, 1); }
       continue; }
+    if (r.kind === 'bee') { if (r.t < r.max) spr('orchfolk', 'bee', Math.floor(game.real * 24) & 3, x, y - Math.round(r.z), { flip: r.vx > 0 }); continue; } if (r.kind === 'fruit') { sprC('orchfolk', 'fruit', Math.floor(r.t * 9) & 1, x, y - Math.round(r.z)); continue; } if (r.kind === 'snip') { drawSnip(r); continue; }
     if (r.kind === 'soul') { const py = y - Math.round(r.z), f = Math.floor(r.t * 12) % 3, a = Math.atan2(-r.vy, -r.vx); for (let i = 5; i > 0; i--) px2(r.x + Math.cos(a) * i * 3 + Math.sin(r.t * 18 + i) * 1.2, py + Math.sin(a) * i * 3, FXR.holy[Math.min(5, 2 + (i >> 1))], 1 - i / 7, i > 3 ? 1 : 2); ctx.fillStyle = 'rgb(63,164,240)'; ctx.fillRect(x - 2, py - 3, 5, 6); ctx.fillStyle = 'rgb(138,224,255)'; ctx.fillRect(x - 1, py - 4 - f, 3, 7 + f); ctx.fillStyle = 'rgb(232,250,255)'; ctx.fillRect(x, py - 2, 1, 3); }
     if (r.kind === 'coin') { const w = [5, 3, 1, 3][Math.floor(r.t * 18) % 4], py = y - Math.round(r.z); ctx.fillStyle = PAL.outline; ctx.fillRect(x - (w >> 1) - 1, py - 3, w + 2, 7); ctx.fillStyle = '#ffd155'; ctx.fillRect(x - (w >> 1), py - 2, w, 5); ctx.fillStyle = '#fff4b0'; ctx.fillRect(x - (w >> 1), py - 2, 1, 4); }
     if (r.kind === 'lot' && player) { const u = Math.min(1, r.t / 0.35), a = Math.min(1, (r.max - r.t) / 0.25), w = Math.max(1, Math.round(13 * Math.abs(Math.cos((1 - u) * 9)))); ctx.globalAlpha = a; ctx.drawImage(LOT_PIC(r.lot), Math.round(player.x + r.off - w / 2), Math.round(player.y - 70 - 12 * (1 - (1 - u) * (1 - u))), w, 17); ctx.globalAlpha = 1; }
@@ -6872,6 +6908,7 @@ function drawRelics(ground) {
 }
 function drawRelicGlow() {
   for (const r of relics) {
+    if (r.kind === 'fruit') glowRGB(r.x, r.y - r.z, 12, '255,140,50', 0.45); else if (r.kind === 'bee') glowRGB(r.x, r.y - r.z, 9, '255,190,80', 0.3); else if (r.kind === 'sapling') glowRGB(r.x, r.y - 24, 26, '230,60,60', 0.22);
     if (r.kind === 'soul') glowRGB(r.x, r.y - r.z, 20, '110,200,255', 0.55); else if (r.kind === 'coin') glowRGB(r.x, r.y - r.z, 11, '255,209,85', 0.4);
     else if (r.kind === 'well') glowRGB(r.x, r.y, r.r * 0.8, '63,120,240', 0.3); else if (r.kind === 'shade') glowRGB(r.x, r.y - 18, 26, '130,90,230', 0.28);
     else if (r.kind === 'fuse') glowRGB(r.x, r.y - 4, 20 + 30 * r.t / r.max, '255,130,50', 0.3 + 0.4 * r.t / r.max); else if (r.kind === 'clock') glowRGB(r.x, r.y - 10, r.r * 0.7 * (1 - r.t / r.max), '255,214,120', 0.3);
@@ -7861,7 +7898,8 @@ const WHERE = {
     wFrom(VKEY_FROM, 'THE BLEEDING VIGIL', `ITS WARDEN DROPS ONE FROM LEVEL ${VIGIL_PAY.set}.`, 'ALWAYS'), wFrom(SEAM.from, 'SEAMS', 'AT THE END YOU CHOOSE ONE OF THREE THINGS. THIS CAN BE ONE.', 'CHOICE'), ['THE PENITENT CELLS', 'THEY LEND YOU A FULL SET FOR ONE FIGHT.', 'LENT'], ["PELL'S STALL", 'ONE IN ABOUT 33 OF THE PIECES THERE.', 'GOLD'], wFrom(SET_FROM, 'THE LEECHWIFE', 'SHE SOMETIMES SELLS ONE FOR BLOOD.', 'BLOOD')]; }],
   hallow: ['HALLOWED', () => wLoot('legend', 2), () => [
     ['WARDENS', 'PER PIECE THEY DROP.', wPct(wOdds(2)[3])], ['ELITES', `PER PIECE. ABOUT HALF OF THEM DROP ONE.`, wPct(wOdds(1.5)[3])], wCity('WORLD BOSSES', 'EACH DROPS ONE. THEY RISE AGAIN 20 MINUTES AFTER A KILL.', 'ALWAYS'),
-    ['ALL THREE BOUNTIES', 'CLAIM THEM ALL FOR ONE PIECE.', 'ALWAYS'], wFrom(SEAM.from, 'SEAMS', 'AT THE END YOU CHOOSE ONE OF THREE THINGS. THIS CAN BE ONE.', 'CHOICE'), ['THE LEECHWIFE', 'SHE SOMETIMES SELLS ONE FOR BLOOD.', 'BLOOD'], ['THE TALLYMAN', 'HE LIES UNDER THE SIXTH GRAVE AND HOLDS ONE PIECE NOBODY ELSE DROPS. THE THIRD KILL IS CERTAIN.', wPct(GRAVE_DROP), huntsDone() >= 5, 'OPENS AFTER FIVE HUNTS']]],
+    ['ALL THREE BOUNTIES', 'CLAIM THEM ALL FOR ONE PIECE.', 'ALWAYS'], wFrom(SEAM.from, 'SEAMS', 'AT THE END YOU CHOOSE ONE OF THREE THINGS. THIS CAN BE ONE.', 'CHOICE'), ['THE LEECHWIFE', 'SHE SOMETIMES SELLS ONE FOR BLOOD.', 'BLOOD'], ['THE TALLYMAN', 'HE LIES UNDER THE SIXTH GRAVE AND HOLDS ONE PIECE NOBODY ELSE DROPS. THE THIRD KILL IS CERTAIN.', wPct(GRAVE_DROP), huntsDone() >= 5, 'OPENS AFTER FIVE HUNTS'],
+    ['THE RED ORCHARD', 'ITS WARDENS HOLD ONE PIECE NOBODY ELSE DROPS. THE CHANCE RISES EACH TIME.', wPct(orchCh()), strataOpen(5), 'KILL A WARDEN IN THE HOLLOW BELOW']]],
   gems: ['GEMS', () => (x, y) => sprC('gems', 'gem', 4, x, y), () => [
     wFrom(GEM_DROP.from, 'WARDENS', 'THE CHANCE RISES EACH TIME ONE DROPS NONE. DEEPER ONES DROP FINER GEMS.', wPct(SAVE.gemsSeen ? Math.min(1, GEM_DROP.warden + GEM_DROP.dry * (SAVE.gemDry || 0)) : 1)), wCity('WORLD BOSSES AND THE TALLYMAN', 'AT LEAST A BLESSED ONE.', 'ALWAYS'), wFrom(GEM_DROP.from, 'TREASURY CHESTS', 'THE GOLD CHESTS IN A DESCENT.', wPct(GEM_DROP.chest)), wFrom(GEM_DROP.from, 'ELITES', '', wPct(GEM_DROP.elite)), wFrom(GEM_DROP.from, 'RARE FOES', '', wPct(GEM_DROP.rare)),
     ['FUSING', 'THREE GEMS OF ONE RARITY MAKE ONE OF THE NEXT.', 'GEMS PAGE'], wFrom(GEM_DROP.from, 'THE LEECHWIFE', 'SHE SOMETIMES SELLS ONE FOR EMBERSTONES.', 'EMBERS'), wFrom(SEAM.from, 'SEAMS', 'AT THE END YOU CHOOSE ONE OF THREE THINGS. THIS CAN BE ONE.', 'CHOICE'), wSite('gaol', 'THE GAOL', 'FIGHT A CAPTIVE THAT GUARDS ONE.', 'ALWAYS'), wSite('past', 'THOSE BEFORE YOU', 'ONE FOR EVERY THIRD WAVE.', 'ALWAYS')]],
@@ -7947,7 +7985,7 @@ function whereEntry(sec, q) {
   if (sec === 0) { const d = MON[q.id], out = Object.keys(REGIONS).filter((r) => r !== 'acre' && gateOpen(r) && [...(REGIONS[r].pool || []), ...(REGIONS[r].rares || [])].includes(q.id)).map((r) => REGIONS[r].name); return [name, `${d.story || d.region || d.night ? q.lines[0] : `FOUND IN ${STRATA[d.stratum || 1].name}.`}${out.length ? ` ALSO IN ${out.join(', ')}.` : ''}`]; }
   if (sec === 1) { const d = MON[q.id], wb = WORLD_BOSSES.find((w) => w[2] === q.id); return [name, `${d.grave ? 'UNDER THE SIXTH GRAVE IN THE QUIET ACRE.' : d.story ? 'BELOW THE THIRTIETH STATION.' : `IN ${STRATA[d.stratum || 1].name}.`}${wb && gateOpen(wb[1]) ? ` ALSO IN ${REGIONS[wb[1]].name}, AT ${REGIONS[wb[1]].marks[wb[0]]}.` : ''}`]; }
   if (sec === 2) return [name, q.id === starterSet() ? `BELOW ${wSt(SET_FROM)}, FROM ANYTHING THAT DROPS GEAR.` : `FROM ${wSt(SET_FROM)} ON, FROM ANYTHING THAT DROPS GEAR.`];
-  if (sec === 3) { const L = LEGENDS.find((z) => z.id === q.id); return [name, L.from ? 'ONLY THE TALLYMAN DROPS IT.' : `IT DROPS AS A HALLOWED ${heroText(SLOT_NAME[L.slot] || L.slot.toUpperCase())}.`]; }
+  if (sec === 3) { const L = LEGENDS.find((z) => z.id === q.id); return [name, L.from ? (L.from === 'orchard' ? 'ONLY THE WARDENS OF THE RED ORCHARD DROP IT.' : 'ONLY THE TALLYMAN DROPS IT.') : `IT DROPS AS A HALLOWED ${heroText(SLOT_NAME[L.slot] || L.slot.toUpperCase())}.`]; }
   return null;
 }
 const WHERE_SEC = ['foes', 'wardens', 'sets', 'hallow', 'wounds', 'rub', 'lore', null];
@@ -8539,7 +8577,7 @@ function codexList(sec) {
     const met = Object.values(SAVE.lairs || {}).includes(id); // round 196: a Warden met and not killed yet shows how it fights
     return { id, name: d.name, seen: !!(t && t.n) || wn > 0, met, hint: met ? [...atkLines(d), 'KILL IT TO EARN ITS TROPHY.'].filter(Boolean).join(' ') : null, icon: monIcon(id), tag: wb ? 'WORLD BOSS' : 'WARDEN', rgb: '255,106,138', art, lines: !t ? [(d.grave ? 'FOUND UNDER THE SIXTH GRAVE IN THE QUIET ACRE.' : d.story ? (d.stratum === 4 ? 'FOUND THROUGH THE DOOR UNDER THE THIRTIETH STATION, AND IN THE HOLLOW BELOW ONCE CHAPTER 10 IS DONE.' : 'FOUND BELOW THE THIRTIETH STATION.') : `FOUND IN ${strat(d)}.`), wl, halo, ATK_EXTRA[id]].filter(Boolean) : [(d.grave ? 'FOUND UNDER THE SIXTH GRAVE IN THE QUIET ACRE.' : d.story ? (d.stratum === 4 ? 'FOUND THROUGH THE DOOR UNDER THE THIRTIETH STATION, AND IN THE HOLLOW BELOW ONCE CHAPTER 10 IS DONE.' : 'FOUND BELOW THE THIRTIETH STATION.') : `FOUND IN ${strat(d)}.`), wl, halo, ATK_EXTRA[id], t.n === 1 ? 'YOU HAVE KILLED IT ONCE.' : `YOU HAVE KILLED IT ${t.n.toLocaleString('en-US')} TIMES.`, ...(sts.length ? [`DEEPEST KILL: STATION ${ROMAN[sts[0] - 1]}.`, 'YOUR FASTEST KILL AT EACH STATION:', sts.slice(0, 12).map((n) => `${ROMAN[n - 1]} ${mmss(t.st[n])}`).join(', ')] : ['SO FAR YOU HAVE ONLY KILLED IT IN VIGILS.'])] }; });
   if (sec === 2) return [...mySets(), starterSet()].map((id) => { const n = C.s[id] || 0, i = SET_ICONS.indexOf(id); return { id, name: VSETS[id].name, seen: n > 0, icon: (x, y) => sprC('loot', 'setitem', i * 10, x, y), tag: 'SET', rgb: SET_RGB[id] || '255,209,85', lines: [n === 1 ? 'YOU HAVE FOUND ONE PIECE.' : `YOU HAVE FOUND ${n.toLocaleString('en-US')} PIECES.`, setCount(id) ? `YOU ARE WEARING ${setCount(id)} OF THEM.` : 'YOU ARE NOT WEARING ANY.'] }; });
-  if (sec === 3) return LEGENDS.map((L, i) => [L, i]).filter(([L]) => !L.hero || L.hero === hero).map(([L, i]) => { const n = C.h[L.id] || 0; return { id: L.id, name: L.name, seen: n > 0, icon: (x, y) => sprC('loot', 'legend', i, x, y), tag: 'HALLOWED', rgb: '255,122,31', hint: L.from ? `${heroText(L.text)} ONLY THE TALLYMAN DROPS IT, UNDER THE SIXTH GRAVE IN VAEL.` : `${heroText(L.text)} IT DROPS AS A HALLOWED ${heroText(SLOT_NAME[L.slot] || L.slot.toUpperCase())}. ELITES AND WARDENS DROP HALLOWED PIECES MOST OFTEN, AND PELL'S STALL SOMETIMES SELLS ONE.`, lines: [heroText(L.text), n === 1 ? 'FOUND ONCE.' : `FOUND ${n.toLocaleString('en-US')} TIMES.`] }; });
+  if (sec === 3) return LEGENDS.map((L, i) => [L, i]).filter(([L]) => !L.hero || L.hero === hero).map(([L, i]) => { const n = C.h[L.id] || 0; return { id: L.id, name: L.name, seen: n > 0, icon: (x, y) => sprC('loot', 'legend', i, x, y), tag: 'HALLOWED', rgb: '255,122,31', hint: L.from ? `${heroText(L.text)} ${L.from === 'orchard' ? 'ONLY THE WARDENS OF THE RED ORCHARD DROP IT.' : 'ONLY THE TALLYMAN DROPS IT, UNDER THE SIXTH GRAVE IN VAEL.'}` : `${heroText(L.text)} IT DROPS AS A HALLOWED ${heroText(SLOT_NAME[L.slot] || L.slot.toUpperCase())}. ELITES AND WARDENS DROP HALLOWED PIECES MOST OFTEN, AND PELL'S STALL SOMETIMES SELLS ONE.`, lines: [heroText(L.text), n === 1 ? 'FOUND ONCE.' : `FOUND ${n.toLocaleString('en-US')} TIMES.`] }; });
   // Round 171: the Unwritten Gospel: every piece of lore found out in the world, to read again.
   if (sec === 6) return loreRegions().map((rg) => [rg, REGION_LORE[rg]]).flatMap(([rg, list]) => list.map((L) => ({ id: L.id, rg, name: L.title, seen: !!loreFound()[L.id], rgb: '138,224,255', tag: REGIONS[rg] ? REGIONS[rg].name.replace(/^THE /, '') : '',
     hint: 'LOOK FOR A FAINT GLINT NEAR A LANDMARK OUT IN THE WORLD, AND TAP LOOK.',
@@ -8653,7 +8691,7 @@ function snapRun() {
   if (game.scene === 'wound' && R && (R.region || R.vigil) && !R.yard && player && player.hp > 0 && !['dead', 'tally'].includes(game.state)) { if (SAVE.tripGold !== R.gold) { SAVE.tripGold = R.gold; persist(); } return; } // round 207: a trip or a Vigil cannot be taken up again, but its gold is not lost with it
   if (game.scene !== 'wound' || !R || R.vigil || R.cell || R.hall || R.yard || R.region || inSeam() || tut.on || game.state === 'dead' || game.state === 'tally' || !player || player.hp <= 0) return;
   SAVE.suspend = { vows: R.vows || null, week: R.week || 0, weekT: R.week ? weekTime() : 0, weekEnd: R.weekEnd || 0, seed: R.seed, map: room.open ? 'open' : 'rooms', diff: R.diff, stratum: R.stratum, omens: R.omens, cardR: R.cardR || {}, second: R.second || 0, gold: R.gold, level: R.level, xp: R.xp, pending: R.pending, wounds: R.wounds, kills: game.kills,
-    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, den: R.den || null, kin: R.kin || null, rare: R.rare || null, gr: R.gr || null, count2: !!R.count2, evs: R.evs || [], good: R.good || 0, house: R.house || null, hunted: R.hunted || null, seam: R.seam || null, rival: R.rival || null, rival2: R.rival2 || null, duo: R.duo || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, seek: R.seek || null, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
+    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, den: R.den || null, kin: R.kin || null, rare: R.rare || null, apple: R.apple || null, gr: R.gr || null, count2: !!R.count2, evs: R.evs || [], good: R.good || 0, house: R.house || null, hunted: R.hunted || null, seam: R.seam || null, rival: R.rival || null, rival2: R.rival2 || null, duo: R.duo || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, seek: R.seek || null, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
     px: Math.round(player.x), py: Math.round(player.y), hpK: player.hp / player.maxHp, dead: R.dead, seen: room.seen ? rle(room.seen) : '', used: room.rooms.flatMap((q, i) => [q.chest && q.chest.open ? `c${i}` : 0, q.shrine && q.shrine.used ? `s${i}` : 0]).filter(Boolean), items: SAVE.bag.filter((it) => it.run).map((it) => it.id), at: Date.now() };
   persist();
 }
@@ -9668,7 +9706,7 @@ function updateTown(dt) {
   R.ash = R.ash.filter((a) => a.y < cam.y + H + 5 && a.t < 30);
   const L = R.lightning; L.t -= dt; L.flash = Math.max(0, L.flash - dt);
   if (L.t <= 0) { L.t = 7 + rng() * 14; L.flash = 0.35; L.x = rng(); }
-  sixthTick();
+  sixthTick(); treeTick(dt);
   // District name cards.
   const dName = districtAt(player.x, player.y);
   if (dName !== game.district) { if (game.district) game.cardAt = game.real + (game.banner ? Math.max(0, 2.5 - game.banner.t) : 0); game.district = dName; } // round 152: after a banner, not on top of it
@@ -9692,7 +9730,7 @@ function gravesPlace(place, block, lights, interact) {
     interact.push({ x, y: p.y + 10, r: 26, label: 'LOOK', icon: 'use', grave: rg, use: () => { const R0 = REGIONS[rg], S = huntState(rg), who = qName(RSIDE[`t_${rg}`].giver); playScene((S.st === 'done' ? GRAVE_NOTE[rg] : ['A GRAVE, DUG AND PAID FOR. THERE IS NOBODY IN IT.', named(`THE STONE SAYS: XNAMEAX. TAKEN FROM ${R0.name.replace(/^THE /, 'THE ')}.`, HUNT[rg].name), gateOpen(rg) || (rg === 'isle' && SAVE.ending) ? `ASK ${who} ABOUT IT, OUT THERE.` : 'THE ROAD THERE IS STILL SHUT.']).map((t) => ['note', t])); if (game.dialog) game.dialog.noteName = S.st === 'done' ? HUNT[rg].name : 'AN EMPTY GRAVE'; } }); });
   const x = GRAVES.sx, y = GRAVES.sy, p = place('sixthgrave', x, y, 1, { sheet: 'hunt', anim: 'sixth', frame: sixthOpen() ? 1 : 0, ph: 0 }); block(x - 32, y - 24, x + 32, y - 4); room6 = p;
   if (sixthOpen()) lights.push({ x, y: y - 34, r: 60, c: 'gold', a: 0.7, flick: 4 });
-  interact.push({ x, y: p.y + 10, r: 30, sixth: true, get label() { return sixthOpen() ? 'GO DOWN' : 'LOOK'; }, get icon() { return sixthOpen() ? 'descend' : 'use'; }, use: () => { if (sixthOpen()) { ask(`GO DOWN INTO THE SIXTH GRAVE? IT IS AS HARD AS STATION ${ROMAN[Math.max(0, SAVE.cleared ?? 0)]}.${graveKills() ? ` YOU HAVE KILLED THE TALLYMAN ${graveKills() === 1 ? 'ONCE' : `${graveKills()} TIMES`}. THE NEXT KILL PAYS ${gravePayText(gravePay(graveKills() + 1))} MORE.` : ''}${LEGENDS.some((L) => L.from && L.hero === heroId() && !((SAVE.codex && SAVE.codex.h) || {})[L.id]) ? ` HE CARRIES A HALLOWED PIECE NOBODY ELSE DROPS.` : ''}`, () => { if (graveKills() < TWO_FROM) { goUnder(); return; } ask(`HOW SHALL HE COUNT? ONCE, AS BEFORE. TWICE: HE IS MUCH STRONGER, FIGHTS A LAST STAND OF HIS OWN, PAYS ${TWO.embers} MORE EMBERSTONES AND DROPS HIS HALLOWED PIECE TWICE AS OFTEN.${twoKills() ? ` YOU HAVE BEATEN THE SECOND COUNT ${twoKills() === 1 ? 'ONCE' : `${twoKills()} TIMES`}.` : ''}`, () => goUnder(), 'ONCE', () => goUnder(true), 'TWICE'); }, 'GO DOWN'); return; }
+  interact.push({ x, y: p.y + 10, r: 30, sixth: true, get label() { return sixthOpen() ? 'GO DOWN' : 'LOOK'; }, get icon() { return sixthOpen() ? 'descend' : 'use'; }, use: () => { if (sixthOpen()) { ask(`GO DOWN INTO THE SIXTH GRAVE? IT IS AS HARD AS STATION ${ROMAN[Math.max(0, SAVE.cleared ?? 0)]}.${graveKills() ? ` YOU HAVE KILLED THE TALLYMAN ${graveKills() === 1 ? 'ONCE' : `${graveKills()} TIMES`}. THE NEXT KILL PAYS ${gravePayText(gravePay(graveKills() + 1))} MORE.` : ''}${LEGENDS.some((L) => L.from === 'tallyman' && L.hero === heroId() && !((SAVE.codex && SAVE.codex.h) || {})[L.id]) ? ` HE CARRIES A HALLOWED PIECE NOBODY ELSE DROPS.` : ''}`, () => { if (graveKills() < TWO_FROM) { goUnder(); return; } ask(`HOW SHALL HE COUNT? ONCE, AS BEFORE. TWICE: HE IS MUCH STRONGER, FIGHTS A LAST STAND OF HIS OWN, PAYS ${TWO.embers} MORE EMBERSTONES AND DROPS HIS HALLOWED PIECE TWICE AS OFTEN.${twoKills() ? ` YOU HAVE BEATEN THE SECOND COUNT ${twoKills() === 1 ? 'ONCE' : `${twoKills()} TIMES`}.` : ''}`, () => goUnder(), 'ONCE', () => goUnder(true), 'TWICE'); }, 'GO DOWN'); return; }
     playScene([['see', 'A SLAB, CHAINED SHUT. THERE IS NO NAME ON THE STONE, ONLY STROKES IN ROWS OF FIVE.'], ['see', storyN() >= STORY_MAIN ? 'FORTY-FOUR. YOU DO NOT NEED TO COUNT THEM.' : 'YOU STOP COUNTING BEFORE THE END.'], ...(sixthQ().st === 'offer' ? [['note', 'THE CHAIN IS WARM. THE TOWN CRIER IS WATCHING YOU FROM THE LANE.']] : [])]); if (game.dialog) game.dialog.noteName = 'THE SIXTH GRAVE'; } });
 }
 let room6 = null; // the sixth grave's own prop, so its slab can come off while you stand in Vael
@@ -9724,6 +9762,58 @@ function graveDrop(e) {
   relicIngr(e.x, e.y, RELIC_AT.tally); const L = graveLegend(); if (!L || autoSkip()) return;
   const dry = SAVE.graveDry || 0; if (rng() >= GRAVE_DROP * (game.run.count2 ? TWO.drop : 1) * (1 + dry)) { SAVE.graveDry = dry + 1; persist(); return; }
   SAVE.graveDry = 0; const it = makeItem(L.slot, 3, L.name, undefined, curDiff().n); it.power = L.id; rollShards(it); rollGraven(it);
+  drops.push({ kind: 'item', item: it, x: e.x, y: e.y, z: 8, vx: rand(-30, 30), vy: rand(10, 40), vz: 140, t: 0 }); persist();
+}
+// Round 238: the white tree in Vael. It grows with the Wardens killed in the Red Orchard (TREE_AT), changes with the season
+// and drops an apple now and then (`SAVE.tree`: lies, eat, dry, seen, st). An eaten one changes the next plain descent (`run.apple`, kept in
+// SAVE.suspend; ask appleOn(id)). A new one needs a line here, a picture in planter.mjs (same order) and its hook.
+const APPLES = [
+  { id: 'red', at: 0, name: 'THE RED APPLE', rgb: '232,56,63', text: 'YOU AND EVERY FOE DEAL 35% MORE DAMAGE.' },
+  { id: 'pale', at: 0, name: 'THE PALE APPLE', rgb: '234,223,196', text: 'HEALTH ORBS DO NOTHING. EVERY KILL HEALS 1.5% OF YOUR HEALTH.' },
+  { id: 'gilt', at: 0, name: 'THE GILT APPLE', rgb: '255,209,85', text: 'FOES DROP TWICE THE GOLD. EVERY HIT YOU TAKE SPILLS 5% OF WHAT YOU CARRY.' },
+  { id: 'seed', at: 1, name: 'THE SEEDED APPLE', rgb: '255,122,31', text: 'EVERY 10TH KILL GROWS A RED TREE THAT THROWS FRUIT AT FOES.' },
+  { id: 'wasp', at: 1, name: "THE WASPS' APPLE", rgb: '120,190,80', text: 'YOU MOVE 25% FASTER. SO DOES EVERY FOE.' },
+  { id: 'bitter', at: 2, name: 'THE BITTER APPLE', rgb: '150,100,230', text: 'YOUR RITES COME BACK TWICE AS FAST. EACH ONE TAKES 4% OF YOUR HEALTH.' },
+];
+const TREE_AT = [0, 4, 12], appleBy = (id) => APPLES.find((q) => q.id === id), appleOn = (id) => !!(game.run && game.run.apple === id && game.scene === 'wound'), appleFr = (id) => APPLES.findIndex((q) => q.id === id);
+const orchKills = () => ['pruner', 'firstTree'].reduce((n, k) => n + (((SAVE.trophies || {})[k] || {}).n || 0), 0), treeStage = () => (orchKills() >= TREE_AT[2] ? 2 : orchKills() >= TREE_AT[1] ? 1 : 0), treeOf = () => (SAVE.tree ||= { dry: 0, seen: [] });
+function appleFall(R) { // after a descent that ended, in bankRun
+  if (!orchDone(2) || R.hall || R.yard || R.cell || R.region || R.vigil || R.story != null) return; const T0 = treeOf(); if (T0.lies || T0.eat) return;
+  if (Math.random() >= 0.2 + 0.1 * T0.dry) { T0.dry++; return; } T0.dry = 0; const L = APPLES.filter((q) => q.at <= treeStage() && q.id !== T0.last), fresh = L.filter((q) => !T0.seen.includes(q.id)); T0.lies = T0.last = pick(fresh.length ? fresh : L).id;
+}
+let treeP = null; // the tree's own prop while Vael stands
+function treePlace(place, block, lights, interact) {
+  const T0 = treeOf(), st = treeStage(), sn = SEASONS.indexOf(seasonNow().S) + 1, p = place('white', ...WHITE_AT, 1, { sheet: 'plant', frame: st * 5 + sn }); treeP = p; if (!p) return; p.big = 180; const w = 6 + st * 2; block(p.x - w, p.y - 8, p.x + w, p.y + 1);
+  if (sn === 3) lights.push({ x: p.x, y: p.y - 56 - st * 14, gy: p.y, r: 96 + st * 14, c: 'gold', a: 0.8, flick: 3.1 });
+  const a = T0.lies ? place('apple', p.x + 20, p.y + 10, 1, { sheet: 'plant', frame: appleFr(T0.lies) }) : null;
+  interact.push({ x: p.x + 8, y: p.y + 14, r: 30, lift: 34, get label() { return T0.lies ? 'TAKE' : 'LOOK'; }, icon: 'use', use: () => { const A = appleBy(T0.lies); if (A) { ask(`${A.name}. IF YOU EAT IT, IT CHANGES YOUR NEXT DESCENT: ${A.text}`, () => appleEat(A, a), 'EAT', null, 'LEAVE IT'); return; }
+    const n = orchKills(), nx = TREE_AT.find((q) => q > n), E = appleBy(T0.eat); playScene([['note', ['A YOUNG TREE, WHITE WHERE THE OTHERS ARE RED.', 'IT HAS GROWN TALLER THAN THE WALL.', 'ITS BRANCHES REACH OVER THE ROOFS.'][st]], ['note', E ? `YOU HAVE EATEN ${E.name}. IT WORKS ON YOUR NEXT DESCENT.` : 'NOW AND THEN IT DROPS AN APPLE AFTER A DESCENT.'], ...(nx ? [['note', `IT GROWS WITH EVERY WARDEN YOU KILL IN THE RED ORCHARD. ${nx - n} MORE, AND IT WILL BEAR NEW APPLES.`]] : [])]); if (game.dialog) game.dialog.noteName = 'THE WHITE TREE'; } });
+}
+function appleEat(A, prop) {
+  const T0 = treeOf(); T0.eat = A.id; T0.lies = null; if (!T0.seen.includes(A.id)) T0.seen.push(A.id); if (prop) room.props = room.props.filter((q) => q !== prop); persist(); sfx('hit_vermin', { vol: 0.8, rate: 1.3 }); sfx('learn', { vol: 0.5 });
+  vemit(player.x, player.y - 30, { n: 12, ramp: 'bone', sp: 50, up: 40, life: 0.5, grav: 160, size: 2, glow: 0 }); toast(named('YOU ATE XNAMEAX. IT WORKS ON YOUR NEXT DESCENT.', A.name), 3); game.toastColor = PAL.gold1;
+}
+function treeNews() { if (!orchDone(2)) return; const T0 = treeOf(), st = treeStage(), up = st > (T0.st || 0); T0.st = st; if (up) townSay('THE WHITE TREE HAS GROWN.', 2600, 3); if (T0.lies && T0.told !== T0.lies) { T0.told = T0.lies; townSay('AN APPLE LIES UNDER THE WHITE TREE.', up ? 6400 : 3000, 3); } if (!T0.lies) T0.told = null; }
+function treeTick(dt) { // petals, or leaves once they have turned
+  const p = treeP; if (!p || game.scene !== 'town' || LITE || !onScreen(p.x, p.y - 60, cam.x, cam.y, 60)) return; const sn = p.frame % 5; if (sn === 1 || Math.random() > dt * (sn === 2 ? 5 : 2)) return; const w = 30 + Math.floor(p.frame / 5) * 10;
+  vemit(p.x + rand(-w, w), p.y - rand(44, 80), { n: 1, ramp: sn === 4 ? 'blood' : 'bone', sp: 10, up: -14, life: 2.4, grav: 6, size: 2, glow: 0 });
+}
+function appleTake(R0, resume) { // a descent begins
+  if (resume) { R0.apple = resume.apple || null; return; } const T0 = SAVE.tree; if (!T0 || !T0.eat || R0.hall || R0.yard || R0.cell || R0.region || R0.vigil || R0.story != null || R0.under || R0.week || game.nextWeek || R0.omens.includes('empty')) return;
+  R0.apple = T0.eat; T0.eat = null; persist(); const A = appleBy(R0.apple); if (A) setTimeout(() => { if (game.run === R0 && game.state === 'play') { toast(`${A.name}: ${A.text}`, 4); game.toastColor = PAL.gold1; } }, 5200);
+}
+function appleHurt() { // the gilt one spills gold
+  if (!appleOn('gilt') || !(game.run.gold > 20)) return; const n = Math.round(game.run.gold * 0.05), k = Math.min(8, n); game.run.gold -= n; for (let i = 0; i < k; i++) drops.push({ kind: 'gold', amount: Math.max(1, Math.round(n / k)), x: player.x, y: player.y, z: 14, vx: rand(-130, 130), vy: rand(-90, 90), vz: rand(120, 200), t: -0.5 });
+}
+function appleKill(e) {
+  if (e.minion && !e.boss) return; if (appleOn('pale') && player.hp > 0) player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.015); if (appleOn('seed') && !e.boss) { game.run.appleN = (game.run.appleN || 0) + 1; if (game.run.appleN >= 10) { player.sapT = 0; if (plantTree(e.x, e.y)) game.run.appleN = 0; } }
+}
+// Round 238: what the Red Orchard's two Wardens hold, one piece a class.
+const orchCh = () => Math.min(1, ORCH.drop + ORCH.dry * (SAVE.orchDry || 0));
+function orchDrop(e) {
+  if (game.run.stratum !== 5 || (e.type !== 'pruner' && e.type !== 'firstTree') || game.yard || autoSkip()) return; const L = LEGENDS.find((q) => q.from === 'orchard' && q.hero === heroId()); if (!L) return;
+  if (rng() >= orchCh()) { SAVE.orchDry = (SAVE.orchDry || 0) + 1; persist(); return; }
+  SAVE.orchDry = 0; const it = makeItem(L.slot, 3, L.name, undefined, curDiff().n); it.power = L.id; rollShards(it); rollGraven(it);
   drops.push({ kind: 'item', item: it, x: e.x, y: e.y, z: 8, vx: rand(-30, 30), vy: rand(10, 40), vz: 140, t: 0 }); persist();
 }
 // ----------------------------------------------------- the Leechwife ---
@@ -10559,7 +10649,7 @@ function enterTown(wake = true) {
   resetWorld();
   game.buff = null; game.banner = null; game.focus = null;
   game.scene = 'town'; game.state = 'play'; game.cardAt = game.real; game.time = 0; game.fervor = 0; game.kills = 0; game.waystone = null;
-  camFollow(); // round 116: the view starts on the Saint (a window opened at once used to show an empty dark town)
+  treeNews(); camFollow(); // round 116: the view starts on the Saint (a window opened at once used to show an empty dark town)
   if (wake && !SAVE.metOdile) { SAVE.metOdile = true; persist(); if (!storyDone() && !SAVE.storyPro) { SAVE.storyPro = true; SAVE.walkStart = true; persist(); playScene(NARRATION.map(([t, k]) => ['narr', t, k]), () => playScene(STORY_VESTRY, () => { ensureQuests(); toast(named('NEW QUEST: XNAMEAX. TALK TO EACH PERSON WITH A !', 'A WALK THROUGH VAEL'), 4); game.toastColor = PAL.gold1; })); } else talk('odile'); } // round 171: the narrated opening, the Vestry, then the walk
   game.homeDue = SAVE.ending && !SAVE.homecoming && !wake && game.state === 'play' ? game.real : 0; ensureQuests(); seasonHail(); // round 151; round 211
   if (game.homeDue) sceneSoonFn(homecoming, 700, 'town');
@@ -13305,7 +13395,7 @@ function spawnMonster(id, x, y, o = {}) {
     tier: o.tier || d.tier, elite: d.tier !== 'common' && d.tier !== 'imp', slowK: 1, bound: 0, speedK: 1, cdK: 1, dmgK: 1, scaleK: o.scaleK || d.scale || 1,
     cds: d.attacks.map(() => rand(0.5, 1.5)), affixes: o.affixes || [], affT: {}, room: o.room, pack: o.pack, minion: o.minion, name: o.name || d.name, illusion: o.illusion, life: o.life, spawnDelay: o.spawnDelay || 0 };
   if (o.hpK) e.maxHp = e.hp = Math.round(e.hp * o.hpK);
-  if (game.scene === 'wound' && !o.illusion) { e.maxHp = e.hp = Math.round(e.hp * curDiff().hp); e.speedK *= curDiff().speed || 1; }
+  if (game.scene === 'wound' && !o.illusion) { e.maxHp = e.hp = Math.round(e.hp * curDiff().hp); e.speedK *= (curDiff().speed || 1) * (appleOn('wasp') ? 1.25 : 1); }
   for (const a of e.affixes) AFFIX[a].init && AFFIX[a].init(e);
   for (const a of e.affixes) e.affT[a] = rand(1, AFFIX[a].every || 1);
   if (e.tier === 'elite' && !o.minion && gf('fingers') && game.scene === 'wound') e.maxHp = e.hp = Math.round(e.hp * 1.4); // round 216
@@ -13761,7 +13851,7 @@ function deathRecap(R) {
 function hurtPlayerRaw(dmg, color, how, src, fixed = false) {
   if (DEV.god) return;
   if (game.buff && game.buff.kind === 'warding') dmg *= 0.5;
-  if (lotOn('bone')) dmg *= 0.5;
+  if (lotOn('bone')) dmg *= 0.5; if (appleOn('red')) dmg *= 1.35;
   dmg *= setGuard();
   if (game.scene === 'wound' && !fixed) dmg *= curDiff().dmg;
   dmg = Math.max(1, Math.round(dmg * G.armorK)); if ((dmg = Math.round(gemVeil(dmg))) <= 0) return; if (isSmith() && (dmg = smithTake(dmg, src)) <= 0) return; noteHurt(src, how, dmg);
@@ -14059,7 +14149,7 @@ function damagePlayer(src, dmg, contacts, how) {
     for (let k = 1; k < 9; k++) vemit(A.x + (player.x - A.x) * k / 9, A.y - 22 + (player.y - A.y) * k / 9, { n: 2, ramp: 'iron', sp: 20, up: 6, life: 0.35, size: 2, glow: 0 }); return; }
   if (player.stillWard) { player.stillWard = false; player.stillT = 0; player.iframes = T.hurtIframes; sfx('block'); nums.push({ x: player.x, y: player.y - 56, v: 'WARDED', t: 0, color: PAL.holy0, small: true }); rings.push({ x: player.x, y: player.y - 20, t: 0, max: 0.4, r: 34, color: '138,224,255' }); return; } // round 124, the Still Cloak
   if (game.buff && game.buff.kind === 'warding') dmg *= 0.5;
-  if (lotOn('bone')) dmg *= 0.5;
+  if (lotOn('bone')) dmg *= 0.5; if (appleOn('red')) dmg *= 1.35;
   if (game.scene === 'wound') dmg *= curDiff().dmg;
   // Penitent's Vow: half damage, and the foe that struck is struck back.
   if ((player.vowT || 0) > game.time) { dmg *= 0.5; if (src && src.maxHp && !src.dead && enemies.includes(src)) { const d = Math.hypot(src.x - player.x, src.y - player.y) || 1; boltStrike({ x: src.x, y: src.y - (src.hy || 10), vx: (src.x - player.x) / d, vy: (src.y - player.y) / d, dmgK: G.powers.has('longVow') ? 6 : 3, melee: true, hit: new Set() }, src); sparks(src.x, src.y - 12, PAL.ember0, 6); } }
@@ -14073,7 +14163,7 @@ function damagePlayer(src, dmg, contacts, how) {
   dmg = Math.round(dmg); noteHurt(src, how, dmg); { const all = dmg; dmg = gemHurt(dmg); if (dmg < all) nums.push({ x: player.x + 12, y: player.y - 44, v: `${all - dmg} OVER 4 S`, t: 0, color: PAL.blood1, small: true }); }
   petStruck();
   if (isWardenSrc(src)) { const V = vowsOn(); if (V && vowOn('blows') && !src.last && ++V.hits > VOW_HITS) vowBreak('blows'); }
-  player.hp -= dmg; player.iframes = T.hurtIframes; player.hurt = 0.3; picHurt(); if (pas('ironvigil')) player.ivT = game.time + 2; game.lastHit = src.type; sfx('hurt'); buzz(35);
+  player.hp -= dmg; player.iframes = T.hurtIframes; player.hurt = 0.3; picHurt(); appleHurt(); if (pas('ironvigil')) player.ivT = game.time + 2; game.lastHit = src.type; sfx('hurt'); buzz(35);
   if (G.powers.has('ashRing') && (player.ashT || 0) < game.time) { player.ashT = game.time + 2; fireRing(60); }
   { const u = Math.min(1, dmg / player.maxHp * 3.5), dx = player.x - (src.x ?? player.x), dy = player.y - (src.y ?? player.y), dd = Math.hypot(dx, dy) || 1; game.shake = Math.max(game.shake, 2.5 + 4.5 * u); game.hitstop = Math.max(game.hitstop, 0.04 + 0.06 * u); game.stopEnd = game.real + game.hitstop; game.kick = { x: dx / dd * (2 + 4 * u), y: dy / dd * (2 + 4 * u), t: 0 }; } // round 227: a hit weighs what it costs
   if (!isSmith()) game.fervor = Math.max(0, game.fervor - 8);
@@ -14121,7 +14211,7 @@ function passK(e, crit) {
   if (pas('breaker') && e.boss) k *= 1.25;
   if (ench('hunger') && player && (player.hungerT || 0) > game.time) k *= 1 + (player.hungerN || 0) / 100;
   if (ench('reaper') && e.hp < e.maxHp * E2('reaper', 0.25, 0.35)) k *= 2;
-  if (lotOn('blood')) k *= 1.5;
+  if (lotOn('blood')) k *= 1.5; if (appleOn('red')) k *= 1.35;
   if (ench('lastlight') && player && player.hp < player.maxHp * 0.5) k *= E2('lastlight', 1.4, 1.6);
   if (ench('frostbite') && e.boltSlowT > game.time) k *= E2('frostbite', 1.15, 1.3);
   if (ts('exec') && e.hp < e.maxHp * 0.35) k *= 1 + ts('exec') / 100;
@@ -15230,6 +15320,7 @@ function setLines(it) {
 }
 // Hallowed pieces: each slot has several, each with its own power. The
 // first per slot keeps its old id (the slot's name) so old saves still read.
+const ORCH = { hits: 14, life: 6, trees: 3, fruit: 1.8, snip: 1.6, stings: 3, sting: 1.2, roots: 4, root: 120, drop: 0.06, dry: 0.015 }; // round 238: the orchard's own pieces and how often its Wardens give one
 const LEGENDS = [
   ...Object.entries(POWERS).map(([id, P]) => ({ id, slot: id === 'vow' ? 'seal' : id, name: id === 'vow' ? 'THE LESSER VOW' : LEGENDARIES[id], key: P.key, text: P.text })),
   { id: 'crownThorns', slot: 'hood', name: 'THE CROWN OF THORNS', key: 'thornHeal', text: 'EVERY KILL HEALS 1% OF YOUR HEALTH.' },
@@ -15297,6 +15388,11 @@ const LEGENDS = [
   { hero: 'smith', id: 'firstNail', slot: 'relic', name: 'THE FIRST NAIL', key: 'firstnail', text: 'WHEN A FOE BLEEDS FROM AS MANY WOUNDS AS IT CAN, A NAIL FALLS ON IT FOR 300% DAMAGE. ONCE EVERY 4 S FOR EACH FOE.' },
   { hero: 'smith', id: 'nailmaker', slot: 'bow', name: 'THE NAILMAKER', key: 'nailmaker', text: 'EVERY 3RD SWING THROWS 3 BLOOD NAILS THAT PIERCE EVERY FOE.' },
   { hero: 'smith', from: 'tallyman', id: 'tallyBellows', slot: 'quiver', name: "THE TALLYMAN'S BELLOWS", key: 'sixthBreath', text: 'EVERY 6TH RITE COSTS NO HEALTH AND DEALS DOUBLE DAMAGE.' },
+  // Round 238: one a class that only the Red Orchard's Wardens drop (`from: 'orchard'`, orchDrop).
+  { hero: 'saint', from: 'orchard', id: 'graftedBow', slot: 'bow', name: 'THE GRAFTED BOW', key: 'sapling', text: `EVERY ${ORCH.hits}TH HIT PLANTS A RED TREE WHERE IT LANDS. FOR ${ORCH.life} S IT THROWS FRUIT AT FOES FOR ${ORCH.fruit * 100}% DAMAGE. UP TO ${ORCH.trees} STAND AT ONCE.` },
+  { hero: 'mendicant', from: 'orchard', id: 'prunerHands', slot: 'gloves', name: "THE PRUNER'S HANDS", key: 'snipLine', text: `EVERY CROSSING CUT OPENS A PAIR OF SHEARS FAR OUT IN FRONT OF YOU. FOES BETWEEN THEM TAKE ${ORCH.snip * 100}% DAMAGE.` },
+  { hero: 'anchoress', from: 'orchard', id: 'beeVeil', slot: 'hood', name: "THE BEEKEEPER'S VEIL", key: 'hive', text: `A GREAT SHARD THAT HITS LETS OUT 2 RED BEES. EACH STINGS ${ORCH.stings} TIMES FOR ${ORCH.sting * 100}% DAMAGE.` },
+  { hero: 'smith', from: 'orchard', id: 'treeBark', slot: 'mantle', name: 'BARK OF THE FIRST TREE', key: 'rootpay', text: `WHEN A RITE TAKES HEALTH, ROOTS COME UP UNDER THE ${ORCH.roots} NEAREST FOES. THEY DEAL ${ORCH.root}% DAMAGE, HOLD FOES FOR 1 S AND LEAVE 2 BLEEDS.` },
 ];
 const legDrops = (slot) => LEGENDS.filter((L) => L.slot === slot && !L.from && (!L.hero || L.hero === heroId()));
 for (const L of LEGENDS) if (!POWERS[L.id]) POWERS[L.id] = { key: L.key, text: L.text };
@@ -15545,7 +15641,7 @@ function dropLoot(x, y, { gold = 0, item = 0, itemBoost = 0, globe = 0, warden =
   if (df.vigil && !warden) item = 0; // in the Vigil only the Warden pays in gear
   if (regionRun() && !warden) { item *= game.run.hard ? REGION_LOOT.hard : REGION_LOOT.k; gold = Math.round(gold * (game.run.hard ? REGION_LOOT.hard : REGION_LOOT.k)); } // round 177: regions pay more a kill (their foes are spread out)
   const pop = (o) => drops.push({ x, y, z: 6, vx: rand(-60, 60), vy: rand(-40, 40), vz: rand(60, 120), t: 0, ...o });
-  for (let k = 0; k < gold; k++) { const full = rand(COIN[0], COIN[1]) * df.gold * (game.buff && game.buff.kind === 'plenty' ? 2 : 1), amt = Math.max(1, Math.round(full * autoK())); if (autoRun()) game.run.autoGold = (game.run.autoGold || 0) + Math.max(0, full - amt); pop({ kind: 'gold', amount: amt }); }
+  for (let k = 0; k < gold; k++) { const full = rand(COIN[0], COIN[1]) * df.gold * (appleOn('gilt') ? 2 : 1) * (game.buff && game.buff.kind === 'plenty' ? 2 : 1), amt = Math.max(1, Math.round(full * autoK())); if (autoRun()) game.run.autoGold = (game.run.autoGold || 0) + Math.max(0, full - amt); pop({ kind: 'gold', amount: amt }); }
   if (pas('gravesense')) globe *= 1.5; globe *= pvK('orbdrop'); item *= pvK('gear'); if (weekRule('dry')) globe = 0;
   for (let k = 0; k < Math.floor(globe) + (rng() < globe % 1 ? 1 : 0); k++) pop({ kind: 'globe' });
   for (let k = 0; k < Math.floor(item) + (rng() < item % 1 ? 1 : 0); k++) { const it = rollItem(itemBoost); pop({ kind: 'item', item: it }); if (it.ri < 3 && !it.set && it.ri === 2) sfxAt('drop_rare', x, y, { gap: 0.3 }); }
@@ -15587,7 +15683,7 @@ function updateDrops(dt) {
       if (d.kind === 'chrism') { const n3 = CHRISM_BREAK[d.tier], full3 = chrisms()[d.tier] >= CHRISM_MAX; if (full3) SAVE.embers = embers() + n3; else chrisms()[d.tier]++; persist(); toast(full3 ? `${CHRISM[d.tier].name}: YOU CARRY ${CHRISM_MAX}. +${n3} EMBERSTONE${n3 > 1 ? 'S' : ''}` : `${CHRISM[d.tier].name} FOUND`, 2.6); game.toastColor = RARITY[d.tier].color; game.flash = 0.08; rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.5, r: 40, color: RARITY[d.tier].rgb }); }
       if (d.kind === 'gold') { d.amount = Math.round(d.amount * (1 + G.gold / 100) * (game.run.martyr ? 2 : 1)); game.run.gold += d.amount; relicCoin(); const L = game.goldNum, on = L && nums.includes(L) && L.t < 0.5; // round 200: coins picked up together count up in one number
         if (on) { L.n += d.amount; L.v = `+${L.n}`; L.t = Math.min(L.t, 0.1); } else nums.push(game.goldNum = { x: player.x + rand(-6, 6), y: player.y - 39, v: `+${d.amount}`, n: d.amount, t: 0, color: PAL.gold0, small: true }); }
-      if (d.kind === 'globe') { if (G.powers.has('tithe')) addFervor(10); const h = Math.round(player.maxHp * 0.15 * (gf('ribs') || pas('endless') ? 0 : 1) * (G.powers.has('globe') ? 2 : 1) * (1 + ts('orbs') / 100)); if (tal('bloodrush')) player.rushT = game.time + 6; player.hp = Math.min(player.maxHp, player.hp + h); nums.push({ x: player.x, y: player.y - 55, v: h ? `+${h}` : 'NO HEAL', t: 0, color: h ? PAL.flame1 : PAL.stone1, small: !h }); if (h) rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.3, r: 20, color: '224,32,46' }); }
+      if (d.kind === 'globe') { if (G.powers.has('tithe')) addFervor(10); const h = Math.round(player.maxHp * 0.15 * (gf('ribs') || pas('endless') || appleOn('pale') ? 0 : 1) * (G.powers.has('globe') ? 2 : 1) * (1 + ts('orbs') / 100)); if (tal('bloodrush')) player.rushT = game.time + 6; player.hp = Math.min(player.maxHp, player.hp + h); nums.push({ x: player.x, y: player.y - 55, v: h ? `+${h}` : 'NO HEAL', t: 0, color: h ? PAL.flame1 : PAL.stone1, small: !h }); if (h) rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.3, r: 20, color: '224,32,46' }); }
       if (d.kind === 'item' && autoSellPick(d.item)) { /* sold as it was picked up (round 113) */ }
       else if (d.kind === 'item') { game.run.items.push(d.item); const R = RARITY[d.item.ri]; const auto = !SAVE.equip[d.item.slot]; const gain = auto ? 0 : (sanctIfWorn(d.item) ?? 0) - playerSanctity(); bagAdd(d.item); if (!auto) { toast(gain > playerSanctity() * 0.005 ? (textW(`${nm(d.item)}: +${gain.toLocaleString('en-US')} SANCTITY IF WORN`) <= W - 40 ? `${nm(d.item)}: +${gain.toLocaleString('en-US')} SANCTITY IF WORN` : `+${gain.toLocaleString('en-US')} SANCTITY IF WORN`) : `${nm(d.item)}`, 2); game.toastColor = R.color; } if (d.item.ri >= 3) { game.flash = 0.06; rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.5, r: 40, color: R.rgb }); } }
     }
@@ -15894,7 +15990,7 @@ function fireCdOf(base) {
 // Round 122: move (run speed, x the base), dashK (dash recharge time), lunge (how far past his reach he leaps onto a foe).
 // The two blades meet: a cross of light where they went through, and it is felt.
 function finisher(a, reach, R, n) {
-  const p = player, q = reach * 0.62, x = p.x + Math.cos(a) * q, y = p.y - 14 + Math.sin(a) * q * 0.8; addPfx({ kind: 'xcut', x, y, a, r: reach * 0.92, max: 0.3, ramp: R, th: 11 });
+  snipOut(a); const p = player, q = reach * 0.62, x = p.x + Math.cos(a) * q, y = p.y - 14 + Math.sin(a) * q * 0.8; addPfx({ kind: 'xcut', x, y, a, r: reach * 0.92, max: 0.3, ramp: R, th: 11 });
   if (!n) return; addPfx({ kind: 'quake', x, y: y + 14, r: 34, max: 0.3, ramp: R, ground: true }); kickDust(x, y + 14, Math.sign(Math.cos(a)) || 1, 0, 4); game.shake = Math.max(game.shake, 1.8); game.kick = { x: Math.cos(a) * 3.4, y: Math.sin(a) * 3.4, t: 0 }; if (game.real - (game.blowT ?? -9) > 0.3) { game.blowT = game.real; hitStop(0.034); }
   if (!LOWFX) for (const s of [-1, 1]) for (const f of [0, Math.PI]) vemit(x, y, { dark: true, n: 4, ramp: R, ang: a + s * 0.75 + f, arc: 0.12, sp: 230, up: 10, drag: 5, life: 0.32, size: 2, glow: 3 }); sfx('shing', { vol: 0.75, rate: 0.8 + Math.random() * 0.08, gap: 0.1 });
 }
@@ -16129,7 +16225,7 @@ function smithPay(id, pct) {
 // What health really spent sets off (rites, Boiling Stride's drain).
 function smithSpent(cost, quiet = false) {
   const p = player, s = SM(); if (!(cost > 0)) return;
-  if (G.powers.has('spentblood')) addIron(cost * 0.5);
+  if (G.powers.has('spentblood')) addIron(cost * 0.5); if (!quiet) rootPay();
   s.spent = (s.spent || 0) + cost; const leaf = p.maxHp * (sb('furnace', 6) ? 0.1 : 0.2); if (sb('furnace', 4) && s.spent >= leaf) { s.spent = Math.min(leaf, s.spent - leaf); bloodDrop(p.x + rand(-26, 26), p.y + rand(-16, 16)); }
   if (quiet) return;
   if (pas('tempered')) s.temperT = game.time + 2;
@@ -16631,7 +16727,7 @@ function boltStrike(b, e) {
   let raw = Math.round(rand(lo, hi + 1) * (b.melee || b.shard || b.rite ? 1 : HUNDRED.bow) * (b.crit ? (G.powers.has('critX') ? 3 : 2) * (1 + (G.critD || 0) / 100) * (b.shard ? (sb('glass', 6) ? 1.5 : 1) * (sbw('glass') ? 1.5 : 1) : 1) * (1 + wound('heavy') * 0.5) * (1 + ts('heavy') / 100) : 1) * (b.great ? 3 : 1) * (b.dmgK || 1) * (b.melee && tal('c_mcrush') ? (e.boss ? 2.5 : e.bound > 0 ? 1.7 : 1) : 1) * (b.melee && tal('c_mzeal') && fervorTier() > 2 ? 1.6 : 1) * sutK(b, e));
   const six = G.powers.has('sixthHit') && !b.splint && !b.rico && tallyHit(e); if (six) raw *= SIXTH; // round 201, the Tallyman's Case
   HIT_BOLT = b; HIT_RITE = b.rite || null; hurtEnemy(e, raw, b.crit, b.vx / sp, b.vy / sp, b.storm ? 0 : b.cut ? 34 : b.melee ? 110 : 60, { kind: 'bolt' }); // round 118: a blade's cut barely pushes, so foes stay in reach
-  if (b.melee && b.crit && !b.storm && G.powers.has('sixthCut')) tallyCut();
+  if (b.melee && b.crit && !b.storm && G.powers.has('sixthCut')) tallyCut(); orchHit(e, b); if (b.big) letBees(e);
   HIT_BOLT = null; HIT_RITE = null; // round 198: a comment had swallowed this line, so rites never got Rite Power
   // Round 80, Groundbreaker: a mace crit cracks the floor round the target (capped, and never from its own shockwave).
   if (b.melee && b.crit && wound('mQuake') && !QUAKING && game.time - (player.quakeT || 0) > 0.35) { player.quakeT = game.time; QUAKING = true; maceHit(e.x, e.y, 46, MELEE.k * (0.6 + 0.4 * wound('mQuake'))); QUAKING = false; }
@@ -17509,7 +17605,7 @@ function riteCast(id, fn) {
 }
 // After a rite is cast: Zeal, Mercy, Ward and Echo.
 function rubricCast(id, slot) {
-  const p = player; if (!p || !id) return;
+  const p = player; if (!p || !id) return; if (slot !== 'pen' && appleOn('bitter') && !(game.time < (p.bitT || 0))) { p.bitT = game.time + 0.2; const c = Math.min(p.hp - 1, p.maxHp * 0.04); if (c >= 1) { p.hp -= c; nums.push({ x: p.x - 12, y: p.y - 46, v: `-${Math.round(c)}`, t: 0, color: PAL.violet1, small: true }); } }
   if (p.castR && p.castR !== id && game.time - (p.castRT ?? -9) < 3) { p.pairR = id; p.pairT = game.time + 8; } p.castR = id; p.castRT = game.time; // round 209, a tearstone
   if (slot !== 'pen' && gm('fourth')) { p.riteN = (p.riteN || 0) + 1; if (p.riteN % 4 === 0) { p[slot === 'm1' ? 'm1cd' : 'm2cd'] *= 1 - gm('fourth') / 100; nums.push({ x: p.x, y: p.y - 60, v: 'FOURTH', t: 0, color: GEM_STONES[1].col, small: true }); } }
   const z = rubV(id, 'zeal'), h = rubV(id, 'mercy'), w = rubV(id, 'ward'), e = rubV(id, 'echo');
@@ -18690,7 +18786,7 @@ function echoArms(e) {
 
 // A rite not yet opened by the Saint's level falls back to the slot's first rite.
 const riteOf = (slot) => riteList(slot).find((r) => r.id === riteSave()[slot] && riteOpen(r.id)) || riteList(slot)[0];
-const riteCd = (slot) => (riteOf(slot).cd || 6) * (1 - 0.05 * (riteRank(riteOf(slot).id) - 1)) * (1 - rubV(riteOf(slot).id, 'swift') / 100) * (1 - CALL_CD / 100 * tal(`c_${riteOf(slot).id}`)) * G.cdrK * (1 - gf('hand') / 100) * (weekRule('dark') ? 0.7 : 1) * (slot === 'm1' && riteOf('m1').id === 'water' ? Math.pow(0.85, wound('flask')) : 1) * (riteOf(slot).id === 'censer' && G.powers.has('censerPlus') ? 0.6 : 1);
+const riteCd = (slot) => (riteOf(slot).cd || 6) * (1 - 0.05 * (riteRank(riteOf(slot).id) - 1)) * (1 - rubV(riteOf(slot).id, 'swift') / 100) * (1 - CALL_CD / 100 * tal(`c_${riteOf(slot).id}`)) * G.cdrK * (appleOn('bitter') ? 0.5 : 1) * (1 - gf('hand') / 100) * (weekRule('dark') ? 0.7 : 1) * (slot === 'm1' && riteOf('m1').id === 'water' ? Math.pow(0.85, wound('flask')) : 1) * (riteOf(slot).id === 'censer' && G.powers.has('censerPlus') ? 0.6 : 1);
 // One bolt, as the crossbow fires them (Nail Storm uses it too).
 let QUAKING = false; // round 80: Groundbreaker's own shockwave must not crack again
 let HIT_BOLT = null; // the bolt whose hit is being dealt (Splinter's bolts must not splinter again)
@@ -19400,7 +19496,7 @@ function updatePlayer(dt) {
     p.anim = 'dash';
   } else {
     const k = (p.slowT > 0 ? 0.55 : 1) * (game.buff && game.buff.kind === 'haste' ? 1.5 : 1) * (p.rootT > 0 ? 0 : 1);
-    const mk = (lotOn('swift') ? 1.3 : 1) * (penSyn('pilgrim') ? 1.15 : 1) * (gm('calm') && p.gemCalm ? 1 + gm('calm') / 100 : 1) * (isMelee() ? MELEE.move : isSmith() && game.scene === 'wound' ? smithMoveK() : 1) * (game.scene === 'town' ? TOWN_RUN : 1); // round 122: the Vesper runs faster than the ranged classes; round 172: everyone runs faster in Vael, now twice the size
+    const mk = (lotOn('swift') ? 1.3 : 1) * (appleOn('wasp') ? 1.25 : 1) * (penSyn('pilgrim') ? 1.15 : 1) * (gm('calm') && p.gemCalm ? 1 + gm('calm') / 100 : 1) * (isMelee() ? MELEE.move : isSmith() && game.scene === 'wound' ? smithMoveK() : 1) * (game.scene === 'town' ? TOWN_RUN : 1); // round 122: the Vesper runs faster than the ranged classes; round 172: everyone runs faster in Vael, now twice the size
     vx = input.mx * T.moveSpeed * (1 + G.speed / 100) * k * mk; vy = input.my * T.moveSpeed * (1 + G.speed / 100) * k * mk;
     p.anim = Math.hypot(vx, vy) > 5 ? 'run' : 'idle';
     // Round 122: his lunge carries him the last steps onto a foe just out of reach (a few frames, no damage taken off).
@@ -19768,7 +19864,7 @@ function render() {
   if (room.night) nightActors(actors, cx, cy);
   for (const f of pfx) if ((f.kind === 'rise' || f.kind === 'wcage' || f.kind === 'wshade') && onScreen(f.x, f.y, cx, cy, 80)) actors.push({ hzr: f, y: f.y }); // round 197
   for (const h of hazards) if (h.kind === 'quill') actors.push({ quill: h, y: h.y + 2 }); else if (h.kind === 'wave') actors.push({ waveA: h, y: h.gap - h.gh }); else if (h.kind === 'anchor') actors.push({ hzA: drawAnchorHaz, h, y: h.ay + 14 }); else if (h.kind === 'hook') actors.push({ hzA: drawHookHaz, h, y: (h.hy ?? h.y) + 4 }); if (room.odd && room.odd.id === 'port') actors.push({ hzA: drawOddRope, h: room.odd, y: room.odd.slip.y + 31 }); { const L0 = lastOn('hollowSaint'); if (L0) for (const q of L0.echo || []) actors.push({ echoA: q, y: q.y - 0.5 }); } if (inSeam()) { for (const P of room.hall.prizes) if (P.p) actors.push({ prize: P, y: P.y + 0.5 }); for (const V of room.hall.ways) actors.push({ way: V, y: V.y - 6 }); } // round 216
-  for (const r of relics) if (r.kind === 'mill' || r.kind === 'shade' || r.kind === 'risen' || r.kind === 'wheat') actors.push({ relicA: r, y: r.y - (r.kind === 'shade' ? 1 : 0) }); // round 208
+  for (const r of relics) if (r.kind === 'mill' || r.kind === 'shade' || r.kind === 'risen' || r.kind === 'wheat' || r.kind === 'sapling') actors.push({ relicA: r, y: r.y - (r.kind === 'shade' ? 1 : 0) }); // round 208
   actors.sort((a, b) => a.y - b.y);
   for (const a of actors) {
     // One actor that fails to draw is skipped; the canvas state is put back.
@@ -20054,7 +20150,7 @@ const windAt = (x, y) => { const g = Math.sin(x * 0.0085 + y * 0.003 - WIND_T * 
 const tw0 = () => game.scene === 'town' || !!(room && room.region);
 // What sways by itself: [how, how far in pixels]. `lean` bends from the foot (plants), `bob` floats on water.
 const SWAY = {
-  plant: { white: ['lean', 1.4], tag0: ['lean', 1.4] },
+  plant: { white: ['lean', 1.4], sap: ['lean', 0.6], tag0: ['lean', 1.4] },
   orchard: { tree: ['lean', 1.6], whips: ['lean', 1], espal: ['leaf', 1] },
   season: { flotsam: ['bob', 1.4] },
   town2: { oak: ['lean', 3.4], tree: ['lean', 3.4], bush: ['lean', 1.3], hedge: ['lean', 0.8], flowers: ['lean', 1.4] }, street: { planter: ['leaf', 1.4], weeds: ['lean', 1.4] },
@@ -21429,6 +21525,7 @@ const BUFFS = [
   ...['blood', 'swift', 'bone'].map((k) => ({ id: `lot_${k}`, name: LOTS[k].name, text: `${LOTS[k].text} YOU DRAW AGAIN EVERY 10 S.`, end: () => (player.lots && ench('lots') ? player.lots[k] || 0 : 0), rgb: LOTS[k].rgb, icon: (x, y) => ctx.drawImage(LOT_PIC(k), Math.round(x) - 5, Math.round(y) - 6, 10, 13) })), // round 208
   { id: 'boneward', name: 'BONE WARD', text: 'THE WARD IS READY: IT BLOCKS THE NEXT HIT, THEN BUILDS AGAIN.', held: () => ench('boneward') && (player.bwT || 0) <= game.time, rgb: '234,223,196', icon: (x, y, s) => { const h = Math.round(s / 2) - 1; ctx.fillStyle = '#eadfc4'; ctx.beginPath(); ctx.moveTo(x - h, y - h + 1); ctx.lineTo(x + h, y - h + 1); ctx.lineTo(x + h - 1, y + 1); ctx.lineTo(x, y + h); ctx.lineTo(x - h + 1, y + 1); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#8c7f6c'; ctx.fillRect(Math.round(x - 1), Math.round(y - h + 3), 2, h + 1); } },
   { id: 'wake', name: 'THE LAST LIGHT', text: () => `YOU FOLLOWED THE DEAD TO THE GRAVE. +${Math.round((NIGHT.dmg - 1) * 100)}% DAMAGE UNTIL YOU LEAVE THIS REGION.`, held: () => !!(game.run && game.run.wake), rgb: '255,196,110', icon: (x, y, s) => { const h = Math.round(s / 2) - 1, X = Math.round(x); ctx.fillStyle = '#eadfc4'; ctx.fillRect(X - 1, y - 1, 3, h); ctx.fillStyle = '#ff7a1f'; ctx.fillRect(X - 1, y - h + 1, 3, h - 3); ctx.fillStyle = '#ffd155'; ctx.fillRect(X, y - h, 1, h - 2); } },
+  { id: 'apple', name: () => (appleBy(game.run && game.run.apple) || APPLES[0]).name, text: () => (appleBy(game.run && game.run.apple) || APPLES[0]).text, held: () => !!(game.run && game.run.apple), rgb: () => (appleBy(game.run && game.run.apple) || APPLES[0]).rgb, icon: (x, y, s) => fitIcon('plant', 'apple', 6 + Math.max(0, appleFr(game.run.apple)), x, y, s) },
   { id: 'raregot', name: () => (RARE_GOT[(game.run && game.run.rare || {}).got] || RARE_GOT.worn).name, text: () => { const t = (RARE_GOT[(game.run && game.run.rare || {}).got] || RARE_GOT.worn).text; return typeof t === 'function' ? t() : t; }, held: () => rareGot('worn') || (rareGot('struck') && !game.run.rare.spent) || (rareGot('named') && !(game.warden && !game.warden.dead)), rgb: () => (RARE_GOT[(game.run && game.run.rare || {}).got] || RARE_GOT.worn).rgb, icon: (x, y, s) => fitIcon('rare', 'mark', Math.max(0, ['struck', 'named', 'worn'].indexOf((game.run.rare || {}).got)), x, y, s) },
   { id: 'still', name: 'THE STILL CLOAK', text: 'YOU STOOD STILL: A WARD BLOCKS THE NEXT HIT.', held: () => !!player.stillWard, rgb: '138,224,255', icon: (x, y, s) => fitIcon('loot', 'legend', LEGENDS.findIndex((q) => q.id === 'stillCloak'), x, y, s) },
   { id: 'dashcrit', name: 'THE LONG DESCENT', text: () => `YOUR NEXT ${player.dashCrits || 0} HITS ARE CRITICAL.`, held: () => (player.dashCrits || 0) > 0 && G.powers.has('dashCrit'), n: () => player.dashCrits, rgb: '255,209,85', icon: (x, y, s) => { const L = LEGENDS.find((q) => q.key === 'dashCrit'); fitIcon('loot', 'legend', L ? LEGENDS.indexOf(L) : 0, x, y, s); } },
