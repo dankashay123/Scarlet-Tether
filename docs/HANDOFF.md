@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-27, after round 237 (build 237 on `master`). Read
+Last updated 2026-12-27, after round 238 (build 238 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -20,6 +20,8 @@ asked about payments** (what the pet shop is waiting for) until they bring them 
 **Round 236** added the fifth Stratum, the Red Orchard, below the Hollow Below (five foes, two Wardens, its own ground, rooms, music, two omen cards).
 **Round 237** gave it a rare room (the grafting shed), three quests (who planted it) and battle music, polished the Bloodsmith, levelled the classes again and reworked the last stands of the
 Hollow Saint and the First Tree. Open there: Hallowed pieces or a set tied to the orchard. The owner has not played either round yet. The owner said no to a **Summoner class** for this round ("All except 5").
+**Round 238** added the dev QUESTS tab (the owner wants to speed through a new character), mended the Burning Choir at deep Stations, gave the older rare rooms a choice each, four Hallowed pieces
+only the orchard holds, and let the white tree in Vael grow and drop apples that change one descent. The owner has not played it yet.
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
 
@@ -1075,6 +1077,14 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 238 (build 238), quests in the dev menu, all five suggestions:** the owner asked for "an option to complete all held quests" in the dev menu and took all five.
+  (1) Dev QUESTS tab: complete all held, only their goals, take and complete what is on offer, chapters one by one or all, the ending, the white tree's size and apple.
+  (2) The Burning Choir: nothing of its six pieces grew with the Station. Its fire ring now widens and sings louder for 8 s of a Reckoning. Station XX, eight seeds: 4.3 to 6.4 kills a second.
+  The Last Confessor was next to last there and got `crowd6` 1.35. RESULTS
+  (3) `round238.cjs dead` for the Vesper and the Anchoress: DEADNOTE
+  (4) The bell (ring again: better pay, worse guests), the library (strike your name, read, or write a name), the furnace (low or high fire), the robes (lay it down or put it on).
+  (5) The Grafted Bow, the Pruner's Hands, the Beekeeper's Veil, Bark of the First Tree: 6% a Warden, 1.5% more after each miss (about eight kills).
+  (6) The white tree: three sizes (0, 4 and 12 orchard Wardens), a look for each season, six apples, about one in three descents.
 - **Round 237 (build 237), the orchard's story, a class tune:** the owner took four of five suggestions and asked for the Bloodsmith to be polished and all classes tuned.
   Bloodsmith: bleeds 20% (was less) and more on open foes, `RITE_MARK` lines, big pools, hot trails and long binds work for it, sparks, the Wound RUN THROUGH, two Sutures.
   Orchard: `RARE.shed`, `SIDE.orch0` to `orch2`, the white tree beside the cathedral, the look WHITE PETALS, `music_warden_orchard`, `music_orchard` written again (it was one level from start to end and its tune was lost on a phone).

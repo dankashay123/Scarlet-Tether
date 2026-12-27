@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '237';
+const BUILD = '238';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,11 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '238': ['THE BURNING CHOIR KEEPS UP AT DEEP STATIONS: ITS FIRE NOW GROWS LOUDER AND WIDER THE LONGER YOUR RECKONING LASTS.',
+    'FOUR NEW HALLOWED PIECES, ONE FOR EACH CLASS. ONLY THE WARDENS OF THE RED ORCHARD DROP THEM.',
+    'THE WHITE TREE IN VAEL GROWS WITH THE WARDENS YOU KILL IN THE RED ORCHARD, CHANGES WITH THE SEASON AND SOMETIMES DROPS AN APPLE. EAT IT AND IT CHANGES YOUR NEXT DESCENT.',
+    'THE FOUR OLDER RARE ROOMS GIVE YOU A CHOICE: RING THE BELL AGAIN, STRIKE OUT A NAME, FEED THE FURNACE HIGH, OR PUT THE ROBE ON.',
+    'HANDS OF THE JAILER NOW WORKS FOR THE VESPER AND THE ANCHORESS.'],
   '237': ['THREE NEW QUESTS LEAD INTO THE RED ORCHARD AND TELL WHO PLANTED IT. THE FIRST STARTS WITH THE BOOKIE, THE OTHERS WITH SISTER ODILE. THEY END WITH A NEW LOOK.',
     'NEW RARE ROOM IN THE RED ORCHARD: THE GRAFTING SHED. THREE TREES CARRY THREE PRIZES. CUT ONE AND THE OTHERS WITHER.',
     'BLOODSMITH: BLEEDS HIT HARDER, RITES LEAVE EFFECTS BEHIND LIKE THE OTHER CLASSES, HITS THROW SPARKS, AND A NEW WOUND CUTS WHAT YOU DASH THROUGH.',
@@ -302,6 +307,7 @@ const noBow = () => heroId() !== 'saint'; // only the Saint has the floating cro
 // Lines written for the crossbow, as the Mendicant reads them: what works on his
 // blows says so, and the few bolt-only effects name what they give him instead.
 const HERO_TEXT = [
+  ['CHAINS AND SHACKLES HOLD 2 S LONGER.', 'CRIPPLING CUT, BLOOD HOOK AND STEEL CHIME HOLD FOES 2 S LONGER.'],
   ['THE CROSSBOW OR MACE IS 25% SLOWER AND HITS TWICE AS HARD.', 'THE BLADES ARE 25% SLOWER AND HIT TWICE AS HARD.'],
   ['BOLTS PIERCE ONE MORE FOE AND SPLIT AT THE LAST.', 'BLOWS REACH 15% FARTHER AND THROW A NAIL.'],
   ['BOLTS PIERCE ONE MORE FOE.', 'BLOWS REACH 8% FARTHER.'],
@@ -326,6 +332,7 @@ const HERO_TEXT = [
 ];
 // The Anchoress reads crossbow lines as her reliquary (round 71): her shards fire bolts, so bolt lines stand.
 const HERO_TEXT_A = [
+  ['CHAINS AND SHACKLES HOLD 2 S LONGER.', 'SHARD CHAINS AND THE KNELL OF SHARDS HOLD FOES 2 S LONGER.'],
   // Wound and passive names for her (round 73): shards, not nails.
   ['NAIL OF WRATH', 'SHARD OF WRATH'], ['SPLIT NAIL', 'SPLIT SHARD'], ['PIERCING FAITH', 'PIERCING SHARDS'], ['NAILS PIERCE ONE MORE FOE.', 'SHARD BOLTS PIERCE ONE MORE FOE.'],
   ['HEAVY NAILS', 'HEAVY SHARDS'], ['CRITICAL NAILS DEAL 50% MORE.', 'CRITICAL SHARD BOLTS DEAL 50% MORE.'], ['ANSWERING NAIL', 'ANSWERING SHARD'], [/DASHING FIRES A NAIL/g, 'DASHING FIRES A SHARD BOLT'],
@@ -9422,6 +9429,7 @@ function devRows() {
       R('GOALS ONLY', B('MEET EVERY GOAL, HAND THEM IN MYSELF', () => { let n = 0; for (const id of devQuests('active')) { const q = QS()[id], d = qDef(id); if (d.walk || d.daily || d.site || q.step === 1) continue; for (const [k, m] of d.goals) q.c[k] = m; q.step = 1; n++; } persist(); toast(n ? `${n} READY TO HAND IN` : 'NOTHING TO MEET', 1.6); }, { w: 3 })),
       R('ON OFFER', B('TAKE THEM ALL', () => { let n = 0; for (const id of devQuests('offer')) { Object.assign(QS()[id], { st: 'active', step: 0, c: {} }); n++; } game.trackWas = null; persist(); toast(n ? `${n} TAKEN` : 'NOTHING ON OFFER', 1.6); }), B('TAKE AND COMPLETE ALL', () => devQuestAll(devQuests('offer')), { w: 2 })),
       R('STORY', B('NEXT CHAPTER', () => devStory(false)), B('EVERY CHAPTER', () => devStory(true)), B('MARK THE ENDING', () => { SAVE.ending = SAVE.homecoming = 1; ensureQuests(); persist(); toast('THE ENDING COUNTS AS SEEN', 1.6); })),
+      R('WHITE TREE', B(`< SIZE ${treeStage() + 1} >`, (d) => { for (const k of [0, 1, 2]) QS()[`side_orch${k}`] = { st: 'done', step: 1, c: {} }; const T0 = (SAVE.trophies ||= {}); T0.firstTree = { st: {}, ...T0.firstTree, n: 0 }; T0.pruner = { st: {}, ...T0.pruner, n: TREE_AT[cyc(treeStage(), 3, d)] }; persist(); }), B(`< ${appleBy(treeOf().lies) ? appleBy(treeOf().lies).name : 'NO APPLE'} >`, (d) => { const L0 = [null, ...APPLES.map((q) => q.id)]; treeOf().lies = L0[cyc(Math.max(0, L0.indexOf(treeOf().lies)), L0.length, d)]; persist(); }), B('GO THERE', () => { closeDev(); enterTown(false); player.x = WHITE_AT[0] - 26; player.y = WHITE_AT[1] + 30; camFollow(); })),
       R('HELD NOW', L(held.length ? held.map((id) => qDef(id).title).join(', ') : 'NOTHING', 3, PAL.cloth1)), R('OFFERED NOW', L(off.length ? off.map((id) => qDef(id).title).join(', ') : 'NOTHING', 3, PAL.cloth1)),
       { info: `HELD ${held.length}   ON OFFER ${off.length}   CHAPTERS DONE ${storyN()} OF ${STORY.length}   GOLD ${SAVE.gold || 0}` },
     ]; }
@@ -18831,6 +18839,7 @@ const mSyn = (id) => { const st = RITE_BY[id].set; return sb(st, 2) || sbw(st); 
 function maceDir(aim, range = 140) { if (aim) return aim.a; const t = bestCluster(range) || player.target; return t ? Math.atan2(t.y - player.y, t.x - player.x) : (player.face < 0 ? Math.PI : 0); }
 // One rite blow at (x, y): every foe within r takes a blade hit (boltStrike, so
 // it counts as a blow), knocked away from the Vesper (or toward him, o.pull).
+const holdMore = () => (G.powers.has('longBind') ? 2 : 0); // round 238: Hands of the Jailer, which did nothing for the Vesper and the Anchoress
 function maceHit(x, y, r, dmgK, o = {}) {
   if (tal('c_mready')) r *= 1.2; // round 213, Ever Ready
   const out = [], crit = rng() < T.crossbow.crit + G.crit / 100;
@@ -18877,7 +18886,7 @@ function castMM1(aim) {
   const smite = () => { const q = ahead(34); maceHit(q.x, q.y, 46 * wide, 8 * wide * (1 + wound('riteSmite') * 0.4)); pools.push({ x: q.x, y: q.y, r: T.flask.radius * 1.4 * (mSyn('smite') ? 1.3 : 1) * (G.powers.has('bigPools') ? 2 : 1), t: 0 }); sfx('flask', { rate: 0.8 }); };
   const burst = () => { vPose('throw', 0.24); const q = ahead(30), n = (9 + (mSyn('nailburst') ? 4 : 0) + wound('riteNailburst') * 3) * (G.powers.has('moreShards') ? 2 : 1); maceHit(q.x, q.y, 40, 3); for (let k = 0; k < n; k++) spawnBolt(q.x, q.y - 14, a + (k - (n - 1) / 2) * 0.12, rng() < T.crossbow.crit + G.crit / 100); wpn('shoot', { rate: 0.8, vol: 1.2 });
     later(0.42, () => { if (!player) return; for (let k = 0; k < n; k++) { const b = a + (k - (n - 1) / 2) * 0.12, x = q.x + Math.cos(b) * 150, y = q.y + Math.sin(b) * 150; if (!solidAt(x, y)) spawnBolt(x, y - 14, Math.atan2(player.y - y, player.x - x), rng() < T.crossbow.crit + G.crit / 100, { life: 0.6, pierce: 9 }); } wpn('shoot', { rate: 1.1, vol: 0.8 }); }); };
-  const blow = () => { const q = ahead(30); maceHit(q.x, q.y, 64 * wide, BLOW_K * wide * (mSyn('shackleblow') ? 1.3 : 1), { rgb: riteFx().chain, each: (e) => { if (!e.boss) e.bound = Math.max(e.bound || 0, 2 + wound('riteShackleblow') * 0.5); } }); sfx('chain'); };
+  const blow = () => { const q = ahead(30); maceHit(q.x, q.y, 64 * wide, BLOW_K * wide * (mSyn('shackleblow') ? 1.3 : 1), { rgb: riteFx().chain, each: (e) => { if (!e.boss) e.bound = Math.max(e.bound || 0, 2 + holdMore() + wound('riteShackleblow') * 0.5); } }); sfx('chain'); };
   const slam = () => { const r = 80 * (mSyn('cinderslam') ? 1.3 : 1); vSpin(0.45); whirlFx(player.x, player.y, r, 'fire', 5); skillFx.push({ kind: 'blaze', x: player.x, y: player.y, r, t: 0, max: 0.6 }); maceRing(r, 2.5 * (G.powers.has('loudToll') ? 1.5 : 1) * (1 + wound('riteCinderslam') * 0.4), { ramp: 'ember', rgb: '255,122,31', each: (e) => { e.burn = T.thurible.burn.time * 1.5; addFervor(G.powers.has('loudToll') ? 4 : 2); } }); sfx('thurible', { rate: 0.6, vol: 1.3 }); };
   if (id === 'smite') { smite(); if (tw) later(0.3, smite); }
   else if (id === 'nailburst') { burst(); if (tw) later(0.3, burst); }
@@ -18901,12 +18910,12 @@ function castMM2(aim) {
     for (let k = 1; k < 10; k++) { const f = k / 10; parts.push({ kind: 'spark', x: player.x + (t.x - player.x) * f, y: player.y - 20 + (t.y - t.hy - player.y + 20) * f, z: 0, vx: 0, vy: -10, vz: 0, c: pick([PAL.iron0, PAL.iron1]), life: 0.3 }); }
     rings.push({ x: t.x, y: t.y, t: 0, max: 0.35, r: 20, color: riteFx().chain, flat: true }); sfx('chain');
     vPose('throw', 0.14); startDash(player, { len, dir: a });
-    const lc = G.powers.has('longCharge'), strike = () => (vSpin(0.25), maceRing(52, 6 * (1 + wound('riteHook') * 0.4) * (lc ? 1.5 : 1), { rgb: riteFx().chain, each: (e) => { if ((mSyn('hook') || lc) && !e.boss) e.bound = Math.max(e.bound || 0, 1); } }));
+    const lc = G.powers.has('longCharge'), strike = () => (vSpin(0.25), maceRing(52, 6 * (1 + wound('riteHook') * 0.4) * (lc ? 1.5 : 1), { rgb: riteFx().chain, each: (e) => { if ((mSyn('hook') || lc || holdMore()) && !e.boss) e.bound = Math.max(e.bound || 0, (mSyn('hook') || lc ? 1 : 0) + holdMore()); } }));
     later(T.dash.time * len, strike); if (tw) later(T.dash.time * len + 0.25, strike);
   }
   else if (id === 'chainsweep') { const sweep = () => { vSpin(0.45); whirlFx(player.x, player.y, 85, 'iron', 6); return maceRing(85 * (1 + wound('riteChainsweep') * 0.2) * (G.powers.has('deepTide') ? 1.4 : 1), 2, { rgb: riteFx().chain, each: (e) => { if (!e.boss) e.bound = Math.max(e.bound || 0, 1.5 + (mSyn('chainsweep') ? 0.5 : 0)); if (tw) e.burn = T.thurible.burn.time * 1.5; } }); }; sweep(); wpn('swing', { rate: 0.7, vol: 0.8 }); sfx('chain', { rate: 1.3, vol: 0.5 }); }
   else if (id === 'toll') {
-    const ring = () => { vPose('clash', 0.3); sparks(player.x + player.face * 4, player.y - 44, PAL.gold0, 12); maceRing(95, G.powers.has('loudToll') ? 1.5 : 1, { rgb: '255,209,85', ramp: 'gold', each: (e) => { if (!e.boss) e.bound = Math.max(e.bound || 0, 1); if (e.state === 'windup') { e.state = 'move'; e.t = 0; } } }); chimeFx(95); addFervor((12 + (mSyn('toll') ? 6 : 0) + wound('riteToll') * 5) * (G.powers.has('loudToll') ? 2 : 1)); sfx('knell', { vol: 0.9 }); };
+    const ring = () => { vPose('clash', 0.3); sparks(player.x + player.face * 4, player.y - 44, PAL.gold0, 12); maceRing(95, G.powers.has('loudToll') ? 1.5 : 1, { rgb: '255,209,85', ramp: 'gold', each: (e) => { if (!e.boss) e.bound = Math.max(e.bound || 0, 1 + holdMore()); if (e.state === 'windup') { e.state = 'move'; e.t = 0; } } }); chimeFx(95); addFervor((12 + (mSyn('toll') ? 6 : 0) + wound('riteToll') * 5) * (G.powers.has('loudToll') ? 2 : 1)); sfx('knell', { vol: 0.9 }); };
     ring(); if (tw) later(0.6, ring);
   }
   else if (id === 'vow') { player.vowT = game.time + (3 + (mSyn('vow') ? 1 : 0) + wound('riteVow')) * (G.powers.has('longVow') ? 2 : 1); if (tw) player.charges = G.charges; rings.push({ x: player.x, y: player.y, t: 0, max: 0.5, r: 50, color: '255,122,31', flat: true }); sfx('ember', { vol: 0.7 }); sfx('hymn', { vol: 0.8 }); }
@@ -19130,14 +19139,14 @@ function castAM2() {
     const used = new Set();
     for (const s of S) {
       const e = nearestFoes(s.x, s.y, 6, 150).find((q) => !used.has(q) && !q.boss); if (!e) continue; used.add(e);
-      e.bound = Math.max(e.bound || 0, 2 + wound('riteShardchain') * 0.5); if (aSyn('shardchain')) e.chainSyn = game.time + e.bound; if (tw) e.burn = T.thurible.burn.time * 1.5;
+      e.bound = Math.max(e.bound || 0, 2 + holdMore() + wound('riteShardchain') * 0.5); if (aSyn('shardchain')) e.chainSyn = game.time + e.bound; if (tw) e.burn = T.thurible.burn.time * 1.5;
       for (let k = 1; k < 8; k++) { const f = k / 8; parts.push({ kind: 'spark', x: s.x + (e.x - s.x) * f, y: s.y - s.z + (e.y - (e.hy || 10) - s.y + s.z) * f, z: 0, vx: 0, vy: -8, vz: 0, c: pick([PAL.iron0, PAL.violet0]), life: 0.35 }); }
       rings.push({ x: e.x, y: e.y, t: 0, max: 0.35, r: 18, color: riteFx().chain, flat: true }); hurtEnemy(e, 8, false, 0, 0, 0, { status: true, color: PAL.iron0 });
     }
     sfx('chain');
   }
   else if (id === 'shardknell') {
-    const ring = () => { for (const s of p.shards || []) { for (const e of nearestFoes(s.x, s.y, 99, 42)) { if (!e.boss) e.bound = Math.max(e.bound || 0, aSyn('shardknell') ? 1.5 : 1); if (e.state === 'windup') { e.state = 'move'; e.t = 0; } } rings.push({ x: s.x, y: s.y, t: 0, max: 0.4, r: 42, color: '255,209,85', flat: true }); }
+    const ring = () => { for (const s of p.shards || []) { for (const e of nearestFoes(s.x, s.y, 99, 42)) { if (!e.boss) e.bound = Math.max(e.bound || 0, (aSyn('shardknell') ? 1.5 : 1) + holdMore()); if (e.state === 'windup') { e.state = 'move'; e.t = 0; } } rings.push({ x: s.x, y: s.y, t: 0, max: 0.4, r: 42, color: '255,209,85', flat: true }); }
       addFervor((2 + wound('riteShardknell')) * shardCount()); sfx('knell', { vol: 0.8, rate: 1.1 }); game.shake = Math.max(game.shake, 2); };
     ring(); if (tw) later(0.6, ring);
   }

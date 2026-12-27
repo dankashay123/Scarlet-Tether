@@ -156,6 +156,10 @@ flame red. Look: a halo of small candle flames.
 
 Play: build Zeal fast, then hold Reckoning as long as the killing lasts.
 
+Round 238: with six pieces the Choir sings while a Reckoning lasts. Its ring starts 95 px wide, grows to 230 px in 8 seconds, burns foes in it harder
+and harder, adds up to 60% to all your damage and heals a little for each foe in it (`SETK.choir*`, `choirSing`, `choirVoice`). Before that nothing
+of the set grew with the Station, so it fell to two thirds of the other sets at XX (4.3 kills a second; now 6.4).
+
 ## Balance notes
 
 - Each 6-piece multiplies one source only, so off-set Wounds still matter.

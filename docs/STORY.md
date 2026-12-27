@@ -329,7 +329,8 @@ Three quests lead into Stratum V (`SIDE.orch0` to `orch2`; the first needs Strat
 - **What the Tags Say** (Sister Odile): the Saints who fell below lie awake. The Second could not walk past that and planted a tree over each, because a tree at least is
   standing up. The Choir found that the trees bear fruit and sent down shears and a press. That is how a new Saint's hands know what to do: they have drunk the last ones.
 - **The Forty-Fifth** (Sister Odile): a place is dug for the player already. Plant a plain apple pip in it instead and water it three times while the orchard tries to stop you. It
-  flowers white, the gardener sets down the can and turns to wood. A white tree stands beside the cathedral from then on.
+  flowers white, the gardener sets down the can and turns to wood. A white tree stands beside the cathedral from then on. (Round 238: it grows as the
+  orchard's Wardens fall, bare in the snow, in flower in the flood, hung with candles, red in the ashfall, and drops an apple now and then.)
 
 ## Older characters
 
