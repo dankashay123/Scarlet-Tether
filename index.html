@@ -441,8 +441,9 @@ function recolour(img, rects, dye, halo, crowned, cloth = 'crimson') {
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
   const D = x.getImageData(0, 0, c.width, c.height), px = D.data, key = (i) => (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
   const map = (from, to) => { const m = new Map(), A = rampOf(from), B = rampOf(to); A.forEach((n, i) => { const [r, g, b] = rgbOf(PAL[n]); m.set((r << 16) | (g << 8) | b, rgbOf(PAL[B[i]])); }); return m; };
-  const put = (i, v) => { px[i] = v[0]; px[i + 1] = v[1]; px[i + 2] = v[2]; };
-  const dm = dye !== 'crimson' ? map(cloth, dye !== cloth ? dye : cloth === 'violet' ? 'crimson' : 'slate') : null, hm = halo !== 'gold' && !crowned ? map('gold', haloRamp(halo)) : null, crack = hm && (HALOS.find((q) => q.id === halo) || {}).crack;
+  const put = (i, v) => { px[i] = v[0]; px[i + 1] = v[1]; px[i + 2] = v[2]; }, into = dye !== cloth ? dye : cloth === 'violet' ? 'crimson' : 'slate';
+  const dm = dye !== 'crimson' ? new Map([...(cloth === 'roof' ? map('wood', into) : []), ...map(cloth, into)]) : null, // the Bloodsmith's apron and straps are leather (round 232)
+    hm = halo !== 'gold' && !crowned ? map('gold', haloRamp(halo)) : null, crack = hm && (HALOS.find((q) => q.id === halo) || {}).crack;
   for (const f of rects) {
     let top = -1;
     for (let yy = f.y; yy < f.y + f.h && top < 0; yy++) for (let xx = f.x; xx < f.x + f.w; xx++) if (px[(yy * c.width + xx) * 4 + 3]) { top = yy; break; }
@@ -461,13 +462,16 @@ function recolour(img, rects, dye, halo, crowned, cloth = 'crimson') {
   }
   x.putImageData(D, 0, 0); return c;
 }
+// Round 232: the Vesper and the Bloodsmith wear no halo of their own, so a halo from the stall (or an earned one) floats over their head.
+const bareHead = (sheet) => /^(mendicant|smith)/.test(sheet), HEAD_TOP = { mendicant: 60, smith: 58 };
+function floatHalo(sheet, id, x, y, k = 1) { if (!bareHead(sheet) || !id || id === 'gold' || !HALOS.some((q) => q.id === id)) return; const p = haloPic(id, 13); ctx.drawImage(p, Math.round(x - p.width * k / 2), Math.round(y - p.height * k / 2), p.width * k, p.height * k); }
 function lookSheet(base, dye = looks().dye, halo = looks().halo) {
   if (dye === 'crimson' && halo === 'gold') return base;
   const name = `${base}~${dye}~${halo}`;
   if (!SPR[name] && got(base)) {
     const seen = new Set(), rects = [];
     for (const a of Object.values(SPR[base].anims)) for (const f of a) { const k = `${f.x},${f.y}`; if (!seen.has(k)) { seen.add(k); rects.push(f); } }
-    SPR[name] = SPR[base]; IMG[name] = recolour(IMG[base], rects, dye, halo, CROWNED.includes(base), clothOf(base));
+    SPR[name] = SPR[base]; IMG[name] = recolour(IMG[base], rects, dye, halo, CROWNED.includes(base) || bareHead(base), clothOf(base));
   }
   return SPR[name] ? name : base;
 }
@@ -540,8 +544,9 @@ function tidyNums(s) {
   if (s.includes('.0%')) s = s.replace(/(\d)\.0%/g, '$1%');
   return /\d{5}/.test(s) ? s.replace(/(?<![\d.,])\d{5,}(?![\d]*,\d)/g, (q) => q.replace(/\B(?=(\d{3})+$)/g, ',')) : s;
 }
+const SMITH_WORD = /ZEAL|RECKONING/, SMITH_SAY = [[/(\d+)( MORE)? ZEAL\b/g, (m, n, a) => `${Math.max(1, Math.round(n * 0.6))}${a || ''} SURGE`], [/\bZEAL\b/g, 'SURGE'], [/\bRECKONING(S?)\b/g, 'ULTIMATE$1']]; // round 232: whatever did not go through heroText still says it the Bloodsmith's way
 function caseOf(s) {
-  s = tidyNums(String(s));
+  s = tidyNums(String(s)); if (SMITH_WORD.test(s) && isSmith()) for (const [a, b] of SMITH_SAY) s = s.replace(a, b);
   if (/[a-z]/.test(s)) return s; // already cased (a wrapped line, a typed-out part of one)
   if (!/[A-Z]/.test(s) || s.length < 2) return s;
   let out = CASE_MEMO.get(s); if (out !== undefined) return out;
@@ -7000,7 +7005,7 @@ const LOOK_PICS = new Map();
 function lookPic(sheet, anim, i, dye, halo, flat = null) {
   const A = SPR[sheet].anims[anim], n = ((Math.floor(i) % A.length) + A.length) % A.length, key = `${sheet}|${anim}|${n}|${dye}|${halo}|${flat}`; let P = LOOK_PICS.get(key); if (P) return P; if (!IMG[sheet]) return null;
   if (LOOK_PICS.size > 260) LOOK_PICS.clear(); const f = A[n]; let c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(IMG[sheet], f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
-  if (dye !== 'crimson' || halo !== 'gold') c = recolour(c, [{ x: 0, y: 0, w: f.w, h: f.h }], dye, halo, CROWNED.includes(sheet), clothOf(sheet)); if (flat) { const q = c.getContext('2d'); q.globalCompositeOperation = 'source-in'; q.fillStyle = `rgb(${flat})`; q.fillRect(0, 0, f.w, f.h); }
+  if (dye !== 'crimson' || halo !== 'gold') c = recolour(c, [{ x: 0, y: 0, w: f.w, h: f.h }], dye, halo, CROWNED.includes(sheet) || bareHead(sheet), clothOf(sheet)); if (flat) { const q = c.getContext('2d'); q.globalCompositeOperation = 'source-in'; q.fillStyle = `rgb(${flat})`; q.fillRect(0, 0, f.w, f.h); }
   P = { c, ax: f.ax ?? SPR[sheet].anchorX ?? f.w >> 1, ay: f.ay ?? SPR[sheet].anchorY ?? f.h - 1 }; LOOK_PICS.set(key, P); return P;
 }
 const drawLook = (P, x, y, k = 1) => { if (P) ctx.drawImage(P.c, Math.round(x - P.ax * k), Math.round(y - P.ay * k), P.c.width * k, P.c.height * k); };
@@ -7018,9 +7023,9 @@ const plushBase = () => { const h = HEROES[heroId()].sheet; return G && G.skin &
 function plushThumb(tab, c, r, h) {
   const cx = Math.round(r.x + r.w / 2), cl = HEROES[heroId()].sheet, K = looks(), foot = r.y + Math.max(h - 3, Math.min(62, h + 18)); ctx.save(); ctx.beginPath(); ctx.rect(r.x + 2, r.y + 2, r.w - 4, h - 3); ctx.clip();
   if (tab === 0) drawLook(lookPic(cl, 'idle', 0, c.id, K.halo), cx, foot);
-  else if (tab === 1) { const w = Math.min(28, r.w - 12), y = r.y + Math.round(h / 2) - 1; glowRGB(cx, y, w * 0.8, hexRgb(PAL[rampOf(c.ramp || c.id)[2]]), 0.34); const p = haloPic(c.id, w); ctx.drawImage(p, cx - (w >> 1) - 1, y - (p.height >> 1)); }
+  else if (tab === 1) { const w = Math.min(28, r.w - 12), y = r.y + Math.round(h / 2) - 1; glowRGB(cx, y, w * 0.8, hexRgb(PAL[rampOf(c.ramp || c.id)[2]]), 0.34); if (c.id === 'gold' && bareHead(cl)) text('NONE', cx, y - 4, PAL.stone1, { small: true, outline: null, align: 'center' }); else { const p = haloPic(c.id, w); ctx.drawImage(p, cx - (w >> 1) - 1, y - (p.height >> 1)); } }
   else if (tab === 2) { const x = r.x + r.w - (isAnch() || isMelee() ? 14 : 15), y = r.y + Math.round(h / 2); glowRGB(x - 6, y, r.w * 0.45, trailOf(c.id), 0.3); drawTrail(x, y, r.w - 12, trailOf(c.id)); }
-  else { const s = Math.round(r.w * 0.17), x = cx + (isAnch() ? -6 : 1), foot = r.y + Math.max(h - 3, isAnch() ? 52 : 58); for (let k = 2; k >= 1; k--) { ctx.globalAlpha = 0.95 - k * 0.25; drawLook(lookPic(cl, 'dash', 3, 'crimson', 'gold', c.rgb || '255,255,255'), x - k * s, foot); } ctx.globalAlpha = 1; drawLook(lookPic(cl, 'dash', 3, K.dye, K.halo), x, foot); }
+  else { const s = Math.round(r.w * 0.17), x = cx + (isAnch() ? -6 : isSmith() ? -4 : 1), foot = r.y + Math.max(h - 3, isAnch() ? 52 : isSmith() ? 50 : 58); for (let k = 2; k >= 1; k--) { ctx.globalAlpha = 0.95 - k * 0.25; drawLook(lookPic(cl, 'dash', 3, 'crimson', 'gold', c.rgb || '255,255,255'), x - k * s, foot); } ctx.globalAlpha = 1; drawLook(lookPic(cl, 'dash', 3, K.dye, K.halo), x, foot); }
   ctx.restore();
 }
 // Round 222: every look is a picture in a niche; the figure stands before the mirror at twice its size.
@@ -7044,13 +7049,13 @@ function renderPlush() {
   const S = Gm.show, pick = (q) => (P.tab === q && P.sel ? P.sel : plushWorn(q)), base = plushBase(), cx = Math.round(S.x + S.w / 2), fy = S.y + S.h - 4, D0 = DASHES.find((q) => q.id === pick(3)); inset(C.x, C.y, C.w, C.h); dollAlcove(S.x, S.y, S.w, S.h);
   ctx.save(); ctx.beginPath(); ctx.rect(S.x + 1, S.y - 3, S.w - 2, S.h + 2); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(cx - 26, fy - 1, 52, 3);
   if (P.tab === 3) { const u = (t * 0.55) % 1, go = Math.min(1, u * 2.2), x = Math.round(cx - 34 + 68 * go); for (let k = 3; k >= 1; k--) { const a = (0.7 - k * 0.16) * (go < 1 ? 1 : Math.max(0, 1 - (u - 0.45) * 3)); if (a <= 0) continue; ctx.globalAlpha = a; drawLook(lookPic(base, 'dash', 3, 'crimson', 'gold', (D0 && D0.rgb) || '255,255,255'), x - k * 22 * Math.min(1, go * 2), fy, 2); } ctx.globalAlpha = 1; drawLook(lookPic(base, go < 1 ? 'dash' : 'idle', go < 1 ? 3 : t * 5, pick(0), pick(1)), x, fy, 2); }
-  else drawLook(lookPic(base, 'idle', t * 5, pick(0), pick(1)), cx, fy, 2);
+  else { const h = HEROES[heroId()].sheet; if (!pskin()) floatHalo(base, pick(1), cx + 2, fy - HEAD_TOP[h] * 2, 2); drawLook(lookPic(base, 'idle', t * 5, pick(0), pick(1)), cx, fy, 2); }
   const H0 = HALOS.find((q) => q.id === pick(1)); if (H0 && H0.earn && P.tab !== 3 && !LOWFX) twinkles(cx, fy - 112, 12, 0.2, 4, 2);
   if (P.tab === 2) { const ph = (t * 0.7) % 1, bx = Math.round(S.x - 20 + ph * (S.w + 90)); drawTrail(bx, fy - 58, 46, trailOf(pick(2)), 2); }
   ctx.restore();
   // Under it: its name, how it is come by, the button.
   const c = list.find((q) => q.id === cur) || list[0], own = plushOwn(P.tab, c.id), worn = plushWorn(P.tab) === c.id, locked = c.earn && !own; let y = S.y + S.h + 5;
-  text(fitText(P.tab ? c.name : dyeName(c), C.w - 16, c.short), C.x + C.w / 2, y, worn ? PAL.gold0 : PAL.white, { align: 'center' }); y += 12;
+  text(fitText(P.tab === 1 && c.id === 'gold' && bareHead(base) ? 'NO HALO' : P.tab ? c.name : dyeName(c), C.w - 16, c.short), C.x + C.w / 2, y, worn ? PAL.gold0 : PAL.white, { align: 'center' }); y += 12;
   const note = locked ? earnNote(c) : P.tab < 2 && pskin() ? 'YOUR SKIN FROM THE SHOP COVERS ROBE AND HALO. TAKE IT OFF TO SEE THIS.' : P.tab === 1 && G && CROWNED.includes(base) ? 'THIS SET WEARS A CROWN IN PLACE OF A HALO.' : own && c.earn ? 'EARNED.' : 'LOOKS ONLY. NO EFFECT IN A FIGHT.';
   wrapW(note, C.w - 14, true).forEach((l) => { if (y + 8 < (locked ? C.y + C.h : Gm.btn.y)) text(l, C.x + C.w / 2, y, locked ? PAL.rose1 : PAL.stone1, { ...small, align: 'center' }); y += 9; });
   if (!locked) invButton(Gm.btn, worn ? 'WORN' : own ? 'WEAR' : `BUY FOR ${c.price} GOLD`, own ? PAL.crimson3 : PAL.gold3, !worn && (own || (SAVE.gold || 0) >= c.price));
@@ -7851,7 +7856,7 @@ function renderRiteDetail(L, slot) {
   sprC('ui', r.icon, 0, D.x + 28, D.y + 25);
   const big = textW(r.name) <= D.w - 62; text(big ? r.name : fitText(r.name, D.w - 62), D.x + 53, D.y + (big ? 11 : 13), INK.red, big ? { outline: null, title: true, sc: 1 } : { ...small, bold: true });
   const cd = r.cd ? `${RITE_SLOTS.find((s) => s[0] === slot)[1]}, ${(r.cd * G.cdrK * (r.id === 'censer' && G.powers.has('censerPlus') ? 0.6 : 1)).toFixed(1)} S${r.cost ? r.toggle ? `. DRAINS ${r.cost}% HEALTH PER SECOND` : `. COSTS ${r.cost}% HEALTH` : ''}` : isSmith() ? 'COSTS 100 SURGE' : 'CHARGED BY ZEAL';
-  text(fitText(cd, D.w - 62), D.x + 53, D.y + 27, INK.soft, small); inkRule(D.x + 7, D.y + 47, D.w - 14);
+  text(fitText(wrapW(cd, D.w - 62, true).length > 1 ? cd.replace(/^[^,]*, /, '') : cd, D.w - 62), D.x + 53, D.y + 27, INK.soft, small); inkRule(D.x + 7, D.y + 47, D.w - 14);
   let y = D.y + 52;
   const para = (s, col, step = 11) => { for (const l of wrapW(s, D.w - 16, true)) { if (y > D.y + D.h - 44) return; text(l, D.x + 8, y, col, small); y += step; } }; // stops above the Rubric sockets
   para(r.text, INK.line);
@@ -14970,7 +14975,7 @@ function mightParts(g = G) {
     add(o, 'SET ARMS', Object.values(g.wsets || {}).some((n) => n >= 2) ? MIGHT.arms : 1);
     add(o, 'HALLOWED POWERS', Math.pow(MIGHT.power, g.powers ? g.powers.size : 0));
     let en = 1; for (const t of (g.ench || new Map()).values()) en *= 1 + MIGHT.ench * t; add(o, 'ENCHANTS', en);
-    const P = PASSIVES.filter((q) => pas(q.id)); add(o, 'PASSIVES', Math.pow(MIGHT.passive, P.filter((q) => q.cat === 0).length));
+    const P = PASSIVES.filter((q) => pas(q.id)); add(o, 'PASSIVES', Math.pow(MIGHT.passive, P.filter((q) => [0, 3, 4, 6].includes(q.cat)).length)); // the Bloodsmith's: bleeding, low health and the drain hit harder, Iron keeps alive
     let rt = 0; for (const [sl] of RITE_SLOTS) for (const q of rubSocketsOf(riteOf(sl).id)) if (q) rt += q.t; add(o, 'RUBRICS', 1 + MIGHT.rubric * rt);
     add(o, 'THE CALLING', 1 + MIGHT.calling * treeSpent(3));
     if (g.grafts && g.grafts.length) { add(o, 'GRAFTS', (1 + gf('hand') / 250) * (1 + gf('crown') / 300) * (1 + gf('lamp') / 600) * (1 + gf('venom') / 900)); add(d, 'GRAFTS', (gf('ribs') ? 1.06 : 1) * (gf('heart') ? 1.08 : 1)); }
@@ -14982,7 +14987,7 @@ function mightParts(g = G) {
     let k = (g.lessK || 1) * (1 - ts('warding') / 100) * (pas('hide') ? 0.85 : 1) * (tal('c_mbulwark') ? 0.88 : 1) * (nSet('rags') >= 2 || nSet('apron') >= 2 ? 0.9 : 1);
     for (const id of ALL_SETS) { const g6 = SETK.guard6[id], g4 = SETK.guard4[id]; if (nSet(id) >= 6) k *= g6 ?? g4 ?? 1; else if (nSet(id) >= 4) k *= g4 ?? 1; }
     add(d, 'LESS DAMAGE TAKEN', 1 / k);
-    add(d, 'PASSIVES', Math.pow(MIGHT.passive, P.filter((q) => q.cat === 1).length));
+    add(d, 'PASSIVES', Math.pow(MIGHT.passive, P.filter((q) => q.cat === 1 || q.cat === 5).length));
     add(d, 'GEMS', gemMight([2])); add(d, "THE WINDOW'S LIGHT", winMight(2)); add(d, 'BROKEN PICTURES', picMight(1));
   } catch (err) { /* tables not ready at load */ }
   const off = o.reduce((a, [, v]) => a * v, 1), def = d.reduce((a, [, v]) => a * v, 1);
@@ -16407,7 +16412,7 @@ const playTip = (id) => PLAY_TIP[PEN_BASE[id] || id] || null;
 // What they do is in the block "the Bloodsmith"; his Reckonings (called the ultimates) run on their own code.
 const SRITES = {
   m1: [
-    { id: 'dropham', name: 'FALLING HAMMER', set: 'cinder', icon: 'dropham', cd: 6, cost: 15, text: 'LEAP OUT OF REACH AND CRASH DOWN. STUNS FOES FOR 1 S. THE LOWER YOUR HEALTH, THE HARDER IT HITS: UP TO TWICE AS HARD.' },
+    { id: 'dropham', name: 'FALLING HAMMER', set: 'cinder', icon: 'dropham', cd: 6, cost: 15, text: 'LEAP OUT OF REACH AND CRASH DOWN. STUNS FOES FOR 1 S. THE LOWER YOUR HEALTH, THE HARDER IT HITS, UP TO TWICE AS HARD.' },
     { id: 'anvilrush', name: 'ANVIL CHARGE', set: 'anvil', icon: 'anvilrush', cd: 5.5, cost: 10, text: 'CHARGE FOR 1.2 S. NOTHING STOPS YOU. FOES IN THE WAY ARE SHOVED ALONG, AND EACH GIVES IRON EQUAL TO 3% OF YOUR HEALTH, UP TO 30%.' },
     { id: 'boilstride', name: 'BOILING STRIDE', set: 'vein', icon: 'boilstride', cd: 1, cost: 4, toggle: true, text: 'SWITCH IT ON AND OFF. RUN 35% FASTER AND LEAVE BOILING BLOOD THAT BURNS, SLOWS AND BLEEDS FOES. IT DRAINS HEALTH WHILE IT IS ON.' },
     { id: 'redrush', name: 'CRIMSON RUSH', set: 'furnace', icon: 'redrush', cd: 4, cost: 10, text: 'RUSH AHEAD AS A RED MIST THAT NOTHING CAN HIT. FOES YOU PASS TAKE 2 BLEEDS. WHERE YOU STOP, FOES AROUND YOU ARE PULLED IN.' },
@@ -17067,7 +17072,7 @@ function rubGeo(L) {
 function drawRubSockets(L, rid) {
   const R0 = rubGeo(L), Q = rubSocketsOf(rid), own = rubOwned(rid).length, small = { small: true, outline: null };
   Q.forEach((q, j) => { const b = R0.sock(j); ctx.drawImage(slipSlot(b.w, b.h, q ? RUB_KINDS[q.k].col : null), b.x, b.y);
-    if (q) { rubIcon(q.k, q.t, b.x + 11, b.y + 13); text(fitText(rubName(q), b.w - 24), b.x + 21, b.y + 8, RUB_KINDS[q.k].col, small); }
+    if (q) { rubIcon(q.k, q.t, b.x + 11, b.y + 13); text(fitText(textW(rubName(q), 1, true) > b.w - 24 ? rubName(q).replace('SWIFTNESS', 'SWIFT') : rubName(q), b.w - 24), b.x + 21, b.y + 8, RUB_KINDS[q.k].col, small); }
     else text(own ? 'EMPTY' : 'RUBRIC', b.x + b.w / 2, b.y + 8, INK.soft, { ...small, align: 'center' }); });
 }
 // A place on the page for a Rubric: four stitched corners while empty, a dark label edged in its colour once one is sewn in.
@@ -18115,7 +18120,7 @@ function gaolTap(x, y) {
 // d dye, o halo, w weapon look, p Reckoning }). In the vault on the Quiet Acre's wall those Saints come back, wave after
 // wave, faster and stronger, until the player falls; the pay is by the wave. Entering burns a candle; a Warden lights one.
 const PAST = { max: 14, candles: 5, hp: 0.3, hpUp: 1.15, dmg: 0.55, dmgUp: 1.1, fast: 0.03, wounds: 5, from: 6 };
-const FOREBEARS = [['PERPETUA', 'anchoress', 'relicjudge'], ['ANSGAR', 'saint', 'volley'], ['WILFRITH', 'mendicant', 'hundredblows'], ['LIOBA', 'saint', 'font'], ['CASIMIR', 'mendicant', 'pyre'], ['ODA', 'anchoress', 'reliquaryfont'], ['WULFRIC', 'smith', 'forgeheart']];
+const FOREBEARS = [['PERPETUA', 'anchoress', 'relicjudge'], ['ANSGAR', 'saint', 'volley'], ['WILFRITH', 'mendicant', 'hundredblows'], ['LIOBA', 'saint', 'font'], ['WULFRIC', 'smith', 'forgeheart'], ['ODA', 'anchoress', 'reliquaryfont'], ['CASIMIR', 'mendicant', 'pyre']];
 const ECHO_OF = { saint: 'echoSaint', mendicant: 'echoVesper', anchoress: 'echoAnch', smith: 'echoSmith' }, ECHO_PEN = { rain: 0, volley: 1, greatpen: 2, font: 3, pilgrim: 4, pillars: 5, monsoon: 0, hunger: 1, ironshrine: 2, forgeheart: 3, openfurnace: 4, nailfield: 5 };
 const pastS = () => (SAVE.past ||= { log: [], c: 1, best: 0, n: 0 });
 const echoSelf = (s) => { const L = looks(), q = { h: heroId(), n: SAVE.name || HEROES[heroId()].name, lv: saintLv(), s, b: saintBase(), w: wskin() || null, p: riteOf('pen').id }; if (!pskin()) { q.d = L.dye; q.o = L.halo; } return q; };
@@ -19749,6 +19754,7 @@ function drawSaint() {
   // Round 194: a blow shoves the whole body back a step; the crossbow's kick rocks it a pixel.
   const shove = anim === 'hit' ? 3 - (i >> 1) : anim === 'idle' && p.xb && p.xb.recoil > 0.55 ? 1 : 0;
   p.cast = [saintSheet(), anim, i, flip, 1, -p.face * shove]; // round 203
+  if (bareHead(saintBase()) && !pskin() && anim !== 'die') { const t = HEAD_TOP[HEROES[heroId()].sheet] - (anim === 'dash' ? 9 : 0) + Math.sin(game.real * 2.2); p.haloY = Math.abs((p.haloY ?? t) - t) > 40 ? t : (p.haloY ?? t) + (t - (p.haloY ?? t)) * 0.25; floatHalo(saintBase(), looks().halo, p.x + p.face * (anim === 'idle' ? 1 : 3), p.y - lift - p.haloY); }
   drawGraft('back'); spr(saintSheet(), anim, i, p.x - p.face * shove, p.y - lift, { flip, white: anim !== 'die' && (p.hurt > 0.25 || blink) }); if (isSmith()) drawHammer(saintBase(), anim, i, p.x - p.face * shove, p.y - lift, { flip }); drawGraft('front'); // round 217
   if (anim === 'die' && game.state === 'dead') { // round 183: the fallen Saint washes gold and his halo lifts away
     const t = game.deathT || 0, tk = tintKey(saintSheet(), '255,209,85'); if (tk && t > 0.3) spr(saintSheet(), anim, i, p.x, p.y, { flip, tint: tk, alpha: Math.min(0.55, (t - 0.3) * 1.1) });
@@ -19756,7 +19762,7 @@ function drawSaint() {
   p.shownAnim = anim; p.shownFrame = i; // for tests
   if (looks().dye === 'stone' && saintSheet().endsWith(`~stone~${looks().halo}`) && !LOWFX) for (let k = 0; k < 3; k++) { const u = (game.real * 0.4 + k * 0.37) % 1, n = Math.floor(game.real * 0.4 + k * 0.37); px2(p.x - 10 + Math.floor(whash(n, k, 11) * 21) + Math.round(Math.sin(u * 7 + k) * 2), p.y - 14 + (p.oy || 0) + Math.round(u * 14), '165,159,176', 0.8 * (1 - u), 1); } // round 211: ash off the sweep's robe
   if (looks().dye === 'soot' && saintSheet().endsWith(`~soot~${looks().halo}`) && !LOWFX) for (let k = 0; k < 3; k++) { const u = (game.real * 0.55 + k * 0.37) % 1, n = Math.floor(game.real * 0.55 + k * 0.37), qx = p.x - 9 + Math.floor(whash(n, k, 11) * 19), qy = p.y - 9 + (p.oy || 0); px2(qx, qy + Math.min(9, u * u * 26), '232,56,63', u < 0.6 ? 0.9 : Math.max(0, 0.9 - (u - 0.6) * 2.4), 1); if (u < 0.35) px2(qx, qy - 1, '180,30,40', 0.7, 1); } // round 202: the black robe drips
-  const H0 = HALOS.find((q) => q.id === looks().halo); if (H0 && H0.earn && anim !== 'die' && !LOWFX && !CROWNED.includes(saintBase())) { const f = frameOf(saintSheet(), anim, i); twinkles(p.x - p.face, p.y - (f.ay ?? f.h) + 5, 6, 0.4, 4, 1); }
+  const H0 = HALOS.find((q) => q.id === looks().halo); if (H0 && H0.earn && anim !== 'die' && !LOWFX && !CROWNED.includes(saintBase())) { const f = frameOf(saintSheet(), anim, i), up = bareHead(saintBase()) ? HEAD_TOP[HEROES[heroId()].sheet] + 3 : (f.ay ?? f.h) - 5; twinkles(p.x - p.face, p.y - up, 6, 0.4, 4, 1); }
 }
 
 // Height of a monster's sprite above its feet, from its first walk frame.
@@ -21635,10 +21641,10 @@ function renderChars() {
 }
 // Making a character: two class cards, a name, and CREATE.
 function createLayout() {
-  const cls = Object.keys(HEROES), gap = 8, cw = Math.min(170, Math.floor((W - 24 - gap * (cls.length - 1)) / cls.length)), top = 32, ch = Math.round(H * 0.82) - 12 - top - 30, tw = cls.length * cw + (cls.length - 1) * gap, x0 = Math.round(W / 2 - tw / 2);
-  return { top, cw, ch, cards: cls.map((h, i) => ({ h, x: x0 + i * (cw + gap), y: top, w: cw, h0: ch })), name: { x: x0, y: top + ch + 6, w: tw, h: 20 },
-    roll: { x: x0 + tw - 148, y: top + ch + 6, w: 70, h: 20 }, type: { x: x0 + tw - 74, y: top + ch + 6, w: 74, h: 20 },
-    create: { x: Math.round(W / 2 - 75), y: Math.round(H * 0.82) - 12, w: 150, h: 24 }, back: { x: W - SAFE.r - 18, y: 15, r: 12 } };
+  const cls = Object.keys(HEROES), gap = 8, cw = Math.min(150, Math.floor((W - 24 - gap * (cls.length - 1)) / cls.length)), top = 32, say = 26, cy = H - 34, ch = Math.min(150, cy - 6 - 20 - 5 - say - 5 - top), tw = cls.length * cw + (cls.length - 1) * gap, x0 = Math.round(W / 2 - tw / 2);
+  return { top, cw, ch, cards: cls.map((h, i) => ({ h, x: x0 + i * (cw + gap), y: top, w: cw, h0: ch })), say: { x: x0, y: top + ch + 5, w: tw, h: say }, name: { x: x0, y: top + ch + say + 10, w: tw, h: 20 }, // round 232: four classes; what the chosen one does stands under the cards
+    roll: { x: x0 + tw - 148, y: top + ch + say + 10, w: 70, h: 20 }, type: { x: x0 + tw - 74, y: top + ch + say + 10, w: 74, h: 20 },
+    create: { x: Math.round(W / 2 - 75), y: Math.min(cy, top + ch + say + 40), w: 150, h: 24 }, back: { x: W - SAFE.r - 18, y: 15, r: 12 } };
 }
 const CLASS_RGB = { saint: '232,56,63', mendicant: '214,160,90', anchoress: '190,130,255', smith: '224,90,50' };
 function renderCreate() {
@@ -21650,15 +21656,15 @@ function renderCreate() {
     const on = C0.hero === K.h, rgb = CLASS_RGB[K.h], H0 = HEROES[K.h], x = K.x, y = K.y, w = K.w, h = K.h0;
     ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + 2, y + 3, w, h);
     const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, `rgb(${shade(rgb, on ? 0.38 : 0.2)})`); g.addColorStop(0.45, '#121a2c'); g.addColorStop(1, '#0a0f1b'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    const art = Math.min(96, Math.round(h * 0.52));
+    const art = h - 35;
     ctx.save(); ctx.beginPath(); ctx.rect(x + 1, y + 1, w - 2, art); ctx.clip();
     const rg = ctx.createRadialGradient(x + w / 2, y + art * 0.55, 4, x + w / 2, y + art * 0.55, w * 0.6); rg.addColorStop(0, `rgba(${rgb},${on ? 0.4 : 0.18})`); rg.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = rg; ctx.fillRect(x, y, w, art);
-    ctx.translate(Math.round(x + w / 2), Math.round(y + 118)); ctx.scale(2, 2); spr(H0.sheet, 'idle', on ? Math.floor(game.real * 6) : 0, 0, 0, { alpha: on ? 1 : 0.55 }); ctx.restore();
+    ctx.translate(Math.round(x + w / 2), Math.round(y + Math.max(118, art + 22))); ctx.scale(2, 2); spr(H0.sheet, 'idle', on ? Math.floor(game.real * 6) : 0, 0, 0, { alpha: on ? 1 : 0.55 }); ctx.restore();
     ctx.fillStyle = on ? '#ffd155' : 'rgba(170,190,225,0.25)'; ctx.fillRect(x, y, w, on ? 2 : 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
     let ty = y + art + 5;
     text(H0.name, x + w / 2, ty, on ? PAL.gold1 : PAL.cloth1, { align: 'center', bold: true, glow: on }); ty += 14;
-    pill(H0.role, x + w / 2, ty, on ? PAL.white : PAL.stone1); ty += 14;
-    for (const l of wrapW(H0.text, w - 14, true)) { if (ty > y + h - 10) break; text(l, x + w / 2, ty, on ? PAL.cloth0 : PAL.stone2, { ...small, align: 'center' }); ty += 10; }
+    pill(H0.role.split(',')[0], x + w / 2, ty, on ? PAL.white : PAL.stone1);
+    if (on) wrapW(`${H0.role}. ${H0.text}`, L.say.w - 8, true).slice(0, 3).forEach((l, i, A) => text(l, W / 2, L.say.y + (A.length > 2 ? -2 : 3) + i * 10, PAL.cloth0, { ...small, align: 'center' }));
   }
   // The name.
   { const N = L.name; ctx.fillStyle = 'rgba(3,6,12,0.6)'; ctx.fillRect(N.x, N.y, N.w - 156, N.h); ctx.fillStyle = 'rgba(200,212,232,0.35)'; ctx.fillRect(N.x, N.y + N.h - 1, N.w - 156, 1);

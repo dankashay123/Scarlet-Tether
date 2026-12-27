@@ -58,7 +58,7 @@ const N = { vows:"SAVE.vowK={feet:3};SAVE.vowSel=['fast'];openDescent();openVows
       await at('({ x: featLayout().btnA.x, y: featLayout().btnA.y, w: featLayout().card.w - 12, h: featLayout().btnA.h })'); await p.waitForTimeout(2500); check('the fight begins', await p.ev("!!(game.run && game.run.hall === 'gaol')")); await shut(p);
     },
     async dyes() {
-      const p = await open(); for (const hero of ['saint', 'mendicant', 'anchoress']) {
+      const p = await open(); for (const hero of ['saint', 'mendicant', 'anchoress', 'smith']) {
         const r = await p.ev(`(() => { const base = HEROES['${hero}'].sheet, px = (d) => { const P = lookPic(base, 'idle', 0, d, 'gold'); return P.c.getContext('2d').getImageData(0, 0, P.c.width, P.c.height).data; }, a = px('crimson'); return DYES.filter((d) => d.id !== 'crimson').map((d) => { const q = px(d.id); let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== q[i] || a[i + 1] !== q[i + 1] || a[i + 2] !== q[i + 2]) n++; return [d.id, n]; }); })()`);
         check(`dyes on ${hero}`, r.every((q) => q[1] > 200), r.map((q) => q.join(' ')).join(', ')); } await shut(p);
     },

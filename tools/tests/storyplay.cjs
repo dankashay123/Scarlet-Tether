@@ -17,6 +17,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
     for (const s of L) { if (!seen.has(s)) { seen.add(s); log.push(`[${where}] ${s}`); } if (/undefined|\bnull\b|\bnan\b|\[object|infinity/i.test(s) && !bad.some((q) => q.s === s)) bad.push({ where, s }); } };
   const st = () => p.evaluate(() => ({ state: HS.game.state, scene: HS.game.scene }));
   const tap = async (x, y) => { const pos = await p.evaluate(([x, y]) => { const r = document.getElementById('screen').getBoundingClientRect(); return [r.left + x / HS.W * r.width, r.top + y / HS.H * r.height]; }, [x, y]); await p.mouse.click(pos[0], pos[1]); };
+  const go = async () => { const y = await p.evaluate("game.state === 'create' ? createLayout().create.y + 12 : 0").catch(() => 0); await tap(W / 2, y || Math.round(H * 0.8)); }; // START and CREATE (round 232: CREATE stands lower)
   const shot = (n) => p.screenshot({ path: `${S}/shots/play${CH}-${n}.png` });
   const closeDialog = async (where) => { let n = 0; for (let i = 0; i < 120 && (await st()).state === 'dialog'; i++) { await p.evaluate(() => { if (HS.game.dialog) HS.game.dialog.t = 99; }); await p.waitForTimeout(40); await scan(where); if (n++ === 0) await shot(where); await tap(200, 150); await p.waitForTimeout(60); } return n; };
   const press = async (key) => { await p.keyboard.press(key); await p.waitForTimeout(120); };
@@ -25,8 +26,8 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   // A new character and the prologue.
   await p.goto('http://localhost:8123/'); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(900);
   const W = await p.evaluate(() => HS.W), H = await p.evaluate(() => HS.H);
-  await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(500);
-  await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);
+  await go(); await p.waitForTimeout(500);
+  await go(); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);
   out.prologue = await closeDialog('prologue');
   await p.evaluate((k) => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.game.news = null; HS.SAVE.walkDone = true; if (HS.STORY[k].ending || k > 6) HS.SAVE.homecoming = HS.SAVE.ending = true; if (k > 0) { HS.SAVE.story = k; HS.SAVE.lvl = Math.max(HS.SAVE.lvl || 1, 2 + k * 3); } HS.ensureQuests(); HS.game.state = 'play'; HS.persist(); }, CH);
   const C = await p.evaluate((k) => ({ giver: HS.STORY[k].giver, turn: HS.STORY[k].turn, goals: HS.STORY[k].goals, title: HS.STORY[k].title }), CH);

@@ -3,7 +3,7 @@
 // Round 212: finds the strongest whole build of a class by measuring, one system at a time. Nothing is drawn: the game is stepped as fast as it
 // goes. A build is an entry of BEST (index.html) and is put on by bestWear, so what is measured is what the dev menu gives. Two fights a try at
 // Vigil 200 (Station XXX is far too easy for a whole build, everything dies at once): a crowd of 40 kept full, and a Warden-like foe that cannot die. The hero circles, dashes every 1.6 s and holds every button;
-// health is put back to 70% each frame and what was lost is added up. The score is ln: half crowd damage, half damage to the one foe, less a
+// health is put back to 70% each frame (HPAT=, the Bloodsmith 40%) and what was lost is added up. The score is ln: half crowd damage, half damage to the one foe, less a
 // third of what is lost (see `score`). The stage `try` compares the build with the variants in TRY. Under 5% apart is noise. The state file keeps the build found so far; stages: show, sets (before round 213), mixes, rites, altar,
 // ench, gems, pas, pets, tal, call, rubs, worth (what each glass stat, light and picture gives), glass (needs worth), graft (round 217), final (against the one in BEST).
 // Round 214: stage `matrix` ranks every rite of each slot, in the best build and in each full set (ONLY=best,nails picks builds, SLOTS=0,1,2 picks
@@ -15,6 +15,7 @@ const SLOT_ORDER = ['hood', 'mantle', 'gloves', 'girdle', 'rosary', 'seal', 'rel
 const START = {
   saint: { sets: 'nails', rites: ['storm', 'nailring', 'volley'], call: ['c_sdraw', 'c_sfletch', 'c_svigil', 'c_spsalm', 'c_szeal'] },
   mendicant: { sets: 'iron', rites: ['nailburst', 'shards', 'hundredblows'], call: ['c_marm', 'c_mheft', 'c_mgrit', 'c_mtread', 'c_mzeal'] },
+  smith: { sets: 'furnace', rites: ['dropham', 'spikenova', 'forgeheart'], call: ['c_barm', 'c_bheft', 'c_bscar', 'c_bbreath', 'c_bhammer'] }, // round 232: HPAT=0.4 is the share of health they are held at
   anchoress: { sets: 'glass', rites: ['shrapnel', 'splinter', 'hundredshards'], call: ['c_afacet', 'c_ahone', 'c_aveil', 'c_alitany', 'c_apierce'] },
 }[HERO];
 const score = (r) => 0.5 * Math.log(r.out) + 0.5 * Math.log(r.dps) - 0.33 * Math.log(4 + r.lost);
@@ -25,7 +26,7 @@ const score = (r) => 0.5 * Math.log(r.out) + 0.5 * Math.log(r.dps) - 0.33 * Math
   const D = await p.evaluate(`({ sets: Object.fromEntries(mySets().map((id) => [id, VSETS[id].slots])), legs: LEGENDS.filter((L) => legendMine(L.id)).map((L) => [L.id, L.slot]), ench: myEnch().map((i) => ENCHANTS[i].id), gems: [0, 1, 2, 3].map((c) => gemPool(c)), pas: PASSIVES.map((q) => q.id), pets: myPets('battle').map((q) => q.id), rites: { m1: riteList('m1'), m2: riteList('m2'), pen: riteList('pen') }, kinds: RUB_IDS, tal: TALENT_TREES.map((T) => T.nodes.map((t) => ({ id: t.id, f: t.f || [], max: t.max, c: t.c, s: t.s || {}, leg: !!t.legend }))), call: CALLING[heroId()].nodes.map((t) => ({ id: t.id, f: t.f || [], max: t.max, c: t.c, s: t.s || {}, rite: t.rite || null, leg: !!t.legend })), need: TAL_NEED, pts: [TAL_MAX_PTS, TEST_MAX], arms: mySets() })`);
   const riteIds = Object.fromEntries(Object.entries(D.rites).map(([k, L]) => [k, L.map((q) => q.id || q)]));
   // One fight. `x` may lay extra talent stats on top (x.v) or wake a picture (x.pic), to find what each is worth.
-  const run = (B, seed, mode, x, secs) => p.evaluate(`(${((B, seed, mode, x, secs, vig, hpk) => {
+  const run = (B, seed, mode, x, secs) => p.evaluate(`(${((B, seed, mode, x, secs, vig, hpk, hpAt) => { const smith = isSmith();
     let z = 12345 * seed; Math.random = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 4294967296; };
     window.HS_AUTOSTIG = false; tut.on = false; DEV.god = false; SAVE.win = { p: [], g: 2 }; SAVE.gems = []; SAVE.rubrics = []; SAVE.rsock = {}; SAVE.bag = []; SAVE.altar = { known: [], sockets: {} };
     game.nextDiff = 0; game.nextVigil = vig; game.nextStratum = 1; game.nextOmens = []; game.nextSeed = 40 + seed; game.nextMap = 'open'; bestWear(B); newRun(); tut.on = false; const G0 = game; G0.stigAt = 1e9; G0.vigil = null; G0.run.wounds = {}; G0.run.xpBase = 1e15; G0.state = 'play';
@@ -35,16 +36,17 @@ const score = (r) => 0.5 * Math.log(r.out) + 0.5 * Math.log(r.dps) - 0.33 * Math
     if (mode === 'one') { boss = spawnMonster('risen', P.x + 60, P.y, { room: G0.curRoom.id, tier: 'rare' }); boss.spawnDelay = 0; boss.asleep = false; boss.boss = true; boss.hp = boss.maxHp = 1e16; }
     const k0 = G0.kills, t0 = G0.time, N = secs * 60; let last = 1e16;
     for (let i = 0; i < N; i++) {
-      if (G0.state !== 'play') { G0.state = 'play'; G0.stig = null; G0.dialog = null; } const base = P.maxHp * 0.7; P.hp = base; if (P.rainT > 0) up++; G0.run.breath = false;
+      if (G0.state !== 'play') { G0.state = 'play'; G0.stig = null; G0.dialog = null; } const base = P.maxHp * hpAt; P.hp = base; if (smith) SM().hp = base; if (P.rainT > 0) up++; G0.run.breath = false;
       if (mode === 'crowd' && i % 6 === 0) { const n = enemies.filter((e) => !e.dead).length; for (let k = n; k < 40; k++) { const a = Math.random() * 6.283, d = 110 + Math.random() * 90, X = home.x + Math.cos(a) * d, Y = home.y + Math.sin(a) * d * 0.7; if (room.isSolid(Math.floor(X / 16), Math.floor(Y / 16))) continue; const m = spawnMonster(mix[k % 5], X, Y, { room: G0.curRoom.id, tier: k % 10 === 0 ? 'rare' : undefined }); m.asleep = false; m.hp *= hpk; m.maxHp *= hpk; } }
       if (boss) { dmg += Math.max(0, last - boss.hp); if (boss.hp < 5e15) boss.hp = 1e16; last = boss.hp; }
       const T0 = i / 60, dx = home.x + Math.cos(T0 * 1.7) * 46 - P.x, dy = home.y + Math.sin(T0 * 1.7) * 30 - P.y, dl = Math.hypot(dx, dy) || 1; input.mx = dl > 4 ? dx / dl : 0; input.my = dl > 4 ? dy / dl : 0; input.m1 = input.m2 = input.pen = true; if (i % 96 === 0) input.dash = true;
       if (Math.hypot(P.x - home.x, P.y - home.y) > 150) { P.x = home.x; P.y = home.y; } if (x && x.pic) WIN.pics = { ...WIN.pics, [x.pic]: true }; if (x && x.light != null) WIN.light = WIN.light.map((q, c) => (c === x.light ? 2 : q));
-      update(1 / 60); if (P.hp < base) lost += base - P.hp; else got += P.hp - base;
+      update(1 / 60); if (P.hp < base) lost += smith ? 0 : base - P.hp; else got += P.hp - base;
     }
+    if (smith) lost = Object.values(G0.run.hurt || {}).reduce((a, v) => a + v, 0); // what they pay for rites is no loss
     const dt = G0.time - t0; G0.state = 'pause'; const tot = Object.values(G0.run.dmgBy || {}).reduce((a, c) => a + c, 0) || 1;
     return { out: window.__eff / dt, dps: dmg / dt, kps: (G0.kills - k0) / dt, lost: lost / dt / P.maxHp * 100, got: got / dt / P.maxHp * 100, hp: P.maxHp, by: Object.entries(G0.run.dmgBy || {}).sort((a, c) => c[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${Math.round(v / tot * 100)}`).join(' ') + `, up ${Math.round(up / N * 100)}` };
-  }).toString()})(${JSON.stringify(B)}, ${seed}, '${mode}', ${JSON.stringify(x || null)}, ${secs}, ${VIG}, ${HPK})`);
+  }).toString()})(${JSON.stringify(B)}, ${seed}, '${mode}', ${JSON.stringify(x || null)}, ${secs}, ${VIG}, ${HPK}, ${+(process.env.HPAT || (HERO === 'smith' ? 0.4 : 0.7))})`);
   const tryB = async (B, x, seeds = SEEDS, secs = SECS) => { const R = []; for (const s of seeds) { const c = await run(B, s, 'crowd', x, secs), o = await run(B, s, 'one', x, Math.ceil(secs * 0.75)); R.push({ out: c.out, kps: c.kps, lost: (c.lost + o.lost) / 2, got: c.got, dps: o.dps, by: c.by, byo: o.by, hp: c.hp }); } const av = (k) => R.reduce((a, r) => a + r[k], 0) / R.length; const r = { out: av('out'), dps: av('dps'), kps: av('kps'), lost: av('lost'), got: av('got'), hp: av('hp'), by: R[0].by, byo: R[0].byo }; r.s = score(r); return r; };
   const show = (n, r, r0) => console.log(n.padEnd(44), r.s.toFixed(3), r0 ? `${((Math.exp(r.s - r0.s) - 1) * 100).toFixed(0)}%`.padStart(5) : '     ', `kps ${r.kps.toFixed(1)} out ${r.out.toExponential(2)} one ${r.dps.toExponential(2)} lost ${r.lost.toFixed(1)} got ${r.got.toFixed(1)} | ${r.by} | ${r.byo}`);
   let B = FILE && fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE)) : null;

@@ -13,10 +13,11 @@ const S = process.argv[2], SECS = +(process.argv[3] || 180);
   const W = await p.evaluate(() => HS.W), H = await p.evaluate(() => HS.H);
   const box = await p.evaluate(() => { const r = document.getElementById('screen').getBoundingClientRect(); return { l: r.left, t: r.top, k: r.width / HS.W }; });
   const tap = (x, y) => p.mouse.click(box.l + x * box.k, box.t + y * box.k);
+  const go = async () => { const y = await p.evaluate("game.state === 'create' ? createLayout().create.y + 12 : 0").catch(() => 0); await tap(W / 2, y || Math.round(H * 0.8)); }; // START and CREATE (round 232: CREATE stands lower)
   await p.evaluate(() => { HS.SAVE.tutorialDone = true; HS.tut.on = false; });
   if (process.env.SOAK_HERO) await p.evaluate((h) => { HS.game.create = { hero: h, name: 'TESTER' }; }, process.env.SOAK_HERO); // SOAK_HERO=anchoress plays that class
-  await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(600);
-  for (let i = 0; i < 60 && !(await p.evaluate(() => HS.game.scene === 'town' && !!HS.player)); i++) { await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(300); }
+  await go(); await p.waitForTimeout(600);
+  for (let i = 0; i < 60 && !(await p.evaluate(() => HS.game.scene === 'town' && !!HS.player)); i++) { await go(); await p.waitForTimeout(300); }
   await p.evaluate(() => { HS.SAVE.story = HS.STORY.length; HS.SAVE.introSeen = HS.SAVE.walkStart = HS.SAVE.walkDone = true; HS.game.dialog = null; HS.game.state = 'play'; HS.ensureQuests(); }); // round 172: past the opening and the story (since round 171 the soak sat in the opening)
   const problems = [], peak = {}, keys = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
   let lastState = '', stateSince = Date.now(), lastPos = null, stillSince = Date.now(), shot = 0;
@@ -40,7 +41,7 @@ const S = process.argv[2], SECS = +(process.argv[3] || 180);
     if (Date.now() - stillSince > 6000) { stillSince = Date.now(); problems.push(`${sec}s player not moving at ${st.x},${st.y} in ${st.scene} room ${st.room}`); await p.screenshot({ path: `${S}/shots/stuck-${shot++}.png` }); }
     if (sec % 15 === 0) console.log(sec, JSON.stringify(st));
     // Act on the current state.
-    if (['title', 'chars', 'create'].includes(st.state)) { await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(1800); await p.waitForLoadState('load').catch(() => {}); await p.evaluate(() => { HS.SAVE.tutorialDone = true; HS.tut.on = false; }).catch(() => {}); continue; } // round 70: START and CREATE sit there too; CREATE reloads the page
+    if (['title', 'chars', 'create'].includes(st.state)) { await go(); await p.waitForTimeout(1800); await p.waitForLoadState('load').catch(() => {}); await p.evaluate(() => { HS.SAVE.tutorialDone = true; HS.tut.on = false; }).catch(() => {}); continue; } // round 70: START and CREATE sit there too; CREATE reloads the page
     else if (st.state === 'descent') { if (Math.random() < 0.3) await p.keyboard.press('ArrowRight'); await p.keyboard.press(Math.random() < 0.85 ? 'Enter' : 'Escape'); }
     else if (st.state === 'site' || st.state === 'map') { await tap(W / 2, H / 2); }
     else if (st.state === 'dialog' || st.state === 'pause' || st.state === 'dead' || st.state === 'tally') { await tap(W / 2, H / 2); await p.waitForTimeout(300); }

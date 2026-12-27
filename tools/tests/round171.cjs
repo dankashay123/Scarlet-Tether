@@ -14,6 +14,7 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
   const scan = async (w) => { const L = await p.evaluate(() => HS.textAudit().flat().map((q) => q.s)).catch(() => []); for (const s0 of L) if (/undefined|\bnull\b|\bnan\b|\[object/i.test(s0) && !bad.some((q) => q.s === s0)) bad.push({ w, s: s0 }); };
   const st = () => p.evaluate(() => ({ state: HS.game.state, scene: HS.game.scene, region: HS.room && HS.room.region }));
   const tap = async (x, y) => { const pos = await p.evaluate(([x, y]) => { const r = document.getElementById('screen').getBoundingClientRect(); return [r.left + x / HS.W * r.width, r.top + y / HS.H * r.height]; }, [x, y]); await p.mouse.click(pos[0], pos[1]); };
+  const go = async () => { const y = await p.evaluate("game.state === 'create' ? createLayout().create.y + 12 : 0").catch(() => 0); await tap(W / 2, y || Math.round(H * 0.8)); }; // START and CREATE (round 232: CREATE stands lower)
   const shot = (n) => p.screenshot({ path: `${S}/shots/r171-${n}-${VW}.png` });
   const closeDialog = async (w, every) => { let n = 0; for (let i = 0; i < 160 && (await st()).state === 'dialog'; i++) { await p.evaluate(() => { if (HS.game.dialog) HS.game.dialog.t = 99; }); await p.waitForTimeout(40); await scan(w); if (every && n < every) await shot(`${w}${n}`); n++; await tap(200, 150); await p.waitForTimeout(50); } return n; };
   const walkTo = async (x, y) => { for (let i = 0; i < 6 && (await st()).state === 'stig'; i++) { await p.evaluate(() => HS.pickStigma(0)); await p.waitForTimeout(250); } await p.evaluate(([x, y]) => { HS.player.x = x; HS.player.y = y; HS.game.toast = null; if (HS.game.run) HS.game.run.pending = 0; }, [x, y]); await p.waitForTimeout(350); };
@@ -22,8 +23,8 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
   // A new character: the narrated opening (photograph each picture), then the Vestry.
   await p.goto('http://localhost:8123/'); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(900);
   const W = await p.evaluate(() => HS.W), H = await p.evaluate(() => HS.H);
-  await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(500);
-  await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);
+  await go(); await p.waitForTimeout(500);
+  await go(); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);
   out.narr = await p.evaluate(() => HS.game.dialog && HS.game.dialog.who && HS.game.dialog.who[0]);
   for (let i = 0; i < 9 && (await p.evaluate(() => HS.game.dialog && HS.game.dialog.who && HS.game.dialog.who[HS.game.dialog.i] === 'narr')); i++) { await p.waitForTimeout(1200); await p.evaluate(() => { HS.game.dialog.t = 99; }); await p.waitForTimeout(60); await scan('narr'); await shot(`narr${i}`); await tap(200, 150); await p.waitForTimeout(80); }
   out.vestry = await closeDialog('vestry');
