@@ -24,6 +24,8 @@ const RITES = HERO === 'anchoress'
   ? { none: ['svolley', 'sward', 'shattered'], reliquary: ['svolley', 'sward', 'shattered'], glass: ['shrapnel', 'splinter', 'hundredshards'], thorn: ['flight', 'shardchain', 'relicpyre'], psalter: ['consecrate', 'mending', 'reliquaryfont'], lantern: ['emberrelic', 'shardknell', 'relicjudge'] }
   : HERO === 'mendicant'
   ? { none: ['smite', 'hook', 'tolling'], iron: ['nailburst', 'shards', 'hundredblows'], road: ['charge', 'vow', 'pyre'], alms: ['smite', 'wellspring', 'deluge'], gaol: ['shackleblow', 'chainsweep', 'verdict'], bell: ['cinderslam', 'toll', 'tolling'] }
+  : HERO === 'smith'
+  ? { none: ['effigy', 'bleedout', 'openfurnace'], cinder: ['dropham', 'lance', 'hunger'], anvil: ['anvilrush', 'carapace', 'ironshrine'], vein: ['boilstride', 'saws', 'monsoon'], furnace: ['redrush', 'spikenova', 'forgeheart'], redchain: ['redhook', 'leash', 'nailfield'] }
   : { none: ['water', 'chain', 'rain'], nails: ['storm', 'nailring', 'volley'], stride: ['step', 'ward', 'pilgrim'], font: ['water', 'asperse', 'font'], confessor: ['brand', 'chain', 'greatpen'], choir: ['hymn', 'censer', 'rain'] };
 const SETS = Object.keys(RITES).filter((k) => k !== 'none');
 const BUILDS = [['none', null, null], ...SETS.map((k) => [k, k, null]), ...SETS.map((k, i) => [`${k}4+${SETS[(i + 2) % SETS.length]}2`, k, SETS[(i + 2) % SETS.length]])];
@@ -55,7 +57,7 @@ const BUILDS = [['none', null, null], ...SETS.map((k) => [k, k, null]), ...SETS.
         for (const sl of ['bow', 'quiver']) HS.SAVE.equip[sl] = HS.armsItem(main, sl, il);
       }
       // Each build casts its own set's rites (the braces were missing before round 50, so every build cast the none rites).
-      const r = R[main || 'none']; HS.SAVE.lvl = window.__LVL || 60; HS.SAVE.hero = HERO; HS.SAVE[HERO === 'mendicant' ? 'mrites' : HERO === 'anchoress' ? 'arites' : 'rites'] = { m1: r[0], m2: r[1], pen: r[2] };
+      const r = R[main || 'none']; HS.SAVE.lvl = window.__LVL || 60; HS.SAVE.hero = HERO; HS.SAVE[HERO === 'mendicant' ? 'mrites' : HERO === 'anchoress' ? 'arites' : HERO === 'smith' ? 'srites' : 'rites'] = { m1: r[0], m2: r[1], pen: r[2] };
       slots.forEach((sl, i) => { if (ENCH[i]) { HS.SAVE.equip[sl].ench = ENCH[i]; HS.SAVE.equip[sl].enchT = ENCHT; } });
       HS.SAVE.rubrics = []; HS.SAVE.rsock = {}; for (const rid of r) { HS.SAVE.rsock[rid] = []; (window.__RUB || []).forEach((k, j) => { const u = `b${rid}${k}`; HS.SAVE.rubrics.push({ u, r: rid, k, t: 3 }); HS.SAVE.rsock[rid][j] = u; }); } HS.rubBuild();
       HS.SAVE.gems = [0, 1, 2, 3].map((c) => ({ u: `g${c}`, c, r: 4, s: GEMS.filter((k) => HS.GEM_STATS[k].c === c).map((k) => [k, GEMQ]) })); HS.SAVE.gsock = HS.SAVE.gems.map((q) => q.u); HS.game.nextDiff = st - 1; HS.game.nextStratum = window.__STR || 1; HS.game.nextOmens = []; HS.newRun(); HS.tut.on = false; HS.game.stigAt = 1e9; HS.game.run.wounds = WOUNDS; HS.applyGear(true);
@@ -67,7 +69,7 @@ const BUILDS = [['none', null, null], ...SETS.map((k) => [k, k, null]), ...SETS.
       clearInterval(window.__iv);
       window.__iv = setInterval(() => {
         const S = window.__S; if (HS.game.state !== 'play') { HS.game.state = 'play'; HS.game.stig = null; }
-        if (P.hp < S.hp) S.taken += S.hp - P.hp; P.hp = P.maxHp * HPK; S.hp = P.hp; S.n++; if (P.rainT > 0) S.rk++; // share of the time in Reckoning
+        if (HERO === 'smith') { const H = Object.values(HS.game.run.hurt || {}).reduce((a, v) => a + v, 0); S.taken = H; if (P.hp < P.maxHp * 0.12) { S.saved = (S.saved || 0) + 1; P.hp = HS.SM().hp = P.maxHp * 0.6; } S.hpK = (S.hpK || 0) + P.hp / P.maxHp; } /* round 232: their health is what they fight with, so it is left alone but for a rescue under 12% */ else { if (P.hp < S.hp) S.taken += S.hp - P.hp; P.hp = P.maxHp * HPK; S.hp = P.hp; } S.n++; if (P.rainT > 0) S.rk++; // share of the time in Reckoning
         if (WARDEN && window.__W && window.__W.dead && S.ttk === null) S.ttk = HS.game.time - S.t0;
         const alive = WARDEN ? 30 : HS.enemies.filter((e) => !e.dead).length;
         for (let k = alive; k < 30; k++) { const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 60, m = HS.spawnMonster(mix[k % mix.length], home.x + Math.cos(a) * d, home.y + Math.sin(a) * d * 0.7, { room: HS.game.curRoom.id }); if (k % 10 === 0) m.tier = 'rare'; }
@@ -76,8 +78,8 @@ const BUILDS = [['none', null, null], ...SETS.map((k) => [k, k, null]), ...SETS.
       }, 50);
     }, [station, main, second, RITES, seed, ENCH, ENCHT, HERO, WOUNDS, HPK, WARDEN, GEMS, GEMQ]);
     if (WARDEN) { for (let t = 0; t < secs * 2; t++) { await p.waitForTimeout(500); if (await p.evaluate(() => window.__S.ttk !== null)) break; } } else await p.waitForTimeout(secs * 1000);
-    const m = await p.evaluate(() => { clearInterval(window.__iv); const S = window.__S, dt = HS.game.time - S.t0; return { kps: +((HS.game.kills - S.kills0) / dt).toFixed(2), takenPerS: Math.round(S.taken / dt), maxHp: HS.player.maxHp, secs: Math.round(dt), reck: +(S.rk / Math.max(1, S.n)).toFixed(2), ttk: S.ttk === null ? null : +S.ttk.toFixed(1), wpart: window.__W ? +(1 - Math.max(0, window.__W.hp) / window.__W.maxHp).toFixed(3) : 0 }; });
-    rows.push({ build: name, ...m });
+    const m = await p.evaluate(() => { clearInterval(window.__iv); const S = window.__S, dt = HS.game.time - S.t0; return { kps: +((HS.game.kills - S.kills0) / dt).toFixed(2), takenPerS: Math.round(S.taken / dt), maxHp: HS.player.maxHp, secs: Math.round(dt), reck: +(S.rk / Math.max(1, S.n)).toFixed(2), ...(S.hpK ? { hpK: +(S.hpK / S.n).toFixed(2), saved: S.saved || 0, by: Object.entries(HS.game.run.dmgBy || {}).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${Math.round(v / dt)}`).join(' ') } : {}), ttk: S.ttk === null ? null : +S.ttk.toFixed(1), wpart: window.__W ? +(1 - Math.max(0, window.__W.hp) / window.__W.maxHp).toFixed(3) : 0 }; });
+    rows.push({ build: name, ...m }); if (m.by) console.log(JSON.stringify(rows[rows.length - 1]));
   }
   // Average the seeds of each build.
   const avg = BUILDS.filter(([n]) => !ONLY.length || ONLY.includes(n)).map(([name]) => { const r = rows.filter((q) => q.build === name), n = r.length; return { build: name, kps: +(r.reduce((a, q) => a + q.kps, 0) / n).toFixed(2), reck: +(r.reduce((a, q) => a + q.reck, 0) / n).toFixed(2), takenPerS: Math.round(r.reduce((a, q) => a + q.takenPerS, 0) / n), maxHp: Math.round(r.reduce((a, q) => a + q.maxHp, 0) / n), ...(WARDEN ? { ttk: +(r.reduce((a, q) => a + (q.ttk ?? secs), 0) / n).toFixed(1), killed: r.filter((q) => q.ttk !== null).length, est: +(r.reduce((a, q) => a + (q.ttk ?? secs / Math.max(0.01, q.wpart)), 0) / n).toFixed(1) } : {}) /* est: the seconds it would take, from the share of health removed */ }; });
