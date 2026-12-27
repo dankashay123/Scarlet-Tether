@@ -138,7 +138,7 @@ export default {
     talcall: () => CALL_ICONS.map(([id, ramp]) => medal(29, TAL_G[id], ramp)),
     talnode: () => TAL_NODE_ICONS.map(([id, ramp]) => medal(23, TAL_G[id], ramp)),
     // The pause screen's tiles, the two auto icons beside the minimap (off, on) and the sound switch.
-    ...Object.fromEntries(Object.entries({ bag: 'choir', map: 'road', wounds: 'gaol', story: 'hud', codex: 'crimson', shop: 'violet', news: 'gold', settings: 'iron', auto: 'bell', dev: 'thorn', layout: 'iron', resume: 'gold', kin: 'bell', sound: 'hud', muted: 'gaol' }).map(([k, r]) => [`tile_${k}`, () => [medal(30, TILE_G[k], r)]])),
+    ...Object.fromEntries(Object.entries({ bag: 'choir', map: 'road', wounds: 'gaol', story: 'hud', codex: 'crimson', shop: 'violet', news: 'gold', settings: 'iron', auto: 'bell', dev: 'thorn', layout: 'iron', resume: 'gold', kin: 'bell', sound: 'hud', muted: 'gaol', portal: 'alms' }).map(([k, r]) => [`tile_${k}`, () => [medal(30, TILE_G[k], r)]])),
     tile_rites: () => [medal(30, RITE_G.storm, 'nails')], tile_ritesm: () => [medal(30, RITE_G.smite, 'alms')], tile_ritesa: () => [medal(30, RITE_G.svolley, 'reliquary')], tile_ritesb: () => [medal(30, RITE_G.dropham, 'vein')],
     auto_play: () => ['off', 'alms'].map((r) => medal(20, TILE_G.resume, r)), auto_wounds: () => ['off', 'gaol'].map((r) => medal(20, TILE_G.wounds, r)),
     sound: () => [medal(24, TILE_G.sound, 'hud')], muted: () => [medal(24, TILE_G.muted, 'gaol')], map: () => [medal(26, HUD_G.map, 'hud')], close: () => [medal(22, HUD_G.close, 'hud')], knob: () => [medal(32, HUD_G.knob, 'hud')],

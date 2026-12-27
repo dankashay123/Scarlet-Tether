@@ -213,6 +213,10 @@ def _rip(r, dur, n, lo, hi):
     when = np.sort(r.uniform(0, dur, n)); x = np.zeros(int((dur + 0.12) * SR)); up = np.linspace(0, 1, n)
     for w, u in zip(when, up): k = int(w * SR); m = int(r.uniform(0.004, 0.014) * SR); x[k:k + m] += r.standard_normal(m) * np.exp(-np.linspace(0, 5, m)) * r.uniform(0.35, 1) * (0.4 + 0.9 * u)
     return hp(lp(x, hi), lo)
+@snd('portal', 2, -19, send=0.5, pr=3, vary=0.02)  # round 233: the portal home opens: a slit of light, then voices behind it
+def _(t, r): c = [392, 440][t]; return at((0, whoosh(r, 0.7, (300, 3200, 900), 0.7, 0.7, 2.2), -5), (0.12, struck('glass', c * 2, 1.1, r, bright=0.7), -13), (0.34, struck('bell', c / 2, 1.6, r, bright=0.6, soft=0.01), -14), (0.3, choir(r, [c / 2, c * 0.75], 1.3, 'u', 'o', 3, 0.08, 0.008) * np.sin(np.linspace(0, np.pi, int(1.3 * SR)))[:, None] ** 0.8, -8))
+@snd('portal_in', 2, -19, send=0.45, pr=3, vary=0.02)  # stepping through
+def _(t, r): return at((0, whoosh(r, 0.55, (2600, 700, 180), 0.8, 0.25, 2.0), -3), (0, thump(120, 44, 0.05, 0.4), -7), (0.06, struck('glass', 1320 + 140 * t, 0.7, r, bright=0.5), -17))
 @snd('seam_rip', 3, -17, send=0.45, pr=3, vary=0.03)
 def _(t, r): return at((0, _rip(r, 0.75 + 0.1 * t, 210, 500, 6500)), (0.02, _rip(r, 0.7, 80, 160, 1400), -3), (0, S(f'shop/course fabric {1 + t}', rate=0.7, dur=0.8, fade=0.3), -6), (0.55, thump(150, 48, 0.05, 0.4), -5), (0.6, grains(r, [struck('stone', 300, 0.06, r), struck('stone', 520, 0.04, r)], 12, 0.6, level=(-20, -8)), -4), (0.4, breathy(r, 1.2, 'o', size=0.6), -11))
 @snd('seam_sew', 5, -22, send=0.35, pr=1, vary=0.05)

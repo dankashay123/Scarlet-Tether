@@ -13,7 +13,7 @@ const UP = 5; // how much longer the legs are than in the first model (round 193
 // Cloth and metal by the names the skins use.
 export const HM = {
   crimson: C.crimson, crimsonDark: C.crimsonD, cloth: C.white, shroud: C.brown, leather: C.leather, gold: C.gold, iron: C.iron, wood: C.wood, void: mat('ink', 6, 5, 3, 1), ink: C.inkD, inkRobe: mat('ink', 8, 7, 5, 3),
-  slateDark: C.slateD, slateRobe: C.slate, stone: C.stoneD, flag: mat('flag', 0, 1, 3, 5), silver: C.steel, steel: C.iron, sandRobe: C.linen, cream: C.cream, creamDark: C.creamD, mossRobe: C.moss, mossDark: C.mossD,
+  helm: mat('iron', 1, 3, 4, 6, 7, { shiny: 1 }), slateDark: C.slateD, slateRobe: C.slate, stone: C.stoneD, flag: mat('flag', 0, 1, 3, 5), silver: C.steel, steel: C.iron, sandRobe: C.linen, cream: C.cream, creamDark: C.creamD, mossRobe: C.moss, mossDark: C.mossD,
   brickRobe: C.brick, roofDark: mat('roof', 2, 4, 5, 7), tealRobe: C.teal, tealDark: C.tealD, bronze: C.bronze, blueRobe: mat('holy', 5, 6, 7, 8), blueDark: mat('holy', 7, 7, 8, 8), glassRobe: mat('holy', 0, 2, 4, 6), violetRobe: C.violet, violetDark: C.violetD, violet: mat('violet', 0, 1, 2, 4),
   rotRobe: C.rotD, smoulder: C.ember, rust: C.rust, rustDark: mat('roof', 2, 4, 5, 7), char: C.char, potIron: mat('iron', 2, 3, 5, 7, 8, { shiny: 1 }), vial: C.flame, shardGlow: C.spirit, rose: C.rose, roseGlow: glow('rose', 0, 2, 4), tealGlow: glow('teal', 0, 1, 3), white: mat('cloth', 0, 0, 1, 3), charred: C.char, molten: mat('ember', 1, 2, 4, 6), horn: C.boneD,
   psyRed: mat('crimson', 0, 1, 2, 4), psyOrange: mat('ember', 0, 2, 3, 5), psyGold: mat('gold', 0, 1, 2, 4), lime: mat('flame', 0, 2, 3, 5), psyBlue: mat('holy', 0, 2, 3, 5), psyViolet: mat('violet', 0, 1, 2, 4), psyRose: mat('rose', 0, 1, 2, 4),

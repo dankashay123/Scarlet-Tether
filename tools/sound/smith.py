@@ -1,4 +1,4 @@
-# Round 232: the Bloodsmith. Everything they do is a forge's noise with something wet in it: a hammer on iron, coals,
+# Round 232: the Bloodsmith. Everything they do is a forge's noise with something wet in it: heavy iron, coals,
 # steam, and blood. All of it goes in its own pack (`smith`), fetched only for those who play one. Recordings come
 # from the first library only (cc0-public-domain-sounds); the rest is made here.
 from kit import *
@@ -12,10 +12,10 @@ def hiss(r, dur, a=0.01, lo=2400, hi=9500):
     n = int(dur * SR); return bp(noise(r, dur), lo, hi)[:n] * curve(n, (0, 0), (a / dur, 1), (0.35, 0.5), (1, 0))
 def spurt(r, dur=0.3): return whoosh(r, dur, (900, 340, 150), 0.8, 0.12, 1.4, flutter=0.35)
 
-@snd('smithswing', 5, -23, send=0.08, pr=1, vary=0.05, bal=0.3, **P)  # a heavy head going round
-def _(t, r): return at((0, whoosh(r, 0.36, (170, 760 + 70 * t, 220), 0.85, 0.46, 2.4, flutter=0.1)), (0, S(f'air/classic swish {1 + t % 3}', rate=0.6, dur=0.5), -6), (0.05, S(f'rpg/chain_0{1 + t % 3}', dur=0.16, rate=1.3), -20), (0.02, crackle(r, 0.28, 50, 900, 6000), -19))
-@snd('smithhit', 6, -20, send=0.12, pr=1, vary=0.06, bal=0.6, **P)  # the hammer landing
-def _(t, r): return at((0, S(f'wm/hammer_0{1 + t % 4}', rate=r.uniform(0.6, 0.72)), -3), (0, clang(r, r.uniform(330, 440), 0.26, 0.8), -9), (0, S(f'ken/punch_heavy_00{t % 5}', pk=True, dur=0.2), -2), (0, thump(150, 48, 0.03, 0.2, g=2.4)), (0.006, wet(r, t, dur=0.14), -8))
+@snd('smithswing', 5, -22, send=0.1, pr=1, vary=0.05, bal=0.3, **P)  # a long heavy blade going round, its edge singing
+def _(t, r): return at((0, whoosh(r, 0.4, (150, 700 + 60 * t, 200), 0.85, 0.46, 2.2, flutter=0.08)), (0.03, whoosh(r, 0.26, (900, 3000 + 240 * (t % 3), 900), 0.7, 0.4, 2.4, tilt=-2), -9), (0, S(f'air/classic swish {1 + t % 3}', rate=0.62, dur=0.5), -6), (0.07, struck('plate', 1500 + 130 * t, 0.4, r, bright=0.6, soft=0.006), -24))
+@snd('smithhit', 6, -20, send=0.12, pr=1, vary=0.06, bal=0.6, **P)  # the greatsword going through: the edge, the weight, the iron ringing after
+def _(t, r): return at((0, S(f'knife/{["small knife - scrape 1", "small knife - scrape 5", "small knife - scrape 6"][t % 3]}', pk=True, dur=0.13, rate=0.7, lo=900), -10), (0, wet(r, t, dur=0.2), -3), (0, S(f'ken/punch_heavy_00{t % 5}', pk=True, dur=0.2, rate=0.85), -2), (0, thump(140, 46, 0.03, 0.22, g=2.4)), (0.004, struck('plate', r.uniform(820, 1080), 0.42, r, bright=0.75), -14), (0, clang(r, r.uniform(260, 330), 0.2, 0.6), -15))
 @snd('bloodpay', 5, -22, send=0.05, pr=2, vary=0.04, bal=0.3, **P)  # health paid: a pulse and something let go
 def _(t, r): return at((0, thump(88, 44, 0.04, 0.16), -2), (0.0, wet(r, t + 2, rate=0.8, dur=0.2), -3), (0.03, spurt(r, 0.26), -6), (0.05, hiss(r, 0.2, 0.02), -20))
 @snd('steam', 4, -23, send=0.2, pr=1, vary=0.05, **P)

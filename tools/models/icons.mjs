@@ -27,7 +27,7 @@ const knife = (F, g, a, len, P, o = {}) => { // a curved dagger: grip at g, poin
 };
 
 // ---------------------------------------------------------------- slots ---
-export const MARK = { hood: [12, 19], mantle: [12, 11.6], gloves: [6, 12], girdle: [12, 17.4], greaves: [7, 8.6], rosary: [12, 19], seal: [12, 6.6], relic: [12, 13], bow: [12, 15], quiver: [12, 14.6], mace: [12, 12], satchel: [12, 14], hammer: [12, 7.6], bellows: [12, 13] };
+export const MARK = { hood: [12, 19], mantle: [12, 11.6], gloves: [6, 12], girdle: [12, 17.4], greaves: [7, 8.6], rosary: [12, 19], seal: [12, 6.6], relic: [12, 13], bow: [12, 15], quiver: [12, 14.6], mace: [12, 12], satchel: [12, 14], gsword: [12, 15.6], bellows: [12, 13] };
 export const SLOT = {
   // An empty hood, the cowl hanging in folds, its hem torn. Nothing inside.
 hood(F, P) {
@@ -118,13 +118,13 @@ quiver(F, P) {
     const f = F.piece(poly([[3.2, 8.4], [20.8, 8.4], [21, 13.4], [16, 16.8], [12, 18.6], [8, 16.8], [3, 13.4]]), P.cl); for (const [x, y] of [[4.6, 12.8], [7, 14.8], [9.4, 16.2], [14.4, 16.2], [17, 14.8], [19.2, 12.8]]) F.dot(x, y, 'ink1', f);
     F.piece(rect(10.8, 16, 2.6, 5), P.ld, { cast: 0 }); F.piece(rect(10.2, 18, 3.8, 2.8, 0.5), P.tr, { cast: 0 }); F.dot(12, 19, 'ink1');
   },
-  // Round 232, the Bloodsmith's: a hammer whose head has grown out of blood, seen from the front, shards along its top.
-  hammer(F, P) {
-    const cr = P.cr || mat('blood', 0, 2, 4, 6, 7, { shiny: 1, bright: 1 });
-    F.piece(chain([[12, 10, 1.25], [12, 21.4, 1.35]]), P.wo); for (const y of [15, 17, 19]) F.line([[11, y], [13, y]], 'ink1'); F.piece(ell([12, 22], 2, 1.5), P.tr, { cast: 0 });
-    for (const [x, h, w] of [[4.4, 3.6, 1.6], [8, 5, 1.8]]) F.piece(poly([[x - w, 5], [x - 0.6, 5 - h], [x + w, 5]]), cr, { cast: 0 });
-    F.piece(poly([[2.2, 5.6], [4, 3.2], [9.4, 2.6], [12, 1.6], [14.6, 2.6], [20, 3.2], [21.8, 5.6], [21.4, 10], [19.6, 12.6], [14, 12], [12, 13], [10, 12], [4.4, 12.6], [2.6, 10]]), cr, { bev: 2 }); F.line([[3.4, 6], [7, 4.6], [10, 5]], 'white'); F.fold([[5, 8.6], [8.4, 7], [10, 10]], 1);
-    F.piece(rect(9.6, 2.8, 4.8, 9.8, 0.6), P.me, { cast: 0 }); F.dot(10, 4, 'iron0');
+  // The Bloodsmith's greatsword, point up: dark iron with the blood set hard along both edges (cr is that blood).
+  gsword(F, P) {
+    const cr = P.cr || mat('blood', 0, 1, 3, 5, 7, { shiny: 1, bright: 1 });
+    F.piece(poly([[12, -0.6], [14.8, 3.6], [15.2, 5.6], [17, 5], [15.7, 8.6], [16.8, 9.8], [15.3, 13], [15.3, 16], [8.7, 16], [8.7, 13], [7.2, 9.8], [8.3, 8.6], [7, 5], [8.8, 5.6], [9.2, 3.6]]), cr, { bev: 1.4 });
+    F.piece(poly([[12, 3.4], [13.6, 6], [13.6, 16], [10.4, 16], [10.4, 6]]), P.me, { bev: 1.4, cast: 0 }); F.line([[9, 5], [9, 14]], 'blood0');
+    F.piece(chain([[12, 16, 1.2], [12, 21, 1.25]]), P.wo, { cast: 0 }); for (const y of [19, 21]) F.line([[11, y], [13, y]], 'ink1');
+    F.piece(chain([[4, 14.6, 0.8], [6.6, 16.2, 1], [12, 16.8, 1.3], [17.4, 16.2, 1], [20, 14.6, 0.8]]), P.tr, { cast: 0 }); F.piece(ell([12, 22.6], 1.7, 1.3), P.tr, { cast: 0 });
   },
   // The furnace's bellows, hung by its nozzle: two boards, pleated hide, a brass spout.
   bellows(F, P) {
@@ -141,7 +141,7 @@ const PLAIN = {
   relic: (F) => { F.piece(ell([12, 17], 1.9), C.gore); F.dot(11, 16, 'blood0'); },
   mantle: (F) => { for (const y of [8, 10, 12]) F.dot(11, y, 'gold1'); },
   bellows: (F) => { F.piece(ring([12, 10.6], 2.6, 2.6, 1), C.iron, { cast: 0 }); F.dot(11, 10, 'blood0'); F.dot(11, 11, 'blood2'); },
-  hammer: (F) => { F.dot(11, 7, 'blood1'); F.dot(11, 8, 'blood2'); F.dot(11, 9, 'blood3'); },
+  gsword: (F) => { for (const y of [6, 8, 10, 12]) F.dot(11, y, y % 4 ? 'blood1' : 'blood0'); F.dot(11, 16, 'blood0'); F.dot(12, 16, 'blood2'); },
 };
 export function slotIcon(slot, look = {}, mark, over) {
   const P = { ...BASE, ...look }; return icm((F) => { if (look.under) look.under(F, P, slot); SLOT[slot](F, P); if (mark) mark(F, MARK[slot], P, slot); else if (PLAIN[slot]) PLAIN[slot](F, MARK[slot], P); if (over) over(F, P); });
@@ -149,7 +149,7 @@ export function slotIcon(slot, look = {}, mark, over) {
 
 // --------------------------------------------------------- plain pieces ---
 const steelB = { me: C.steel };
-const PLAINLOOK = { hood: {}, mantle: { cl: C.violetD, cd: C.night }, gloves: { cl: C.brownD }, girdle: {}, greaves: {}, rosary: { ge: mat('blood', 2, 3, 5, 7, 8, { shiny: 1 }) }, seal: { tr: C.goldD }, relic: {}, bow: {}, quiver: {}, mace: steelB, satchel: { cl: C.crimsonD }, hammer: { me: C.ironD, tr: C.bronze }, bellows: { cl: C.wood, wo: C.wood, tr: C.bronze } };
+const PLAINLOOK = { hood: {}, mantle: { cl: C.violetD, cd: C.night }, gloves: { cl: C.brownD }, girdle: {}, greaves: {}, rosary: { ge: mat('blood', 2, 3, 5, 7, 8, { shiny: 1 }) }, seal: { tr: C.goldD }, relic: {}, bow: {}, quiver: {}, mace: steelB, satchel: { cl: C.crimsonD }, gsword: { me: C.ironD, tr: C.bronze }, bellows: { cl: C.wood, wo: C.wood, tr: C.bronze } };
 export const plain = (slot) => slotIcon(slot, PLAINLOOK[slot]);
 export const SLOTS = ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver'];
 
@@ -175,7 +175,7 @@ const EM = { // even widths, each row the same read both ways
   book: [['rrrrrr', 'rrggrr', 'rgGGgr', 'rrggrr', 'rrggrr', 'pppppp'], { r: 'crimson2', g: 'gold1', G: 'gold0', p: 'bone1' }],
   lamp: [['..kk..', '.kkkk.', 'kbaabk', 'kaaaak', 'kbaabk', 'kckkck', '.kkkk.'], { k: 'gold3', a: 'ember0', b: 'ember1', c: 'ember2' }],
   briar: [['.t..t.', 'tbbbbt', '.b..b.', '.brrb.', 'tbbbbt', '.t..t.'], { b: 'wood2', t: 'wood0', r: 'blood1' }],
-  // Round 232, the Bloodsmith's sets: a live ember, an anvil, an open vein, a furnace grate, a red link, a small hammer.
+  // Round 232, the Bloodsmith's sets: a live ember, an anvil, an open vein, a furnace grate, a red link, a forge maul.
   ember: [['..aa..', '.a..a.', '.kbbk.', 'kbccbk', 'kkcckk', '.kddk.', '..kk..'], { a: 'ember2', b: 'ember0', c: 'gold0', d: 'ember2', k: 'ink3' }],
   anvil: [['aaaaaa', 'bbbbbb', '.bccb.', '..cc..', '.bccb.', 'bbccbb'], { a: 'iron0', b: 'iron1', c: 'iron3' }],
   vein: [['..aa..', '..bb..', '.abba.', 'abccba', 'bbccbb', 'cbbbbc', '.cccc.'], { a: 'blood0', b: 'blood1', c: 'blood3' }],
@@ -205,7 +205,7 @@ export const SET_LOOKS = {
   psalter: { em: 'book', cl: C.crimson, cd: C.crimsonD, tr: C.gold, le: C.crimsonD, me: C.gold, ge: jewel('crimson', 1), gd: 'crimson0', bo: C.boneD, wo: C.crimsonD },
   lantern: { em: 'lamp', cl: C.night, cd: C.inkD, tr: C.bronze, le: C.night, ld: C.inkD, me: C.bronze, ge: jewel('gold', 1), gd: 'gold0', bo: C.slate, wo: C.night },
   thorn: { em: 'briar', cl: C.pine, cd: C.mossD, tr: C.wood, le: C.mossD, ld: C.woodD, me: C.wood, ge: jewel('crimson', 1), gd: 'crimson0', bo: C.boneD, wo: C.woodD },
-  // Round 232: the Bloodsmith's six (cr is the crystal of the hammer).
+  // Round 232: the Bloodsmith's six (cr is the blood on the sword).
   cinder: { em: 'ember', cl: C.char, cd: C.inkD, tr: C.rust, le: C.char, ld: C.inkD, me: C.ironD, ge: jewel('ember', 1), gd: 'ember0', bo: C.stoneD, wo: C.char, cr: mat('ember', 0, 2, 4, 6, 8, { shiny: 1, bright: 1 }) },
   anvil: { em: 'anvil', cl: C.slate, cd: C.slateD, tr: C.steel, le: C.ironD, ld: C.slateD, me: C.steel, ge: jewel('iron', 1), gd: 'white', bo: C.scale, wo: C.slateD, cr: C.steel },
   vein: { em: 'vein', cl: C.creamD, cd: C.crimsonD, tr: C.boneD, le: C.creamD, ld: C.crimsonD, me: C.bone, ge: jewel('blood', 0), gd: 'white', bo: C.boneD, wo: C.boneD },
@@ -218,8 +218,8 @@ export const setIcon = (id, slot) => slotIcon(slot, setLook(id), em(SET_LOOKS[id
 export const setitem = () => Object.keys(SET_LOOKS).flatMap((k) => SLOTS.map((s) => setIcon(k, s)));
 export const marms = () => [plain('mace'), plain('satchel'), ...Object.keys(SET_LOOKS).flatMap((k) => [setIcon(k, 'mace'), setIcon(k, 'satchel')]), slotIcon('mace', { ld: C.crimsonD, tr: C.iron, me: C.steel, blood: 'blood2' }, (F) => { for (const [x, y] of [[8, 10], [16, 10], [12, 5]]) F.dot(x, y, 'blood1'); })];
 
-// Round 232, the Bloodsmith's arms, laid out like `marms` without its last frame: hammer and bellows, plain, then a pair for each set.
-export const barms = () => [plain('hammer'), plain('bellows'), ...Object.keys(SET_LOOKS).flatMap((k) => [setIcon(k, 'hammer'), setIcon(k, 'bellows')])];
+// Round 232, the Bloodsmith's arms, laid out like `marms` without its last frame: greatsword and bellows, plain, then a pair for each set.
+export const barms = () => [plain('gsword'), plain('bellows'), ...Object.keys(SET_LOOKS).flatMap((k) => [setIcon(k, 'gsword'), setIcon(k, 'bellows')])];
 
 // ------------------------------------------------------- Hallowed pieces ---
 // In LEGENDS order: a slot, its materials, then what makes the piece itself, drawn at the mark (m) or over all of it.
@@ -369,8 +369,8 @@ export const LEGENDS = [
   H('seal', { tr: C.bronze }, at((F, x, y) => { F.piece(ell([x, y - 0.4], 4.6, 4), C.ironD); F.piece(ell([x, y - 0.4], 3.2, 2.7), G('ember', 0, 1, 3), { cast: 0 }); for (const q of [-1.4, 0.6]) F.line([[x + q, y - 3], [x + q, y + 2]], 'ink0'); })),
   // The First Nail: long, square, never cleaned.
   H('relic', { tr: C.ironD }, none, (F) => { F.piece(poly([[9.6, 1], [14.4, 1], [14, 4], [10, 4]]), C.iron, { cast: 0 }); F.piece(poly([[10.6, 4], [13.4, 4], [13, 16], [12, 23.4], [11, 16]]), C.iron, { cast: 0 }); F.line([[11, 14], [11, 21]], 'blood2'); }),
-  // The Nailmaker: a hammer with nails standing out of its head.
-  H('hammer', { me: C.steel, tr: C.iron, wo: C.brownD }, none, (F) => { for (const [x, l] of [[4.6, 4.4], [7.8, 5.4]]) { F.piece(poly([[x - 0.9, 5], [x, 5 - l], [x + 0.9, 5]]), C.steel, { cast: 0 }); F.piece(poly([[x - 0.9, 11.6], [x, 11.6 + l], [x + 0.9, 11.6]]), C.steel, { cast: 0 }); } }),
+  // The Nailmaker: a greatsword with nails driven out through both edges.
+  H('gsword', { me: C.steel, tr: C.iron, wo: C.brownD }, none, (F) => { for (const [y, l] of [[7, 4.6], [11, 5.6]]) for (const s of [-1, 1]) F.piece(poly([[12 + s * 3.2, y - 1.2], [12 + s * (3.6 + l), y - 1.6], [12 + s * 3.2, y + 1.2]]), C.steel, { cast: 0 }); }),
   // The Tallyman's Bellows: grave cloth and rib, five strokes cut into the board.
   H('bellows', { cl: C.stoneD, le: C.brownD, wo: C.boneD, tr: C.boneD, me: C.ironD }, at((F, x, y) => { for (const q of [-3, -1]) F.line([[x + q, y - 5], [x + q, y + 2]], 'bone1'); F.line([[x - 5, y - 4], [x, y - 2]], 'crimson1'); })),
 ];

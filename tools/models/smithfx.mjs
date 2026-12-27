@@ -23,7 +23,7 @@ const plate = (i) => fr(14, 16, 7, 8, (F) => { const w = [5.4, 4.2, 2.6][i]; F.p
 // Four ribs of iron with spikes, open at the chest; the far pair goes behind the body.
 const shrine = (front) => fr(64, 64, 32, 58, (F) => { const s0 = front ? [-1, 1] : [1, -1]; for (const s of s0) for (const [y, w, k] of front ? [[24, 15, 1], [36, 16, 1], [48, 15, 1]] : [[14, 13, 0.8], [30, 17, 0.8], [44, 17, 0.8]]) { F.piece(poly([[32 + s * w, y - 1.6], [32 + s * (w + 10 * k), y - 7], [32 + s * (w + 1), y + 3]]), C.steel, { cast: 0 }); if (front) F.piece(chain([[32 + s * (w + 0.6), y - 1, 2.2], [32 + s * (w - 3), y + 5, 2], [32 + s * 5, y + 7, 1.4]]), C.iron, { cast: 0 }); } if (!front) for (const x of [-9, 0, 9]) F.piece(poly([[32 + x - 2.6, 12], [32 + x * 1.3, x ? 0.6 : -3 + 2], [32 + x + 2.6, 12]]), C.steel, { cast: 0 }); else for (const s of [-1, 1]) F.piece(ell([32 + s * 15.4, 36], 1.2), B, { cast: 0 }); });
 // The shape left behind: the smith cast in blood, hollow, coming apart.
-const HARD = { apron: B, robe: B, robeDark: BD, hood: B, cowl: BD, cape: BD, capeHem: BD, trim: BD, tabard: B, cross: BD, hose: BD, boot: BD, brace: BD, door: BD, lamp: mat('ink', 2, 2, 1, 0), lampC: ['ink1', 'ink1', 'ink2'] };
+const HARD = { apron: B, robe: B, robeDark: BD, hood: B, cowl: B, cape: BD, capeHem: BD, trim: BD, tabard: B, cross: BD, hose: BD, boot: BD, brace: BD, door: BD, lamp: mat('ink', 2, 2, 1, 0), lampC: ['ink1', 'ink1', 'ink2'] };
 const effigy = () => { const f = smithModel({ hero: 'smith', noWeapon: true, plain: HARD, fh: [4, 13, 0], bh: [-4, 13, 0] }); return f; };
 
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i)), T = (f) => K(16, f);
