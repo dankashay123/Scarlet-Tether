@@ -27,7 +27,7 @@ let bad = 0; const ok = (c, m) => { console.log(c ? 'ok  ' : 'BAD ', m); if (!c)
     await p.evaluate(() => { HS.hazards.length = 0; }); ok(await p.evaluate(() => HS.HZ_PIC.size < 430), 'marks are kept, not redrawn: ' + await p.evaluate(() => HS.HZ_PIC.size));
   }
   if (PARTS.includes('moves')) for (const id of IDS || ['bellwright', 'candlemass', 'cardinal', 'charnelKing', 'ladyOfNails', 'tideBishop', 'organist', 'ossuarch', 'ashWidow', 'doorkeeper', 'hollowSaint']) {
-    const st = { tideBishop: 2, organist: 2, ossuarch: 3, ashWidow: 3, doorkeeper: 3, hollowSaint: 4 }[id] || 1; await run({ seed: 21, st }); await p.waitForTimeout(200); await clear();
+    const st = { tideBishop: 2, organist: 2, ossuarch: 3, ashWidow: 3, doorkeeper: 3, hollowSaint: 4, pruner: 5, firstTree: 5 }[id] || 1; await run({ seed: 21, st }); await p.waitForTimeout(200); await clear();
     await p.evaluate((id) => { const P = HS.player; HS.G.dmg = 0.01; P.hp = P.maxHp = 1e6; HS.spawnWarden(id, { yard: true }); const w = HS.game.warden; HS.game.enter = null; HS.game.banner = null; w.spawnDelay = 0; w.x = P.x + 70; w.y = P.y - 20; w.hp = w.maxHp * 0.45; }, id).catch((e) => ok(false, id + ' ' + e.message.slice(0, 200)));
     let n = 0; const seen = new Set(); for (let i = 0; i < 40 && n < 4; i++) { await p.waitForTimeout(220); const q = await p.evaluate(() => ({ k: HS.hazards.filter((h) => h.kind !== 'pool').map((h) => h.kind + ':' + (h.mat || h.style || '')), e: !!HS.game.enter })); const key = [...new Set(q.k)].sort().join(' '); if (key && !seen.has(key)) { seen.add(key); await shot(`moves-${id}-${++n}`); } } ok(n > 0, `${id}: ${[...seen].join(' | ')}`);
   }

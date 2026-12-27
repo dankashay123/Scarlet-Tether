@@ -13,7 +13,7 @@ let bad = 0; const ok = (c, m) => { console.log(c ? 'ok  ' : 'BAD ', m); if (!c)
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(400);
   const shot = (n) => p.screenshot({ path: `${S}/shots/${n}.png` });
   const run = (o) => p.evaluate((o) => { window.HS_AUTOSTIG = true; HS.tut.on = false; const G = HS.game; G.dialog = null; HS.SAVE.lvl = 60; HS.SAVE.stillHint = 0; HS.SAVE.hero = o.hero || 'saint'; HS.SAVE.story = 10; HS.SAVE.homecoming = HS.SAVE.ending = 1; G.nextDiff = o.diff ?? 4; G.nextOmens = []; G.nextSeed = o.seed ?? 11; G.nextStratum = o.st || 1; G.nextMap = o.map || 'open'; G.nextRegion = o.region || null; G.nextArena = o.arena || null; HS.newRun(); HS.tut.on = false; G.state = 'play'; HS.DEV.god = true; G.banner = null; const A = HS.room.arena; return A && { id: A.id, room: A.room && A.room.id, n: HS.room.props.filter((q) => q.kind === 'arena').length, clash: HS.propClash() }; }, o);
-  const ST = { bellwright: 1, candlemass: 1, cardinal: 1, charnelKing: 1, ladyOfNails: 1, tideBishop: 2, organist: 2, ossuarch: 3, ashWidow: 3, doorkeeper: 3, hollowSaint: 4 };
+  const ST = { bellwright: 1, candlemass: 1, cardinal: 1, charnelKing: 1, ladyOfNails: 1, tideBishop: 2, organist: 2, ossuarch: 3, ashWidow: 3, doorkeeper: 3, hollowSaint: 4, pruner: 5, firstTree: 5 };
   if (PARTS.includes('arena')) {
     for (const [i, id] of Object.keys(await p.evaluate(() => HS.ARENA)).entries()) {
       const a = await run({ arena: id, st: ST[id], map: i % 2 ? 'rooms' : 'open', seed: 20 + i });

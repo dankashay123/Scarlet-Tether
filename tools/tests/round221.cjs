@@ -7,7 +7,7 @@
 const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
 const S = process.argv[2], [vw, vh] = (process.argv[3] || '844x390').split('x').map(Number), PARTS = (process.argv[4] || 'seen').split(','), IDS = (process.argv[5] || '').split(',').filter(Boolean), PORT = process.env.PORT || 8123, SECS = +(process.env.SECS || 20);
 require('fs').mkdirSync(`${S}/shots`, { recursive: true });
-const STR = { tideBishop: 2, organist: 2, ossuarch: 3, ashWidow: 3, doorkeeper: 3, hollowSaint: 4 };
+const STR = { tideBishop: 2, organist: 2, ossuarch: 3, ashWidow: 3, doorkeeper: 3, hollowSaint: 4, pruner: 5, firstTree: 5 };
 (async () => {
   const b = await chromium.launch(), errs = [], bad = [];
   const open = async (id, o = {}) => {

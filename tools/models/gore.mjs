@@ -50,8 +50,8 @@ const GIBS = {
   ],
   iron: [
     // a helm rolling, empty
-    (g) => { g.p([[-6, 5], [-7, -1], [-4, -6], [2, -7], [6, -3], [6, 4], [1, 6]], C.iron, { bev: 3 }); g.c([[-1, -1, 1], [6, -1.4, 1]], VOID, { cast: 0, line: false }); g.c([[2.6, 0, 0.7], [2.8, 5, 0.6]], VOID, { cast: 0, line: false }); g.d(-4, 3, 'iron0'); },
-    (g) => { g.p([[-5, -5], [4, -6], [6, 2], [0, 6], [-6, 3]], C.steel, { bev: 2.4 }); g.d(-3, -3, 'iron4'); g.d(3, -4, 'iron4'); g.d(0, 4, 'iron4'); g.p([[0, 0], [5, 1], [1, 4]], MEATD, { cast: 0, line: false }); },
+    (g) => { g.p([[-9, 3], [-7, -1], [-1, -3], [4, -2], [9, -5], [8, 0], [4, 3], [-2, 2], [-6, 6]], C.iron, { bev: 2 }); g.d(-6, 2, 'iron6'); g.d(1, 0, 'iron6'); g.d(6, -2, 'iron6'); }, // round 236: a bent strap (a round visor with a slot in it read as an eye)
+    (g) => { g.p([[-8, 4], [-3, -2], [9, -5], [3, 1], [0, 2], [-2, 5]], C.steel, { bev: 1.8 }); g.l([[-5, 3], [6, -3]], 'iron0'); g.p([[-8, 4], [-5, 0.6], [-3, 1.8], [-5, 5]], MEATD, { cast: 0, line: false }); }, // a broken blade
     (g) => { for (let i = 0; i < 4; i++) g.F.piece(ring(g.T(-6 + i * 4, i % 2 ? 1 : -1), i % 2 ? 2.6 : 1.8, i % 2 ? 1.8 : 2.6, 1), i % 2 ? C.iron : C.ironD, { cast: 0 }); },
   ],
 };
