@@ -1,6 +1,6 @@
 # The strongest build of each class
 
-Round 212, searched again in round 213 (the Lesser Vow, two sets worn at once, the Vesper's Calling) and, for rites, altar and Rubrics, in round 214 (every rite changed, the Hundredfold cut down). Round 215 kept the builds and changed the numbers under them. The owner asked which combination of everything is best for each class, and for a way to put it on: the dev menu's BUILD tab wears it, puts it
+Round 212, searched again in round 213 (the Lesser Vow, two sets worn at once, the Vesper's Calling) and, for rites, altar and Rubrics, in round 214 (every rite changed, the Hundredfold cut down). Round 215 kept the builds and changed the numbers under them. **Round 234 finished a whole new search for all four classes** (pets, sets and the Bloodsmith had changed). Played by the auto pilot on real maps, new against old: the Saint about 50% faster, the Vesper 30%, the Bloodsmith 26%, the Anchoress 9%. The owner asked which combination of everything is best for each class, and for a way to put it on: the dev menu's BUILD tab wears it, puts it
 in the bag, or gives your own things back. The data is `BEST` in `index.html`.
 
 ## How it was found
@@ -19,7 +19,7 @@ in the bag, or gives your own things back. The data is `BEST` in `index.html`.
   Anchoress (+17%). All ten were tried black, alone and in threes (`best.cjs` stage `graft`, then the nine best threes on eight sets of dice). The Crown gives its full bonus only to a hurt character, so it is worth less to one who is never hit.
   The Moth Wings and the Lamp Gland come within 5% as the third. The test cannot judge Tithe Fingers (gold) and undersells Spare Ribs.
 - **Two sets with four pieces or more, or a full set with a little of another.** Since round 213 the Lesser Vow adds a piece to one set only and the weaker of two bonuses counts half, so this is
-  no longer three times as strong as a full set with Hallowed pieces, at most about a third stronger where both were measured. None of the three builds uses the Lesser Vow now.
+  no longer three times as strong as a full set with Hallowed pieces, at most about a third stronger where both were measured. None of the builds uses the Lesser Vow now.
 - **The three classes are close.** Round 215: against one foe with a Warden's health the Saint and the Vesper deal the same and the Anchoress about a fifth less (before, the Saint dealt about twice what the other
   two did). By the score, which weighs a crowd, one foe and the health lost, the three lie within a tenth of each other, less than the test's own error.
 - **Which rite is best depends on the set.** Measured in each full set of the Saint and the Vesper, every rite but one has a set where it is first or within a quarter of the first. The Pilgrimage of Fire is the exception,
@@ -33,7 +33,8 @@ in the bag, or gives your own things back. The data is `BEST` in `index.html`.
 
 ## The Saint
 
-The Hundredfold's side bolts do about half the damage in a crowd (nine tenths before round 214); Chain of Penance, the crossbow and Nail Storm do about a sixth each. Ember Step in place of Nail Storm is as strong within the error of the test.
+The Great Penance, played with five pieces of the Last Confessor and four of the Burning Choir, does about two thirds of the damage, to a crowd and to a Warden alike; Nail Storm, the crossbow and Chain of Penance do a tenth to a sixth each.
+It took the Hundredfold's place in round 234.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
@@ -45,109 +46,118 @@ The Hundredfold's side bolts do about half the damage in a crowd (nine tenths be
 | Seal | The Last Confessor | Stormlink |
 | Charm | The Last Confessor | The First Stone |
 | Greaves | The Burning Choir | The Collection Plate |
-| Crossbow | The Silent Arbalest | Last Light |
-| Quiver | The Brazier Quiver | Reaper's Mark |
+| Crossbow | The Silent Arbalest (Hallowed) | Last Light |
+| Quiver | The Last Confessor | Reaper's Mark |
 
-- **Altar:** The Tallyman's Case, Seal of the First Tithe, The Quiver of No Mercy
-- **Rites and their Rubrics:** Nail Storm: Zeal, Mercy, Echo; Chain of Penance: Swiftness, Zeal, Echo; The Hundredfold: Might, Swiftness, Echo
-- **Passives:** First Blood, Headsman's Eye, Elite Hunter, Zealous Fury
-- **Pets (round 229, all at level 6):** Nail Finch, Censer Mouse, and for finding Tithe Cat, Ember Fox
+- **Altar:** The Tallyman's Case, Hood of Ash-Choir, Seal of the First Tithe
+- **Grafts:** Hanged Spine, Venom Gland, Thorn Crown
+- **Rites and their Rubrics:** Nail Storm: Might, Swiftness, Echo; Chain of Penance: Swiftness, Zeal, Echo; The Great Penance: Might, Zeal, Echo
+- **Passives:** First Blood, Headsman's Eye, Warden-Breaker, Zealous Fury
+- **Pets (all at level 6):** Nail Finch, Censer Mouse, and for finding Tithe Cat, Ember Fox
 - **Gems:**
-  - Bloodstone: +28% damage to a foe with no other foe near it; 60% of a kill's spare damage hits the nearest foe; +16% damage while you are moving; +40% damage to the last foe that hit you; +2% damage for each foe near you, up to 8 foes
-  - Tearstone: a perfect dodge charges your reckoning by 8%; each kill by a rite charges your reckoning by 0.6%; at full zeal, 30% of the zeal you gain charges your reckoning again; above half zeal, rites recharge 12% faster; the first hit a foe takes from a rite deals +100% damage
-  - Graveglass: shots deal 20% less damage to you; at full health a shield grows, up to 16% of your health; after 8 s without a hit, the next hit deals 50% less damage; foes you dash through deal 30% less damage for 5 s; each rare or elite you kill gives +2% max health for the descent, up to 10 times
-  - Amber: +24% move speed while no foe is near; gold, orbs and stones are drawn to you from 120% farther; the toll fills 16% faster; +12% saint experience; chests have a 40% chance to hold one more piece of gear
+  - Bloodstone: +28% damage to a foe with no other foe near it; 60% of a kill's spare damage hits the nearest foe; +40% damage to the last foe that hit you; +30% damage while you have no dashes left; +16% damage while you are moving
+  - Tearstone: at full Zeal, 30% of the Zeal you gain charges your Reckoning again; above half Zeal, rites recharge 12% faster; every 4th rite recharges 60% faster; a foe hit by a rite takes +20% damage from your weapon for 4 s; a rite cast within 3 s of another deals +30% damage
+  - Graveglass: shots deal 20% less damage to you; after 8 s without a hit, the next hit deals 50% less damage; kills within 3 s of a hit each give back 12% of what it took; foes you dash through deal 30% less damage for 5 s; 30% of the damage of a hit is taken over 4 s instead of at once
+  - Amber: +24% move speed while no foe is near; gold, orbs and stones are drawn to you from 120% farther; the Toll fills 16% faster; +12% Saint experience; chests have a 40% chance to hold one more piece of gear
 - **Window:** no broken picture; 5 full petals; adds up to fortune 59.2, ritepower 35.1, quickdash 26, devout 15.4, crit 14.9, bane 12.1, warding 10, poise 5
-- **Talents:** Offence: Piercing, Great Bolt, The Mark, Blood Frenzy, The Cull. Rites: Cadence
+- **Legendary talents:** Offence: Piercing, Great Bolt, The Mark, Blood Frenzy, The Cull. Defence: Blood Rush, Unbroken, Aegis, Fleet. Rites: Brimming, Cadence, The Choir, Sanctuary. Calling: Blessed Bolts, Second Censer, Long Reckoning, Undying Zeal
 
-Before round 214 the auto pilot killed about three times as fast with this gear as with the Hundred Nails and the Drowned Font on real maps. That was not measured again.
+Played by the auto pilot this build kills about 1.9 times as fast as the Hundred Nails with the Drowned Font, and a tenth faster than the Penitent's Stride with the Burning Choir, which gets hurt far more.
 
 ## The Vesper
 
-In a crowd Crippling Cut does about half of the damage (seven tenths before round 215), Blood Hook three tenths, the Red Hour and the blades a tenth each. The cut lays foes open, and the blades hit an open foe harder. Hamstring in the Calling is what makes it work there.
+In a crowd Blood Hook does two fifths of the damage, the Red Hour a quarter, the blades a fifth and Crippling Cut the rest; against a Warden the blades do half and Blood Hook a third. The cut lays foes open, and the blades hit an open foe harder.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
-| Hood | The Bloodletter | Frostbite |
-| Mantle | The Bloodletter | Long Edge |
+| Hood | The Whirling Veil | Frostbite |
+| Mantle | The Whirling Veil | Long Edge |
 | Gloves | The Bloodletter | Thunder Soles |
-| Girdle | The Nightblade | The Soul Lamp |
-| Pendant | The Nightblade | Stormlink |
-| Seal | The Nightblade | Martyr's Echo |
+| Girdle | The Whirling Veil | The Soul Lamp |
+| Pendant | The Bloodletter | Stormlink |
+| Seal | The Bloodletter | Martyr's Echo |
 | Charm | The Bloodletter | The Hunger |
-| Greaves | The Nightblade | The One Left Behind |
-| Blades | The Penitent's Prod | The Deep Well |
+| Greaves | The Whirling Veil | The One Left Behind |
+| Blades | The Penitent's Prod (Hallowed) | The Deep Well |
 | Satchel | The Bloodletter | Relentless |
 
-- **Altar:** The Venom-Stained Gloves, The Long Descent, The Satchel of No Mercy
-- **Rites and their Rubrics:** Crippling Cut: Might, Swiftness, Echo; Blood Hook: Might, Swiftness, Ward; The Red Hour: Swiftness, Zeal, Ward
-- **Passives:** Pilgrim's Pace, Headsman's Eye, Elite Hunter, Second Wind
-- **Pets (round 229, all at level 6):** Shadow Hound, Stone Cherub, and for finding Tithe Cat, Ember Fox
+- **Altar:** Hood of Ash-Choir, The Long Descent, The Satchel of No Mercy
+- **Grafts:** Hanged Spine, Thorn Crown, Cold Veil
+- **Rites and their Rubrics:** Crippling Cut: Might, Swiftness, Echo; Blood Hook: Might, Swiftness, Zeal; The Red Hour: Swiftness, Echo, Ward
+- **Passives:** First Blood, Warden-Breaker, Elite Hunter, Headsman's Eye
+- **Pets (all at level 6):** Shadow Hound, Grave Hart, and for finding Tithe Cat, Ember Fox
 - **Gems:**
-  - Bloodstone: +40% damage to the last foe that hit you; +30% damage while you have no dashes left; +2% damage for each foe near you, up to 8 foes; +30% damage to foes that are about to attack; 60% of a kill's spare damage hits the nearest foe
-  - Tearstone: every 4th rite recharges 60% faster; each kill by a rite charges your reckoning by 0.6%; at full zeal, 30% of the zeal you gain charges your reckoning again; a rite cast within 3 s of another deals +30% damage; the first hit a foe takes from a rite deals +100% damage
-  - Graveglass: foes you dash through deal 30% less damage for 5 s; shots deal 20% less damage to you; 8% of attacks miss you; kills within 3 s of a hit each give back 12% of what it took; at full health a shield grows, up to 16% of your health
-  - Amber: +24% move speed while no foe is near; gold, orbs and stones are drawn to you from 120% farther; the toll fills 16% faster; +12% saint experience; chests have a 40% chance to hold one more piece of gear
+  - Bloodstone: +28% damage to a foe with no other foe near it; 60% of a kill's spare damage hits the nearest foe; +40% damage to the last foe that hit you; +2% damage for each minute of a descent, up to 10 minutes; +30% damage to foes that are about to attack
+  - Tearstone: a foe hit by a rite takes +20% damage from your weapon for 4 s; a perfect dodge charges your Reckoning by 8%; above half Zeal, rites recharge 12% faster; the first hit a foe takes from a rite deals +100% damage; every 4th rite recharges 60% faster
+  - Graveglass: foes you dash through deal 30% less damage for 5 s; 30% of the damage of a hit is taken over 4 s instead of at once; after 8 s without a hit, the next hit deals 50% less damage; each rare or elite you kill gives +2% max health for the descent, up to 10 times; kills within 3 s of a hit each give back 12% of what it took
+  - Amber: +24% move speed while no foe is near; gold, orbs and stones are drawn to you from 120% farther; the Toll fills 16% faster; +12% Saint experience; chests have a 40% chance to hold one more piece of gear
 - **Window:** no broken picture; 6 full petals; adds up to heavy 60, deft 50, bane 30, quick 14.8, again 10, chant 8, vigour 5.8, grace 2, zeal 0.8
-- **Talents:** Offence: Long Reach, Great Blow, The Mark, Blood Frenzy, The Cull. Rites: Cadence. Calling: Hamstring, Ever Ready, Killer's Fervour
+- **Legendary talents:** Offence: Long Reach, Great Blow, The Mark, Blood Frenzy, The Cull. Rites: Cadence. Calling: Hamstring, Bulwark, Ever Ready, Killer's Fervour
 
-Six pieces of the Whirling Veil with Hallowed ones come close in the fixed test. Played by the auto pilot this build kills about 1.7 times as fast as the Dusk Walker with the Bloodletter, and as the Bloodletter with the Viper's Fang.
+Six pieces of the Whirling Veil with Hallowed ones come close in the fixed test. Played by the auto pilot this build kills about 1.5 times as fast as the Dusk Walker with the Bloodletter, and as the Bloodletter with the Viper's Fang.
 
 ## The Anchoress
 
-Judgement of Relics does half the damage in a crowd and her shards the other half; against a Warden the shards do two thirds.
+Judgement of Relics does two thirds of the damage in a crowd and her shards one third; against a Warden the shards do a little more than half.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
 | Hood | The Glass Martyr | Frostbite |
-| Mantle | The Veiled Lantern | Bone Ward |
+| Mantle | The Thorned Crucible | Bone Ward |
 | Gloves | The Glass Martyr | Prism |
 | Girdle | The Glass Martyr | Stormlink |
 | Pendant | The Glass Martyr | The First Stone |
 | Seal | The Glass Martyr | Drawn Lots |
-| Charm | The Veiled Lantern | The Deep Well |
+| Charm | The Thorned Crucible | The Deep Well |
 | Greaves | The Glass Martyr | Gilded Tithe |
 | Reliquary | The Glass Martyr | The Hunger |
 | Phylactery | The Glass Martyr | Splinter |
 
-- **Altar:** The Silent Reliquary, Seal of the First Tithe, The Penitent's Reliquary
-- **Rites and their Rubrics:** Ember Relic: Swiftness, Zeal, Ward; Splinter Crown: Might, Zeal, Mercy; Judgement of Relics: Might, Swiftness, Echo
+- **Altar:** The Silent Reliquary, Seal of the First Tithe, Cincture of Embers
+- **Grafts:** Thorn Crown, Hanged Spine, Moth Wings
+- **Rites and their Rubrics:** Ember Relic: Might, Swiftness, Echo; Splinter Crown: Might, Swiftness, Ward; Judgement of Relics: Might, Swiftness, Echo
 - **Passives:** First Blood, Headsman's Eye, Elite Hunter, Warden-Breaker
-- **Pets (round 229, all at level 6):** Ember Imp, Votive Wisp, and for finding Tithe Cat, Ember Fox
+- **Pets (all at level 6):** Grave Hart, Votive Wisp, and for finding Tithe Cat, Ember Fox
 - **Gems:**
-  - Bloodstone: +30% damage to foes that are about to attack; +40% damage to the last foe that hit you; +30% damage while you have no dashes left; +28% damage to a foe with no other foe near it; +2% damage for each minute of a descent, up to 10 minutes
-  - Tearstone: a foe hit by a rite takes +20% damage from your weapon for 4 s; a rite cast within 3 s of another deals +30% damage; a perfect dodge charges your reckoning by 8%; each kill by a rite charges your reckoning by 0.6%; at full zeal, 30% of the zeal you gain charges your reckoning again
-  - Graveglass: kills within 3 s of a hit each give back 12% of what it took; foes you dash through deal 30% less damage for 5 s; 8% of attacks miss you; 30% of the damage of a hit is taken over 4 s instead of at once; shots deal 20% less damage to you
-  - Amber: +24% move speed while no foe is near; gold, orbs and stones are drawn to you from 120% farther; the toll fills 16% faster; +12% saint experience; chests have a 40% chance to hold one more piece of gear
+  - Bloodstone: +28% damage to a foe with no other foe near it; +2% damage for each minute of a descent, up to 10 minutes; +16% damage while you are moving; +30% damage while you have no dashes left; 60% of a kill's spare damage hits the nearest foe
+  - Tearstone: a foe hit by a rite takes +20% damage from your weapon for 4 s; a perfect dodge charges your Reckoning by 8%; above half Zeal, rites recharge 12% faster; every 4th rite recharges 60% faster; a rite cast within 3 s of another deals +30% damage
+  - Graveglass: at full health a shield grows, up to 16% of your health; shots deal 20% less damage to you; each rare or elite you kill gives +2% max health for the descent, up to 10 times; 30% of the damage of a hit is taken over 4 s instead of at once; foes you dash through deal 30% less damage for 5 s
+  - Amber: +24% move speed while no foe is near; gold, orbs and stones are drawn to you from 120% farther; the Toll fills 16% faster; +12% Saint experience; chests have a 40% chance to hold one more piece of gear
 - **Window:** The Seven Candles; 5 full petals; adds up to ritepower 40, bane 30, fortune 23.3, deft 22.3, quick 15, crit 15, quickdash 10.5
-- **Talents:** Offence: Piercing, Great Bolt, The Mark, Blood Frenzy, The Cull. Rites: Cadence. Calling: Needle Glass
+- **Legendary talents:** Offence: Piercing, Great Bolt, The Mark, Blood Frenzy, The Cull. Rites: Cadence. Calling: Seventh Shard, Quick Glass, Cloistered, Needle Glass
 
-Played by the auto pilot this build kills about 1.6 times as fast as the Glass Martyr with the Mother's Psalter, and more than twice as fast as the Psalter with the Shattered Reliquary.
+Played by the auto pilot (measured before round 234) this build kills about 1.6 times as fast as the Glass Martyr with the Mother's Psalter, and more than twice as fast as the Psalter with the Shattered Reliquary.
 
 ## The Bloodsmith (round 232)
 
-Held at a fifth of full health while it was measured, as the Last Ember wants it. Against a crowd Heart-Seeker does half the damage and Red Hunger a quarter; against one foe Heart-Seeker does nearly all of it.
-By the score it lies level with the Saint's best build (25.9 against 25.96; the Vesper 25.6, the Anchoress 25.4).
+Held at two fifths of full health while it was measured, as the Last Ember wants it low. In a crowd Red Hunger does half the damage and Heart-Seeker two fifths; against one foe Heart-Seeker does nearly all of it.
+By the score it lies level with the Saint's best build. The window of the Anchoress did best here too.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
 | Hood | The Last Ember | Last Light |
-| Mantle | Mantle of the Ninth Wound (Hallowed) | Drawn Lots |
-| Gloves | The Last Ember | Phantom Volley |
-| Girdle | The Last Ember | Emberwake |
-| Pendant | The Last Ember | Second Breath |
-| Seal | The Last Ember | The Long Fuse |
-| Charm | The Gambler's Knucklebone (Hallowed) | Bone Ward |
-| Greaves | The Last Ember | Gilded Tithe |
-| Hammer | The Last Ember | The Deep Well |
-| Bellows | The Brazier Quiver (Hallowed) | Frostbite |
+| Mantle | Mantle of the Ninth Wound (Hallowed) | Frostbite |
+| Gloves | The Last Ember | Reaper's Mark |
+| Girdle | The Last Ember | Drawn Lots |
+| Pendant | The Last Ember | Stormlink |
+| Seal | The Last Ember | The Hunger |
+| Charm | The Gambler's Knucklebone (Hallowed) | Red Nails |
+| Greaves | The Last Ember | The Stopped Clock |
+| Greatsword | The Last Ember | The Collection Plate |
+| Bellows | The Brazier Bellows (Hallowed) | Relentless |
 
 - **Altar:** Hood of Ash-Choir, Cincture of Embers, The Furnace Seal
-- **Grafts:** Thorn Crown, Hanged Spine, Third Hand
-- **Rites and their Rubrics:** Boiling Stride: Might, Swiftness, Echo; Heart-Seeker: Might, Swiftness, Echo; Red Hunger: Swiftness, Zeal, Ward
-- **Passives:** Death's Doorstep, Glass Furnace, Gushing Wounds, Calcified Clots
+- **Grafts:** Third Hand, Thorn Crown, Hanged Spine
+- **Rites and their Rubrics:** Boiling Stride: Mercy, Echo, Ward; Heart-Seeker: Might, Swiftness, Echo; Red Hunger: Swiftness, Zeal, Ward
+- **Passives:** Death's Doorstep, Glass Furnace, Forge Rhythm, Holy Burst
 - **Pets (all at level 6):** Red Adder, Grave Hart, and for finding Tithe Cat, Ember Fox
-- **Window:** the Anchoress's, not searched anew for this class
+- **Gems:**
+  - Bloodstone: +28% damage to a foe with no other foe near it; +30% damage to foes that are about to attack; +30% damage while you have no dashes left; +16% damage while you are moving; +2% damage for each minute of a descent, up to 10 minutes
+  - Tearstone: a rite cast within 3 s of another deals +30% damage; a foe hit by a rite takes +20% damage from your weapon for 4 s; the first hit a foe takes from a rite deals +100% damage; each kill by a rite charges your Ultimate by 0.6%; 30% of the Surge you would gain during an Ultimate is kept for when it ends
+  - Graveglass: after 8 s without a hit, the next hit deals 50% less damage; foes you dash through deal 30% less damage for 5 s; each rare or elite you kill gives +2% max health for the descent, up to 10 times; 30% of the damage of a hit is taken over 4 s instead of at once; kills within 3 s of a hit each give back 12% of what it took
+  - Amber: +24% move speed while no foe is near; gold, orbs and stones are drawn to you from 120% farther; the Toll fills 16% faster; +12% Saint experience; chests have a 40% chance to hold one more piece of gear
+- **Window:** The Seven Candles; 5 full petals; adds up to ritepower 40, bane 30, fortune 23.3, deft 22.3, quick 15, crit 15, quickdash 10.5
+- **Legendary talents:** Offence: Long Reach, Great Blow, The Mark, Blood Frenzy, The Cull. Rites: Cadence. Calling: Red-Hot Edge, Double Plate, Forced Draught, Rusted Nails
 - **Runners-up:** the Last Ember with two pieces of the Choir's Anvil or the Cracked Furnace, within a few percent
 
 ## Doing it again

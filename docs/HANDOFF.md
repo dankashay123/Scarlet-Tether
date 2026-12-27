@@ -1076,7 +1076,9 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
   scarf with two tails; a laced bodice, a collar, a circlet and a stitched hem. Every set has its own metal or leather. The near arm swings while they walk
   and takes part in every pose. (2) The greatsword's trail is a broad band of blood that breaks into drops, wider with each size; at the largest size every
   third swing is a heavy overhead blow that splits the floor. (3) The Bloodsmith's cloak is wider and gathered into a collar: since round 233 a robe
-  colour hardly showed on the class. Notes in `CLAUDE.md`, round 234.
+  colour hardly showed on the class. (4) The best builds searched to the end for all four classes (`BEST`, `docs/BUILDS.md`): 9 to 50% faster
+  than the old ones when the auto pilot plays them. `bestplay.cjs` counted Red Hunger's frozen health as deaths; it no longer does.
+  Notes in `CLAUDE.md`, round 234.
 - **Round 233 (build 233), after the Bloodsmith:** (1) The class tuned by measuring: Surge fills more slowly, swings heal less, a grown weapon is felt
   (shake, a short freeze, cracked floor). (2) Full sets levelled with `play.cjs`: new `SETK.crowd6` (all but Wardens), so a set that is slow in a crowd is
   not twice as fast on Wardens; `docs/SETS.md` has the numbers before and after. (3) The best builds of all four classes searched again since pets, sets and
