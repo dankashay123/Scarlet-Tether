@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '228';
+const BUILD = '229';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,11 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '229': ['PETS ARE NEW. THEY NO LONGER FIGHT: EACH ONE GIVES A BONUS WHILE IT IS EQUIPPED. THERE ARE 24, FOUR OF THEM NEW, IN THREE RARITIES. A SAINTED PET CHANGES HOW YOU PLAY.',
+    'FIND THEM: CAGES AND NESTS IN DESCENTS FROM STATION IV, AND TRACKS TO FOLLOW IN THE REGIONS.',
+    'A PET GROWS TO LEVEL 6. A SECOND COPY IS WORTH A LEVEL. KILLS WITH IT EQUIPPED DO THE SAME, VERY SLOWLY. EVERY LEVEL PAST THE FIRST GIVES A STEP ON ITS RING OF BONUSES, AND ITS LOOK CHANGES.',
+    'TWELVE PAIRS OF PETS GIVE MORE WHILE BOTH ARE EQUIPPED.',
+    'PETS YOU OWN STAY YOURS, AT LEVEL 1. PET PRICES IN THE SHOP ARE IN DOLLARS NOW, BUT THE SHOP IS STILL A TEST AND CHARGES NOTHING.'],
   '227': ['A CROWD NO LONGER DROWNS THE SOUND THAT WARNS YOU OF A BLOW. EACH CLASS HITS WITH ITS OWN WEIGHT, AND A HEAVY HIT YOU TAKE FEELS HEAVIER THAN A LIGHT ONE.',
     'A HALLOWED PIECE, A NEW LEVEL, A WARDEN\'S FALL AND A WHOLE SET EACH HAVE THEIR OWN MOMENT.',
     'NEW SOUNDS FOR STEPS IN SNOW, ON BOARDS AND IN WATER, FOR DOORS AND STAIRS, AND FOR SMALLER FINDS. MUSIC FADES FROM ONE PIECE TO THE NEXT.',
@@ -189,7 +194,7 @@ function lookOf(e) { const s = e.def.sheet; if (s !== 'mon_warden') return s; fo
 // picture: whoever asks for it (`IMG[name]`) sends for it at once, and when it lands every kept picture is made again (`picturesAgain`).
 // `got(name)`: is it here? Ask that before anything is made from a sheet and kept. A new sheet of Vael needs its name in TOWN_SHEETS.
 const FRONT_SHEETS = ['ui', 'town2', 'saint', 'mendicant', 'anchoress'], TOWN_SHEETS = 'city town wild floor salt weapon folk street loot fx props inside pets season offer captive gems omens hunt past home graft gaol'.split(' ');
-const LATER = /^(saint|mendicant|anchoress)_|^mon_w\d_|^opening$/, LOAD_ALL = /[?&](run|town)\b/.test(location.search) && !/[?&]lazy\b/.test(location.search); // the tests' addresses load everything first
+const LATER = /^(saint|mendicant|anchoress)_|^mon_w\d_|^opening$|^pets\d$/, LOAD_ALL = /[?&](run|town)\b/.test(location.search) && !/[?&]lazy\b/.test(location.search); // the tests' addresses load everything first
 const SHEET_P = {}, MISS = new Set(), BLANK = document.createElement('canvas'), WHEN = {}; let VER = {}, STALE = false; BLANK.width = BLANK.height = 1;
 WHEN.town = new Promise((ok) => { WHEN.townOk = ok; }); WHEN.all = new Promise((ok) => { WHEN.allOk = ok; });
 const got = (n) => { const d = Object.getOwnPropertyDescriptor(IMG, n); return !!d && !d.get; };
@@ -513,7 +518,7 @@ const named = (tpl, ...names) => names.reduce((s0, n, i) => s0.replace(new RegEx
 // and its thousands apart from 10,000 on. All text goes through caseOf, so nothing has to round by itself.
 const num1 = (v) => String(+(Math.abs(v) < 0.1 ? v.toFixed(2) : v.toFixed(1)));
 function tidyNums(s) {
-  if (/\.\d\d/.test(s)) s = s.replace(/(?<![\d.])\d+\.\d{2,}(?![\d.]*\.\d)/g, (q) => num1(+q));
+  if (/\.\d\d/.test(s)) s = s.replace(/(?<![\d.$])\d+\.\d{2,}(?![\d.]*\.\d)/g, (q) => num1(+q));
   if (s.includes('.0%')) s = s.replace(/(\d)\.0%/g, '$1%');
   return /\d{5}/.test(s) ? s.replace(/(?<![\d.,])\d{5,}(?![\d]*,\d)/g, (q) => q.replace(/\B(?=(\d{3})+$)/g, ',')) : s;
 }
@@ -936,6 +941,7 @@ const popUp = () => !!(game.ask || game.where || game.statTip || game.itemPop ||
 // The scrolling list on the open page: { S (holds scroll), geo() (keeps it within its ends and gives its box) }.
 function listAt() {
   if (popUp()) return null; const L = () => featLayout();
+  if (game.state === 'inv' && game.inv && game.inv.tab === 4) return { S: petBag(), geo: () => petBagGeo(invLayout()).Gm };
   if (game.state === 'store' && game.store && game.store.tab !== 2) return { S: game.store, geo: () => gearGeo(L(), game.store, storeList().length) };
   if (game.state === 'forge' && game.forge && game.forge.tab < 3 && !game.forge.list) return { S: game.forge, geo: () => forgeGeo(L()) };
   if (game.state === 'enchant' && game.ench && !game.ench.swap) { const N = game.ench; return N.pick ? { S: enchPick(N), geo: () => gearGeo(L(), enchPick(N), forgeItems().length) } : { S: N, geo: () => enchGeo(L()) }; }
@@ -1070,6 +1076,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && game.state === 'inv') { closeInventory(); return; }
   if (e.code === 'Escape' && game.state === 'altar' && game.altarPick) { game.altarPick = null; return; }
   if (game.state === 'news') { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { game.state = game.newsBack || 'play'; game.newsBack = null; } return; }
+  if (e.code === 'Escape' && game.state === 'petnew') { petNewTap(-1, -1); return; }
+  if (e.code === 'Escape' && game.state === 'store') { game.state = game.store.back; return; }
   if (e.code === 'Escape' && game.state === 'vows') { vowsTap(-1, -1); return; }
   if (e.code === 'Escape' && game.state === 'deck') { deckTap(-1, -1); return; }
   if (e.code === 'Escape' && game.state === 'kin') { kinTap(-1, -1); return; }
@@ -3339,7 +3347,7 @@ function lurkCue(dt) {
 }
 // The cues, by each body's own clock (A.c): `wait` seconds of warning, then it is out.
 function updateArrivals(dt) {
-  lurkCue(dt); if (game.rival) safe('rival', () => rivalTick(dt), () => { game.rival = null; }); if (game.rival2) safe('rival2', () => asSecond(() => rivalTick(dt)), () => { game.rival2 = null; }); if (room.duo) safe('duo', () => duoTick(dt), () => { room.duo = null; }); if (room.trade) safe('trade', tradeTick, () => { room.trade = null; }); if (room.rare) safe('rare', () => rareTick(dt), () => { room.rare = null; }); if (room.gr) safe('graveRooms', () => graveRoomTick(dt), () => { room.gr = null; }); if (game.run && game.run.hunted) safe('hunter', () => hunterTick(dt), () => { game.run.hunted = null; }); if (room.house) safe('house', () => houseTick(dt), () => { room.house = null; }); if (room.hall) safe('hall', () => hallTick(dt)); if (room.seam) safe('seam', () => crackTick(dt), () => { room.seam = null; }); if (room.captive || game.ally) safe('ally', () => captiveTick(dt), () => { game.ally = null; }); for (const p of room.props) if (p.lurk > 0) { p.lurk -= dt; p.shx = p.lurk > 0 && p.lurk % 0.24 > 0.14 ? (Math.floor(p.lurk * 40) % 2 ? 1 : -1) : 0; if (p.kind === 'packhide' && !p.used) p.frame = p.lurk > 0.1 && p.lurk < 0.4 ? 1 : 0; }
+  lurkCue(dt); if (game.rival) safe('rival', () => rivalTick(dt), () => { game.rival = null; }); if (game.rival2) safe('rival2', () => asSecond(() => rivalTick(dt)), () => { game.rival2 = null; }); if (room.duo) safe('duo', () => duoTick(dt), () => { room.duo = null; }); if (room.trade) safe('trade', tradeTick, () => { room.trade = null; }); if (room.rare) safe('rare', () => rareTick(dt), () => { room.rare = null; }); if (room.gr) safe('graveRooms', () => graveRoomTick(dt), () => { room.gr = null; }); if (game.run && game.run.hunted) safe('hunter', () => hunterTick(dt), () => { game.run.hunted = null; }); if (room.house) safe('house', () => houseTick(dt), () => { room.house = null; }); if (room.hall) safe('hall', () => hallTick(dt)); if (room.seam) safe('seam', () => crackTick(dt), () => { room.seam = null; }); if (room.captive || game.ally) safe('ally', () => captiveTick(dt), () => { game.ally = null; }); if (room.den) safe('den', () => denTick(dt), () => { room.den = null; }); for (const p of room.props) if (p.lurk > 0) { p.lurk -= dt; p.shx = p.lurk > 0 && p.lurk % 0.24 > 0.14 ? (Math.floor(p.lurk * 40) % 2 ? 1 : -1) : 0; if (p.kind === 'packhide' && !p.used) p.frame = p.lurk > 0.1 && p.lurk < 0.4 ? 1 : 0; }
   for (const e of enemies) { const A = e.arr; if (!A || !A.on) continue; if (e.dead || e.state !== 'spawn') { e.arr = null; continue; }
     const c0 = A.c - A.wait; A.c += dt; const c = A.c - A.wait, at = (t) => c0 < t && c >= t, K = A.kind;
     if (K === 'place') { const p = A.p, H = HIDE[p.anim]; p.used = true; if (at(-0.6) || at(-0.3)) { sfxAt(H.snd === 'welldeep' ? 'knock' : H.snd, e.x, e.y, { rate: (H.rate || 1) * 1.25, vol: 1.2, gap: 0.1 }); p.frame = Math.max(p.frame, 1); p.lurk = 0.24; vemit(p.x, p.y - H.lip - 8, { n: 6, ramp: H.burst, sp: 30, up: 30, life: 0.6, grav: 90, spread: 14, glow: 0 }); }
@@ -3696,7 +3704,7 @@ function wardenPhase(e) {
   if (e.last) return; // round 217: its last stand has its own clock
   const want = e.hp / e.maxHp <= 0.33 ? 2 : e.hp / e.maxHp <= 0.66 ? 1 : 0;
   if (want <= e.phase) return;
-  e.phase = want; e.speedK *= 1.15; e.cdK *= 0.75; wardenTorn(e); wardenBleed(e, true); // round 182: a burst of its blood at each phase
+  e.phase = want; petHunt(); e.speedK *= 1.15; e.cdK *= 0.75; wardenTorn(e); wardenBleed(e, true); // round 182: a burst of its blood at each phase
   if (game.run && game.run.story != null && !e.world) { game.bossSay = { e, text: STORY[game.run.story].phase[want - 1], t: game.real }; sfx(AUDIO.has(`roar_${e.type}`) ? `roar_${e.type}` : 'roar', { vol: 0.4, rate: 1.2, gap: 1 }); } // round 151; round 152: a short cry with it
   else { const L = (PHASE_ROAR[e.type] || [])[want - 1]; if (L) { game.bossSay = { e, text: L, t: game.real }; sfx(AUDIO.has(`roar_${e.type}`) ? `roar_${e.type}` : 'roar', { vol: 0.4, rate: 1.2, gap: 1 }); } } // round 185: Station and world Wardens cry out too
   // Each phase teaches the Warden something worse.
@@ -3878,7 +3886,7 @@ function deepPayout(e, df) {
   if (df.n >= DEEP.set2) pop({ kind: 'item', item: makeSetPiece(df.n) });
   if (df.n >= DEEP.chrism) pop({ kind: 'chrism', tier: 3 });
 }
-function dropVkey(e) { if (!autoSkip() && curDiff().n >= VKEY_FROM && (curDiff().n >= DEEP.from || Math.random() < VKEY_CHANCE * (pet('rosemoth') ? 1.25 : 1))) drops.push({ kind: 'vkey', x: e.x + 14, y: e.y + 6, z: 10, vx: rand(-30, 30), vy: rand(10, 30), vz: 140, t: 0 }); }
+function dropVkey(e) { if (!autoSkip() && curDiff().n >= VKEY_FROM && (curDiff().n >= DEEP.from || Math.random() < VKEY_CHANCE * pvK('keys'))) drops.push({ kind: 'vkey', x: e.x + 14, y: e.y + 6, z: 10, vx: rand(-30, 30), vy: rand(10, 30), vz: 140, t: 0 }); }
 // Each monster's voice when it dies (a family of two takes). Common foes voice
 // about one death in four, spaced out, so a crowd never drones; others always do.
 const VOICE = {};
@@ -4603,7 +4611,7 @@ function newRun() {
   // Round 194: from Station II a few common foes are still ones (a hash of the seed, so a resumed run has the same).
   if (!tut.on && R0.story == null && !R0.region && curDiff().n >= 2) enemies.forEach((e, i) => { if (!e.elite && !e.pack && !e.boss && !e.def.attacks.some((a) => a.type === 'summon' || a.type === 'heal') && whash(seed, i, 5) < STILL_SHARE) e.still = true; });
   rng = Math.random;
-  hunterBuild(seed, resume); game.rival = game.rivalF = game.rival2 = null; room.duo = null; arenaBuild(resume); arrivalsBuild(seed); packSpread(); nightBuild(seed); game.ally = null; room.captive = room.fed = null; safe('trade', () => tradeBuild(seed, resume), () => { room.trade = null; }); if (bare) safe('house', () => houseBuild(seed, resume), () => { room.house = null; }); safe('fed', () => fedBuild(seed, resume), () => { room.fed = null; }); safe('rare', () => rareBuild(resume), () => { room.rare = null; }); room.gr = null; if (game.run && game.run.under) safe('graveRooms', () => graveRooms(resume), () => { room.gr = null; }); safe('captive', () => captiveBuild(seed, resume), () => { room.captive = null; }); safe('seek', () => seekBuild(seed, resume), () => {}); room.seam = null; safe('seam', () => seamBuild(seed, resume), () => { room.seam = null; }); if (game.run) game.run.rival = game.run.rival2 = game.run.duo = null; safe('duo', () => duoBuild(seed, resume), () => { room.duo = null; }); safe('rival', () => rivalBuild(seed, resume), () => { game.rival = null; game.run.rival = null; }); safe('guest', () => guestBuild(seed), () => {}); if (room.region) { safe('hunt', huntShow, () => { room.hunt = null; }); safe('seek', seekShow, () => {}); safe('odd', () => oddBuild(seed), () => { room.odd = null; }); }
+  hunterBuild(seed, resume); game.rival = game.rivalF = game.rival2 = null; room.duo = null; arenaBuild(resume); arrivalsBuild(seed); packSpread(); nightBuild(seed); game.ally = null; room.captive = room.fed = null; safe('trade', () => tradeBuild(seed, resume), () => { room.trade = null; }); if (bare) safe('house', () => houseBuild(seed, resume), () => { room.house = null; }); safe('fed', () => fedBuild(seed, resume), () => { room.fed = null; }); safe('rare', () => rareBuild(resume), () => { room.rare = null; }); room.gr = null; if (game.run && game.run.under) safe('graveRooms', () => graveRooms(resume), () => { room.gr = null; }); safe('captive', () => captiveBuild(seed, resume), () => { room.captive = null; }); safe('seek', () => seekBuild(seed, resume), () => {}); room.seam = null; safe('seam', () => seamBuild(seed, resume), () => { room.seam = null; }); if (game.run) game.run.rival = game.run.rival2 = game.run.duo = null; safe('duo', () => duoBuild(seed, resume), () => { room.duo = null; }); safe('rival', () => rivalBuild(seed, resume), () => { game.rival = null; game.run.rival = null; }); safe('guest', () => guestBuild(seed), () => {}); room.den = null; if (!room.region) safe('den', () => denBuild(seed, resume), () => { room.den = null; }); petMap(); if (room.region) { safe('hunt', huntShow, () => { room.hunt = null; }); safe('seek', seekShow, () => {}); safe('odd', () => oddBuild(seed), () => { room.odd = null; }); safe('den', () => denBuild(seed, null), () => { room.den = null; }); }
   // Round 157: each chapter opens with a hint for its one new objective (after the stratum card has gone).
   if (R0.story != null && !resume && !R0.region) { const k = R0.story, tip = STORY_HINT[k]; if (tip) setTimeout(() => { if (game.scene === 'wound' && game.run && game.run.story === k && game.state === 'play') { toast(tip, 4.5); game.toastColor = PAL.rose1; } }, 3800); }
   if (R0.story != null && !R0.region) { storyPlace(); if (resume && resume.storyRead) { game.storyFind.read = true; const it = room.interact.find((q) => q.label === 'READ'); if (it) it.done = true; } }
@@ -4646,7 +4654,7 @@ function persist() { try { localStorage.setItem('hollow-saint', JSON.stringify(S
 // shows. Settings and the tutorial carry across characters. Choosing another
 // character or making one writes the saves and reloads straight into Vael.
 const CHAR_KEY = 'hollow-saint-chars', charKey = (id) => `hollow-saint-char-${id}`, MAX_CHARS = 4;
-const CHAR_GLOBAL = ['opts', 'muted', 'dev', 'seenBuild', 'tutorialDone', 'indul', 'pets', 'pskins', 'introSeen', 'told', 'deck', 'deckSeen', 'deckGot', 'cardDry', 'hidDry', 'wall']; // round 214: the omen deck // round 172: introSeen lets a later character skip the opening // round 103: Indulgences and pets are the account's
+const CHAR_GLOBAL = ['opts', 'muted', 'dev', 'seenBuild', 'tutorialDone', 'indul', 'pets', 'petD', 'petDry', 'pskins', 'introSeen', 'told', 'deck', 'deckSeen', 'deckGot', 'cardDry', 'hidDry', 'wall']; // round 214: the omen deck // round 172: introSeen lets a later character skip the opening // round 103: Indulgences and pets are the account's
 const CHAR_NAMES = ['ALDRIC', 'BRANNOCH', 'CASSIA', 'DAGNY', 'EDRIC', 'FENNA', 'GISELA', 'HALE', 'ISOLDE', 'JORY', 'KESTREL', 'LUCAN', 'MAREN', 'NELL', 'OSRIC', 'PERRIN', 'QUILL', 'ROWAN', 'SABINE', 'TAMSIN', 'ULRIC', 'VESNA', 'WYNN', 'YSEULT', 'ANSEL', 'BRIDE', 'CORVIN', 'ELSPETH'];
 const randName = (not) => { const l = CHAR_NAMES.filter((n) => n !== not); return l[Math.floor(Math.random() * l.length)]; };
 const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
@@ -5249,7 +5257,7 @@ const GUEST_SHARE = 0.2, GUEST_SID = 90000;
 function guestBuild(seed) {
   const R0 = game.run; if (tut.on || R0.story != null || R0.region || R0.vigil || R0.under || R0.cell || R0.hall || R0.yard || !storyDone() || omenOn('empty')) return;
   const S = seasonNow().S, q = seasonQ(S, 2), force = game.nextGuest; game.nextGuest = false; if (!force && !seekOn(q) && !(q && q.st === 'done' && whash(seed, 211, 4) < GUEST_SHARE)) return;
-  const rs = room.rooms.filter((r) => r !== room.start && r.type === 'combat' && !r.rare && !(room.arena && room.arena.room === r)).map((r) => [whash(seed, r.id, 211), r]).sort((a, b) => a[0] - b[0]).map((v) => v[1]), taken = new Set([room.trade, room.captive, room.fed, ...(room.seeks || [])].filter(Boolean).map((z) => z.room)), r = rs.find((z) => !taken.has(z)) || rs[0]; if (!r) return;
+  const rs = room.rooms.filter((r) => r !== room.start && r.type === 'combat' && !r.rare && !(room.arena && room.arena.room === r)).map((r) => [whash(seed, r.id, 211), r]).sort((a, b) => a[0] - b[0]).map((v) => v[1]), taken = new Set([room.trade, room.captive, room.fed, room.den, ...(room.seeks || [])].filter(Boolean).map((z) => z.room)), r = rs.find((z) => !taken.has(z)) || rs[0]; if (!r) return;
   const was = rng, n0 = enemies.length; rng = seeded(seed + 211); try { const [x, y] = spawnPoint(r, 120); spawnPack(S.guest, 'elite', x, y, 1 + (curDiff().aff || 0), r.id); } finally { rng = was; }
   enemies.slice(n0).forEach((e, i) => { e.asleep = true; e.state = 'move'; e.spawnDelay = 0; e.sid = GUEST_SID + i; if (e.type === S.guest) { e.name = MON[S.guest].name; e.maxHp = e.hp = Math.round(e.hp * 1.5); } }); room.guest = enemies[n0];
   const pk = room.guest.pack, mains = pk ? pk.members.filter((m) => !m.minion) : [], hid = mains.length && hideIn(mains, seed, GUEST_SID, SEASON_HIDE[S.guest]); // round 212: it waits in its own place, the ones with it under the floor
@@ -6552,19 +6560,19 @@ function enchantTap(x, y) {
 // What a Warden drops for the forge and the Enchanter: Emberstones always
 // (more at deeper Stations and Vigils), ingredients at Station X and deeper.
 function wardenMats(e, df) {
-  const n = Math.ceil((2 + Math.floor(df.vigil ? Math.min(df.vigil, 60) / 3 : (df.n - 1) / 2) + (pet('emberfox') ? 2 : 0) + (e.world ? 0 : omenV('embers')) + (wallHas(75) ? 2 : 0)) * autoK());
+  const n = Math.ceil((2 + Math.floor(df.vigil ? Math.min(df.vigil, 60) / 3 : (df.n - 1) / 2) + pv('ember') + (e.world ? 0 : omenV('embers')) + (wallHas(75) ? 2 : 0)) * autoK());
   const pop = (o) => drops.push({ x: e.x + rand(-24, 24), y: e.y + rand(4, 18), z: 10, vx: rand(-70, 70), vy: rand(-30, 40), vz: rand(110, 170), t: 0, ...o });
   for (let k = 0; k < n; k++) pop({ kind: 'ember' });
   if (df.n >= ENCH_FROM || (df.vigil || 0) >= 30) maybeTear(e.x, e.y, TEAR.warden);
   if (df.n >= ENCH_FROM && !autoSkip()) { // an auto run rolls for ingredients a quarter of the time (and builds no pity otherwise)
-    let got = 0; const ch = ingrChance() * (df.vigil ? 1 : deepIngrK(df.n)) * (pet('herbmole') ? 1.5 : 1);
+    let got = 0; const ch = ingrChance() * (df.vigil ? 1 : deepIngrK(df.n)) * pvK('ingr');
     for (const en of myEnch()) for (let k = 0; k < 3; k++) if ((!ENCHANTS[en].rare || df.n >= RELIC_FROM) && Math.random() < ch * (ENCHANTS[en].rare ? RELIC_K : 1)) { pop({ kind: 'ingr', i: en * 3 + k }); got++; }
     SAVE.ingrDry = got ? 0 : (SAVE.ingrDry || 0) + 1; persist();
   }
 }
 // One rare ingredient, by chance: world bosses, the Tallyman, the rare rooms and a region's own elites carry them.
 function relicIngr(x, y, ch) {
-  if (autoSkip() || game.yard || rng() >= ch * (pet('herbmole') ? 1.5 : 1)) return false;
+  if (autoSkip() || game.yard || rng() >= ch * pvK('ingr')) return false;
   const M = myEnch().filter((i) => ENCHANTS[i].rare); drops.push({ kind: 'ingr', i: pick(M) * 3 + Math.floor(rng() * 3), x, y: y + 6, z: 10, vx: rand(-40, 40), vy: rand(0, 40), vz: 160, t: 0 }); sfx('drop_rare', { gap: 0.3 }); return true;
 }
 const RELIC_LINE = 'WARDENS OF STATION XIV+, WORLD BOSSES, THE TALLYMAN, RARE ROOMS AND REGION ELITES DROP THESE.';
@@ -6791,9 +6799,10 @@ const tal = (id) => (SAVE.talents && SAVE.talents[id]) || 0;
 // The sum of one stat over every learned node (rebuilt once a frame and whenever gear is applied).
 const TS = { t: -1, src: null, v: {} };
 let WIN_V = {}; // round 210: what the Window gives of the same stats (winBuild)
+let PET_V = {}; // round 229: what the equipped pets give (petBuild)
 function ts(k) {
   if (TS.t !== game.real || TS.src !== SAVE.talents) { TS.t = game.real; TS.src = SAVE.talents; TS.v = {}; for (const id in SAVE.talents || {}) { const t = TAL_BY[id], n = SAVE.talents[id]; if (t && n) for (const q in t.s) TS.v[q] = (TS.v[q] || 0) + t.s[q] * n; } }
-  return (TS.v[k] || 0) + (WIN_V[k] || 0) + wallV(k);
+  return (TS.v[k] || 0) + (WIN_V[k] || 0) + (PET_V[k] || 0) + wallV(k);
 }
 const treeSpent = (ti) => talTrees()[ti].nodes.reduce((a, t) => a + tal(t.id), 0);
 const talSpent = () => TALENT_TREES.reduce((a, T0, ti) => a + treeSpent(ti), 0);
@@ -7613,7 +7622,7 @@ const hubHas = (id) => HUB_FROM[id] == null || (SAVE.cleared ?? -1) >= HUB_FROM[
 // seven tabs at most stand in the row. A tap on a group opens the page of it that was open last (or the one with a red dot).
 const HUB_GROUPS = [['gear', 'GEAR', ['gear', 'gems', 'window']], ['skills', 'SKILLS', ['rites', 'talents', 'rubrics', 'censer']], ['goods', 'ITEMS', ['items', 'ingr']], ['pets', 'PETS', ['pets']]];
 const HUB_NAME = Object.fromEntries(HUB_ALL), HUB_ORDER = HUB_GROUPS.flatMap((g) => g[2]), hubGroup = (id) => HUB_GROUPS.find((g) => g[2].includes(id));
-const hubDot = (id) => { const on = hubOn(); return (id === 'talents' && talPts() > 0) || (id === 'censer' && !!SAVE.censerNew) || (id === 'gems' && !!SAVE.gemNew && on !== 'gems') || (id === 'window' && !!(SAVE.win && SAVE.win.new) && on !== 'window') || (id === 'gear' && on !== 'gear' && SAVE.bag.some((q) => q.isNew)); };
+const hubDot = (id) => { const on = hubOn(); return (id === 'talents' && talPts() > 0) || (id === 'censer' && !!SAVE.censerNew) || (id === 'gems' && !!SAVE.gemNew && on !== 'gems') || (id === 'window' && !!(SAVE.win && SAVE.win.new) && on !== 'window') || (id === 'gear' && on !== 'gear' && SAVE.bag.some((q) => q.isNew)) || (id === 'pets' && on !== 'pets' && petsOn().some((q) => petFree(q))); };
 function hubTabs(L) {
   const on = hubOn(), T = HUB_GROUPS.flatMap(([g, t, ids]) => { const P = ids.filter(hubHas); return ids.includes(on) ? P.map((id, i) => ({ id, t: HUB_NAME[id], open: true, first: !i, last: i === P.length - 1 })) : P.length ? [{ id: P.find(hubDot) || (P.includes((game.hubLast || {})[g]) ? game.hubLast[g] : P[0]), g, t, dots: P }] : []; });
   const tw = T.map((q) => textW(q.t, 1, true)), room = (L.close ? L.close.x - 76 : L.x0 + (L.pw || W)) - (L.x0 + 6), sum = tw.reduce((a, b) => a + b, 0), n = T.length, big = Math.min(4, n), pad = Math.max(8, Math.min(24, Math.floor((room - sum - 3 * (n - 1) - 7 * big) / n)));
@@ -7695,14 +7704,14 @@ const WHERE = {
   ember: ['EMBERSTONES', () => wLoot('emberstone'), () => [
     ['WARDENS', 'DEEPER STATIONS DROP MORE.', `${2 + Math.floor((wReach() - 1) / 2)} EACH`], ["THE WARDEN'S OWN ROOM", 'KILL IT IN ITS OWN ROOM FOR MORE.', `+${lairPay()}`], ['BREAKING THINGS', 'BREAK SPARE GEMS OR SALVAGE SPARE RUBRICS IN THE BAG.', '1 TO 40'], ['DAILY QUESTS', 'ON THE BOUNTY BOARD.', `${DAILY_PAY.embers} EACH`], ['THE FORGE', 'ON ITS BUY PAGE. THE PRICE RISES WITH EACH STATION YOU CLEAR.', `${emberPrice().toLocaleString('en-US')} GOLD`], ['ODO', 'FREE THIS PRISONER IN A DESCENT, AND THEY LEAVE YOU SOME.', `${6 + Math.floor(wReach() / 3)}`], ['THE TALLYMAN', 'EACH KILL AFTER THE FIRST PAYS MORE, UP TO THE TWELFTH.', `${gravePay(graveKills() + 1).embers}`, huntsDone() >= 5, 'OPENS AFTER FIVE HUNTS']]],
   chrism: ['CHRISM', () => wLoot('chrism', 3), () => [
-    ['WARDENS', 'DEEPER STATIONS DROP FINER CHRISM.', '40%'], ['THE WEEPING RELIQUARY', 'KILL ENOUGH FOES BEFORE ITS TIME RUNS OUT.', '40%'], ['GRINDING', 'AT THE ASHEN ALTAR, THREE HALLOWED PIECES MAKE ONE.', '3 FOR 1'], wFrom(DEEP.chrism, 'DEEP WARDENS', 'ONE HALLOWED CHRISM.', 'ALWAYS'), wFrom(VKEY_FROM, 'THE BLEEDING VIGIL', `HALLOWED CHRISM IS CERTAIN FROM LEVEL ${VIGIL_PAY.hallowed}.`, wPct(VIGIL_PAY.warden(1))), ['THE CHRISM SNAIL', 'THIS PET RAISES THE CHANCE BY HALF.', 'PET']]],
+    ['WARDENS', 'DEEPER STATIONS DROP FINER CHRISM.', '40%'], ['THE WEEPING RELIQUARY', 'KILL ENOUGH FOES BEFORE ITS TIME RUNS OUT.', '40%'], ['GRINDING', 'AT THE ASHEN ALTAR, THREE HALLOWED PIECES MAKE ONE.', '3 FOR 1'], wFrom(DEEP.chrism, 'DEEP WARDENS', 'ONE HALLOWED CHRISM.', 'ALWAYS'), wFrom(VKEY_FROM, 'THE BLEEDING VIGIL', `HALLOWED CHRISM IS CERTAIN FROM LEVEL ${VIGIL_PAY.hallowed}.`, wPct(VIGIL_PAY.warden(1))), ['THE CHRISM SNAIL', 'THIS PET RAISES THE CHANCE.', 'PET']]],
   tear: ['RELIQUARY TEARS', () => wLoot('rtear'), () => { const add = Math.min(TEAR.pityMax, (SAVE.tearDry || 0) * TEAR.pity); return [
     ['THE WEEPING RELIQUARY', 'THE CHANCE RISES EACH TIME NONE DROPS.', wPct(TEAR.relic + add)], wFrom(ENCH_FROM, 'WARDENS', 'THE CHANCE RISES EACH TIME NONE DROPS.', wPct(TEAR.warden + add)), ['THE WEEKLY QUEST', 'ON THE BOUNTY BOARD.', `${WEEKLY_PAY.tears} EACH`], ['THE TALLYMAN', 'EVERY FIFTH KILL PAYS ONE.', 'ALWAYS', huntsDone() >= 5, 'OPENS AFTER FIVE HUNTS'], wFrom(10, 'THE LEECHWIFE', 'SHE SOMETIMES SELLS ONE FOR EMBERSTONES.', 'EMBERS')]; }],
-  vkey: ['BLOODROSE KEYS', () => wLoot('vkey'), () => [wFrom(VKEY_FROM, 'WARDENS', `ONE FROM EVERY WARDEN AT ${wSt(DEEP.from)} OR DEEPER.`, wPct(VKEY_CHANCE)), wFrom(VKEY_FROM, 'THE LEECHWIFE', 'SHE SOMETIMES TRADES ONE FOR WOUND RANKS.', 'WOUNDS'), ['THE ROSE MOTH', 'THIS PET RAISES THE CHANCE BY A QUARTER.', 'PET']]],
+  vkey: ['BLOODROSE KEYS', () => wLoot('vkey'), () => [wFrom(VKEY_FROM, 'WARDENS', `ONE FROM EVERY WARDEN AT ${wSt(DEEP.from)} OR DEEPER.`, wPct(VKEY_CHANCE)), wFrom(VKEY_FROM, 'THE LEECHWIFE', 'SHE SOMETIMES TRADES ONE FOR WOUND RANKS.', 'WOUNDS'), ['THE ROSE MOTH', 'THIS PET RAISES THE CHANCE.', 'PET']]],
   points: ['TALENT POINTS', () => (x, y) => badge('relic', x, y), () => [['SAINT LEVELS', `ONE FOR EACH LEVEL UP TO ${MAX_SAINT}. KILLS, BOUNTIES AND QUESTS GIVE EXPERIENCE.`, `LEVEL ${saintLv()}`], ['STATIONS', `ONE FOR EACH STATION YOU CLEAR, UP TO ${wSt(TAL_STATIONS)}.`, `${stationPts()} OF ${TAL_STATIONS}`]]],
   testa: ['TESTAMENTS', () => (x, y) => testIcon(x, y), () => [wFrom(TEST_DROP.from, 'WARDENS', 'EACH IS A POINT FOR YOUR CALLING. THE CHANCE RISES UNTIL ONE DROPS.', wPct(testCh(Math.max(TEST_DROP.from, wReach())))), wFrom(VKEY_FROM, 'THE BLEEDING VIGIL', 'FROM ITS WARDENS.', wPct(TEST_DROP.vigil))]],
   indul: ['INDULGENCES', () => (x, y) => sprC('pets', 'indul', 0, x, y), () => [['THE SHOP', 'PACKS ARE FREE FOR NOW.', 'FREE'], ['THE TITHE CAT', 'WITH THIS PET FOES DROP THEM. THIS IS THE CHANCE FROM A WARDEN.', wPct(INDUL_DROP.warden), pet('tithecat'), 'NEEDS THE TITHE CAT']]],
-  pets: ['PETS', () => (x, y) => petIcon(PETS[0].id, x, y + 9, 0, 0.75), () => [['THE SHOP', 'IT SELLS THEM ALL FOR INDULGENCES. ALL YOUR CHARACTERS SHARE THEM.', `${petsOwned().length} OWNED`]]],
+  pets: ['PETS', () => (x, y) => petIcon(PETS[0].id, x, y + 9, 0, 0.75), () => [['THE SHOP', `EACH COPY COSTS ${usd(PET_PRICE.step)} MORE THAN THE LAST AND IS WORTH A LEVEL.`, `FROM ${usd(PET_PRICE.first)}`], wFrom(EV.pet[1], 'CAGES AND NESTS', 'IN A DESCENT. YOU CAN FIND THE SAME PET AGAIN, WHICH IS WORTH A LEVEL.', wPct(evShare('pet'))), wCity('TRACKS', 'IN THE OPEN WORLD THREE OF THEM LEAD TO A NEST.', wPct(PET_FIND.region)), ['KILLS', `AN EQUIPPED PET GAINS LEVELS SLOWLY. THE FIRST TAKES ${PET_KILLS[0].toLocaleString('en-US')} KILLS.`, 'A LEVEL']]],
   looks: ['LOOKS', () => (x, y) => sprC('town2', 'halostand', 1, x, y + 18, { scale: 0.8 }), () => [['THE PLUSH STALL', 'ROBES, HALOS, TRAILS AND STEPS.', 'GOLD'], ['WARDEN HALOS', `KILL A WARDEN AT ${wSt(EARN_FROM)} OR DEEPER TO EARN ITS HALO.`, 'ALWAYS', wReach() >= EARN_FROM, `OPENS AT ${wSt(EARN_FROM)}`], ['SIDE QUESTS', 'SOME PEOPLE IN VAEL PAY WITH A LOOK.', 'QUESTS'], wCity('HUNTS', 'EACH REGION HAS ONE, AND EACH PAYS ITS OWN LOOK.', `${Object.keys(HUNT).filter((q) => huntState(q).st === 'done').length} OF ${Object.keys(HUNT).length}`), ['SAINT LEVELS', 'LEVEL 75 AND LEVEL 100 EACH GIVE ONE OR MORE.', `LEVEL ${saintLv()}`], ['THE SHOP', 'PREMIUM SKINS CHANGE YOUR ROBES AND YOUR WEAPONS.', 'INDULG.']]],
   gold: ['GOLD', () => wLoot('coin'), () => [['FOES AND WARDENS', 'DEEPER STATIONS DROP MORE.', 'ALWAYS'], ['SELLING GEAR', 'SELL SPARE PIECES IN THE BAG.', 'ALWAYS'], ['BOUNTIES', 'ON THE BOUNTY BOARD.', `${(150 * bestIl()).toLocaleString('en-US')} EACH`], ['DAILY QUESTS', 'THREE A DAY.', `${DAILY_PAY.gold} EACH`], ['THE WEEKLY QUEST', '', `${WEEKLY_PAY.gold.toLocaleString('en-US')}`], ['THE SCRYING POOL', 'BET ON YOUR OWN DESCENT.', 'A BET'], wCity('THE OPEN WORLD', 'FOES OUT THERE DROP MORE GOLD, AND EACH REGION HIDES ONE CACHE A DAY.', `X${REGION_LOOT.k}`)]],
   wounds: ['WOUNDS', () => (x, y) => woundPic(woundById('sandals') || WOUNDS[0], x, y), () => [['LEVELS IN A DESCENT', 'EACH LEVEL OFFERS WOUNDS. A REROLL COSTS GOLD FROM THE RUN.', 'ALWAYS'], ['MYTHIC WOUNDS', `THEY ARE NEVER OFFERED. ON A LEVEL-UP, SACRIFICE ${SACRIFICE_N} RANKS FOR ONE.`, 'SACRIFICE'], ['WOUNDS FOR A RITE', 'THEY ARE OFFERED ONLY WHILE YOU USE THAT RITE.', 'YOUR RITES'], ['THE LEECHWIFE', 'SHE SELLS EXTRA WOUNDS, AND SOMETIMES A MYTHIC ONE.', 'A TRADE'], ['MERRIN', 'FREE THIS PRISONER IN A DESCENT FOR ONE MORE WOUND.', '1']]],
@@ -8460,7 +8469,7 @@ function snapRun() {
   if (game.scene === 'wound' && R && (R.region || R.vigil) && !R.yard && player && player.hp > 0 && !['dead', 'tally'].includes(game.state)) { if (SAVE.tripGold !== R.gold) { SAVE.tripGold = R.gold; persist(); } return; } // round 207: a trip or a Vigil cannot be taken up again, but its gold is not lost with it
   if (game.scene !== 'wound' || !R || R.vigil || R.cell || R.hall || R.yard || R.region || inSeam() || tut.on || game.state === 'dead' || game.state === 'tally' || !player || player.hp <= 0) return;
   SAVE.suspend = { vows: R.vows || null, week: R.week || 0, weekT: R.week ? weekTime() : 0, weekEnd: R.weekEnd || 0, seed: R.seed, map: room.open ? 'open' : 'rooms', diff: R.diff, stratum: R.stratum, omens: R.omens, cardR: R.cardR || {}, second: R.second || 0, gold: R.gold, level: R.level, xp: R.xp, pending: R.pending, wounds: R.wounds, kills: game.kills,
-    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, kin: R.kin || null, rare: R.rare || null, gr: R.gr || null, count2: !!R.count2, evs: R.evs || [], good: R.good || 0, house: R.house || null, hunted: R.hunted || null, seam: R.seam || null, rival: R.rival || null, rival2: R.rival2 || null, duo: R.duo || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, seek: R.seek || null, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
+    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, den: R.den || null, kin: R.kin || null, rare: R.rare || null, gr: R.gr || null, count2: !!R.count2, evs: R.evs || [], good: R.good || 0, house: R.house || null, hunted: R.hunted || null, seam: R.seam || null, rival: R.rival || null, rival2: R.rival2 || null, duo: R.duo || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, seek: R.seek || null, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
     px: Math.round(player.x), py: Math.round(player.y), hpK: player.hp / player.maxHp, dead: R.dead, seen: room.seen ? rle(room.seen) : '', used: room.rooms.flatMap((q, i) => [q.chest && q.chest.open ? `c${i}` : 0, q.shrine && q.shrine.used ? `s${i}` : 0]).filter(Boolean), items: SAVE.bag.filter((it) => it.run).map((it) => it.id), at: Date.now() };
   persist();
 }
@@ -8523,7 +8532,7 @@ const burnChance = (ci) => Math.min(1, ALTAR_WIN + (ci >= 0 ? CHRISM[ci].add : 0
 const GRIND_N = 3, GRIND_W = [60, 28, 10, 2]; // three Hallowed pieces ground into one Chrism, by kind
 // A Chrism drop: very rare, better kinds rarer still.
 function maybeChrism(x, y, chance) {
-  if (autoSkip() || rng() >= chance * (pet('chrismsnail') ? 1.5 : 1)) return;
+  if (autoSkip() || rng() >= chance * pvK('chrism')) return;
   const n = curDiff().n, v = 1 + (curDiff().vigil || 0) * VIGIL_PAY.tierK, w = [70, 22 * (1 + n * 0.05) * v, 7 * (1 + n * 0.08) * v, 1 * (1 + n * 0.12) * v];
   let r = rng() * w.reduce((a, b) => a + b, 0), tier = 0; for (; tier < 3 && r > w[tier]; tier++) r -= w[tier];
   drops.push({ kind: 'chrism', tier, x, y, z: 6, vx: rand(-50, 50), vy: rand(-30, 30), vz: rand(70, 120), t: 0 });
@@ -8838,7 +8847,7 @@ const OPT_ROWS = [
   { sec: 1, k: 'voices', name: 'VOICES', vals: [0, 1, 2, 3], seg: VOL_SEG, show: (v) => (v ? '#'.repeat(v) : 'OFF') },
   { sec: 1, k: 'cries', name: 'MONSTER CRIES', vals: ['all', 'fewer', 'off'], seg: ['ALL', 'FEWER', 'OFF'], show: (v) => (v === 'fewer' ? 'RARES AND ELITES' : v.toUpperCase()) },
   { sec: 2, k: 'haptics', name: 'HAPTICS', vals: [false, true], seg: ['OFF', 'ON'], show: (v) => (v ? 'ON' : 'OFF') },
-  { sec: 2, k: 'buffs', name: 'BUFF ICONS', vals: ['all', 'nopets', 'off'], seg: ['ALL', 'NO PETS', 'OFF'], show: (v) => (v === 'nopets' ? 'ALL BUT PETS' : v.toUpperCase()) }, // round 134
+  { sec: 2, k: 'buffs', name: 'BUFF ICONS', vals: ['all', 'off'], seg: ['ALL', 'OFF'], show: (v) => v.toUpperCase() }, // round 134
   { sec: 2, k: 'hand', name: 'MOVE STICK', vals: ['right', 'left'], seg: ['LEFT', 'RIGHT'], show: (v) => (v === 'right' ? 'STICK LEFT' : 'STICK RIGHT') },
   { sec: 2, k: 'stick', name: 'STICK BASE', vals: ['lock', 'follow'], seg: ['LOCKED', 'FOLLOWS'], show: (v) => (v === 'lock' ? 'LOCKED' : 'FOLLOWS') }, // round 167
 ];
@@ -8976,7 +8985,7 @@ function bestGear(B, il = MAX_STATION) {
 }
 // Learns a list of talents, the first ones first, each to its full rank, as the web allows.
 function bestLearn(L, pts) { for (let go = true; go && pts > 0;) { go = false; for (const id of L) { const t = TAL_BY[id]; if (t && tal(id) < t.max && talOpen(t)) { SAVE.talents[id] = tal(id) + 1; pts--; go = true; break; } } } return pts; }
-const BEST_KEEP = ['equip', 'bag', 'grafts', 'altar', 'gems', 'gsock', 'win', 'rites', 'mrites', 'arites', 'rubrics', 'rsock', 'passives', 'talents', 'talPages', 'testaments', 'petEq', 'lvl', 'lxp', 'cleared', 'story', 'q', 'riteXp', 'censerDev', 'wall'];
+const BEST_KEEP = ['equip', 'bag', 'grafts', 'altar', 'gems', 'gsock', 'win', 'rites', 'mrites', 'arites', 'rubrics', 'rsock', 'passives', 'talents', 'talPages', 'testaments', 'petEq', 'pets', 'petD', 'lvl', 'lxp', 'cleared', 'story', 'q', 'riteXp', 'censerDev', 'wall'];
 // The story behind a build is done: no chapter waits, and Vael shows what it shows afterwards.
 function bestPast() { SAVE.introSeen = SAVE.walkStart = SAVE.walkDone = SAVE.metOdile = SAVE.storyPro = true; SAVE.story = STORY.length; for (const k in QS()) if (/^story\d|^walk_/.test(k)) delete QS()[k]; }
 // Puts a whole build on. `keep` notes what was there, for PUT BACK. The account is raised to what the build needs: Saint level 100, every Station cleared.
@@ -8995,7 +9004,7 @@ function bestParts(B, on) {
   winPanes(); if (on) SAVE.win.p = SAVE.win.p.filter((p) => !String(p.u).startsWith('best')); if (on) for (const p of SAVE.win.p) { delete p.x; delete p.y; } B.glass.forEach((q, i) => { const p = bestGlass(q, i); if (mine(SAVE.win.p, p.u)) return; if (!on) { delete p.x; delete p.y; } SAVE.win.p.push(p); });
   if (on) SAVE.rubrics = rubrics().filter((q) => !String(q.u).startsWith('best')); ['m1', 'm2', 'pen'].forEach((sl, i) => { const r = B.rites[i]; if (on) riteSave()[sl] = r; const S = B.rubs[i].map((k) => { const u = `best_${r}_${k}`; if (!mine(rubrics(), u)) rubrics().push({ u, r, k, t: 3 }); return u; }); if (on) rsock()[r] = S; }); rubBuild();
   { const S = wallS(); for (const sl of SLOT_ORDER) S.p[sl] = wallSum(WALL_MAX); WALL_V.src = null; } // round 214: the Offering Wall full
-  SAVE.pets = [...new Set([...petsOwned(), ...B.pets.flat()])]; if (on) { SAVE.passives = B.pas.slice(); SAVE.petEq = { battle: B.pets[0].slice(), drop: B.pets[1].slice(), show: B.pets[0][0] }; }
+  SAVE.pets = [...new Set([...petsOwned(), ...B.pets.flat()])]; for (const id of B.pets.flat()) petFull(id); if (on) { SAVE.passives = B.pas.slice(); SAVE.petEq = { battle: B.pets[0].slice(), drop: B.pets[1].slice(), show: B.pets[0][0] }; }
 }
 function bestBack() { const W = SAVE.bestWas; if (!W) return false; for (const k of BEST_KEEP) if (W[k] == null) delete SAVE[k]; else SAVE[k] = W[k]; SAVE.bestWas = null; altar(); rubBuild(); TS.t = -1; WALL_V.src = null; applyGear(true); applyGear(true); persist(); return true; }
 // Into the bag instead of on: the ten pieces, and everything else owned but not set in place.
@@ -9104,11 +9113,11 @@ function devRows() {
     ];
     case 'PETS': return [
       R('INDULGENCES', B('+500', () => { SAVE.indul = indul() + 500; persist(); }), B('+5000', () => { SAVE.indul = indul() + 5000; persist(); }), B('CLEAR', () => { SAVE.indul = 0; persist(); }, { danger: true })),
-      R('OWN', B('EVERY PET', () => { SAVE.pets = PETS.map((P) => P.id); persist(); toast('EVERY PET OWNED', 1.2); }), B('NO PETS', () => { SAVE.pets = []; SAVE.petEq = null; PETF.on = false; applyGear(); persist(); toast('PETS CLEARED', 1.2); }, { danger: true })),
-      R('EQUIP', B('FIRST TWO OF EACH', () => { SAVE.pets = PETS.map((P) => P.id); const E = petEq(); E.battle = myPets('battle').slice(0, 2).map((P) => P.id); E.drop = myPets('drop').slice(0, 2).map((P) => P.id); E.show = E.battle[0]; applyGear(); persist(); }), B('TITHE CAT', () => { if (!petsOwned().includes('tithecat')) petsOwned().push('tithecat'); petEq().drop[1] = 'tithecat'; applyGear(); persist(); }), B('UNEQUIP ALL', () => { SAVE.petEq = null; PETF.on = false; applyGear(); persist(); })),
+      R('OWN', B('EVERY PET', () => { SAVE.pets = PETS.map((P) => P.id); applyGear(); persist(); toast('EVERY PET OWNED', 1.2); }), B('ALL AT LEVEL 6', () => { SAVE.pets = PETS.map((P) => P.id); for (const P of PETS) petFull(P.id); applyGear(); persist(); toast('EVERY PET AT LEVEL 6', 1.2); }), B('NO PETS', () => { SAVE.pets = []; SAVE.petD = {}; SAVE.petDry = 0; SAVE.petEq = null; PETF.on = false; applyGear(); persist(); toast('PETS CLEARED', 1.2); }, { danger: true })),
+      R('ONE PET', B(`< ${PETS[DEV.pet || 0].name} >`, (d) => { DEV.pet = cyc(DEV.pet || 0, PETS.length, d); }), B('FIND ONE', () => { closeDev(); petGain(PETS[DEV.pet || 0].id); }), B('+5000 KILLS', () => { for (const id of petsOn()) if (petLv(id) < PET_MAX) petD(id).x += 5000; persist(); toast('EQUIPPED PETS: +5000 KILLS', 1.2); })),
       R('FOLLOWER', B('< NEXT PET >', (d) => { const E = petEq(), all = [...E.battle, ...E.drop].filter(Boolean); if (all.length) { E.show = all[cyc(Math.max(0, all.indexOf(petShown())), all.length, d)]; PETF.on = false; persist(); } }, { w: 2 })),
-      R('DROP', B('INDULGENCE HERE', run(() => { drops.push({ kind: 'indul', x: player.x + 24, y: player.y, z: 8, vx: 0, vy: 0, vz: 100, t: 0 }); }))),
-      R('OPEN', B('THE SHOP', () => openStore(0, 'play'))),
+      R('A DESCENT WITH', ...[['A CAGE', 'cage'], ['A NEST', 'nest']].map(([t, k]) => B(t, () => { tut.on = false; game.nextPet = k; game.nextRegion = null; game.nextStratum = 1; game.nextDiff = DEV.stn; game.nextOmens = []; game.nextVigil = 0; game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; })), B('TRACKS', () => { tut.on = false; game.nextPet = 'nest'; game.nextRegion = 'moor'; game.nextStratum = 1; game.nextDiff = DEV.stn; game.nextOmens = []; game.nextVigil = 0; game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; })),
+      R('OPEN', B('THE SHOP', () => openStore(0, 'play')), B('UNEQUIP ALL', () => { SAVE.petEq = null; PETF.on = false; applyGear(); persist(); }), B('DROP INDULGENCE', run(() => { drops.push({ kind: 'indul', x: player.x + 24, y: player.y, z: 8, vx: 0, vy: 0, vz: 100, t: 0 }); }))),
       { info: `INDULGENCES ${indul()}   PETS OWNED ${petsOwned().length}/${PETS.length}   FOLLOWER ${petShown() ? PET_BY[petShown()].name : 'NONE'}` },
     ];
     case 'DEBUG': return [
@@ -9484,7 +9493,7 @@ function tradeBuild(seed, S) {
 // tiles either side, away from anything that can be used (salt: which hash orders the rooms, so two visitors never share
 // one). mk(x, y, dx) makes the prop; it is laid, made solid and returned with its room in `room0`.
 function quietSpot(seed, salt, S, mk, w = 3) {
-  const taken = new Set([room.trade, room.captive, room.fed, ...(room.seeks || []), ...(room.house ? room.house.c : [])].filter(Boolean).map((q) => q.room)), rs = room.rooms.filter((r) => r !== room.start && r.type === 'combat' && !r.rare && !(room.arena && room.arena.room === r) && !taken.has(r)).sort((a, b) => whash(seed, a.id, salt) - whash(seed, b.id, salt));
+  const taken = new Set([room.trade, room.captive, room.fed, room.den, ...(room.seeks || []), ...(room.house ? room.house.c : [])].filter(Boolean).map((q) => q.room)), rs = room.rooms.filter((r) => r !== room.start && r.type === 'combat' && !r.rare && !(room.arena && room.arena.room === r) && !taken.has(r)).sort((a, b) => whash(seed, a.id, salt) - whash(seed, b.id, salt));
   for (const dry of [true, false]) for (const r of rs) for (const [dx, dy] of [[0, -3], [-4, -2], [4, -2], [-5, 1], [5, 1], [0, 3], [-3, 3], [3, 3], [-7, 0], [7, 0], [0, 0]]) {
     const tx = r.cx + dx, ty = r.cy + dy; let ok = true; for (let y = -2; y <= 1 && ok; y++) for (let x = -w; x <= w; x++) if (room.isSolid(tx + x, ty + y) || (dry && inWater((tx + x + 0.5) * TILE, (ty + y + 0.5) * TILE)) || roomOf((tx + x + 0.5) * TILE, (ty + y + 0.5) * TILE) !== r) { ok = false; break; }
     if (!ok || (room.reach && !room.reach[(ty + 1) * room.w + tx])) continue;
@@ -9627,14 +9636,14 @@ function kinTap(x, y) {
 // Round 226: what a descent holds beside its foes is dealt from one hand (whash of the run's seed), so none is empty and none is crowded: EV_N gives how
 // often there are one, two or three; EV how likely each is and from which Station. What a quest calls for and what is forced count as one of them, a
 // hunting Warden too, and what the last descent held (SAVE.evLast) stays away once. The names are kept in run.evs and SAVE.suspend; ask evOn(id).
-const EV = { rare: [14, 2], captive: [15, 2], trade: [16, 2], rival: [17, 4], seam: [18, 4], duo: [7, 9] }, EV_N = [0.68, 0.94], EV_NOT = { captive: 'trade', trade: 'captive', rival: 'duo', duo: 'rival' };
+const EV = { rare: [14, 2], captive: [15, 2], trade: [16, 2], rival: [17, 4], seam: [18, 4], duo: [7, 9], pet: [8, 4] }, EV_N = [0.68, 0.94], EV_NOT = { captive: 'trade', trade: 'captive', rival: 'duo', duo: 'rival' };
 const evOn = (id) => !!(game.run && game.run.evs && game.run.evs.includes(id)), evShare = (id) => { const t = Object.values(EV).reduce((a, q) => a + q[0], 0); return EV[id][0] / t * (EV_N[0] + (EV_N[1] - EV_N[0]) * 2 + (1 - EV_N[1]) * 3); }; // about how many descents have it
 function eventsPick(seed, S, bare) {
   if (S) return S.evs || []; if (tut.on || bare || game.buildRegion || game.buildUnder || game.nextVigil || game.nextCell || game.nextYard || game.nextHall || game.nextStory != null) return [];
   const n = (game.nextDiff || 0) + 1, week = !!game.nextWeek, om = game.buildOmens, met = Object.keys(RIVALS).filter((id) => ((SAVE.rivals || {})[id] || {}).n).length, calls = Object.keys(RIVALS).some(rivalCalls), solo = week || om.includes('mirror'), hunt = !solo && hunterDue(seed, game.nextDiff || 0);
-  const has = [game.nextRare && 'rare', game.nextCaptive && 'captive', (game.nextTrade || (n >= TRADE_FROM && leechCalls())) && 'trade', (game.nextRival || (calls && !solo && !hunt && n >= RIVAL.from)) && 'rival', game.nextDuo && 'duo', (game.nextSeam || (seamCalls() && !week && n >= SEAM.from)) && 'seam'].filter(Boolean);
+  const has = [game.nextRare && 'rare', game.nextCaptive && 'captive', (game.nextTrade || (n >= TRADE_FROM && leechCalls())) && 'trade', (game.nextRival || (calls && !solo && !hunt && n >= RIVAL.from)) && 'rival', game.nextDuo && 'duo', game.nextPet && 'pet', (game.nextSeam || (seamCalls() && !week && n >= SEAM.from)) && 'seam'].filter(Boolean);
   const u = whash(seed, 226, 1), want = u < EV_N[0] || n < EV.rival[1] ? 1 : u < EV_N[1] ? 2 : 3; let have = has.length + (hunt ? 1 : 0); const out = [...has], last = week ? [] : SAVE.evLast || [];
-  const free = (id) => n >= EV[id][1] && !out.includes(id) && !out.includes(EV_NOT[id]) && !(id === 'rival' && (solo || hunt)) && !(id === 'duo' && (solo || hunt || calls || met < 2 || game.nextAuto)) && !(id === 'seam' && (week || game.nextAuto));
+  const free = (id) => n >= EV[id][1] && !out.includes(id) && !out.includes(EV_NOT[id]) && !(id === 'rival' && (solo || hunt)) && !(id === 'duo' && (solo || hunt || calls || met < 2 || game.nextAuto)) && !(id === 'seam' && (week || game.nextAuto)) && !(id === 'pet' && game.nextAuto);
   for (let k = 0; have < want && k < 3; k++, have++) { let L = Object.keys(EV).filter(free); const M = L.filter((id) => !last.includes(id)); if (M.length) L = M; else if (have) break; if (!L.length) break; let x = whash(seed, 226, 2 + k) * L.reduce((a, id) => a + EV[id][0], 0); out.push(L.find((id) => (x -= EV[id][0]) < 0) || L[0]); }
   if (!week) SAVE.evLast = out.slice(); return out;
 }
@@ -12194,7 +12203,7 @@ function deckTap(x, y) {
 function maybeCard(e) {
   const W0 = !!e.def.warden; if ((!W0 && (e.tier !== 'elite' || e.minion || e.illusion)) || game.yard || !game.run || game.run.story != null || inHall() || tut.on || autoSkip()) return; const own = CARDS.find((c) => c.from === e.type), put = (id) => drops.push({ kind: 'card', id, x: e.x, y: e.y + 6, z: 12, vx: rand(-30, 30), vy: rand(10, 40), vz: 160, t: -0.4 });
   if (own && !cardGot(own.id)) { put(own.id); return; }
-  if (W0) { if (Math.random() >= CARD_DROP.warden + CARD_DROP.dry * (SAVE.cardDry || 0)) { SAVE.cardDry = (SAVE.cardDry || 0) + 1; return; } SAVE.cardDry = 0; } else if (Math.random() >= CARD_DROP.elite) return;
+  if (W0) { if (Math.random() >= (CARD_DROP.warden + CARD_DROP.dry * (SAVE.cardDry || 0)) * pvK('cards')) { SAVE.cardDry = (SAVE.cardDry || 0) + 1; return; } SAVE.cardDry = 0; } else if (Math.random() >= CARD_DROP.elite * pvK('cards')) return;
   const L = CARDS_OPEN.filter(cardOpen); if (own) L.push(own, own, own); put(pick(L).id);
 }
 // Round 215: a hidden card at its own place. How often it stayed away is kept for each place (SAVE.hidDry).
@@ -13299,7 +13308,6 @@ function setGuard() {
   k *= 1 - ts('warding') / 100; if (ts('steadfast') && player.hp < player.maxHp * 0.35) k *= 1 - ts('steadfast') / 100; if ((player.aegisT || 0) > game.time) k *= 0.5;
   k *= G.lessK || 1; if (pas('hide')) k *= 0.85; if ((player.rubWardT || 0) > game.time) k *= 1 - (player.rubWardK || 0) / 100; // a Rubric of Ward
   for (const id of ALL_SETS) { const g6 = SETK.guard6[id], g4 = SETK.guard4[id]; if (sb(id, 6)) k *= g6 ?? g4 ?? 1; else if (sb(id, 4)) k *= g4 ?? 1; } // rounds 101 and 105: the sets that took the most damage take less (four pieces, then six)
-  if (pet('cherub')) k *= 0.92;
   if (tal('c_mbulwark')) k *= 0.88; if (G.powers.has('ashRing')) k *= 0.9; if (tal('c_award') && player && (player.m1cd > 0 || player.m2cd > 0)) k *= 0.88; // the Callings
   if (sb('rags', 2)) k *= 0.9; if (sb('alms', 6)) k *= 1 - Math.min(SETK.almsMax, player.alms || 0) * 0.005; if (pas('laststand') && player.hp < player.maxHp * 0.3) k *= 0.7; if (pas('ironvigil') && (player.ivT || 0) > game.time) k *= 0.7;
   return k;
@@ -13637,7 +13645,7 @@ function damagePlayer(src, dmg, contacts, how) {
   if (tal('unbroken')) dmg = Math.min(dmg, Math.ceil(player.maxHp * 0.3));
   dmg = ribsTake(dmg); if ((dmg = gemVeil(dmg)) <= 0) { player.iframes = T.hurtIframes; return; }
   dmg = Math.round(dmg); noteHurt(src, how, dmg); { const all = dmg; dmg = gemHurt(dmg); if (dmg < all) nums.push({ x: player.x + 12, y: player.y - 44, v: `${all - dmg} OVER 4 S`, t: 0, color: PAL.blood1, small: true }); }
-  if (pet('cherub') && game.time - (player.cherubT ?? -9) > 1.5) { player.cherubT = game.time; sfx('block', { vol: 0.25, rate: 1.35, gap: 1 }); rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.3, r: 22, color: '178,184,196' }); } // round 137: the Stone Cherub takes the edge off a hit
+  petStruck();
   if (isWardenSrc(src)) { const V = vowsOn(); if (V && vowOn('blows') && !src.last && ++V.hits > VOW_HITS) vowBreak('blows'); }
   player.hp -= dmg; player.iframes = T.hurtIframes; player.hurt = 0.3; picHurt(); if (pas('ironvigil')) player.ivT = game.time + 2; game.lastHit = src.type; sfx('hurt'); buzz(35);
   if (G.powers.has('ashRing') && (player.ashT || 0) < game.time) { player.ashT = game.time + 2; fireRing(60); }
@@ -13737,7 +13745,7 @@ function hurtEnemy(e, dmg, crit, dirx, diry, kb = 60, opts = {}) {
   // A share of health (opts.share) is already sized to the foe: no multipliers.
   const rr = riteNow(), own = CUR_RITE || HIT_RITE; // round 94: Rubrics of Might
   if (own && !opts.share && opts.kind !== 'ally') { dmg *= riteK(own); if (opts.kind !== 'bolt' && !crit && !(opts.kind === 'burn' && e.lampDps > 0)) { const cp = riteCritP(); if (opts.status) dmg *= 1 + cp * (riteCritK() - 1); else if (rng() < cp) { crit = true; dmg *= riteCritK(); } } } // round 214
-  dmg = opts.share ? Math.max(1, Math.round(dmg)) : Math.max(1, Math.round(dmg * (rr ? rubK(rr) * (1 + CALL_DMG / 100 * tal(`c_${rr}`)) : 1) * G.dmgMul * setFoeK(e, opts.kind) * (e.burn > 0 && censerUp('vigil') ? 1.15 : 1) * passK(e, crit) * gemSrcK(e, rr, opts.kind) * allyFoeK(e, opts.kind) * (e.elite || e.boss ? 1 + (G.eliteD || 0) / 100 : 1)));
+  dmg = opts.share ? Math.max(1, Math.round(dmg)) : Math.max(1, Math.round(dmg * (rr ? rubK(rr) * (1 + CALL_DMG / 100 * tal(`c_${rr}`)) : 1) * G.dmgMul * setFoeK(e, opts.kind) * petFoeK(e, opts.kind) * (e.burn > 0 && censerUp('vigil') ? 1.15 : 1) * passK(e, crit) * gemSrcK(e, rr, opts.kind) * allyFoeK(e, opts.kind) * (e.elite || e.boss ? 1 + (G.eliteD || 0) / 100 : 1)));
   if (e.room !== undefined && room.rooms && room.rooms[e.room]) room.rooms[e.room].lastHurt = game.time;
   if (opts.kind === 'bolt' && !e.stoned && e.type !== 'dummy' && ench('firststone')) { e.stoned = true; dmg *= E2('firststone', 2.2, 3.2); vemit(e.x, e.y - (e.hy || 10), { n: LOWFX ? 3 : 9, ramp: 'dust', sp: 100, up: 50, life: 0.4, grav: 260, size: 2, glow: 0 }); sfxAt('land_stone', e.x, e.y, { vol: 0.45, rate: 1.3, gap: 0.12 }); } // round 208
   if (e.ward > 0) { nums.push({ x: e.x, y: e.y - e.hy * 2 - 4, v: 'WARDED', t: 0, color: PAL.holy1, small: true }); return; }
@@ -13867,7 +13875,7 @@ function killEnemy(e, dirx, diry, executed = false) {
   // Round 124: the Feasting Cord (an elite or Warden heals and refills dashes); the Echoing Hands (a shard kill sends another shard bolt).
   if ((e.tier === 'elite' || e.boss) && G.powers.has('eliteFeast') && player.hp > 0) { player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.15); player.charges = G.charges; vemit(player.x, player.y - 20, { n: LOWFX ? 4 : 12, ramp: 'life', sp: 60, up: 50, life: 0.5, glow: 5, size: 2 }); sfx('heal', { vol: 0.6 }); }
   if (isAnch() && G.powers.has('shardEcho') && HIT_BOLT && HIT_BOLT.shard && !HIT_BOLT.splint) { const o = nearestFoes(e.x, e.y, 2, 220).find((q) => q !== e); if (o) spawnBolt(e.x, e.y - (e.hy || 10), Math.atan2(o.y - e.y, o.x - e.x), false, { z: e.hy || 10, shard: true, splint: true, dmgK: shardDmgK(shardCount()), hit: new Set([e]) }); }
-  if (e.def.rival) safe('rival', () => rivalBeaten(e), () => {}); addToll(e); picKill(e); if (game.ally) allyKill(e); enchKill(e); graftKill(e); if (!e.minion && !e.def.past) codexSee('m', e.type);
+  if (e.def.rival) safe('rival', () => rivalBeaten(e), () => {}); addToll(e); petKill(e); picKill(e); if (game.ally) allyKill(e); enchKill(e); graftKill(e); if (!e.minion && !e.def.past) codexSee('m', e.type);
   // The Last Confessor (6): a bound foe bursts as it dies.
   if (pas('burst') && Math.random() < 0.1) skillFx.push({ kind: 'nova', ramp: 'holy', x: e.x, y: e.y, t: 0, max: 0.25, r: 48 * WS, dmg: 18, hits: new Set([e]) });
   if (e.bound > 0 && sb('confessor', 4)) { for (const o of nearestFoes(e.x, e.y, 6, 44)) if (o !== e && !o.dead) later(0.05, () => hurtEnemy(o, T.chain.dmg * 2, false, 0, 0, 40, { status: true, color: PAL.iron0 })); rings.push({ x: e.x, y: e.y, t: 0, max: 0.3, r: 40, color: '178,188,203', flat: true }); }
@@ -14891,10 +14899,11 @@ function mightParts(g = G) {
     add(o, 'THE CALLING', 1 + MIGHT.calling * treeSpent(3));
     if (g.grafts && g.grafts.length) { add(o, 'GRAFTS', (1 + gf('hand') / 250) * (1 + gf('crown') / 300) * (1 + gf('lamp') / 600) * (1 + gf('venom') / 900)); add(d, 'GRAFTS', (gf('ribs') ? 1.06 : 1) * (gf('heart') ? 1.08 : 1)); }
     add(o, 'GEMS', gemMight([0, 1])); add(o, "THE WINDOW'S LIGHT", winMight(0) * winMight(1) * winMight(3)); add(o, 'BROKEN PICTURES', picMight(0));
+    add(o, 'PETS', (pet('nailfinch') ? 1.2 : 1) * (pet('almshound') ? 1.12 : 1) * (pet('adder') ? 1.4 : 1)); add(d, 'PETS', pet('adder') ? 1 / 1.6 : 1); // round 229
     add(o, 'LEGENDARY TALENTS', Math.pow(MIGHT.legend, TAL_LEGENDS.filter((id) => tal(id)).length));
     add(d, 'HEALTH', (100 + (g.hp || 0)) / 100 * (1 + (g.hpPct || 0) / 100));
     add(d, 'ARMOUR', 1 / (g.armorK || 1));
-    let k = (g.lessK || 1) * (1 - ts('warding') / 100) * (pas('hide') ? 0.85 : 1) * (pet('cherub') ? 0.92 : 1) * (tal('c_mbulwark') ? 0.88 : 1) * (nSet('rags') >= 2 ? 0.9 : 1);
+    let k = (g.lessK || 1) * (1 - ts('warding') / 100) * (pas('hide') ? 0.85 : 1) * (tal('c_mbulwark') ? 0.88 : 1) * (nSet('rags') >= 2 ? 0.9 : 1);
     for (const id of ALL_SETS) { const g6 = SETK.guard6[id], g4 = SETK.guard4[id]; if (nSet(id) >= 6) k *= g6 ?? g4 ?? 1; else if (nSet(id) >= 4) k *= g4 ?? 1; }
     add(d, 'LESS DAMAGE TAKEN', 1 / k);
     add(d, 'PASSIVES', Math.pow(MIGHT.passive, P.filter((q) => q.cat === 1).length));
@@ -14981,7 +14990,7 @@ function gearStats() {
   // Sanctity multiplies damage, and health a little less (as monster damage climbs).
   g.power = gearSanctity() / 10; // round 140: gear only (your Sanctity also counts this power and the rest)
   // Talents (the Saint's level).
-  TS.t = -1; winBuild(); g.dmg += ts('dmg'); g.crit += ts('crit'); g.speed += ts('feet'); g.fervor += ts('piety'); g.gold += ts('fortune'); g.cdr += ts('devout'); g.dash += ts('quickdash'); g.xcharges += tal('fleet');
+  TS.t = -1; winBuild(); petBuild(); g.dmg += ts('dmg'); g.crit += ts('crit'); g.speed += ts('feet'); g.fervor += ts('piety'); g.gold += ts('fortune'); g.cdr += ts('devout'); g.dash += ts('quickdash'); g.xcharges += tal('fleet');
   gemBuild(); // round 209
   graftBuild(g); // round 216
   g.hpPct = ts('vigour') + wound('vigil') * 10 + g.vital + gm('trophy') * ((game.scene === 'wound' && game.run && game.run.troph) || 0);
@@ -14990,7 +14999,7 @@ function gearStats() {
   // Lesser Vow a full set and four of another took both, five to nine times the damage of anything else to a single foe).
   { const S = ALL_SETS.filter((id) => !VSETS[id].noFour); g.dmg += S.some((id) => (g.sets[id] || 0) >= 6) ? SETK.four6 : Math.max(0, ...S.map((id) => ((g.sets[id] || 0) >= 4 ? fourOf(id) : 0))); }
   if (pas('pace')) g.speed += 12; if (pas('devout')) g.cdr += 15; if (pas('coin')) g.gold += 25;
-  if (pet('emberimp')) g.dmg += 8; if (pet('hare')) { g.speed += 10; g.dash += 10; } if (pet('magpie')) g.gold += 25; // pets (round 103)
+  if (pet('hart')) g.xcharges += 1; // round 229
   g.dmgMul = (1 + g.dmg / 100) * g.power * g.moreK; g.armorK = 1 - Math.min(60, g.armor) / 100; g.cdrK = 1 - Math.min(50, g.cdr) / 100; g.dashK = 1 - Math.min(50, g.dash) / 100;
   g.charges = T.dash.charges + (g.powers.has('pilgrim') ? 1 : 0) + (has('habit', 4) ? 1 : 0) + (has('shroud', 4) ? 1 : 0) + (has('stride', 2) ? 1 : 0) + g.xcharges;
   if (gf('spine')) g.dashK *= 1.4; if ((g.wsets.road || 0) >= 2) g.dashK *= 0.75;
@@ -15067,7 +15076,7 @@ function dropLoot(x, y, { gold = 0, item = 0, itemBoost = 0, globe = 0, warden =
   if (regionRun() && !warden) { item *= game.run.hard ? REGION_LOOT.hard : REGION_LOOT.k; gold = Math.round(gold * (game.run.hard ? REGION_LOOT.hard : REGION_LOOT.k)); } // round 177: regions pay more a kill (their foes are spread out)
   const pop = (o) => drops.push({ x, y, z: 6, vx: rand(-60, 60), vy: rand(-40, 40), vz: rand(60, 120), t: 0, ...o });
   for (let k = 0; k < gold; k++) { const full = rand(COIN[0], COIN[1]) * df.gold * (game.buff && game.buff.kind === 'plenty' ? 2 : 1), amt = Math.max(1, Math.round(full * autoK())); if (autoRun()) game.run.autoGold = (game.run.autoGold || 0) + Math.max(0, full - amt); pop({ kind: 'gold', amount: amt }); }
-  if (pas('gravesense')) globe *= 1.5; if (pet('orbtoad')) globe *= 1.3; if (pet('relicrat')) item *= 1.2; if (weekRule('dry')) globe = 0;
+  if (pas('gravesense')) globe *= 1.5; globe *= pvK('orbdrop'); item *= pvK('gear'); if (weekRule('dry')) globe = 0;
   for (let k = 0; k < Math.floor(globe) + (rng() < globe % 1 ? 1 : 0); k++) pop({ kind: 'globe' });
   for (let k = 0; k < Math.floor(item) + (rng() < item % 1 ? 1 : 0); k++) { const it = rollItem(itemBoost); pop({ kind: 'item', item: it }); if (it.ri < 3 && !it.set && it.ri === 2) sfxAt('drop_rare', x, y, { gap: 0.3 }); }
 }
@@ -15297,7 +15306,8 @@ function useShrine(p) {
 function openChest(p) {
   if (p.open) return; bumpBounty('chests'); questBump('chest'); sfxAt('chest', p.x, p.y);
   p.open = true; p.frame = 1;
-  dropLoot(p.x, p.y + 6, { gold: 10, item: 2 + (Math.random() < gm('chest') / 100 ? 1 : 0), itemBoost: 1, globe: 1 }); maybeGem(p.x, p.y + 8, GEM_DROP.chest); maybePane(p.x, p.y + 8, WIN_DROP.chest);
+  for (let k = pet('beetle') ? 2 : 1; k > 0; k--) { dropLoot(p.x, p.y + 6, { gold: 10, item: 2 + (Math.random() < gm('chest') / 100 ? 1 : 0), itemBoost: 1, globe: 1 }); maybeGem(p.x, p.y + 8, GEM_DROP.chest); maybePane(p.x, p.y + 8, WIN_DROP.chest); }
+  if (pet('beetle') && inRun() && !inHall()) { const n0 = enemies.length; spawnPack(pick(poolR()), 'rare', p.x, p.y + 34, 1 + (curDiff().aff || 0), game.curRoom ? game.curRoom.id : 0); enemies.slice(n0).forEach((e, i) => Object.assign(e, { asleep: false, state: 'spawn', t: 0, spawnDelay: 0.5 + i * 0.16, arr: { kind: 'grave', p: null, on: true, c: 0, i, wait: 0.5 + i * 0.16 } })); } // round 229
   rings.push({ x: p.x, y: p.y - 8, t: 0, max: 0.5, r: 40, color: '255,209,85' });
 }
 
@@ -15648,6 +15658,7 @@ function blowFeel(b, e) {
   if (game.real - (game.blowT ?? -9) < 0.3) return; game.blowT = game.real; if (w[0]) hitStop(w[0]); game.shake = Math.max(game.shake, w[1]); game.kick = { x: b.vx / sp * w[2], y: b.vy / sp * w[2], t: 0 };
 }
 function boltStrike(b, e) {
+  if (e.tier === 'elite' || e.boss) petHart(1 / HART.hits); // round 229: the Grave Hart
   // The Last Confessor: every 10th hit binds its foe for 1 s (every 6th at 4 pieces).
   if (sb('confessor', 2) && !e.boss && (player.confN = (player.confN || 0) + 1) % (sb('confessor', 4) ? SETK.bindEvery : SETK.bindEvery2) === 0) { e.bound = Math.max(e.bound || 0, 1); sparks(e.x, e.y - (e.hy || 10), PAL.iron0, 4); }
   // Round 124: the Long Descent (the 3 hits after a dash crit) and Beads of Fervour (5% crit per Zeal step).
@@ -15985,7 +15996,7 @@ function testIcon(x, y, s = 1) {
   R(-6, -6, 12, 12, '#0d1220'); R(-5, -5, 10, 10, '#6a4a8a'); R(-5, -5, 1, 10, '#3a2752'); R(4, -5, 1, 10, '#3a2752'); R(-3, -3, 6, 1, '#ffd155'); R(-3, 1, 6, 1, '#ffd155'); R(-5, 4, 10, 1, '#eadfc4'); R(-1, -5, 2, 12, '#d4b0ff');
 }
 function maybeTestament(x, y, ch) {
-  if (autoSkip() || game.yard || testaments() >= TEST_MAX) return; if (rng() >= ch * (pet('bookworm') ? 1.5 : 1)) { SAVE.testDry = (SAVE.testDry || 0) + 1; return; } SAVE.testDry = 0;
+  if (autoSkip() || game.yard || testaments() >= TEST_MAX) return; if (rng() >= ch * pvK('test')) { SAVE.testDry = (SAVE.testDry || 0) + 1; return; } SAVE.testDry = 0;
   drops.push({ kind: 'testament', x, y, z: 8, vx: rand(-40, 40), vy: rand(-20, 30), vz: rand(90, 140), t: 0 });
 }
 function pickTestament() {
@@ -15993,40 +16004,101 @@ function pickTestament() {
   toast('TESTAMENT FOUND: ONE POINT FOR YOUR CALLING', 3.2); game.toastColor = '#d4b0ff'; game.flash = 0.1; sfx('find', { gap: 0.2 });
   rings.push({ x: player.x, y: player.y - 16, t: 0, max: 0.6, r: 50, color: '212,176,255' });
 }
-// ------------------------------------------------------ pets (round 103) ---
-// Twenty pets: ten battle pets (two a class, four for anyone) and ten drop pets (each raises one kind of drop).
-// A character equips two of each kind (SAVE.petEq); one of them follows it on screen (petEq().show). Pets and
-// Indulgences, the premium currency that buys them, belong to the whole account (CHAR_GLOBAL). Read a pet with pet(id).
+// ------------------------------------------------ pets (rounds 103 and 229) ---
+// Pets do not fight: they are bonuses (the owner's rule, round 229). Twenty-four of them: twelve POWER pets (two a class, six for
+// anyone) and twelve FINDER pets (each raises what drops). A character equips two of each kind (SAVE.petEq; the kinds keep their old
+// ids, battle and drop); one of them walks along (petEq().show). Pets belong to the whole account (CHAR_GLOBAL): SAVE.pets lists the
+// owned ones, SAVE.petD[id] = { n copies, b how many of them were bought, k levels from kills, x kills toward the next, r steps taken }.
+// s: what it gives at level 1 (PET_UP more a level); rule: the one effect of a sainted pet, which changes how you play and never grows;
+// ring: its two great steps (top, bottom) and the small ones down either side (PET_STEP). Read a rule with pet(id), a number with pv(stat).
+const PET_RAR = [{ name: 'COMMON', rgb: '178,188,203', col: '#b2bccb' }, { name: 'RARE', rgb: '138,224,255', col: '#8ae0ff' }, { name: 'SAINTED', rgb: '255,209,85', col: '#ffd155' }], PET_KIND = { battle: 'POWER', drop: 'FINDER' };
 const PETS = [
-  { id: 'nailfinch', kind: 'battle', hero: 'saint', fly: true, name: 'NAIL FINCH', price: 400, text: 'FIRES A BOLT AT YOUR TARGET EVERY 1.5 S.' },
-  { id: 'censermouse', kind: 'battle', hero: 'saint', name: 'CENSER MOUSE', price: 400, text: 'SETS FOES NEAR IT ALIGHT EVERY SECOND.' },
-  { id: 'almshound', kind: 'battle', hero: 'mendicant', name: 'SHADOW HOUND', price: 400, text: 'EVERY 2 S IT BITES A FOE NEAR YOU AS HARD AS A BLADE BLOW AND STUNS THAT FOE FOR 0.5 S.' },
-  { id: 'bellcrow', kind: 'battle', hero: 'mendicant', fly: true, name: 'NIGHT RAVEN', price: 400, text: 'EVERY 8 S ITS CRY BINDS THE FOES AROUND YOU FOR 1 S.' },
-  { id: 'glassmoth', kind: 'battle', hero: 'anchoress', fly: true, name: 'GLASS MOTH', price: 400, text: '+1 RELIQUARY SHARD.' },
-  { id: 'votivewisp', kind: 'battle', hero: 'anchoress', fly: true, name: 'VOTIVE WISP', price: 400, text: 'EVERY 5 S IT FIRES 3 BOLTS AT YOUR TARGET.' },
-  { id: 'lamb', kind: 'battle', name: 'WHITE LAMB', price: 400, text: 'HEALS 1% OF YOUR HEALTH EVERY 4 S.' },
-  { id: 'cherub', kind: 'battle', fly: true, name: 'STONE CHERUB', price: 400, text: 'YOU TAKE 8% LESS DAMAGE.' },
-  { id: 'emberimp', kind: 'battle', name: 'EMBER IMP', price: 400, text: '+8% DAMAGE.' },
-  { id: 'hare', kind: 'battle', name: 'PILGRIM HARE', price: 400, text: '+10% MOVE SPEED. DASHES RECHARGE 10% FASTER.' },
-  { id: 'magpie', kind: 'drop', fly: true, name: 'GILT MAGPIE', price: 300, text: '+25% GOLD.' },
-  { id: 'relicrat', kind: 'drop', name: 'RELIC RAT', price: 300, text: 'FOES DROP GEAR 20% MORE OFTEN.' },
-  { id: 'emberfox', kind: 'drop', name: 'EMBER FOX', price: 300, text: 'WARDENS DROP 2 MORE EMBERSTONES.' },
-  { id: 'herbmole', kind: 'drop', name: 'HERB MOLE', price: 300, text: 'WARDENS DROP ENCHANT INGREDIENTS 50% MORE OFTEN.' },
-  { id: 'rubricowl', kind: 'drop', fly: true, name: 'RUBRIC OWL', price: 300, text: 'RUBRICS DROP 50% MORE OFTEN.' },
-  { id: 'rosemoth', kind: 'drop', fly: true, name: 'ROSE MOTH', price: 300, text: 'BLOODROSE KEYS DROP 25% MORE OFTEN.' },
-  { id: 'chrismsnail', kind: 'drop', name: 'CHRISM SNAIL', price: 300, text: 'CHRISM DROPS 50% MORE OFTEN.' },
-  { id: 'orbtoad', kind: 'drop', name: 'ORB TOAD', price: 300, text: 'HEALTH ORBS DROP 30% MORE OFTEN.' },
-  { id: 'bookworm', kind: 'drop', name: 'BOOKWORM', price: 300, text: 'TESTAMENTS DROP 50% MORE OFTEN.' },
-  { id: 'tithecat', kind: 'drop', name: 'TITHE CAT', price: 600, text: 'FOES MAY DROP AN INDULGENCE: 4% FROM WARDENS, 1% FROM ELITES, 0.5% FROM OTHER FOES.' },
+  { id: 'nailfinch', kind: 'battle', r: 2, hero: 'saint', fly: true, name: 'NAIL FINCH', s: { bane: 8 }, rule: 'UP TO 35% MORE DAMAGE TO FOES FAR FROM YOU, 15% LESS TO FOES BESIDE YOU.', ring: [['crit', 4], ['dmg', 5], 'edge', 'road'] },
+  { id: 'censermouse', kind: 'battle', r: 1, hero: 'saint', name: 'CENSER MOUSE', s: { ritepower: 12, piety: 10 }, ring: [['ritepower', 8], ['devout', 4], 'rite', 'zeal'] },
+  { id: 'almshound', kind: 'battle', r: 2, hero: 'mendicant', name: 'SHADOW HOUND', s: { heavy: 10 }, rule: "A RARE OR ELITE KILL, OR A WARDEN'S NEXT PHASE, GIVES ALL DASHES BACK AND +40% DAMAGE FOR 8 S.", ring: [['bane', 8], ['crit', 4], 'edge', 'rage'] },
+  { id: 'bellcrow', kind: 'battle', r: 1, hero: 'mendicant', fly: true, name: 'NIGHT RAVEN', s: { deft: 20, poise: 2 }, ring: [['quickdash', 10], ['vigour', 8], 'road', 'hide'] },
+  { id: 'glassmoth', kind: 'battle', r: 2, hero: 'anchoress', fly: true, name: 'GLASS MOTH', s: { crit: 3 }, rule: '+3 RELIQUARY SHARDS. EACH HIT YOU TAKE BREAKS ONE OF THEM FOR 12 S.', ring: [['heavy', 14], ['warding', 3], 'edge', 'hide'] },
+  { id: 'votivewisp', kind: 'battle', r: 1, hero: 'anchoress', fly: true, name: 'VOTIVE WISP', s: { devout: 8, chant: 2 }, ring: [['devout', 4], ['reckon', 10], 'rite', 'zeal'] },
+  { id: 'lamb', kind: 'battle', r: 0, name: 'WHITE LAMB', s: { mend: 0.3 }, ring: [['vigour', 8], ['mend', 0.3], 'balm', 'hide'] },
+  { id: 'cherub', kind: 'battle', r: 1, fly: true, name: 'STONE CHERUB', s: { warding: 8 }, ring: [['warding', 3], ['steadfast', 8], 'hide', 'balm'] },
+  { id: 'emberimp', kind: 'battle', r: 0, name: 'EMBER IMP', s: { dmg: 8 }, ring: [['dmg', 5], ['exec', 10], 'rage', 'rite'] },
+  { id: 'hare', kind: 'battle', r: 0, name: 'PILGRIM HARE', s: { feet: 10, quickdash: 10 }, ring: [['feet', 5], ['quickdash', 10], 'road', 'balm'] },
+  { id: 'hart', kind: 'battle', r: 2, name: 'GRAVE HART', s: { feet: 5 }, rule: '+1 DASH. DASHES COME BACK ONLY WITH KILLS (8 EACH) OR HITS ON AN ELITE OR A WARDEN (20 EACH).', ring: [['bane', 8], ['deft', 12], 'road', 'rage'] },
+  { id: 'adder', kind: 'battle', r: 2, name: 'RED ADDER', s: { exec: 10 }, rule: 'YOU DEAL 40% MORE DAMAGE. YOUR HEALTH NEVER RISES ABOVE HALF.', ring: [['dmg', 5], ['grace', 1], 'rage', 'hide'] },
+  { id: 'magpie', kind: 'drop', r: 0, fly: true, name: 'GILT MAGPIE', s: { fortune: 25 }, ring: [['fortune', 12], ['gear', 6], 'purse', 'road'] },
+  { id: 'relicrat', kind: 'drop', r: 0, name: 'RELIC RAT', s: { gear: 20 }, ring: [['gear', 6], ['gems', 12], 'purse', 'earth'] },
+  { id: 'emberfox', kind: 'drop', r: 1, name: 'EMBER FOX', s: { ember: 2, gems: 10 }, ring: [['ember', 1], ['fortune', 12], 'earth', 'purse'] },
+  { id: 'herbmole', kind: 'drop', r: 0, name: 'HERB MOLE', s: { ingr: 50 }, ring: [['ingr', 20], ['chrism', 20], 'earth', 'balm'] },
+  { id: 'rubricowl', kind: 'drop', r: 1, fly: true, name: 'RUBRIC OWL', s: { rubric: 50, glass: 10 }, ring: [['rubric', 20], ['glass', 12], 'page', 'night'] },
+  { id: 'rosemoth', kind: 'drop', r: 1, fly: true, name: 'ROSE MOTH', s: { keys: 25, cards: 15 }, ring: [['keys', 12], ['cards', 12], 'night', 'purse'] },
+  { id: 'chrismsnail', kind: 'drop', r: 0, name: 'CHRISM SNAIL', s: { chrism: 50 }, ring: [['chrism', 20], ['ingr', 20], 'earth', 'page'] },
+  { id: 'orbtoad', kind: 'drop', r: 0, name: 'ORB TOAD', s: { orbdrop: 30 }, ring: [['orbdrop', 12], ['orbs', 20], 'balm', 'night'] },
+  { id: 'bookworm', kind: 'drop', r: 1, name: 'BOOKWORM', s: { test: 50, fortune: 10 }, ring: [['test', 15], ['rubric', 20], 'page', 'purse'] },
+  { id: 'tithecat', kind: 'drop', r: 1, name: 'TITHE CAT', s: { indul: 100 }, ring: [['indul', 40], ['keys', 12], 'night', 'purse'] },
+  { id: 'lantbat', kind: 'drop', r: 2, fly: true, name: 'LANTERN BAT', s: { cards: 15 }, rule: 'THE WHOLE MAP IS OPEN FROM THE START, WITH EVERYTHING MARKED.', ring: [['glass', 12], ['feet', 5], 'night', 'page'] },
+  { id: 'beetle', kind: 'drop', r: 2, name: 'SEXTON BEETLE', s: { gear: 8 }, rule: 'CHESTS HOLD TWICE AS MUCH, BUT A RARE PACK COMES OUT OF THE GROUND WITH EACH.', ring: [['gear', 6], ['gems', 12], 'purse', 'earth'] },
 ];
-const PET_BY = Object.fromEntries(PETS.map((P) => [P.id, P])), PET_SLOTS = 2, PET_PACKS = [500, 1500, 5000], INDUL_DROP = { warden: 0.04, elite: 0.01, other: 0.005 };
+// The small steps along a side of a ring, from the top down.
+const PET_STEP = {
+  edge: [['crit', 1.5], ['heavy', 5], ['bane', 3]], rage: [['dmg', 2], ['exec', 4], ['quick', 1.5]], rite: [['devout', 1.5], ['ritepower', 3], ['reckon', 4]], zeal: [['piety', 4], ['chant', 1], ['again', 1]],
+  hide: [['warding', 1.2], ['vigour', 3], ['steadfast', 3]], balm: [['orbs', 8], ['mend', 0.1], ['grace', 0.3]], road: [['feet', 2], ['quickdash', 4], ['deft', 5]],
+  purse: [['fortune', 5], ['gear', 3], ['gems', 5]], earth: [['ingr', 8], ['chrism', 8], ['gems', 5]], page: [['rubric', 8], ['test', 6], ['glass', 5]], night: [['keys', 5], ['cards', 5], ['orbdrop', 5]],
+};
+// Two of a pair equipped at once give this as well. Every pet has one other half.
+const PET_PAIRS = [
+  { a: 'nailfinch', b: 'censermouse', name: 'SMOKE AND NAILS', s: { dmg: 6, reckon: 8 } }, { a: 'almshound', b: 'bellcrow', name: 'NIGHT WATCH', s: { crit: 4, feet: 5 } }, { a: 'glassmoth', b: 'votivewisp', name: 'LIGHT THROUGH GLASS', s: { ritepower: 10, crit: 3 } },
+  { a: 'lamb', b: 'cherub', name: 'THE MANGER', s: { warding: 3, mend: 0.2 } }, { a: 'hare', b: 'hart', name: 'THE LONG RUN', s: { feet: 6, deft: 10 } }, { a: 'emberimp', b: 'emberfox', name: 'ONE LITTER', s: { ritepower: 8, ember: 1 } }, { a: 'adder', b: 'orbtoad', name: 'THE WARM STONE', s: { orbs: 30, grace: 0.5 } },
+  { a: 'magpie', b: 'relicrat', name: 'LIGHT FINGERS', s: { fortune: 15, gear: 8 } }, { a: 'rubricowl', b: 'bookworm', name: 'THE READING ROOM', s: { rubric: 20, devout: 5 } }, { a: 'rosemoth', b: 'lantbat', name: 'NIGHT WINGS', s: { keys: 15, feet: 4 } },
+  { a: 'herbmole', b: 'chrismsnail', name: 'UNDER THE STONE', s: { ingr: 20, chrism: 20 } }, { a: 'tithecat', b: 'beetle', name: "THE DEAD'S SHARE", s: { indul: 25, gear: 8 } },
+];
+const PET_BY = Object.fromEntries(PETS.map((P) => [P.id, P])), PET_SLOTS = 2, PET_MAX = 6, PET_UP = 0.12, PET_KILLS = [10000, 20000, 30000, 40000, 50000], PET_PACKS = [500, 1500, 5000], INDUL_DROP = { warden: 0.04, elite: 0.01, other: 0.005 };
+const PET_TXT = { gear: (v) => `FOES DROP GEAR ${v}% MORE OFTEN.`, ember: (v) => `WARDENS DROP ${v} MORE EMBERSTONE${v === 1 ? '' : 'S'}.`, ingr: (v) => `ENCHANT INGREDIENTS DROP ${v}% MORE OFTEN.`, rubric: (v) => `RUBRICS DROP ${v}% MORE OFTEN.`, keys: (v) => `BLOODROSE KEYS DROP ${v}% MORE OFTEN.`,
+  chrism: (v) => `CHRISM DROPS ${v}% MORE OFTEN.`, orbdrop: (v) => `HEALTH ORBS DROP ${v}% MORE OFTEN.`, test: (v) => `TESTAMENTS DROP ${v}% MORE OFTEN.`, gems: (v) => `GEMS DROP ${v}% MORE OFTEN.`, glass: (v) => `PANES OF GLASS DROP ${v}% MORE OFTEN.`, cards: (v) => `OMEN CARDS DROP ${v}% MORE OFTEN.`,
+  indul: (v) => `INDULGENCES DROP ${v}% MORE OFTEN.` };
+const petTxt = (k, v) => (PET_TXT[k] || TAL_TXT[k])(Math.round(v * 10) / 10), statsTxt = (s) => Object.entries(s).map(([k, v]) => petTxt(k, v)).join(' ');
 const indul = () => SAVE.indul || 0;
-const petsOwned = () => (SAVE.pets ||= []);
-const petEq = () => (SAVE.petEq ||= { battle: [null, null], drop: [null, null], show: null });
+const petsOwned = () => (SAVE.pets ||= []), petHas = (id) => petsOwned().includes(id);
+const petD = (id) => ((SAVE.petD ||= {})[id] ||= { n: 1, b: 0, k: 0, x: 0, r: [] }); // only for an owned one
+const petLv = (id) => { if (!petHas(id)) return 0; const D = (SAVE.petD || {})[id]; return D ? Math.min(PET_MAX, D.n + D.k) : 1; };
+const petGives = (P, lv = Math.max(1, petLv(P.id))) => Object.fromEntries(Object.entries(P.s).map(([k, v]) => { const q = k === 'mend' ? v + 0.1 * (lv - 1) : v * (1 + PET_UP * (lv - 1)); return [k, k === 'ember' ? Math.round(q) : Math.round(q * 10) / 10]; }));
+const petLine = (P, lv) => (P.id === 'tithecat' ? ((v) => `FOES MAY DROP AN INDULGENCE: ${INDUL_DROP.warden * v}% FROM WARDENS, ${INDUL_DROP.elite * v}% FROM ELITES, ${Math.round(INDUL_DROP.other * v * 10) / 10}% FROM OTHER FOES.`)(petGives(P, lv).indul) : statsTxt(petGives(P, lv)));
+// The ring: eight steps, clockwise from the top (0 and 4 are the great ones). A level opens one; the first may be any, each other lies beside one taken.
+const petRing = (P) => { const [t, b, R, L] = P.ring; return [t, ...PET_STEP[R], b, ...PET_STEP[L].slice().reverse()].map(([k, v], i) => ({ k, v, great: i % 4 === 0 })); };
+const petSteps = (id) => (petHas(id) && (SAVE.petD || {})[id] ? SAVE.petD[id].r : []), petFree = (id) => Math.max(0, petLv(id) - 1 - petSteps(id).length);
+const petStepOpen = (id, i) => { const r = petSteps(id); return !r.includes(i) && petFree(id) > 0 && (!r.length || r.includes((i + 1) % 8) || r.includes((i + 7) % 8)); };
+const petEq = () => (SAVE.petEq ||= { battle: [null, null], drop: [null, null], show: null }), petsOn = () => { const E = SAVE.petEq; return E ? [...E.battle, ...E.drop].filter((id) => id && PET_BY[id]) : []; };
 const pet = (id) => { const E = SAVE.petEq; return !!E && (E.battle.includes(id) || E.drop.includes(id)); };
-const myPets = (kind) => PETS.filter((P) => P.kind === kind && (!P.hero || P.hero === heroId()));
-const petShown = () => { const E = petEq(), all = [...E.battle, ...E.drop].filter(Boolean); return all.includes(E.show) ? E.show : all[0] || null; };
-// The pet that follows the hero, and what the battle pets do in a fight.
+const petPairs = () => PET_PAIRS.filter((q) => pet(q.a) && pet(q.b)), pairOf = (id) => PET_PAIRS.find((q) => q.a === id || q.b === id);
+const pv = (k) => PET_V[k] || 0, pvK = (k) => 1 + (PET_V[k] || 0) / 100;
+function petBuild() { PET_V = {}; const add = (s) => { for (const k in s) PET_V[k] = (PET_V[k] || 0) + s[k]; }; for (const id of petsOn()) { const P = PET_BY[id], R = petRing(P); add(petGives(P)); for (const i of petSteps(id)) add({ [R[i].k]: R[i].v }); } for (const q of petPairs()) add(q.s); }
+const myPets = (kind) => PETS.filter((P) => (!kind || P.kind === kind) && (!P.hero || P.hero === heroId())).sort((a, b) => a.r - b.r);
+const petShown = () => { const E = petEq(), all = petsOn(); return all.includes(E.show) ? E.show : all[0] || null; };
+// ---- the sainted pets' rules.
+const HART = { kills: 8, hits: 20 }, MOTH_T = 12, HUNT_T = 8;
+function petFoeK(e, kind) { // what they do to the damage dealt to a foe
+  if (kind === 'ally' || !player) return 1; let k = 1;
+  if (pet('nailfinch')) { const d = Math.hypot(e.x - player.x, e.y - player.y); k *= d < 46 ? 0.85 : 1 + 0.35 * Math.min(1, Math.max(0, (d - 60) / 80)); }
+  if (pet('almshound') && (player.huntT || 0) > game.time) k *= 1.4; if (pet('adder')) k *= 1.4; return k;
+}
+function petHunt() { if (!pet('almshound') || !player || player.hp <= 0) return; player.huntT = game.time + HUNT_T; player.charges = Math.max(player.charges, G.charges); rings.push({ x: player.x, y: player.y - 8, t: 0, max: 0.4, r: 46, color: '232,56,63', flat: true }); }
+function petHart(n) { if (!pet('hart') || !player || player.charges >= G.charges) return; player.hartN = (player.hartN || 0) + n; if (player.hartN < 1) return; player.hartN -= 1; player.charges++; if (player.charges >= G.charges) player.hartN = 0; vemit(player.x, player.y - 4, { n: LOWFX ? 3 : 7, ramp: 'gold', sp: 40, up: 20, life: 0.4, size: 2, glow: 4 }); }
+const mothLost = () => (player && player.mothT ? player.mothT.filter((t) => t > game.time).length : 0);
+function petStruck() { if (!pet('glassmoth')) return; const L = (player.mothT || []).filter((t) => t > game.time); if (L.length >= 3) return; L.push(game.time + MOTH_T); player.mothT = L; sfx('glass', { vol: 0.5, rate: 0.8, gap: 0.1 }); }
+function petMap() { if (!pet('lantbat') || !room || !room.seen || tut.on) return; room.seen.fill(1); inkPaint(room.fogCtx, room, 0, 0, room.w, room.h, 1, 0, 0); room.inkV = (room.inkV || 0) + 1; }
+// Kills while a pet is equipped count toward its next level: far slower than a copy (10,000 for the first, 150,000 for all five).
+function petKill(e) {
+  if (game.yard || e.illusion || e.def.past || inHall()) return; petHart(1 / HART.kills); if (e.tier === 'rare' || e.tier === 'elite') petHunt();
+  for (const id of petsOn()) { const l = petLv(id); if (l >= PET_MAX) continue; const D = petD(id); D.x += autoK(); if (D.x < PET_KILLS[l - 1]) continue; D.x = 0; D.k++; applyGear(); persist(); toast(named(`XNAMEAX IS LEVEL ${l + 1}. ITS RING HAS A NEW STEP.`, heroText(PET_BY[id].name)), 3.4); game.toastColor = PAL.gold1; sfx('find', { gap: 0.2 }); }
+}
+// One more of a pet, found or bought: a new one, or a level. Shown on its own page (state petnew).
+function petGain(id, bought) {
+  const l0 = petLv(id), P = PET_BY[id]; if (l0 >= PET_MAX) return false; if (!l0) { petsOwned().push(id); if (SAVE.petD) delete SAVE.petD[id]; } const D = petD(id); if (l0) D.n++; if (bought) D.b++;
+  const E = petEq(), k = E[P.kind].indexOf(null); if (!l0 && k >= 0 && (!P.hero || P.hero === heroId())) { E[P.kind][k] = id; E.show = E.show || id; PETF.on = false; }
+  applyGear(); persist(); game.petNew = { id, l0, l1: petLv(id), t: game.real, back: ['play', 'store', 'inv'].includes(game.state) ? game.state : 'play' }; game.state = 'petnew'; sfx('legend', { gap: 0.3, vol: 0.8 }); return true;
+}
+// The best a pet can be: level 6 with a whole side of its ring (dev menu, the strongest builds).
+function petFull(id, r = [0, 1, 2, 3, 4]) { SAVE.petD ||= {}; SAVE.petD[id] = { n: PET_MAX, b: 0, k: 0, x: 0, r: r.slice() }; }
+// ---- the follower. It walks along and does nothing else.
 const PETF = { x: 0, y: 0, face: 1, t: 0, on: false, moving: false };
 function updatePets(dt) {
   const id = petShown(), p = player; if (!p) return;
@@ -16034,78 +16106,178 @@ function updatePets(dt) {
       vemit(p.x + rand(-13, 13), p.y - rand(0, 8), { n: 1, ramp: P.ramp === 'psy' ? PSY_RAMPS[Math.floor(Math.random() * 7)] : P.ramp, sp: 6, up: rand(24, 44), life: 0.8, size: 2, glow: 4 }); } }
   if (id) {
     const tx = p.x - p.face * 20, ty = p.y + 5; if (!PETF.on || Math.hypot(tx - PETF.x, ty - PETF.y) > 160) { PETF.x = tx; PETF.y = ty; PETF.on = true; }
-    const d = Math.hypot(tx - PETF.x, ty - PETF.y), was = PETF.moving; let v = 0; PETF.moving = d > (was ? 3 : 7); PETF.t = PETF.moving ? 0 : PETF.t + dt; if (PETF.hop > 0) PETF.hop -= dt; // round 220: t is how long it has stood
+    const d = Math.hypot(tx - PETF.x, ty - PETF.y), was = PETF.moving; let v = 0; PETF.moving = d > (was ? 3 : 7); PETF.t = PETF.moving ? 0 : PETF.t + dt; // round 220: t is how long it has stood
     if (PETF.moving) { v = Math.min(d / Math.max(dt, 0.001), 50 + d * 3); PETF.x += (tx - PETF.x) / d * v * dt; PETF.y += (ty - PETF.y) / d * v * dt; PETF.face = tx > PETF.x ? 1 : -1; } else PETF.face = p.face;
     // Round 220: a bird that has caught up comes down and stands; air is how high it still is.
     const F = PET_BY[id].fly, sits = F && !!(SPR.pets && SPR.pets.anims[`${id}_idle`]); PETF.air = !sits ? 1 : PETF.moving ? Math.min(1, (PETF.air ?? 1) + dt * 7) : PETF.t > 0.35 ? Math.max(0, (PETF.air ?? 1) - dt * 3.2) : PETF.air ?? 1;
     PETF.ph = ((PETF.ph || 0) + dt * (F ? (PETF.moving ? 21 : sits ? 17 : 10) : Math.max(11, Math.min(20, v * 0.2)))) % 8;
   } else PETF.on = false;
-  if (game.scene !== 'wound' || p.hp <= 0) return;
-  const T0 = (p.petT ||= {}), every = (k, s0) => { T0[k] = (T0[k] || 0) + dt; if (T0[k] >= s0) { T0[k] = 0; return true; } return false; }, from = PETF.on ? PETF : p, t = p.target && !p.target.dead ? p.target : null;
-  const aim = () => Math.atan2(t.y - (t.hy || 10) - (from.y - 12), t.x - from.x);
-  // Round 107: a pet that acts shows it: the follower hops, with a small burst in its own colour and a quiet sound.
-  const act = (id, ramp, snd, o) => { if (PETF.on && petShown() === id) PETF.hop = 0.24; if (ramp) vemit(from.x, from.y - 10, { n: 5, ramp, sp: 30, up: 30, life: 0.4, size: 2, glow: 4 }); if (snd) sfx(snd, { gap: 0.3, bus: 'sfx', ...o }); };
-  if (pet('nailfinch') && every('finch', 1.5)) { if (t) { spawnBolt(from.x, from.y - 12, aim(), false); act('nailfinch', 'iron', 'chirp', { gap: 4.4 }); } else T0.finch = 1.5; }
-  if (pet('votivewisp') && every('wisp', 5)) { if (t) { for (const k of [-1, 0, 1]) spawnBolt(from.x, from.y - 12, aim() + k * 0.18, false); act('votivewisp', 'holy', 'cast', { vol: 0.2, rate: 1.5 }); } else T0.wisp = 5; }
-  if (pet('censermouse') && every('mouse', 1)) { const fs = nearestFoes(from.x, from.y, 6, 75); for (const e of fs) { vemit(e.x, e.y - (e.hy || 10), { n: 2, ramp: 'fire', sp: 18, up: 26, life: 0.45, size: 2, glow: 4 }); e.burn = Math.max(e.burn || 0, T.thurible.burn.time); } if (fs.length) act('censermouse', 'fire', 'puff', { gap: 3 }); } // round 137: embers on each foe it touches, a soft puff (the Saint's censer already lights most foes near him)
-  if (pet('almshound') && every('hound', 2)) { const e = nearestFoes(p.x, p.y, 1, 80)[0]; if (e) { const [lo, hi] = T.crossbow.dmg; hurtEnemy(e, rand(lo, hi) * MELEE.k, false, 0, 0, 40, { color: PAL.cloth0 }); if (!e.boss) e.bound = Math.max(e.bound || 0, 0.5); pfxHit(e.x, e.y - (e.hy || 10), false, 'holy', true); act('almshound', null, 'mswing', { vol: 0.2, rate: 1.3 }); } else T0.hound = 2; }
-  if (pet('bellcrow') && every('crow', 8)) { const fs = nearestFoes(p.x, p.y, 12, 100).filter((e) => !e.boss); if (fs.length) { for (const e of fs) e.bound = Math.max(e.bound || 0, 1); rings.push({ x: p.x, y: p.y - 10, t: 0, max: 0.5, r: 100, color: '232,56,63', flat: true }); act('bellcrow', 'blood', 'die_vermin0', { vol: 0.3, rate: 1.4, bus: 'sfx' }); } else T0.crow = 8; } // round 121: the Night Raven's cry, in red
-  if (pet('lamb') && every('lamb', 4) && p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.01); act('lamb', null, 'bleat', { gap: 11.5 }); rings.push({ x: p.x, y: p.y - 4, t: 0, max: 0.5, r: 26, color: '120,220,130', flat: true }); vemit(p.x, p.y - 12, { n: 4, ramp: 'life', sp: 14, up: 40, life: 0.6, size: 2, glow: 4, spread: 6 }); }
+  if (pet('adder') && p.hp > p.maxHp * 0.5 && !tut.on) p.hp = Math.max(1, Math.floor(p.maxHp * 0.5));
 }
-// A pet as a list icon: its 36 px sprite at two thirds, feet a little under the ring's centre.
 // Round 220: eight frames of going and eight of standing (`<id>_idle`: 0 to 3 breathing, 4 to 7 something it does now and
 // then). t runs on; a moth, the wisp and the cherub never settle and hang on slower wings.
 function petStand(id, t) { if (!SPR.pets.anims[`${id}_idle`]) return [id, Math.floor(t * 9) % 8]; const c = t % 6.2; return [`${id}_idle`, c < 5.4 ? Math.floor(c * 3) % 4 : 4 + Math.min(3, Math.floor((c - 5.4) * 5))]; }
-function petIcon(id, x, y, fr = 0, k = 0.67) { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k); if (SPR.pets.anims[`${id}_idle`]) spr('pets', `${id}_idle`, fr, 0, 0); else spr('pets', id, fr * 2, 0, 0); ctx.restore(); }
+// Round 229: a collar and a bell from level 3 (sheet pets2), a mantle and a gold ring at level 6 (pets3).
+const petLook = (lv) => { const s = lv >= PET_MAX ? 'pets3' : lv >= 3 ? 'pets2' : 'pets'; if (s === 'pets' || got(s)) return s; void IMG[s]; return 'pets'; }; // a sheet not here yet is sent for
+function petIcon(id, x, y, fr = 0, k = 0.67, lv = petLv(id)) { const s = petLook(lv); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k); if (SPR[s].anims[`${id}_idle`]) spr(s, `${id}_idle`, fr, 0, 0); else spr(s, id, fr * 2, 0, 0); ctx.restore(); }
+function petPose(id, t, x, y, k, lv, o = {}) { const [an, fr] = petStand(id, t); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k); spr(petLook(lv), an, fr, 0, 0, o); ctx.restore(); }
 function drawPet() {
   const id = petShown(); if (!id || !PETF.on || !SPR.pets || !SPR.pets.anims[id]) return; const F = PET_BY[id].fly, sits = !!SPR.pets.anims[`${id}_idle`], go = PETF.moving || (F && (!sits || PETF.air > 0)), [an, fr] = go ? [id, Math.floor(PETF.ph || 0)] : petStand(id, PETF.t);
-  const down = go && F && sits ? Math.round((1 - PETF.air) * (id === 'rubricowl' ? 4 : 8)) : 0, hop = PETF.hop > 0 ? Math.round(Math.sin((1 - PETF.hop / 0.24) * Math.PI) * 6) : 0;
-  spr('pets', an, fr, PETF.x, PETF.y + down - hop, { flip: PETF.face < 0 });
+  const down = go && F && sits ? Math.round((1 - PETF.air) * (id === 'rubricowl' ? 4 : 8)) : 0; spr(petLook(petLv(id)), an, fr, PETF.x, PETF.y + down, { flip: PETF.face < 0 });
 }
 // The Tithe Cat: a foe may drop an Indulgence.
-function maybeIndul(e, ch) { if (autoSkip() || !pet('tithecat') || game.yard || e.minion || e.illusion || rng() >= ch) return; drops.push({ kind: 'indul', x: e.x, y: e.y, z: 8, vx: rand(-40, 40), vy: rand(-20, 30), vz: rand(90, 140), t: 0 }); }
+function maybeIndul(e, ch) { if (!pv('indul') || autoSkip() || game.yard || e.minion || e.illusion || rng() >= ch * pv('indul') / 100) return; drops.push({ kind: 'indul', x: e.x, y: e.y, z: 8, vx: rand(-40, 40), vy: rand(-20, 30), vz: rand(90, 140), t: 0 }); }
 function pickIndul() { SAVE.indul = indul() + 1; persist(); toast('INDULGENCE FOUND', 2.4); game.toastColor = '#d4b0ff'; sfx('find', { gap: 0.2, vol: 0.7 }); }
-// Round 105: the bag's PETS tab. The pets this character owns (battle first), each with EQUIP and FOLLOW, so the shop
-// is only for buying. Pages like the Rubrics tab.
+// ---- finding one (round 229; art in tools/models/den.mjs). About one descent in ten from Station IV holds a caged one, whose keepers come
+// when the cage is opened, or a nest: it runs if the Saint moves while it looks up, once to another nest, then for good. On some trips
+// through a region three tracks lead to a nest. State: room.den, kept in run.den and SAVE.suspend. Everything from whash.
+const PET_FIND = { odds: [0.62, 0.3, 0.08], sure: 10, region: 0.16, near: 150, reach: 26, calm: [0.75, 1.35], turn: 0.4, look: [0.8, 1.3] };
+function petRoll(seed, salt) {
+  const L = myPets().filter((P) => petLv(P.id) < PET_MAX); if (!L.length) return null; const u = whash(seed, salt, 229), O = PET_FIND.odds; let r = (SAVE.petDry || 0) + 1 >= PET_FIND.sure || u > 1 - O[2] ? 2 : u > O[0] ? 1 : 0;
+  while (r > 0 && !L.some((P) => P.r === r)) r--; const C = L.filter((P) => P.r === r), D = C.length ? C : L; return D[Math.floor(whash(seed, salt, 230) * D.length)].id;
+}
+const denPic = (M) => (x, y) => { if (M.here) petPose(M.id, game.time + M.ph, x, y - (M.kind === 'cage' ? 10 : 3), 1, petLv(M.id), { flip: M.face < 0, white: false }); };
+function denNest(M, p) { M.kind = 'nest'; Object.assign(M, { x: p.x, y: p.y, room: p.room0 || roomOf(p.x, p.y), p, here: true, face: 1, look: 'calm', lt: 1, ph: M.ph || 0, seen: 0, st: 'nest' }); const draw = denPic(M), n = M.tries || 0; p.over = () => { if ((M.tries || 0) === n) draw(p.x, p.y); spr('den', 'nestf', 0, p.x, p.y); }; }
+const NEST = { kind: 'den', sheet: 'den', anim: 'nest', frame: 0, solid: false };
+function denBuild(seed, S) {
+  const R0 = game.run, was = S && S.den, force = game.nextPet; game.nextPet = null; room.den = null; if (!SPR.den || tut.on || R0.story != null || R0.vigil || R0.under || R0.yard || R0.hall || R0.cell) return;
+  if (room.region) return denTrail(seed, force); if (!force && !was && !evOn('pet')) return; if (was && was.st === 'done') { R0.den = was; return; }
+  const id = was ? was.id : petRoll(seed, 1); if (!id) return; const kind = was ? was.kind : ['cage', 'nest'].includes(force) ? force : whash(seed, 5, 229) < 0.5 ? 'cage' : 'nest', tries = was ? was.tries || 0 : 0, M = { id, kind, tries, foes: [], t: 0, ph: whash(seed, 6, 229) * 6, met: false, face: 1 };
+  if (kind === 'nest') { const p = quietSpot(seed, 229 + tries, S, (x, y) => ({ ...NEST, x, y, tiles: [] })); if (!p) return; denNest(M, p); }
+  else {
+    const p = quietSpot(seed, 229, S, (x, y) => ({ kind: 'den', sheet: 'den', anim: 'cage', frame: 0, x, y, solid: true })); if (!p) return; Object.assign(M, { x: p.x, y: p.y, p, room: p.room0, st: 'shut', here: true }); const draw = denPic(M); p.over = () => { draw(p.x + (p.shx || 0), p.y); spr('den', 'cagef', p.frame, p.x + (p.shx || 0), p.y); };
+    room.interact.push({ x: p.x, y: p.y + 14, r: 42, lift: 78, label: 'OPEN', icon: 'use', hunt: true, get done() { return M.st !== 'shut'; }, use: () => denOpen(M) }); room.lights.push({ x: p.x, y: p.y - 26, r: 56 * WS, c: 'gold', a: 0.4, flick: 0.5 });
+  }
+  room.den = M; R0.den = { id, kind, tries, st: M.st };
+}
+const denSave = (M) => { game.run.den = { id: M.id, kind: M.kind, tries: M.tries || 0, st: ['done', 'gone'].includes(M.st) ? 'done' : M.kind === 'cage' ? 'shut' : 'nest' }; };
+function denOpen(M) { // the noise brings its keepers
+  M.st = 'call'; M.t = 0; const p = M.p; p.frame = 1; p.lurk = 1; sfxAt('chain', p.x, p.y, { rate: 0.8, vol: 1.3, gap: 0 }); later(0.35, () => sfxAt('chain_drag', p.x, p.y, { rate: 1.2, vol: 1.1, gap: 0 }));
+  later(1.1, () => { if (room.den !== M || M.st !== 'call') return; const n0 = enemies.length, el = ELITE_POOL[Math.floor(whash(game.run.seed, 7, 229) * ELITE_POOL.length)]; let q = [p.x + 60, p.y + 10]; for (let k = 0; k < 24; k++) { const a = k * 2.4, d = 90 - k, x = p.x + Math.cos(a) * d, y = p.y + 14 + Math.sin(a) * d * 0.6; if (!solidAt(x, y) && Math.hypot(x - player.x, y - player.y) > 46 && clearWalk(p.x, p.y + 20, x, y)) { q = [x, y]; break; } }
+    spawnPack(el, 'elite', q[0], q[1], 2 + (curDiff().aff || 0), M.room ? M.room.id : 0); let i = 0; for (const e of enemies.slice(n0)) { Object.assign(e, { asleep: false, state: 'spawn', t: 0, spawnDelay: 0.4 + i * 0.16, arr: { kind: 'grave', p: null, on: true, c: 0, i, wait: 0.4 + i * 0.16 } }); i++; M.foes.push(e); }
+    rareFoes(M, 3, 60, 120); M.st = 'fight'; toast('ITS KEEPERS HEARD YOU.', 2.4); game.toastColor = PAL.blood0; sfx('elite', { gap: 1, vol: 0.7 }); });
+}
+function denTake(M) { M.st = 'done'; M.here = false; denSave(M); SAVE.petDry = PET_BY[M.id].r === 2 ? 0 : (SAVE.petDry || 0) + 1; vemit(M.x, M.y - 14, { n: 16, ramp: 'gold', sp: 60, up: 30, life: 0.7, size: 2, glow: 6 }); later(0.35, () => petGain(M.id)); }
+function denStartle(M) {
+  const p = player, a = Math.atan2(M.y - p.y, (M.x - p.x) || 1); M.here = false; M.tries = (M.tries || 0) + 1; M.run = { id: M.id, x: M.x, y: M.y, a, t: 0 }; sfxAt('chirp', M.x, M.y, { rate: 1.5, vol: 1.2, gap: 0 }); kickDust(M.x, M.y, Math.cos(a), Math.sin(a), 8); M.met = false;
+  if (M.tries < 2) { const sd = game.run.seed, was = M.p; let q = room.region ? null : quietSpot(sd, 230, null, (x, y) => ({ ...NEST, x, y, tiles: [] })); if (room.region) { const L = room.marks.filter((m) => m.kind !== 'door' && Math.hypot(m.x - M.x, m.y - M.y) > 260).sort((b, c) => Math.hypot(b.x - M.x, b.y - M.y) - Math.hypot(c.x - M.x, c.y - M.y)); for (const m of L) { q = huntSpot(m.x, m.y, 47, NEST); if (q) { room.props.push(q); break; } } }
+    if (q && q !== was) { denNest(M, q); M.met = true; denSave(M); toast('IT RAN. ITS NEW NEST IS ON THE MAP.', 3.2); game.toastColor = PAL.gold1; return; } }
+  M.st = 'gone'; denSave(M); toast('IT IS GONE.', 2.4);
+}
+const DIR8 = ['EAST', 'SOUTH-EAST', 'SOUTH', 'SOUTH-WEST', 'WEST', 'NORTH-WEST', 'NORTH', 'NORTH-EAST'], dirWord = (x0, y0, x1, y1) => DIR8[(Math.round(Math.atan2(y1 - y0, x1 - x0) / (Math.PI / 4)) + 8) % 8];
+function denTrail(seed, force) { // three tracks from landmark to landmark, then the nest
+  if (!room.marks || (!force && (room.odd || (room.hunt && (room.hunt.signs.length || room.hunt.bait)) || whash(seed, 8, 229) >= PET_FIND.region))) return; const id = petRoll(seed, 1); if (!id) return;
+  const L = room.marks.filter((m) => m.kind !== 'door'); if (L.length < 4) return; const way = [L.splice(Math.floor(whash(seed, 9, 229) * L.length), 1)[0]]; while (way.length < 5 && L.length) { const a = way[way.length - 1]; L.sort((b, c) => Math.hypot(b.x - a.x, b.y - a.y) - Math.hypot(c.x - a.x, c.y - a.y)); way.push(L.shift()); }
+  const spots = []; for (const m of way) { if (spots.length > 3) break; const last = spots.length === 3, q = huntSpot(m.x, m.y, 40 + spots.length, last ? NEST : { kind: 'dentrack', sheet: 'den', anim: 'track', frame: spots.length }); if (!q) continue; room.props.push(q); spots.push(q); } if (spots.length < 4) { room.props = room.props.filter((q) => !spots.includes(q)); return; }
+  const M = room.den = { id, kind: 'nest', st: 'trail', tries: 0, foes: [], t: 0, ph: whash(seed, 6, 229) * 6, n: 0, prints: [], x: spots[3].x, y: spots[3].y }; const SAY = ['A TUFT OF FUR ON THE THORNS.', 'FRESH SCRATCHES ON THE POST.', 'A BONE, PICKED CLEAN.'];
+  spots.slice(0, 3).forEach((q, i) => { const it = { x: q.x, y: q.y + 6, r: 36, label: 'LOOK', icon: 'talk', hunt: true, use: () => { it.done = true; it.hunt = false; const to = spots[i + 1], a = Math.atan2(to.y - q.y, to.x - q.x); M.n++; sfxAt('chirp', q.x + Math.cos(a) * 200, q.y + Math.sin(a) * 200, { rate: 0.9, vol: 0.8, gap: 0 });
+    for (let k = 0; k < 13; k++) { const d = 24 + k * 12, w = Math.sin(k * 0.7) * 5, s = k % 2 ? 3 : -3, x = q.x + Math.cos(a) * d - Math.sin(a) * (w + s), y = q.y + 6 + Math.sin(a) * d * 0.95 + Math.cos(a) * (w + s); if (!solidAt(x, y)) M.prints.push([x, y, 1 - k / 15]); } toast(`${SAY[i]} THE PRINTS GO ${dirWord(q.x, q.y, to.x, to.y)}.`, 4); game.toastColor = PAL.gold1; tell('den'); } }; spotReach(it); room.interact.push(it); });
+  denNest(M, spots[3]); M.met = false;
+}
+function denTick(dt) {
+  const M = room.den, p = player; if (M.run && (M.run.t += dt) > 1.1) M.run = null; if (!p || p.hp <= 0) return; const d = Math.hypot(M.x - p.x, M.y - p.y);
+  if (!M.met && M.here && d < 150) { M.met = true; tell(M.kind === 'cage' ? 'cage' : 'nest'); }
+  if (M.kind === 'cage') {
+    M.t += dt; if (M.here && M.st === 'shut' && M.t > 5 && d < 260) { M.t = -rand(0, 3); M.p.lurk = 0.3; M.face = p.x < M.x ? -1 : 1; sfxAt('chain', M.x, M.y, { rate: 1.4, vol: 0.5, gap: 0 }); }
+    if (M.st === 'fight' && M.foes.length && allDown(M.foes)) { M.st = 'won'; M.p.frame = 2; sfxAt('gate_open', M.x, M.y, { rate: 1.3, vol: 0.9, gap: 0 }); } if (M.st === 'won' && d < 130 && !enemies.some((e) => !e.dead && !e.asleep && e.state !== 'spawn' && Math.hypot(e.x - p.x, e.y - p.y) < 200)) denTake(M); return;
+  }
+  if (M.st !== 'nest' || autoRun()) return; const going = p.dashT > 0 || Math.hypot(p.x - (M.px ?? p.x), p.y - (M.py ?? p.y)) > 14 * dt; M.px = p.x; M.py = p.y;
+  M.on = d < PET_FIND.near && !enemies.some((e) => !e.dead && !e.asleep && e.state !== 'spawn' && Math.hypot(e.x - M.x, e.y - M.y) < 260); if (!M.on) { M.look = 'calm'; M.lt = M.l0 = 1; return; }
+  if ((M.lt -= dt) <= 0) { const r = (a) => a[0] + Math.random() * (a[1] - a[0]); if (M.look === 'calm') { M.look = 'turn'; M.lt = PET_FIND.turn; M.face = p.x < M.x ? -1 : 1; sfxAt('chirp', M.x, M.y, { rate: 0.9, vol: 0.7, gap: 0 }); } else if (M.look === 'turn') { M.look = 'look'; M.lt = r(PET_FIND.look); } else { M.look = 'calm'; M.lt = r(PET_FIND.calm); M.face *= -1; } M.l0 = M.lt; }
+  if (M.look === 'look' && going) return denStartle(M); if (p.dashT > 0 && d < 110) return denStartle(M); if (d < PET_FIND.reach && M.look !== 'look') denTake(M);
+}
+function drawDenGround() { const M = room.den; if (M && M.prints) for (const [x, y, a] of M.prints) spr('den', 'print', PET_BY[M.id].fly ? 1 : ['adder', 'chrismsnail', 'bookworm'].includes(M.id) ? 2 : 0, x, y, { alpha: 0.35 + 0.5 * a }); }
+function drawDenAir() {
+  const M = room.den; if (!M) return; if (M.run) { const r = M.run, u = r.t / 1.1, d = r.t * 190; spr('pets', r.id, Math.floor(r.t * 22) % 8, r.x + Math.cos(r.a) * d, r.y + Math.sin(r.a) * d * 0.8, { flip: Math.cos(r.a) < 0, alpha: Math.min(1, 2 - u * 2) }); }
+  if (M.on && M.st === 'nest' && M.here) { const c = M.look === 'calm' ? PAL.moss0 || '#b6d36a' : M.look === 'turn' ? PAL.gold1 : PAL.blood0, y = M.y - (PET_BY[M.id].fly ? 50 : 42); ctx.globalAlpha = 0.4; dial(M.x, y, 3, 7, 1, c); ctx.globalAlpha = 1; dial(M.x, y, 3, 7, Math.max(0.02, M.lt / M.l0), c); if (M.look === 'look') { const j = Math.floor(game.real * 10) % 2; px2(M.x - 1, y - 14 - j, '232,56,63', 1, 2); px2(M.x - 1, y - 17 - j, '232,56,63', 1, 2); px2(M.x - 1, y - 20 - j, '232,56,63', 1, 2); } }
+}
+// ---- the bag's PETS page: every pet of this class on the left (owned ones first), and the picked one on the right in the middle of its ring.
 function petEquip(P) {
   const E = petEq(), k0 = E[P.kind].indexOf(P.id);
   if (k0 >= 0) { E[P.kind][k0] = null; if (E.show === P.id) E.show = null; }
-  else { const k = E[P.kind].indexOf(null); if (k < 0) { toast(`BOTH ${P.kind === 'battle' ? 'BATTLE' : 'DROP'} SLOTS ARE FULL. UNEQUIP ONE FIRST.`, 2.2); return false; } E[P.kind][k] = P.id; E.show = E.show || P.id; }
+  else { const k = E[P.kind].indexOf(null); if (k < 0) { toast(`BOTH ${PET_KIND[P.kind]} SLOTS ARE FULL. UNEQUIP ONE FIRST.`, 2.2); return false; } E[P.kind][k] = P.id; E.show = E.show || P.id; }
   PETF.on = false; applyGear(); persist(); sfx('learn', { gap: 0.15, vol: 0.5 }); return true;
 }
+const petBag = () => (game.petBag ||= { sel: null, scroll: 0, node: -1 });
+const petBagList = () => { const on = petsOn(), k = (P) => (on.includes(P.id) ? 0 : petHas(P.id) ? 2 : 4) + (P.kind === 'drop' ? 1 : 0); return myPets().map((P, i) => [k(P), -petLv(P.id), -P.r, i, P]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]).map((q) => q[4]); };
 function petBagGeo(L) {
-  const x0 = L.x0 + 12, top = L.y0 + 48, w = L.pw - 24, bot = L.y0 + L.ph - 32, rh = 40, per = Math.max(1, Math.floor((bot - top) / rh)), own = petsOwned();
-  const list = [...myPets('battle'), ...myPets('drop')].filter((P) => own.includes(P.id)), pages = Math.max(1, Math.ceil(list.length / per)), I = game.inv; I.ppage = Math.max(0, Math.min(pages - 1, I.ppage || 0));
-  const cell = (j) => ({ x: x0, y: top + j * rh, w, h: rh - 3 });
-  return { list, per, pages, cell, eq: (j) => { const c = cell(j); return { x: c.x + c.w - 66, y: c.y + 3, w: 62, h: 15 }; }, fol: (j) => { const c = cell(j); return { x: c.x + c.w - 66, y: c.y + 20, w: 62, h: 15 }; },
-    shop: { x: L.x0 + L.pw - 12 - 90, y: L.y0 + L.ph - 26, w: 90, h: 18 }, prev: { x: x0, y: L.y0 + L.ph - 26, w: 26, h: 18 }, next: { x: x0 + 60, y: L.y0 + L.ph - 26, w: 26, h: 18 } };
+  const x0 = L.x0 + 10, y0 = L.y0 + 32, w = L.pw - 20, h = L.ph - 42, lw = Math.round(w * (L.pw > 520 ? 0.38 : 0.4)), L2 = { ...L, list: { x: x0, y: y0, w: lw - 8 } }, C = { x: x0 + lw, y: y0, w: w - lw, h }, B0 = petBag(), order = B0.order && B0.order.length === petBagList().length ? B0.order : petBagList(), Gm = gearGeo(L2, B0, order.length);
+  const ah = Math.max(98, Math.min(142, C.h - 104)), cx = C.x + (C.w >> 1), cy = C.y + 1 + (ah >> 1), ry = (ah >> 1) - 15, rx = Math.min(C.w / 2 - 20, Math.round(ry * 1.75));
+  const node = (i) => { const a = i / 8 * Math.PI * 2 - Math.PI / 2, g = i % 4 === 0 && (i === 0 || i === 4); return { x: Math.round(cx + Math.cos(a) * rx), y: Math.round(cy + Math.sin(a) * ry), r: g ? 12 : 10 }; }, bw = Math.floor((C.w - 18) / 2), by = C.y + C.h - 25;
+  return { L2, C, Gm, order, ah, cx, cy, rx, ry, node, btnA: { x: C.x + 6, y: by, w: bw, h: 20 }, btnB: { x: C.x + 12 + bw, y: by, w: bw, h: 20 } };
+}
+function petPips(x, y, lv, col) { for (let i = 0; i < PET_MAX; i++) { ctx.fillStyle = PAL.outline; ctx.fillRect(x + i * 6, y, 5, 5); ctx.fillStyle = i < lv ? col : '#2a3145'; ctx.fillRect(x + i * 6 + 1, y + 1, 3, 3); } }
+const petBagSel = (order) => { const B0 = petBag(); if (!order.some((P) => P.id === B0.sel)) B0.sel = (order[0] || {}).id; return PET_BY[B0.sel]; };
+function petRow(P, r, sel, B, right, shop = false) {
+  const small = { small: true, outline: null }, R = PET_RAR[P.r], lv = petLv(P.id), lit = lv || shop, eq = pet(P.id), tx = r.x + 31, T0 = (s0, x0, y0, c0, o0) => { if (y0 >= B.y - 1 && y0 + 9 <= B.y + B.h) text(s0, x0, y0, c0, o0); };
+  storeRowBar(r, sel, eq); storeRing(r.x + 15, r.y + r.h / 2, lit ? R.col : 'rgba(120,132,156,0.6)'); ctx.globalAlpha = lit ? 1 : 0.4; petIcon(P.id, r.x + 15, r.y + r.h / 2 + 8, eq ? Math.floor(game.real * 3) % 4 : 0); ctx.globalAlpha = 1;
+  T0(fitText(P.hero ? heroText(P.name) : P.name, r.x + r.w - right - 6 - tx - (sel ? 10 : 0)), tx, r.y + 4, lit ? R.col : PAL.stone1, { bold: sel }); if (lv && petFree(P.id)) { ctx.fillStyle = PAL.outline; ctx.fillRect(r.x + 1, r.y + 1, 6, 6); ctx.fillStyle = PAL.blood0; ctx.fillRect(r.x + 2, r.y + 2, 4, 4); }
+  if (lv) { petPips(tx, r.y + 19, lv, R.col); if (eq) T0('EQUIPPED', tx + 42, r.y + 17, PAL.gold1, small); } else T0(shop ? `${R.name}${P.hero ? `, ${heroName(P.hero)} ONLY` : ''}` : `${PET_KIND[P.kind]} PET`, tx, r.y + 17, PAL.stone2, small);
+}
+function petScroll(Gm, S, n) { const B = Gm.box; if (Gm.max <= 0) return; const th = Math.max(16, B.h * B.h / (n * FORGE_RH)), ty = B.y + (B.h - th) * (S.scroll / Gm.max); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(B.x + B.w - 3, B.y, 3, B.h); ctx.fillStyle = `rgba(${STORE_RGB},0.8)`; ctx.fillRect(B.x + B.w - 3, Math.round(ty), 3, Math.round(th)); }
+function drawPetRing(P, Q, pick) { // the eight steps and the band that joins them
+  const R = petRing(P), t = petSteps(P.id), rgb = PET_RAR[P.r].rgb; for (let i = 0; i < 8; i++) { const a = Q.node(i), b = Q.node((i + 1) % 8), on = t.includes(i) && t.includes((i + 1) % 8), n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2), a0 = i / 4 * Math.PI - Math.PI / 2; for (let k = 0; k <= n; k++) { const u = a0 + k / n * Math.PI / 4, x = Q.cx + Math.cos(u) * Q.rx, y = Q.cy + Math.sin(u) * Q.ry; px2(x - 1, y - 1, '7,9,15', 1, 4); } for (let k = 0; k <= n; k++) { const u = a0 + k / n * Math.PI / 4; px2(Q.cx + Math.cos(u) * Q.rx, Q.cy + Math.sin(u) * Q.ry, on ? '255,209,85' : '70,80,106', 1, 2); } }
+  R.forEach((q, i) => { const p = Q.node(i), has = t.includes(i), open = petStepOpen(P.id, i), beat = open && Math.floor(game.real * 2.4) % 2; if (i === pick) storeRing(p.x, p.y, PAL.white, p.r + 3); storeRing(p.x, p.y, has ? PAL.gold1 : open ? (beat ? `rgb(${rgb})` : '#8f98ae') : '#434a60', p.r); ctx.save(); ctx.globalAlpha = has || open ? 1 : 0.42; petStepIcon(q.k, p.x, p.y, p.r - 1); ctx.restore(); });
+}
+const PET_STEP_PIC = { gear: ['loot', 'item', 2], ember: ['loot', 'emberstone', 0], keys: ['loot', 'vkey', 0], chrism: ['loot', 'chrism', 0], orbdrop: ['loot', 'globe', 0] };
+function petStepIcon(k, x, y, r) {
+  const m = (f, s) => { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(s, s); f(); ctx.restore(); };
+  if (k === 'indul') return m(() => sprC('pets', 'indul', 0, 0, 0), 0.8); if (k === 'rubric') return m(() => rubIcon('might', 1, 0, 0), 0.62); if (k === 'test') return m(() => testIcon(0, 0), 0.62); if (k === 'gems') return m(() => sprC('gems', 'gem', 2, 0, 0), 0.7);
+  if (k === 'glass') return m(() => sprC('window', 'emb', 1, 0, 0), 0.8); if (k === 'cards') return stampIcon('g_omen', x, y, 'violet'); if (k === 'ingr') return m(() => sprC('loot', 'ingr', 1, 0, 0), 0.62); const q = PET_STEP_PIC[k];
+  if (q && SPR[q[0]].anims[q[1]]) { const f = frameOf(q[0], q[1], q[2]); return m(() => sprC(q[0], q[1], q[2], 0, 0), Math.min(1, r * 1.9 / Math.max(f.w, f.h))); } talIcon(TAL_KEY_ICON[k] || k, x, y, r);
 }
 function renderBagPets(L) {
-  const small = { small: true, outline: null }, G0 = petBagGeo(L), I = game.inv, E = petEq(), shown = petShown(), n = (k) => E[k].filter(Boolean).length;
-  text(`Battle slots in use: ${n('battle')} of ${PET_SLOTS}. Drop slots in use: ${n('drop')} of ${PET_SLOTS}.`, L.x0 + 12, L.y0 + 34, PAL.stone1, small);
-  if (!G0.list.length) wrapW('YOU OWN NO PETS YET. THE SHOP SELLS THEM FOR INDULGENCES.', L.pw - 24, true).forEach((l, i) => text(l, L.x0 + 12, L.y0 + 52 + i * 11, PAL.stone2, small));
-  G0.list.slice(I.ppage * G0.per, (I.ppage + 1) * G0.per).forEach((P, j) => {
-    const c = G0.cell(j), eq = E[P.kind].includes(P.id), tw = c.w - 34 - 74;
-    rowPlate(c, eq, STORE_RGB, eq); storeRing(c.x + 17, c.y + c.h / 2, eq ? PAL.gold1 : `rgb(${STORE_RGB})`, 12); petIcon(P.id, c.x + 17, c.y + c.h / 2 + 9, eq ? Math.floor(game.real * 5) % 4 : 0, 0.75);
-    text(`${P.name}`, c.x + 34, c.y + 3, eq ? PAL.gold1 : PAL.white, { ...small, bold: true }); text(P.kind === 'battle' ? 'BATTLE PET' : 'DROP PET', c.x + 34 + textW(P.name, 1, true) + 12, c.y + 3, PAL.stone2, small);
-    wrapW(heroText(P.text), tw, true).slice(0, 2).forEach((l, i) => text(l, c.x + 34, c.y + 14 + i * 10, PAL.cloth1, small));
-    invButton(G0.eq(j), eq ? 'UNEQUIP' : 'EQUIP', eq ? PAL.stone4 : PAL.gold3, true); invButton(G0.fol(j), shown === P.id ? 'FOLLOWS YOU' : 'FOLLOW ME', PAL.stone4, eq && shown !== P.id);
-  });
-  if (G0.pages > 1) { invButton(G0.prev, '<', PAL.stone4, I.ppage > 0); invButton(G0.next, '>', PAL.stone4, I.ppage < G0.pages - 1); text(`${I.ppage + 1}/${G0.pages}`, G0.prev.x + 43, G0.prev.y + 5, PAL.stone1, { ...small, align: 'center' }); }
-  invButton(G0.shop, 'OPEN SHOP', PAL.crimson3, true); whereBtn(G0.shop.x - 8, G0.shop.y + 2, 'pets');
+  const small = { small: true, outline: null }, B0 = petBag(), Q = petBagGeo(L), P = petBagSel(Q.order), E = petEq(), n = (k) => E[k].filter(Boolean).length, C = Q.C, B = Q.Gm.box; B0.order = Q.order;
+  listPanel(Q.L2, STORE_RGB, `POWER ${n('battle')}/${PET_SLOTS}`, `FINDER ${n('drop')}/${PET_SLOTS}`); ctx.save(); ctx.beginPath(); ctx.rect(B.x - 2, B.y - 1, B.w + 4, B.h + 2); ctx.clip();
+  Q.order.forEach((q, i) => { const r = Q.Gm.row(i); if (r.y + r.h >= B.y && r.y <= B.y + B.h) petRow(q, r, q === P, B, 4); }); ctx.restore(); petScroll(Q.Gm, B0, Q.order.length); inset(C.x, C.y, C.w, C.h); if (!P) return;
+  const lv = petLv(P.id), R = PET_RAR[P.r], eq = pet(P.id), at = B0.node, step = at >= 0 && petRing(P)[at], taken = petSteps(P.id).includes(at), free = petFree(P.id);
+  dollAlcove(C.x, C.y + 1, C.w, Q.ah); if (lv) glowRGB(Q.cx, Q.cy, 50, R.rgb, 0.16); ctx.globalAlpha = lv ? 1 : 0.45; petPose(P.id, game.real, Q.cx, Q.cy + Q.ry - (P.id === 'hart' ? 0 : 11), 2, Math.max(1, lv)); ctx.globalAlpha = 1; drawPetRing(P, Q, at);
+  let y = C.y + Q.ah + 5; const bot = Q.btnA.y - 3, line = (s, c) => { for (const l of wrapW(s, C.w - 14, true)) { if (y + 9 > bot) return; text(l, C.x + 7, y, c, small); y += 10; } };
+  if (step) {
+    text(step.great ? 'GREAT STEP' : 'STEP', C.x + 7, y, PAL.gold1, { bold: true }); text(taken ? 'TAKEN' : !lv ? 'NOT YOURS YET' : free ? `${free} TO TAKE` : lv < PET_MAX ? `NEXT AT LEVEL ${lv + 1}` : 'NONE LEFT', C.x + C.w - 7, y + 1, taken ? PAL.flame1 : PAL.stone1, { ...small, align: 'right' }); y += 13; line(petTxt(step.k, step.v), PAL.cloth0); if (!taken && lv && free && !petStepOpen(P.id, at)) line('TAKE A STEP BESIDE ONE YOU HAVE.', PAL.stone1);
+    invButton(Q.btnA, 'BACK', PAL.stone4, true); if (taken) invButton(Q.btnB, `RESET: ${petReset(P.id)} GOLD`, PAL.stone4, (SAVE.gold || 0) >= petReset(P.id)); else invButton(Q.btnB, 'TAKE IT', PAL.gold3, petStepOpen(P.id, at)); return;
+  }
+  text(fitText(heroText(P.name), C.w - 70), C.x + 7, y, R.col, { bold: true }); text(lv ? `LEVEL ${lv}` : R.name, C.x + C.w - 7, y + 1, lv ? PAL.gold1 : PAL.stone1, { ...small, align: 'right' }); y += 13; if (P.rule) line(heroText(P.rule), PAL.gold0); line(petLine(P), PAL.cloth0);
+  const q = pairOf(P.id), o = PET_BY[q.a === P.id ? q.b : q.a], on = pet(q.a) && pet(q.b); const t0 = `WITH THE ${heroText(o.name)}: ${statsTxt(q.s)}`, fits = y + wrapW(t0, C.w - 14, true).length * 10 - 1 <= bot; if (!fits && y + 9 > bot) game.petCut = P.id; line(fits ? t0 : `ITS PAIR: THE ${heroText(o.name)}.`, on ? PAL.flame1 : PAL.stone1);
+  if (lv && lv < PET_MAX && y + 9 <= bot) { const D = petD(P.id); text(`${Math.floor(D.x).toLocaleString('en-US')} OF ${PET_KILLS[lv - 1].toLocaleString('en-US')} KILLS TO LEVEL ${lv + 1}`, C.x + 7, y, PAL.stone2, small); }
+  if (lv) { invButton(Q.btnA, eq ? (petShown() === P.id ? 'WALKS WITH YOU' : 'WALK WITH ME') : 'SHOP', PAL.stone4, !eq || petShown() !== P.id); invButton(Q.btnB, eq ? 'UNEQUIP' : 'EQUIP', eq ? PAL.stone4 : PAL.gold3, true); } else { invButton(Q.btnA, 'WHERE TO FIND', PAL.stone4, true); invButton(Q.btnB, 'SHOP', PAL.crimson3, true); }
 }
+const petReset = (id) => 2000 * petSteps(id).length;
 function bagPetsTap(L, x, y) {
-  const G0 = petBagGeo(L), I = game.inv, E = petEq();
-  if (G0.pages > 1) { if (inRect(G0.prev, x, y)) { I.ppage--; sfx('tap', { vol: 0.4 }); return; } if (inRect(G0.next, x, y)) { I.ppage++; sfx('tap', { vol: 0.4 }); return; } }
-  if (inRect(G0.shop, x, y)) { game.inv = null; return openStore(0, 'play'); }
-  G0.list.slice(I.ppage * G0.per, (I.ppage + 1) * G0.per).forEach((P, j) => {
-    if (inRect(G0.eq(j), x, y)) petEquip(P);
-    else if (inRect(G0.fol(j), x, y) && E[P.kind].includes(P.id) && petShown() !== P.id) { E.show = P.id; PETF.on = false; persist(); sfx('tap', { vol: 0.5 }); }
-  });
+  const B0 = petBag(), Q = petBagGeo(L), P = petBagSel(Q.order), E = petEq(); if (inRect(Q.Gm.box, x, y)) { Q.order.forEach((q, i) => { if (inRect(Q.Gm.row(i), x, y)) { if (B0.sel !== q.id) sfx('tap', { vol: 0.5 }); B0.sel = q.id; B0.node = -1; } }); return; } if (!P) return;
+  for (let i = 0; i < 8; i++) { const p = Q.node(i); if (Math.hypot(x - p.x, y - p.y) <= p.r + 5) { B0.node = B0.node === i ? -1 : i; sfx('tap', { vol: 0.5 }); return; } }
+  const at = B0.node; if (at >= 0) {
+    if (inRect(Q.btnB, x, y)) { if (petSteps(P.id).includes(at)) { const c = petReset(P.id); if ((SAVE.gold || 0) < c) return toast('NOT ENOUGH GOLD', 1.6); ask(named(`TAKE BACK EVERY STEP OF XNAMEAX FOR ${c.toLocaleString('en-US')} GOLD?`, heroText(P.name)), () => { if ((SAVE.gold || 0) < c) return; SAVE.gold -= c; petD(P.id).r = []; applyGear(); persist(); sfx('buy'); }, 'RESET'); } else if (petStepOpen(P.id, at)) { petD(P.id).r.push(at); applyGear(); persist(); sfx('learn'); } return; }
+    if (inRect(Q.btnA, x, y) || inRect({ x: Q.C.x, y: Q.C.y, w: Q.C.w, h: Q.ah }, x, y)) { B0.node = -1; sfx('tap', { vol: 0.4 }); } return;
+  }
+  const shop = () => { game.inv = null; B0.order = null; openStore(P.kind === 'drop' ? 1 : 0, 'play', P.id); }; if (inRect(Q.btnA, x, y)) { if (!petHas(P.id)) return openWhere('pets'); if (!pet(P.id)) return shop(); if (petShown() !== P.id) { E.show = P.id; PETF.on = false; persist(); sfx('tap', { vol: 0.5 }); } return; }
+  if (inRect(Q.btnB, x, y)) { if (!petHas(P.id)) return shop(); petEquip(P); }
 }
-// ---- the shop: BATTLE PETS, DROP PETS and INDULGENCES, in the forge's layout (a scrolling list, a showcase card).
-const STORE_TABS = ['BATTLE PETS', 'DROP PETS', 'INDULGENCES', 'SKINS'], STORE_RGB = '190,120,255';
-function openStore(tab = 0, back = 'play') { AUDIO.wantSkins(); game.store = { tab, sel: 0, scroll: 0, back }; game.state = 'store'; sfx('tap'); }
+// ---- a pet comes to you (state petnew).
+function petNewGeo() { const w = Math.min(300, W - 24), h = Math.min(236, H - 16), x = Math.round(W / 2 - w / 2), y = Math.round(H / 2 - h / 2); return { x, y, w, h, ah: h - 112, a: { x: x + 10, y: y + h - 28, w: (w >> 1) - 14, h: 20 }, b: { x: x + (w >> 1) + 4, y: y + h - 28, w: (w >> 1) - 14, h: 20 } }; }
+function renderPetNew() {
+  const N = game.petNew, Q = petNewGeo(), small = { small: true, outline: null }; if (!N) { game.state = 'play'; return; } const P = PET_BY[N.id], R = PET_RAR[P.r], u = Math.min(1, (game.real - N.t) / 0.5), cx = W >> 1; ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H); panelFrame(Q.x, Q.y, Q.w, Q.h, '_silver');
+  text(N.l0 ? `LEVEL ${N.l1}` : 'A NEW PET', cx, Q.y + 9, PAL.gold1, { align: 'center', title: true }); const ay = Q.y + 26; dollAlcove(Q.x + 8, ay, Q.w - 16, Q.ah); glowRGB(cx, ay + Q.ah / 2, 70, R.rgb, 0.34 * u); petPose(P.id, game.real, cx, ay + Q.ah - 8, 2, N.l1, { white: u < 0.35 });
+  let y = ay + Q.ah + 6; text(heroText(P.name), cx, y, R.col, { align: 'center', bold: true }); y += 12; text(`${R.name} ${PET_KIND[P.kind]} PET${N.l0 ? '' : `, LEVEL ${N.l1}`}`, cx, y, PAL.stone1, { ...small, align: 'center' }); y += 12;
+  const s = [P.rule && !N.l0 ? heroText(P.rule) : '', petLine(P, N.l1), N.l0 ? 'ITS RING HAS A NEW STEP.' : ''].filter(Boolean).join(' '); for (const l of wrapW(s, Q.w - 24, true)) { if (y + 9 > Q.a.y - 1) break; text(l, cx, y, PAL.cloth0, { ...small, align: 'center' }); y += 10; } invButton(Q.a, N.l0 ? 'ITS RING' : 'SEE ITS RING', PAL.stone4, true); invButton(Q.b, 'CLOSE', PAL.gold3, true);
+}
+function petNewTap(x, y) {
+  const N = game.petNew, Q = petNewGeo(); if (!N || game.real - N.t < 0.4) return; if (inRect(Q.a, x, y)) { Object.assign(petBag(), { sel: N.id, node: -1, order: null, scroll: 0 }); game.petNew = null; game.state = 'play'; if (N.back === 'store') game.store = null; hubEnter('play'); hubGo('pets'); sfx('tap'); return; }
+  if (inRect(Q.b, x, y) || !inRect(Q, x, y)) { game.state = N.back === 'store' && game.store ? 'store' : N.back === 'inv' && game.inv ? 'inv' : 'play'; game.petNew = null; sfx('tap'); }
+}
+// ---- the shop: POWER PETS and FINDER PETS for money, INDULGENCES, and SKINS for Indulgences, in the forge's layout.
+// Round 229: a pet costs PET_PRICE.first for its first copy and PET_PRICE.step more for each one after it. Copies found in play do not
+// raise the price. This page cannot take money: STORE_PAY is the one place a payment goes through. It gets { product, usd } and must
+// answer true only once the money has arrived (an app store, or a payment service with a server of ours that checks it). While it is
+// null the shop is a test: it says so, asks, and gives the pet for nothing. Never put card fields into this game.
+const STORE_TABS = ['POWER PETS', 'FINDER PETS', 'INDULGENCES', 'SKINS'], STORE_RGB = '190,120,255', PET_PRICE = { first: 1.99, step: 3 }; let STORE_PAY = null;
+const usd = (v) => `$${v.toFixed(2)}`, petBought = (id) => (petHas(id) && (SAVE.petD || {})[id] ? SAVE.petD[id].b || 0 : 0), petPrice = (id) => PET_PRICE.first + PET_PRICE.step * petBought(id);
+function petBuy(id) {
+  if (petLv(id) >= PET_MAX || game.paying) return; const v = petPrice(id), name = heroText(PET_BY[id].name), item = { product: `pet_copy_${petBought(id) + 1}`, usd: v, pet: id };
+  const go = async () => { game.paying = true; let ok = false; try { ok = STORE_PAY ? await STORE_PAY(item) === true : true; } catch { ok = false; } game.paying = false; if (!ok) return toast('THE PAYMENT DID NOT GO THROUGH. YOU WERE NOT CHARGED.', 3); sfx('buy'); petGain(id, true); };
+  if (STORE_PAY) return go(); ask(named(`TEST SHOP: NOTHING IS CHARGED. GET XNAMEAX FOR ${usd(v)}?`, name), go, 'GET IT');
+}
+function openStore(tab = 0, back = 'play', id = null) { AUDIO.wantSkins(); game.store = { tab, sel: 0, scroll: 0, back }; if (id) { const i = storeList().findIndex((P) => P.id === id); if (i >= 0) { game.store.sel = i; game.store.scroll = Math.max(0, (i - 1) * FORGE_RH); } } game.state = 'store'; sfx('tap'); }
 const storeTabs = (L) => { const ws = STORE_TABS.map((t) => Math.ceil(textW(t, 1, true)) + 12); let x = L.close.x - 84 - ws.reduce((a, b) => a + b + 3, 0); return STORE_TABS.map((t, i) => { const b = { t, x, y: L.y0 + 5, w: ws[i], h: 17 }; x += ws[i] + 3; return b; }); };
 const storeList = () => (game.store.tab === 2 ? [] : game.store.tab === 3 ? PSKINS : myPets(game.store.tab ? 'drop' : 'battle'));
 const storePackRow = (L, i) => ({ x: L.list.x + 2, y: L.list.y + 18 + i * 40, w: L.list.w - 6, h: 36 });
@@ -16121,35 +16293,23 @@ function renderStore() {
   tabButtons(storeTabs(L), S.tab); if (S.tab < 3) whereBtn(L.x0 + 50 + 16, L.y0 + 7, S.tab === 2 ? 'indul' : 'pets', 0);
   if (S.tab === 2) return renderStorePacks(L);
   if (S.tab === 3) return renderStoreSkins(L);
-  const list = storeList(), Gm = gearGeo(L, S, list.length), B = Gm.box, E = petEq(), kind = S.tab ? 'drop' : 'battle', own = petsOwned(), shown = petShown();
+  const list = storeList(), Gm = gearGeo(L, S, list.length), B = Gm.box;
   S.sel = Math.max(0, Math.min(S.sel, list.length - 1));
-  listPanel(L, STORE_RGB, STORE_TABS[S.tab], `${list.filter((P) => own.includes(P.id)).length} OF ${list.length} OWNED`);
+  listPanel(L, STORE_RGB, STORE_TABS[S.tab], STORE_PAY ? `${list.filter((P) => petHas(P.id)).length} OF ${list.length} OWNED` : 'TEST SHOP, NO CHARGE');
   ctx.save(); ctx.beginPath(); ctx.rect(B.x - 2, B.y - 1, B.w + 4, B.h + 2); ctx.clip();
   list.forEach((P, i) => {
-    const r = Gm.row(i); if (r.y + r.h < B.y || r.y > B.y + B.h) return;
-    const T0 = (s0, x0, y0, c0, o0) => { if (y0 >= B.y - 1 && y0 + 9 <= B.y + B.h) text(s0, x0, y0, c0, o0); };
-    const sel = i === S.sel, has = own.includes(P.id), eq = E[kind].includes(P.id), bw = 52, tx = r.x + 31;
-    storeRowBar(r, sel, eq); storeRing(r.x + 15, r.y + r.h / 2, eq ? PAL.gold1 : has ? `rgb(${STORE_RGB})` : 'rgba(120,132,156,0.6)');
-    ctx.globalAlpha = has ? 1 : 0.6; petIcon(P.id, r.x + 15, r.y + r.h / 2 + 8); ctx.globalAlpha = 1;
-    T0(fitText(P.name, r.x + r.w - bw - 8 - tx - (sel ? 12 : 0)), tx, r.y + 4, has ? PAL.white : PAL.cloth1, { bold: sel });
-    T0(eq ? (shown === P.id ? 'EQUIPPED, FOLLOWS YOU' : 'EQUIPPED') : P.hero ? `${heroName(P.hero)} ONLY` : 'FOR ANY CLASS', tx, r.y + 17, eq ? PAL.gold1 : PAL.stone1, small);
-    const bx = r.x + r.w - bw - 3; ctx.fillStyle = '#0a0d17'; ctx.fillRect(bx, r.y + 3, bw, r.h - 6); ctx.fillStyle = '#38415a'; ctx.fillRect(bx, r.y + r.h - 4, bw, 1);
-    if (has) T0('OWNED', bx + bw / 2, r.y + 9, PAL.flame1, { ...small, align: 'center' });
-    else { sprC('pets', 'indul', 0, bx + 11, r.y + Math.round(r.h / 2)); T0(String(P.price), bx + bw - 6, r.y + Math.round(r.h / 2) - 5, indul() >= P.price ? '#d4b0ff' : PAL.blood0, { ...small, align: 'right' }); }
+    const r = Gm.row(i); if (r.y + r.h < B.y || r.y > B.y + B.h) return; const bw = 46, bx = r.x + r.w - bw - 3, full = petLv(P.id) >= PET_MAX; petRow(P, r, i === S.sel, B, bw, true);
+    ctx.fillStyle = '#0a0d17'; ctx.fillRect(bx, r.y + 3, bw, r.h - 6); ctx.fillStyle = '#38415a'; ctx.fillRect(bx, r.y + r.h - 4, bw, 1); if (r.y + 9 >= B.y - 1 && r.y + 18 <= B.y + B.h) text(full ? 'FULL' : usd(petPrice(P.id)), bx + bw / 2, r.y + 9, full ? PAL.flame1 : PAL.gold1, { ...small, align: 'center' });
   });
-  ctx.restore();
-  if (Gm.max > 0) { const th = Math.max(16, B.h * B.h / (list.length * FORGE_RH)), ty = B.y + (B.h - th) * (S.scroll / Gm.max); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(B.x + B.w - 3, B.y, 3, B.h); ctx.fillStyle = `rgba(${STORE_RGB},0.8)`; ctx.fillRect(B.x + B.w - 3, Math.round(ty), 3, Math.round(th)); }
-  // The card: the pet in the frame, what it does, which slots are in use, and its buttons.
+  ctx.restore(); petScroll(Gm, S, list.length);
+  // The card: the pet as it will look with one more copy, what it does then, and its price.
   inset(C.x, C.y, C.w, C.h); const P = list[S.sel]; if (!P) return;
-  const has = own.includes(P.id), eq = E[kind].includes(P.id), S0 = { x: C.x, y: C.y + 1, w: C.w, h: Math.max(74, Math.min(112, Math.round(C.h * 0.45))) }, px = Math.round(S0.x + S0.w / 2); // round 222: the pet at twice its size, in the alcove
-  dollAlcove(S0.x, S0.y, S0.w, S0.h); { const [an, fr] = petStand(P.id, game.real), fly = P.fly && an === P.id, fy = S0.y + S0.h - (fly ? 0 : 8); ctx.save(); ctx.beginPath(); ctx.rect(S0.x + 1, S0.y + 1, S0.w - 2, S0.h - 2); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(px - 17, S0.y + S0.h - 9, 34, 3); ctx.translate(px, fy); ctx.scale(2, 2); spr('pets', an, fr, 0, 0); ctx.restore(); }
-  let y = S0.y + S0.h + 5; { const s0 = has ? (eq ? 'EQUIPPED' : 'OWNED') : String(P.price), w0 = textW(s0, 1, true) + (has ? 0 : 20), col = has ? PAL.flame1 : indul() >= P.price ? '#d4b0ff' : PAL.blood0; text(fitText(P.name, C.w - 24 - w0), C.x + 8, y, PAL.white, { bold: true }); if (!has) sprC('pets', 'indul', 0, C.x + C.w - 19 - textW(s0, 1, true), y + 4); text(s0, C.x + C.w - 8, y + 1, col, { ...small, align: 'right' }); }
-  y += 12; text(`${kind === 'battle' ? 'BATTLE PET' : 'DROP PET'}${P.hero ? ` FOR ${heroName(P.hero)}` : ''}`, C.x + 8, y, PAL.stone1, small); y += 12;
-  for (const l of wrapW(heroText(P.text), C.w - 16, true)) { if (y > L.btnA.y - 10) break; text(l, C.x + 8, y, PAL.cloth0, small); y += 10; }
-  const inUse = E[kind].filter(Boolean).map((id) => PET_BY[id].name), uy = L.btnA.y - 14;
-  if (y + 4 < uy) text(fitText(`${kind === 'battle' ? 'Battle' : 'Drop'} slots in use: ${inUse.length} of ${PET_SLOTS}${inUse.length ? ` (${inUse.map((n) => titleWords(n, true)).join(', ')})` : ''}`, C.w - 16, `${kind === 'battle' ? 'Battle' : 'Drop'} slots in use: ${inUse.length} of ${PET_SLOTS}`), C.x + 8, uy, PAL.stone1, small);
-  if (!has) { invButton(L.btnA, 'GET MORE', PAL.stone4, true); invButton(L.btnB, `BUY: ${P.price}`, PAL.gold3, indul() >= P.price); }
-  else { invButton(L.btnA, shown === P.id && eq ? 'FOLLOWS YOU' : 'FOLLOW ME', PAL.stone4, eq && shown !== P.id); invButton(L.btnB, eq ? 'UNEQUIP' : 'EQUIP', eq ? PAL.stone4 : PAL.gold3, true); }
+  const lv = petLv(P.id), full = lv >= PET_MAX, to = Math.min(PET_MAX, lv + 1), R = PET_RAR[P.r], S0 = { x: C.x, y: C.y + 1, w: C.w, h: Math.max(P.id === 'hart' ? 92 : 74, Math.min(108, Math.round(C.h * 0.42))) }, px = Math.round(S0.x + S0.w / 2);
+  dollAlcove(S0.x, S0.y, S0.w, S0.h); ctx.save(); ctx.beginPath(); ctx.rect(S0.x + 1, S0.y + 1, S0.w - 2, S0.h - 2); ctx.clip(); glowRGB(px, S0.y + S0.h / 2, 60, R.rgb, 0.2); petPose(P.id, game.real, px, S0.y + S0.h - (P.id === 'hart' ? 4 : 8), 2, to); ctx.restore();
+  let y = S0.y + S0.h + 5; const bot = L.btnA.y - 2, line = (s, c) => { for (const l of wrapW(s, C.w - 16, true)) { if (y + 9 > bot) return; text(l, C.x + 8, y, c, small); y += 10; } }, s0 = full ? `LEVEL ${lv}` : lv ? `LEVEL ${lv} TO ${to}` : 'LEVEL 1';
+  text(fitText(heroText(P.name), C.w - 24 - textW(s0, 1, true)), C.x + 8, y, R.col, { bold: true }); text(s0, C.x + C.w - 8, y + 1, PAL.gold1, { ...small, align: 'right' }); y += 13;
+  if (P.rule) line(heroText(P.rule), PAL.gold0); line(petLine(P, to), PAL.cloth0); if (!full) line(lv ? 'A COPY IS WORTH A LEVEL, AND A STEP ON ITS RING.' : `${PET_KIND[P.kind]} PET. ALL YOUR CHARACTERS SHARE IT.`, PAL.stone1);
+  invButton(L.btnA, 'ITS RING', PAL.stone4, true); invButton(L.btnB, full ? 'HIGHEST LEVEL' : `BUY: ${usd(petPrice(P.id))}`, PAL.gold3, !full && !game.paying);
 }
 // Round 117: the SKINS tab. A premium skin dresses the hero, the weapon and its bolts; every class has each one.
 function skinPreview(id, x, y, k, t) {
@@ -16210,7 +16370,7 @@ function renderStorePacks(L) {
   inset(C.x, C.y, C.w, C.h); const S0 = { x: C.x, y: C.y + 1, w: C.w, h: Math.max(70, Math.min(104, Math.round(C.h * 0.42))) }, px = Math.round(S0.x + S0.w / 2), py = S0.y + S0.h - 13; dollAlcove(S0.x, S0.y, S0.w, S0.h);
   glowRGB(px, py - 12, 44, STORE_RGB, 0.34 + 0.04 * Math.sin(game.real * 2)); for (const [dx, dy] of [[-24, 0], [0, 0], [24, 0], [-12, -18], [12, -18], [0, -36]]) { ctx.save(); ctx.translate(px + dx, py + dy - 3); ctx.scale(2, 2); sprC('pets', 'indul', 0, 0, 0); ctx.restore(); }
   text('INDULGENCES', C.x + 8, S0.y + S0.h + 6, '#d4b0ff', { bold: true }); text(`OWNED: ${indul().toLocaleString('en-US')}`, C.x + C.w - 8, S0.y + S0.h + 7, PAL.gold1, { ...small, align: 'right' });
-  let y = S0.y + S0.h + 21; for (const l of wrapW('INDULGENCES BUY PETS AND SKINS, AND EVERY CHARACTER OF YOURS SHARES THEM. THE PACKS ARE FREE FOR NOW. THE TITHE CAT, A DROP PET, ALSO FINDS THEM ON FOES.', C.w - 16, true)) { text(l, C.x + 8, y, PAL.cloth0, small); y += 10; }
+  let y = S0.y + S0.h + 21; for (const l of wrapW('INDULGENCES BUY SKINS, AND EVERY CHARACTER OF YOURS SHARES THEM. THE PACKS ARE FREE FOR NOW. THE TITHE CAT, A FINDER PET, ALSO FINDS THEM ON FOES.', C.w - 16, true)) { text(l, C.x + 8, y, PAL.cloth0, small); y += 10; }
 }
 function storeTap(x, y) {
   const L = featLayout(), S = game.store;
@@ -16218,15 +16378,11 @@ function storeTap(x, y) {
   const tb = storeTabs(L).findIndex((b) => inRect(b, x, y)); if (tb >= 0) { S.tab = tb; S.sel = 0; S.scroll = 0; sfx('tap', { vol: 0.5 }); return; }
   if (S.tab === 3) return storeSkinsTap(L, x, y);
   if (S.tab === 2) { PET_PACKS.forEach((n, i) => { if (inRect(storePackRow(L, i), x, y)) { SAVE.indul = indul() + n; persist(); toast(`+${n.toLocaleString('en-US')} INDULGENCES`, 1.8); game.toastColor = '#d4b0ff'; sfx('gold'); } }); return; }
-  const list = storeList(), Gm = gearGeo(L, S, list.length), E = petEq(), kind = S.tab ? 'drop' : 'battle';
+  const list = storeList(), Gm = gearGeo(L, S, list.length);
   if (inRect(Gm.box, x, y)) { for (let i = 0; i < list.length; i++) if (inRect(Gm.row(i), x, y)) { if (S.sel !== i) sfx('tap', { vol: 0.5 }); S.sel = i; } return; }
-  const P = list[S.sel]; if (!P) return; const has = petsOwned().includes(P.id), eq = E[kind].includes(P.id);
-  if (inRect(L.btnA, x, y)) { if (!has) { S.tab = 2; sfx('tap', { vol: 0.5 }); } else if (eq && petShown() !== P.id) { E.show = P.id; PETF.on = false; persist(); sfx('tap', { vol: 0.5 }); } return; }
-  if (inRect(L.btnB, x, y)) {
-    if (!has) { if (indul() < P.price) { toast('NOT ENOUGH INDULGENCES. THE INDULGENCES TAB HAS FREE PACKS FOR NOW.', 2.6); return; }
-      ask(`BUY ${P.name} FOR ${P.price} INDULGENCES?`, () => { if (indul() < P.price) return; SAVE.indul = indul() - P.price; petsOwned().push(P.id); persist(); sfx('buy'); toast(`${P.name} IS YOURS. EQUIP IT TO USE IT.`, 2.4); game.toastColor = '#d4b0ff'; }, 'BUY'); return; }
-    petEquip(P);
-  }
+  const P = list[S.sel]; if (!P) return;
+  if (inRect(L.btnA, x, y)) { Object.assign(petBag(), { sel: P.id, node: -1, order: null }); game.state = 'play'; hubEnter('play'); hubGo('pets'); sfx('tap'); return; }
+  if (inRect(L.btnB, x, y)) petBuy(P.id);
 }
 // Rites rank up with use: casts needed for ranks 2-5. Each rank takes 5%
 // off the cooldown (a Reckoning lasts 0.4 S longer instead).
@@ -16320,7 +16476,7 @@ function rubricCast(id, slot) {
 }
 // A Rubric drop: for a rite of this hero (half the time one of the three chosen), its kind and tier.
 function maybeRubric(x, y, ch) {
-  if (pet('rubricowl')) ch *= 1.5;
+  ch *= pvK('rubric');
   if (autoSkip()) return;
   const df = curDiff(); if (game.yard || df.n < RUB_DROP.fromStation || rng() >= ch) return;
   const mine = RITE_SLOTS.flatMap(([sl]) => riteList(sl)).filter((r) => riteOpen(r.id)), worn = RITE_SLOTS.map(([sl]) => riteOf(sl).id);
@@ -16459,7 +16615,7 @@ function gemDrop(x, y, r, c) { drops.push({ kind: 'gem', gem: gemMake(r, c), x, 
 function maybeGem(x, y, ch, { warden = false, lift = 1, least = 0 } = {}) {
   if (autoSkip() || game.yard || !game.run) return; const df = curDiff(), n = df.vigil ? Math.min(30, Math.ceil(df.vigil / 2)) : df.n; if (n < GEM_DROP.from) return;
   if (warden) ch = SAVE.gemsSeen ? ch + GEM_DROP.dry * (SAVE.gemDry || 0) : 1; // the first Warden from Station II on always brings one; each that brings none raises the next one's chance
-  const hit = Math.random() < ch * (1 + gm('vein') / 100) * (1 + omenV('gems') / 100); if (warden) { SAVE.gemDry = hit ? 0 : (SAVE.gemDry || 0) + 1; persist(); }
+  const hit = Math.random() < ch * (1 + gm('vein') / 100) * (1 + omenV('gems') / 100) * pvK('gems'); if (warden) { SAVE.gemDry = hit ? 0 : (SAVE.gemDry || 0) + 1; persist(); }
   if (hit) gemDrop(x, y, Math.max(least, gemRarity(n, lift)));
 }
 function pickGem(q) {
@@ -16699,7 +16855,7 @@ function paneDrop(x, y, r, c, pane = paneMake(r, c)) { drops.push({ kind: 'pane'
 function maybePane(x, y, ch, { warden = false, lift = 1, least = 0 } = {}) {
   if (autoSkip() || game.yard || !game.run || game.run.story != null) return; const df = curDiff(), n = df.vigil ? Math.min(30, Math.ceil(df.vigil / 2)) : df.n; if (n < WIN_DROP.from) return; const W0 = (winPanes(), SAVE.win);
   if (warden && n >= WIN_PIC_FROM && Math.random() < WIN_PIC_DROP + WIN_PIC_DRY * (W0.pdry || 0)) { const p = picPiece(); if (p) { W0.pdry = 0; paneDrop(x, y, 3, 0, p); return; } } else if (warden && n >= WIN_PIC_FROM) W0.pdry = (W0.pdry || 0) + 1;
-  if (warden) ch = W0.seen ? ch + WIN_DROP.dry * (W0.dry || 0) : 1; const hit = Math.random() < ch * (1 + omenV('glass') / 100); if (warden) { W0.dry = hit ? 0 : (W0.dry || 0) + 1; persist(); } if (hit) paneDrop(x, y, Math.max(least, winRarity(n, lift)));
+  if (warden) ch = W0.seen ? ch + WIN_DROP.dry * (W0.dry || 0) : 1; const hit = Math.random() < ch * (1 + omenV('glass') / 100) * pvK('glass'); if (warden) { W0.dry = hit ? 0 : (W0.dry || 0) + 1; persist(); } if (hit) paneDrop(x, y, Math.max(least, winRarity(n, lift)));
 }
 const paneWorth = (p) => p.r * 100 + p.q + (p.m ? 1000 : 0);
 function pickPane(p) {
@@ -17635,7 +17791,7 @@ const shatterOn = () => player && player.rainT > 0 && player.penKind === 'shatte
 const cathedralOn = () => player && player.rainT > 0 && player.penKind === 'cathedral';
 function shardCount() {
   const p = player; if (!p) return 0;
-  let n = SHARD.base + (G.shards || 0) + (sb('reliquary', 2) ? 2 : 0) + (sbw('reliquary') ? 1 : 0) + (G.powers.has('sealShard') ? 1 : 0) + (G.powers.has('anchorhold') ? 3 : 0) + wound('ashard') + (ench('sparerelic') ? E2('sparerelic', 1, 2) : 0) + tal('c_ashard') + (pet('glassmoth') ? 1 : 0);
+  let n = SHARD.base + (G.shards || 0) + (sb('reliquary', 2) ? 2 : 0) + (sbw('reliquary') ? 1 : 0) + (G.powers.has('sealShard') ? 1 : 0) + (G.powers.has('anchorhold') ? 3 : 0) + wound('ashard') + (ench('sparerelic') ? E2('sparerelic', 1, 2) : 0) + tal('c_ashard') + (pet('glassmoth') ? 3 - mothLost() : 0);
   p.votives = (p.votives || []).filter((t) => t > game.time); n += p.votives.length;
   n = Math.min(SHARD.cap, n);
   if (shatterOn()) n *= twist('shattered') ? 3 : 2;
@@ -18172,7 +18328,7 @@ function updatePlayer(dt) {
     moveCircle(p, (p.pull.x - p.x) * k, (p.pull.y - p.y) * k, WALK_R);
     p.pull.t -= dt; if (p.pull.t <= 0) p.pull = null;
   }
-  if (p.charges < G.charges) { p.recharge += dt; if (p.recharge >= T.dash.recharge * G.dashK * (isMelee() ? MELEE.dashK : 1)) { p.recharge = 0; p.charges++; } }
+  if (p.charges < G.charges && !pet('hart')) { p.recharge += dt; if (p.recharge >= T.dash.recharge * G.dashK * (isMelee() ? MELEE.dashK : 1)) { p.recharge = 0; p.charges++; } }
   if (input.dash) {
     input.dash = false;
     if (p.charges > 0 && p.dashT <= 0 && !(p === player && vowTry('feet'))) { p.charges--; startDash(p); }
@@ -18530,7 +18686,7 @@ function render() {
   drawAbilitiesGround();
   if (game.scene === 'wound') { drawGlassLight(); drawSkillsGround(); }
   if (game.scene === 'wound' && game.enter) safe('drawEnterGround', drawEnterGround); // round 195
-  drawFxs(true); drawPfx(true); drawRelics(true);
+  if (room.den) safe('denGround', drawDenGround); drawFxs(true); drawPfx(true); drawRelics(true);
   for (const f of falls) if (f.wd && f.soul) drawFall(f); // round 162: a Warden's remains are part of the floor once it has died
   mark('ground');
   for (const e of enemies) {
@@ -18692,6 +18848,7 @@ function render() {
   if (!LOWFX) { if (game.scene === 'wound' && omenOn('other')) ctx.globalAlpha = 0.4; ctx.drawImage(glowLayer, 0, 0, glowLayer.width * 2, glowLayer.height * 2); ctx.globalAlpha = 1; }
   ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'source-over';
   if (room.house && game.scene === 'wound') { ctx.save(); ctx.translate(-cx, -cy); safe('houseGauge', drawHouseGauge); ctx.restore(); }
+  if (room.den && game.scene === 'wound' && game.state === 'play') { ctx.save(); ctx.translate(-cx, -cy); safe('denAir', drawDenAir); ctx.restore(); }
   if (room.odd && game.scene === 'wound') { ctx.save(); ctx.translate(-cx, -cy); safe('oddGauge', drawOddGauge); ctx.restore(); }
   if (game.warden && game.warden.two && game.warden.last && game.scene === 'wound') { ctx.save(); ctx.translate(-cx, -cy); safe('calls', drawCalls); ctx.restore(); }
   if (room.rare && game.scene === 'wound') { ctx.save(); ctx.translate(-cx, -cy); safe('rareGauge', drawRareGauge); ctx.restore(); }
@@ -18749,7 +18906,7 @@ function render() {
   if (game.state === 'kin') renderKin();
   if (game.state === 'shop') renderShop();
   if (game.state === 'forge') renderForge();
-  if (game.state === 'store') renderStore();
+  if (game.state === 'store') renderStore(); if (game.state === 'petnew') renderPetNew();
   if (game.state === 'enchant') renderEnchant();
   if (game.state === 'canonry') renderCanonry();
   if (game.state === 'window') renderWindow();
@@ -19818,9 +19975,10 @@ const MAP_ICON = {
   walk: ['....b', '...ab', '....k', '..aaa', '..abb', '..abb', '..abb', '..aaa', '...dd'],     // a lamp on a pole: the procession
   r_hood: ['..aaa', '.....', '..aaa', '.aaab', '.aakk', '.aakb', '.aakk', '.daaa', '..ddd'],   // round 217: a hood under a halo: another Saint; the three things to do about them
   r_with: ['..bbb', '.....', '.b...', '.bb..', '.a...', 'aaa..', 'aab..', 'aab..', 'dddd.'], r_sack: ['..a.a', '..aab', '...kk', '..aaa', '.aabb', 'aabbb', 'aabbb', 'daaaa', '.dddd'], r_duel: ['b....', 'ab...', '.ab..', '..ab.', '...ab', '..aa.', 'kaa..', '.kd..', 'dd.k.'],
+  pet: ['.....', '...a.', '.a.ab', '.aa..', '..b..', '...aa', '..aab', '..aaa', '..d.d'],     // a paw (round 229)
   odd: ['a...b', 'aa..a', 'aba.a', 'abbaa', '.abba', '..aba', '..aab', '.aa.d', '.a...'],     // a moth: a strange place (round 213)
 };
-const ICON_COL = { seam: 'violet', lost: 'gold', rare: 'violet', bang: 'gold', warden: 'blood', bell: 'gold', gem: 'gold', shrine: 'holy', treasury: 'gold', start: 'teal', mark: 'stone', door: 'violet', trade: 'rose', captive: 'iron', letter: 'rose', walk: 'ember', odd: 'flame' };
+const ICON_COL = { pet: 'gold', seam: 'violet', lost: 'gold', rare: 'violet', bang: 'gold', warden: 'blood', bell: 'gold', gem: 'gold', shrine: 'holy', treasury: 'gold', start: 'teal', mark: 'stone', door: 'violet', trade: 'rose', captive: 'iron', letter: 'rose', walk: 'ember', odd: 'flame' };
 function iconPic(name, ramp) {
   return hudPic(`mi|${name}|${ramp}`, 13, 13, (R) => {
     const G9 = MAP_ICON[name], C = ramp === 'dim' ? { a: '#8a7458', b: '#a28f70', d: '#6b5644', k: '#4b3a3a' } : { a: PAL[ramp + '1h'] || PAL[ramp + '2'], b: PAL[ramp + '0h'], d: PAL[ramp + '3'], k: INK.line }, at = (x, y) => (x < 0 || y < 0 || x > 8 || y > 8 ? '.' : G9[y][x < 5 ? x : 8 - x]);
@@ -19859,6 +20017,7 @@ function mapMarks() {
   for (const M of room.gr || []) if (M.met && M.st !== 'done') out.push(['rare', M.x, M.y, 0, 'RARE ROOM']);
   if (room.duo && room.duo.met && room.duo.st === 'wait') out.push(['r_duel', room.duo.x, room.duo.y, 'gold', 'A QUARREL', 0]);
   if (game.rival && game.run.rival && game.run.rival.told && !['gone', 'foe'].includes(game.run.rival.st)) out.push(['r_hood', game.rival.x, game.rival.y, game.rival.K.ramp, 'ANOTHER SAINT', game.run.rival.st === 'flee' ? PAL.blood2 : 0]);
+  if (room.den && room.den.here && (room.den.met || (room.den.st !== 'trail' && !room.region && seen(room.den.x, room.den.y)))) out.push(['pet', room.den.x, room.den.y, 0, room.den.kind === 'cage' ? 'CAGED ANIMAL' : 'NEST']);
   if (room.captive && room.captive.st === 'bound' && (room.captive.met || seen(room.captive.x, room.captive.y))) out.push(['captive', room.captive.x, room.captive.y, 0, 'PRISONER']);
   if (room.odd && room.odd.met && room.odd.st !== 'done') out.push(['odd', ...(room.odd.st === 'walk' ? [room.odd.g.x, room.odd.g.y] : room.odd.st === 'open' ? [room.odd.punt.x, room.odd.punt.y] : [room.odd.x, room.odd.y]), 0, 'STRANGE PLACE']);
   if (room.night && room.night.met && room.night.st !== 'done') out.push(['walk', room.night.x, room.night.y, 0, 'PROCESSION']);
@@ -19922,6 +20081,9 @@ const GUIDE = {
   lost: ['LANDMARK NOT FOUND YET', 'ONLY A FEW ARE LEFT, SO THE MAP SHOWS WHERE THEY ARE.', 'lost', 'gold', 'OUTSIDE VAEL'],
   door: ['WAY DOWN', 'THIS REGION\'S DOOR INTO THE STATIONS. IT OPENS FOR ITS CHAPTER.', 'door', 'violet', 'OUTSIDE VAEL'],
   bell: ['BELL', 'RING IT TO SILENCE IT. ITS KEEPER COMES WHEN YOU DO.', 'bell', 'gold', 'OUTSIDE VAEL'],
+  cage: ['CAGED ANIMAL', 'OPEN THE CAGE AND ITS KEEPERS COME. KILL THEM AND THE ANIMAL IS YOURS.', 'pet', 'gold', 'THE DESCENT'],
+  nest: ['NEST', 'WALK UP TO IT WHILE IT LOOKS AWAY. STAND STILL WHILE THE MARK OVER IT IS RED.', 'pet', 'gold', 'THE DESCENT'],
+  den: ['TRACKS', 'THREE OF THEM LEAD TO A NEST. EACH TELLS YOU WHICH WAY TO GO.', 'pet', 'gold', 'OUTSIDE VAEL'],
   odd: ['STRANGE PLACE', 'EACH REGION HAS ONE, ON ABOUT ONE TRIP IN FOUR. IT WAITS UNTIL YOU PRESS ITS BUTTON, WORKS ONCE A TRIP AND PAYS BY HOW WELL YOU DO.', 'odd', 'flame', 'OUTSIDE VAEL'],
   walk: ['PROCESSION', 'WALK BESIDE IT TO ITS GRAVE FOR A BLESSING, OR ATTACK IT FOR WHAT IT CARRIES. IT FIGHTS ONLY IF YOU DO.', 'walk', 'ember', 'OUTSIDE VAEL'],
   graft: ['GRAFT', 'A PART OF AN ELITE. SEW IT ONTO GEAR AT THE NEEDLE TABLE IN VAEL. EACH GIVES A POWER AND HAS A COST. THREE WORK AT ONCE.', 'g_graft', 'blood', 'VAEL'],
@@ -19945,14 +20107,14 @@ const GUIDE = {
   ingr: ['INGREDIENT', 'THREE KINDS MAKE ONE ENCHANT. THE ENCHANTER IN VAEL SHOWS WHICH ENCHANT NEEDS THIS ONE.', 'g_jar', 'moss', 'THINGS YOU FIND'],
   socket: ['GEM', 'SET IT ON THE GEMS PAGE OF YOUR BAG. ONE GEM OF EACH COLOUR WORKS AT A TIME.', 'g_stone', 'blood', 'THINGS YOU FIND'],
   glass: ['PIECE OF GLASS', 'LAY IT INTO THE BROKEN WINDOW ON THE WINDOW PAGE OF YOUR BAG. EVERY PIECE LAID THERE GIVES ITS STAT.', 'g_glass', 'holy', 'THINGS YOU FIND'],
-  indul: ['INDULGENCE', 'BUYS PETS AND LOOKS IN THE SHOP ON THE PAUSE SCREEN. ALL YOUR CHARACTERS SHARE THEM.', 'g_coin', 'violet', 'THINGS YOU FIND'],
+  indul: ['INDULGENCE', 'BUYS SKINS IN THE SHOP ON THE PAUSE SCREEN. ALL YOUR CHARACTERS SHARE THEM.', 'g_coin', 'violet', 'THINGS YOU FIND'],
   setp: ['SET PIECE', 'TWO, FOUR AND SIX PIECES OF ONE SET EACH GIVE A BONUS. TAP THE PIECE IN YOUR BAG TO READ THEM.', 'gem', 'flame', 'THINGS YOU FIND'],
   power: ['HALLOWED PIECE', 'IT HAS A POWER OF ITS OWN. WEAR IT, OR BURN IT AT THE ASHEN ALTAR TO KEEP THE POWER WITHOUT THE PIECE.', 'gem', 'gold', 'THINGS YOU FIND'],
 };
 const CURSE_TEXT = { hale: 'IT HAS 60% MORE HEALTH.', swift: 'IT MOVES 40% FASTER AND ATTACKS MORE OFTEN.', horde: 'IT BRINGS MORE FOES WITH IT.', smoldering: 'IT LEAVES FIRE WHERE IT WALKS AND BURSTS A MOMENT AFTER IT DIES.', defiled: 'BLOOD WELLS UP UNDER YOU. STEP OUT OF THE CIRCLE.', hoarfrost: 'THREE CIRCLES OF FROST LAND NEAR YOU AND SLOW YOU FOR 2 S.', venomous: 'POISON SPREADS FROM IT IN A CROSS. STAND BETWEEN THE ARMS.', mortar: 'IT LOBS A SHELL AT WHERE YOU STAND, UNLESS YOU ARE CLOSE TO IT.', tolling: 'SMALL BLASTS LAND ROUND YOU EVERY FEW SECONDS. KEEP MOVING.', shackling: 'A CIRCLE CLOSES UNDER YOU AND HOLDS YOU FOR A MOMENT. STEP OUT OF IT.', beckoning: 'IT AIMS A LINE AT YOU AND DRAGS YOU TO IT. STEP ASIDE OR DASH.', blinking: 'IT JUMPS TO YOU WHEN YOU ARE FAR AWAY.', warded: 'EVERY 9 S NOTHING HURTS IT FOR 2.5 S. HIT ANOTHER FOE MEANWHILE.', vengeful: 'WHEN ONE OF THE PACK DIES, THE OTHERS GROW STRONGER AND HEAL.', mirrored: 'AT 75% AND 40% HEALTH TWO WEAK COPIES APPEAR. THEY FADE BY THEMSELVES.', smiting: 'ITS HITS KNOCK YOU BACK.', walling: 'IT RAISES A STONE WALL NEXT TO YOU.', chained: 'BURNING CHAINS HANG BETWEEN THE PACK. DO NOT STAND IN THEM.', penitent: 'HITTING IT HURTS YOU A LITTLE, AT MOST 5% OF YOUR HEALTH PER SECOND.', blighted: 'STRONG POISON POOLS UNDER YOU. LEAVE IT AT ONCE.', sentencing: 'A RING CLOSES ON YOU. DASH BEFORE IT BURSTS.', hawkeyed: 'IT AIMS ALONG A LINE, THEN SHOOTS FAST. LEAVE THE LINE.' };
 const CURSE_RAMP = { smoldering: 'ember', defiled: 'blood', hoarfrost: 'holy', venomous: 'moss', blighted: 'moss', mortar: 'iron', tolling: 'gold', shackling: 'iron', beckoning: 'violet', blinking: 'violet', warded: 'holy', vengeful: 'blood', sentencing: 'blood', walling: 'stone', chained: 'ember', penitent: 'violet', hawkeyed: 'bone', hale: 'blood', swift: 'teal', horde: 'stone', mirrored: 'holy', smiting: 'iron' };
 for (const a in AFFIX) GUIDE[`c_${a}`] = [AFFIX[a].label, CURSE_TEXT[a], `g_${a}`, CURSE_RAMP[a], 'CURSE'];
-const MARK_TELL = { 'A QUARREL': 'duo', SEAM: 'seam', 'OPEN SEAM': 'seam', 'UNLIT CANDLE': 'house', 'LANDMARK: WAY DOWN': 'door', LANDMARK: 'mark', 'LANDMARK NOT FOUND YET': 'lost', SHRINE: 'shrine', TREASURY: 'treasury', BELL: 'bell', 'SET PIECE': 'setp', 'HALLOWED PIECE': 'power', LEECHWIFE: 'trade', 'THE THIRSTY ONE': 'bang', 'FOR AN ERRAND': 'bang', 'RARE ROOM': 'rare', PRISONER: 'captive', 'ANOTHER SAINT': 'rival', PROCESSION: 'walk', 'STRANGE PLACE': 'odd', MESSAGE: 'letter', CAMP: 'camp', WAYSTONE: 'waystone', 'THE WARDEN': 'warden', "WARDEN'S ROOM": 'lair', 'RARE AND ELITE FOES': 'foes' };
+const MARK_TELL = { 'CAGED ANIMAL': 'cage', NEST: 'nest', 'A QUARREL': 'duo', SEAM: 'seam', 'OPEN SEAM': 'seam', 'UNLIT CANDLE': 'house', 'LANDMARK: WAY DOWN': 'door', LANDMARK: 'mark', 'LANDMARK NOT FOUND YET': 'lost', SHRINE: 'shrine', TREASURY: 'treasury', BELL: 'bell', 'SET PIECE': 'setp', 'HALLOWED PIECE': 'power', LEECHWIFE: 'trade', 'THE THIRSTY ONE': 'bang', 'FOR AN ERRAND': 'bang', 'RARE ROOM': 'rare', PRISONER: 'captive', 'ANOTHER SAINT': 'rival', PROCESSION: 'walk', 'STRANGE PLACE': 'odd', MESSAGE: 'letter', CAMP: 'camp', WAYSTONE: 'waystone', 'THE WARDEN': 'warden', "WARDEN'S ROOM": 'lair', 'RARE AND ELITE FOES': 'foes' };
 const DROP_TELL = { globe: 'orb', knell: 'knell', ember: 'ember', rtear: 'tear', chrism: 'chrism', vkey: 'vkey', rubric: 'rubric', testament: 'testament', ingr: 'ingr', gem: 'socket', pane: 'glass', indul: 'indul', card: 'card', graft: 'graft' };
 const told = (id) => !!(SAVE.told && SAVE.told[id]);
 // quiet: something else on the screen has just said it, so it only goes into the Codex.
@@ -20194,8 +20356,7 @@ const BUFFS = [
   { id: 'still', name: 'THE STILL CLOAK', text: 'YOU STOOD STILL: A WARD BLOCKS THE NEXT HIT.', held: () => !!player.stillWard, rgb: '138,224,255', icon: (x, y, s) => fitIcon('loot', 'legend', LEGENDS.findIndex((q) => q.id === 'stillCloak'), x, y, s) },
   { id: 'dashcrit', name: 'THE LONG DESCENT', text: () => `YOUR NEXT ${player.dashCrits || 0} HITS ARE CRITICAL.`, held: () => (player.dashCrits || 0) > 0 && G.powers.has('dashCrit'), n: () => player.dashCrits, rgb: '255,209,85', icon: (x, y, s) => { const L = LEGENDS.find((q) => q.key === 'dashCrit'); fitIcon('loot', 'legend', L ? LEGENDS.indexOf(L) : 0, x, y, s); } },
   // Round 133: equipped battle pets that act every few seconds: the clock runs to their next action (from updatePets' timers).
-  ...[['lamb', 'lamb', 4, '182,211,106'], ['votivewisp', 'wisp', 5, '216,247,255'], ['bellcrow', 'crow', 8, '232,56,63']].map(([pid, key, per, rgb]) => ({ id: `pet_${pid}`, name: () => (PET_BY[pid] ? heroText(PET_BY[pid].name) : ''), text: () => (PET_BY[pid] ? `${heroText(PET_BY[pid].text)} THE RIM SHOWS THE TIME TO ITS NEXT ACT.` : ''),
-    end: () => (pet(pid) && game.scene === 'wound' ? game.time + Math.max(0.05, per - ((player.petT || {})[key] || 0)) : 0), rgb, bg: true, icon: (x, y, s) => fitIcon('pets', pid, 0, x, y + 1, s + 4) })),
+  { id: 'hound', name: () => heroText('SHADOW HOUND'), text: 'YOU DEAL 40% MORE DAMAGE.', end: () => player.huntT || 0, rgb: '232,56,63', bg: true, icon: (x, y, s) => fitIcon('pets', 'almshound', 0, x, y + 1, s + 4) },
 ];
 // Round 133: the storm's icon: two blades crossed in an X (steel, gold guard, dark grip), clearer than a dagger sprite at 18 px.
 function stormGlyph(x, y, s) {
@@ -20211,7 +20372,6 @@ function activeBuffs() {
   const now = game.time, out = [];
   const mode = opt('buffs'); if (mode === 'off') return out; // round 134: the BUFF ICONS setting
   for (const B of BUFFS) {
-    if (mode === 'nopets' && B.id.startsWith('pet_')) continue;
     const S = BUFF_DUR[B.id];
     if (B.held) { if (player && B.held()) { if (!S) BUFF_DUR[B.id] = { end: Infinity, dur: 1, t0: game.real }; out.push({ B, left: Infinity, dur: 1, held: true, t0: BUFF_DUR[B.id].t0 }); } else if (S) delete BUFF_DUR[B.id]; continue; }
     const e = (player && B.end()) || 0;
@@ -20350,7 +20510,7 @@ function renderHud() {
   { const st = sb('nails', 4) && player.nails ? `NAILS ${player.nails}` : player.inPool ? 'IN THE FONT' : '';
     if (st) text(st, HUD_X(), hudY + (showFps() ? 10 : 0), RARITY[4].color, { small: true }); }
   // Bottom-right: dash, Miracles, Penance.
-  const dashK = p.charges >= G.charges ? 0 : 1 - p.recharge / (T.dash.recharge * G.dashK * (isMelee() ? MELEE.dashK : 1));
+  const dashK = p.charges >= G.charges ? 0 : pet('hart') ? 1 - Math.min(1, p.hartN || 0) : 1 - p.recharge / (T.dash.recharge * G.dashK * (isMelee() ? MELEE.dashK : 1));
   button(HUD.dash, { active: p.charges > 0, cd: p.charges === 0 ? dashK : 0 });
   for (let i = 0; i < G.charges; i++) { const x = HUD.dash.x - (G.charges - 1) * 4.5 - 2.5 + i * 9, y = HUD.dash.y + HUD.dash.r + 3; ctx.fillStyle = PAL.outline; ctx.fillRect(x - 1, y, 7, 3); ctx.fillRect(x, y - 1, 5, 5); ctx.fillStyle = i < p.charges ? PAL.gold2 : PAL.ink3; ctx.fillRect(x, y, 5, 3); if (i < p.charges) { ctx.fillStyle = PAL.gold0; ctx.fillRect(x + 1, y, 3, 1); } }
   if (game.scene === 'wound') {
@@ -21978,7 +22138,7 @@ function bagItemRows(gold) {
     ...CHRISM.map((K, i) => [(x, y) => sprC('loot', 'chrism', i, x, y), K.name, C[i], `+${Math.round(K.add * 100)}% TO A BURN AT THE ASHEN ALTAR.`, RARITY[i].color, 'altar']),
     [(x, y) => sprC('loot', 'coin', 0, x, y), 'GOLD', gold, 'SPEND IT IN THE STALLS OF VAEL.', PAL.gold1, 'stall'],
     [(x, y) => badge('relic', x, y), 'TALENT POINTS', talPts(), 'SPEND THEM AT THE CANONRY.', PAL.cloth0, 'canonry'],
-    [(x, y) => sprC('pets', 'indul', 0, x, y), 'INDULGENCES', indul(), 'BUY PETS IN THE SHOP.', '#d4b0ff', 'store'],
+    [(x, y) => sprC('pets', 'indul', 0, x, y), 'INDULGENCES', indul(), 'THEY BUY SKINS IN THE SHOP.', '#d4b0ff', 'store'],
     [(x, y) => testIcon(x, y), 'TESTAMENTS', `${testaments()}/${TEST_MAX}`, 'POINTS FOR YOUR CALLING. WARDENS AND VIGILS RARELY DROP THEM.', '#d4b0ff', 'canonry'],
     [(x, y) => badge('npc', x, y), "ODILE'S GIFTS", SAVE.gifts || 0, 'TALK TO SISTER ODILE IN VAEL.', PAL.cloth0, 'gift'],
   ];
@@ -22480,7 +22640,7 @@ function onTap(x, y) {
     case 'kin': kinTap(x, y); return true;
     case 'shop': shopTap(x, y); return true;
     case 'forge': forgeTap(x, y); return true;
-    case 'store': storeTap(x, y); return true;
+    case 'store': storeTap(x, y); return true; case 'petnew': petNewTap(x, y); return true;
     case 'enchant': enchantTap(x, y); return true;
     case 'canonry': canonryTap(x, y); return true;
     case 'window': windowTap(x, y); return true;
@@ -22552,7 +22712,7 @@ function autoFx(t) {
   if (AFX.on) { AFX.done = true; if (m > AFX.was * 0.9) AFX.on = false; } else if (m > 22) { AFX.on = true; AFX.was = m; }
 }
 // Round 228, for the battery: never more than 60 frames a second (some phones offer 120), and 30 on a page of the menus nobody has touched for two seconds.
-const CALM = { touch: 0, not: new Set(['play', 'dialog', 'dead', 'stig', 'altar', 'recap', 'saintlv', 'dev']) };
+const CALM = { touch: 0, not: new Set(['play', 'petnew', 'dialog', 'dead', 'stig', 'altar', 'recap', 'saintlv', 'dev']) };
 for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(n, () => { CALM.touch = performance.now(); }, { passive: true, capture: true });
 const calmGap = () => (!CALM.not.has(game.state) && performance.now() - CALM.touch > 2000 && game.real - UI_OPEN > 1 ? 28 : 10);
 function frame(t) {
@@ -22645,7 +22805,7 @@ function onRoads(least = 1) {
   for (const p of room.props) { const sh = p.sheet || 'props', an = p.anim || p.kind; if (p.gone || p.bldg || ROAD_OK.test(p.kind) || ROAD_OK.test(an) || (an === 'barrow' && p.keep === 2 && room.marks && room.marks.some((m) => m.kind === 'door' && Math.hypot(m.x - p.x, m.y - p.y) < 60)) || !SPR[sh] || !SPR[sh].anims[an]) continue; const d = roadDepth(p); if (d < -least) out.push([an, Math.round(p.x), Math.round(p.y), Math.round(-d)]); }
   return out.sort((a, b) => b[3] - a[3]);
 }
-window.HS = { onRoads, DEV_HELP, BEST, bestWear, bestBack, bestTake, bestGo, bestGear, HEARSAY, newsNote, newsLine, newsBark, newsFill, weekOf, weekS, openWeek, beginWeek, weekDone, weekPay, WEEK_RULES, WEEK_T, setSeason: (i) => { game.forceSeason = i == null ? null : +i; }, regionSeason, SEASONS, SEASON_BY, SEASON_DOORS, SEASON_SQ, seasonNow, seasonQ, seasonDone, seasonTurn, seasonArt, seasonMend, seasonLeft, guestBuild, GAOL, GAOL_PAY, gaolNames, gaolAdd, openGaol, gaolGeo, PAST, pastS, pastAll, openPast, openHall, inHall, hallLeave, WIN_STAT, WIN_SHAPE, WIN_TURN, WIN_RULE, WIN_COL, WIN_PART, WIN_OPEN, WIN_PIC, WIN_MOVES, picPiece, winFill, winAbs, winMid, winPoly, WIN_DROP, winPanes, winLaid, winRack, winCalc, winLay, winOut, winTurn, winCut, winBreak, winFit, paneMake, pickPane, maybePane, winLayout, winCells, openWindow, get WIN() { return WIN; }, openWhere, WHERE, WHERE_ALL, WHERE_BTNS, whereGeo, wherePages, swapGeo, swapFill, swapPaid, enchChip, gems, gsock, gemMake, gemSet, gemDrop, gemBuild, gemLine, gemFuse, gemRecut, gemRarity, maybeGem, pickGem, gemMight, GEM_STATS, GEM_STONES, GEM_RAR, GEM_DROP, GEM_MAX, get GEM_ON() { return GEM_ON; }, gemTick, gemFoeK, homePainting, homeSt, homeFresh, perfectDodge, enchOrder, enchOn, relicIngr, updateRelics, get relics() { return relics; }, set relics(v) { relics = v; }, openDescent, pitStep, HOMES, HOME_DOOR, enterHome, leaveHome, homesFound, trackList, questIds: () => ['walk_vael', ...Object.keys(RSIDE).map((k) => `rside_${k}`), ...Object.keys(SIDE).map((k) => `side_${k}`), ...Object.keys(QSITE).map((k) => `site_${k}`)], questInfo, sfx, soundTick, LAMP_ROUND, townNight, castPic, useStratum, captiveFree, captiveBuild, fedBuild, allyLeave, CAPTIVE, FREED_TOWN, leechCalls, revealAround, mapMarks, inkPaint, stampIcon, MAP_ICON, townInk, get fxs() { return fxs; }, TRADE, tradeBuild, tradeRoll, openTrade, closeTrade, tradeDo, tradeTap, tradeLayout, tradeStop, graveDrop, graveLegend, legDrops, tallyHit, tallyCut, deadHands, takeRanks, UNDER_MIX, graveKills, gravePay, underMix, huntState, huntsDone, sixthOpen, goUnder, GRAVES, UNDER, renderTravel, drawDropLabels, hudZones, HUNT_ATK, huntAttack, HUNT, huntShow, huntPart, rsideStart, rsideOffer, nightWakes, sutK, AFX, autoFx, GA, nightBuild, nightAttack, NIGHT, NIGHT_KIND, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openVows, vowsLayout, rollGeo, greatTap, earnNote, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, boardGeo, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
+window.HS = { PET_PAIRS, PET_STEP, PET_PRICE, PET_MAX, PET_KILLS, petBag, petBagList, petLv, petD, petSteps, petFree, petStepOpen, petRing, petGain, petBuy, petPrice, petFull, petBuild, petKill, petRoll, petReset, petNewGeo, petFoeK, petLook, petGives, petLine, pv, petsOn, denOpen, denTick, denStartle, onRoads, DEV_HELP, BEST, bestWear, bestBack, bestTake, bestGo, bestGear, HEARSAY, newsNote, newsLine, newsBark, newsFill, weekOf, weekS, openWeek, beginWeek, weekDone, weekPay, WEEK_RULES, WEEK_T, setSeason: (i) => { game.forceSeason = i == null ? null : +i; }, regionSeason, SEASONS, SEASON_BY, SEASON_DOORS, SEASON_SQ, seasonNow, seasonQ, seasonDone, seasonTurn, seasonArt, seasonMend, seasonLeft, guestBuild, GAOL, GAOL_PAY, gaolNames, gaolAdd, openGaol, gaolGeo, PAST, pastS, pastAll, openPast, openHall, inHall, hallLeave, WIN_STAT, WIN_SHAPE, WIN_TURN, WIN_RULE, WIN_COL, WIN_PART, WIN_OPEN, WIN_PIC, WIN_MOVES, picPiece, winFill, winAbs, winMid, winPoly, WIN_DROP, winPanes, winLaid, winRack, winCalc, winLay, winOut, winTurn, winCut, winBreak, winFit, paneMake, pickPane, maybePane, winLayout, winCells, openWindow, get WIN() { return WIN; }, openWhere, WHERE, WHERE_ALL, WHERE_BTNS, whereGeo, wherePages, swapGeo, swapFill, swapPaid, enchChip, gems, gsock, gemMake, gemSet, gemDrop, gemBuild, gemLine, gemFuse, gemRecut, gemRarity, maybeGem, pickGem, gemMight, GEM_STATS, GEM_STONES, GEM_RAR, GEM_DROP, GEM_MAX, get GEM_ON() { return GEM_ON; }, gemTick, gemFoeK, homePainting, homeSt, homeFresh, perfectDodge, enchOrder, enchOn, relicIngr, updateRelics, get relics() { return relics; }, set relics(v) { relics = v; }, openDescent, pitStep, HOMES, HOME_DOOR, enterHome, leaveHome, homesFound, trackList, questIds: () => ['walk_vael', ...Object.keys(RSIDE).map((k) => `rside_${k}`), ...Object.keys(SIDE).map((k) => `side_${k}`), ...Object.keys(QSITE).map((k) => `site_${k}`)], questInfo, sfx, soundTick, LAMP_ROUND, townNight, castPic, useStratum, captiveFree, captiveBuild, fedBuild, allyLeave, CAPTIVE, FREED_TOWN, leechCalls, revealAround, mapMarks, inkPaint, stampIcon, MAP_ICON, townInk, get fxs() { return fxs; }, TRADE, tradeBuild, tradeRoll, openTrade, closeTrade, tradeDo, tradeTap, tradeLayout, tradeStop, graveDrop, graveLegend, legDrops, tallyHit, tallyCut, deadHands, takeRanks, UNDER_MIX, graveKills, gravePay, underMix, huntState, huntsDone, sixthOpen, goUnder, GRAVES, UNDER, renderTravel, drawDropLabels, hudZones, HUNT_ATK, huntAttack, HUNT, huntShow, huntPart, rsideStart, rsideOffer, nightWakes, sutK, AFX, autoFx, GA, nightBuild, nightAttack, NIGHT, NIGHT_KIND, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openVows, vowsLayout, rollGeo, greatTap, earnNote, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, boardGeo, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
 </script>
 </body>
 </html>

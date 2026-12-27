@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-27, after round 228 (build 228 on `master`). Read
+Last updated 2026-12-27, after round 229 (build 229 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -10,8 +10,9 @@ things already built.** (The owner's standing request;
 see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
 
-**The ten polish-only rounds (219 to 228) are over.** New things may be suggested again (a list waits under "Rounds 219 to 228" below). The next thing the owner has to choose is the pet revamp:
-round 228's reply holds ideas to pick from (see "The pet revamp" below). Build nothing of it before the owner has answered.
+**The ten polish-only rounds (219 to 228) are over.** New things may be suggested again (a list waits under "Rounds 219 to 228" below).
+**Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
+($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
 
 **Build 206 (fixes the owner reported while round 207 was being made):** dry-stone walls and stones could close off parts of a region,
 with landmarks behind them: `clearWays` in `makeRegion` now takes away what blocks a way (`tools/tests/ways.cjs` and `marks.cjs`, keep both
@@ -477,10 +478,9 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## Next steps (older notes, round by round)
 
-- **The pet revamp (asked for in round 228: "research the pet system in torchlight as well, and let's brainstorm ideas"):** ideas only so far, nothing is built. Pets today: 20 (`PETS`), 10 battle (6 for one class) and 10 drop,
-  one flat effect each, two slots a kind, bought outright in the shop, no levels, no rarity. What the other game does: rarities, three slots a kind, copies raise a pet to level six, points spent in a small ring of nodes, some nodes can be swapped, a rare one has one strong effect of its own.
-  Ideas offered: (1) pets are found, not bought: cages, nests and tracks in descents and regions; (2) three rarities, the rarest with one effect that changes how you play; (3) a pet grows by copies and by going along, with a ring of small nodes to choose from; (4) pets that act in the fight by
-  themselves: fetch, guard, bite, warn; (5) pairs that do more together; (6) spare pets given away or let go for something. Whatever is built: the shop's packs stay free until the owner says otherwise, sounds stay very light, no names from the other game.
+- **After round 229 (pets):** (1) real payments: a web page alone cannot check that somebody paid. It needs either the game wrapped as an iPhone app with Apple's in-app purchases (Apple requires that for things sold inside an app), or a payment service with a small server that confirms the payment and keeps what
+  each account owns; six products, one for each step of the ladder. Until then the shop is a test. (2) Bought pets live in the browser's save: clearing the browser loses them, so accounts or a cloud save come with (1). (3) Ask how often cages, nests and tracks should come (`EV.pet`, `PET_FIND.region`) and whether 150,000 kills
+  for a full pet without copies is slow enough. (4) Not taken by the owner: pets that act in a fight (refused outright), letting spare pets go for something.
 
 - **After round 218:** (1) ask the owner how a brand new character's first hour feels: it was timed with the pilot and read, not played by hand; (2) ask whether the second count is fair (`TWO`: 35% more health, 12% more damage) and whether its calls can be read on a phone; (3) Tarmouth has no story chapter of its own (only its side quests and Bera's tenth robe); (4) quarrels come up in 6% of descents from IX: ask if that is too rare;
   (5) `AUTO_CUT` is still false at the owner's wish: reminded in round 217, remind again by round 220.
@@ -942,11 +942,6 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 - **Station VI spread (round 106):** 8.3 (the Gaol) to 20.5 (the Font)
   kills a second. XII is even; if VI should be even too it needs a
   Station-scaled term, not new set numbers.
-- **Pets (rounds 103 and 105).** Sprites are 36 px since round 105 (the
-  builder scales its 24 px models by 1.5); the two moths and the cherub
-  are the weakest shapes. Battle pets have no sounds and no effect of
-  their own when they act. Packs are free (`PET_PACKS`), by the owner's
-  word "free for now".
 - **Measured in round 105 (Station XII, 4 seeds, about 15% noise).** A
   20-point Calling: Saint x1.17, Mendicant x1.14, Anchoress x1.01. Both
   class enchants at tier II: Saint x1.01, Mendicant x1.20, Anchoress
@@ -1071,6 +1066,9 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 229:** the owner: "I dont want pets to fight. I just want them as bonuses. Let's do 1,2 and 3 (leveling while they are with you should be a lot lot slower than getting duplicates from the shop.) ideally pets would be purchased from a RMT store" (with the ladder $1.99, $4.99, $7.99 and on) and "Do 5 as well" (read as idea 5, the pairs).
+  (1) No pet acts in a fight any more: 24 pets (four new: Grave Hart, Red Adder, Lantern Bat, Sexton Beetle) give numbers, in three rarities; the seven sainted ones have one rule each that changes how you play. (2) Six levels, a ring of eight steps to choose five from, two new looks, twelve pairs. A copy is a level; without copies a full pet takes 150,000 kills.
+  (3) Cages with keepers and nests to creep up on in descents from Station IV, trails of three tracks in the regions. (4) The bag's PETS page and the shop are new; the shop has dollar prices and is a test that charges nothing. Pets from before stay, at level 1. Test: `round229.cjs`.
 - **Round 228:** the owner: "All" (the last of the ten polish rounds), then "fix scrolling in menus", "Omens shouldn't be infinitely useable" (with the numbers 50, 75 and 150% health) and "let's brainstorm ideas for a pet revamp".
   (1) Loading: the title needs 4.3 MB instead of 13.1, Vael the pictures and sounds of Vael, the rest comes while playing and stays on the phone for the next visit (a new build only fetches files that changed). On a phone-speed line: title after 5.0 s (18.6 before), Vael after 10.6 s (22.8 before).
   (2) Memory: canvases hold 33 MB on the title (373 before), 75 in Vael (415), 130 to 257 in descents (456 to 498). A crowd draws about 3% faster than build 227; menus nobody touches run at 30 frames a second. (3) White flashes: a foe under fire is pale 7 to 11% of the time (16 to 23% before).
