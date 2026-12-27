@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-27, after round 229 (build 230 on `master`). Read
+Last updated 2026-12-27, after round 232 (build 232 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -11,7 +11,8 @@ see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
 
 **The ten polish-only rounds (219 to 228) are over.** New things may be suggested again (a list waits under "Rounds 219 to 228" below).
-**Next: the fourth class, the Bloodsmith** (`docs/BLOODSMITH.md`; the owner's own numbers in `docs/BLOODSMITH_SPEC.md`). The owner answered eleven questions about it and wants it released whole; wait for their yes to the design, then build it behind the dev menu.
+**Round 232 added the fourth class, the Bloodsmith** (id `smith`; design in `docs/BLOODSMITH.md`, code notes in `CLAUDE.md` under round 232). Everything in
+its table is in. The owner has not played it yet: expect wishes about how it feels, its cost of health, and its strength against the other classes.
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
 
@@ -1067,6 +1068,12 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 232 (build 232), the Bloodsmith:** a melee class that pays for rites with health. 18 rites, 24 passives of its own, Surge in place of
+  Zeal, Iron over the health bar, a hammer in three sizes, six sets with looks and arms, nine Hallowed pieces, two enchants, Wounds, Sutures,
+  a Calling, two pets, its own sounds (`smith.pack`), what Vael says to it, a best build and an auto pilot. The character screen
+  holds four cards. Found on the way: halos bought for the Vesper only recoloured bits of the hood; they float over the head now.
+- **Build 231:** the owner: a pet level that is paid for must be worth it. Level 6 gives three times the first numbers (it was 1.6 times), sainted
+  rules grow with the level (`PET_RULE`), ring steps are worth half as much again, and the shop shows now, one more copy, and level 6.
 - **Build 230:** the owner: finding a pet should be "extraordinarily rare": one descent or trip in 500 (it was one in 6). The Bloodsmith designed.
 - **Round 229:** the owner: "I dont want pets to fight. I just want them as bonuses. Let's do 1,2 and 3 (leveling while they are with you should be a lot lot slower than getting duplicates from the shop.) ideally pets would be purchased from a RMT store" (with the ladder $1.99, $4.99, $7.99 and on) and "Do 5 as well" (read as idea 5, the pairs).
   (1) No pet acts in a fight any more: 24 pets (four new: Grave Hart, Red Adder, Lantern Bat, Sexton Beetle) give numbers, in three rarities; the seven sainted ones have one rule each that changes how you play. (2) Six levels, a ring of eight steps to choose five from, two new looks, twelve pairs. A copy is a level; without copies a full pet takes 150,000 kills.

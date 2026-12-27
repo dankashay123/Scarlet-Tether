@@ -1,4 +1,4 @@
-# The Bloodsmith: design for approval
+# The Bloodsmith: the design, built in round 232
 
 The fourth class. The owner's own document is `BLOODSMITH_SPEC.md` (written as "the Ironclad Reaver"); every number not named here is taken
 from it. This file holds what was decided on top of it, how it fits the game, and what had to change.
@@ -49,6 +49,17 @@ Boiling Blood, Piston Rhythm is Hammer Rhythm.
 6. **Explosions that set off explosions** (Red Monsoon, Slag Shatter, Red Domino) get the usual guard: a burst never starts another burst.
 7. **Healing in crowds.** The limits per swing and per second in the document stay; they are what keeps forty foes from making it immortal.
 8. **Whole-number percentages.** Costs are taken from current health; the bar shows the part a rite would take while its button is held.
+
+## As built (where the numbers moved)
+
+- **Surge:** 0.7 for each percent of health spent, at least 3 a rite, 0.3 for each percent lost to foes; it holds for 6 s, then falls by 5 a second.
+  Each 25 Surge gives +10% damage. An ultimate comes about every 15 to 20 s in a crowd.
+- **The basic swing** hits for 140% with a reach of 60 px, up to six foes, every 0.8 s; missing health makes it up to 80% faster.
+- **The Iron Shrine** leaves at most half of maximum health as Iron when it ends.
+- **Rites** were levelled in `RITE_K` (a rite's strength on top of the document's percentages) after playing each set with the auto pilot.
+- **Pets:** the Cinder Newt (sainted: killing a rare or elite, or a Warden's next phase, gives Iron) and the Nail Hedgehog (rare).
+- **Vael:** `SMITH_SAID` holds what people let slip about who the Bloodsmith was, one line a descent; nobody says it outright.
+- Everything else is in `CLAUDE.md` under round 232.
 
 ## What a finished class needs
 

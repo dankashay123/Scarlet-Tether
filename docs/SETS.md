@@ -234,6 +234,21 @@ Stride X2 for 3 S after a dash, Font pools X1.5, Confessor bound foes take
 30% more, Choir X1.1 in Reckoning (`SETK.*4`). In `setbal.cjs` the 4+2 mixes
 moved from 3.7-10 to 5-11 kills a second (no set: about 3.5; whole sets 8-15).
 
+## Round 232: the Bloodsmith's sets
+
+| Set | What it wants from you |
+|---|---|
+| The Last Ember (`cinder`) | Stay under 35% health: damage, reach, and Iron by itself |
+| The Choir's Anvil (`anvil`) | Keep Iron up: every blow it takes tolls a shockwave |
+| The Open Vein (`vein`) | Lay many bleeds; each one on a foe raises all damage to it |
+| The Cracked Furnace (`furnace`) | Spend health on rites, pick the Blood Drops up again |
+| The Red Chain (`redchain`) | Chain foes together and drink from them |
+| The Smith's Apron (`apron`) | The starter: less damage taken, cheaper rites |
+
+`setbal.cjs` does not suit this class (it stands still and holds the health), so the sets were set level with `play.cjs`, where the auto pilot
+plays them. At Station XII with matched gear: 4.5 to 6.9 kills a second and 31 to 40 s for a Warden (no set 2.9 and 180 s). The Vesper's sets
+in the same test: 5.4 to 9.5 and 21 to 35 s.
+
 ## Round 41: the Font
 
 At Station X (after round 40 made the middle Stations tougher) the Font was
