@@ -289,8 +289,8 @@ Told only to that class, in three quests (`SIDE.nail0` to `nail2`, from Station 
    by the same hand. A Saint who comes back remembers nothing, and there are weeks until the next descent, so the Choir gave the Saint work. The hands
    knew it. They made the nails and the chains they were then given to wear. When the iron ran out they used their own blood. Then the smith asked who
    the nails were for, and was not let go home again: the eleven years in which Vael had no smith.
-3. **THE LAST CHAIN** (Odile, told to Hollis). One of those the player has been still kneels at an anvil below. Five strikes break the chain. A hammer head
-   is left with a mark cut backwards; struck into lead it is the player's own name.
+3. **THE LAST CHAIN** (Odile, told to Hollis). One of those the player has been still kneels at an anvil below. Five strikes break the chain. A maker's
+   stamp is left with a mark cut backwards; struck into lead it is the player's own name.
 
 Afterwards the apron, the gloves and the box stand by the forge, Hollis says it is the player's forge, and people have new lines (`SMITH_AFTER`).
 

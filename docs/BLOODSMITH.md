@@ -12,7 +12,7 @@ from it. This file holds what was decided on top of it, how it fits the game, an
 | Dash | Stays: free, two charges, beside Slot 1, 2 and 3 |
 | Bar | Surge replaces Zeal: filled by health spent and hits taken. Speed comes from missing health. Zeal on gear reads as Surge |
 | Low health | Rites can take you to 1 health. For 0.4 s after paying, no hit can kill |
-| Weapon | Blood crystal that grows as health falls: a hammer, then a bigger jagged one, then a huge saw-toothed one |
+| Weapon | Blood crystal that grows as health falls: a greatsword (a hammer until round 233), then a longer one with broken edges, then a huge saw-toothed one |
 | Head | A squat iron helm with a furnace door; the glow behind the bars burns brighter as health falls |
 | Story | The smith who made the nails and chains the Choir puts in every Saint. When the iron ran out, the smith used what was left: blood |
 | Sets | Five: the four builds of the document, and Drain |
@@ -25,7 +25,7 @@ The eighteen rites divide evenly: each set has one in each slot, and the starter
 
 | Set | Plays | Slot 1 | Slot 2 | Slot 3 |
 |---|---|---|---|---|
-| The Last Ember | near death, big single hits | Falling Hammer (Meteoric Drop) | Heart-Seeker | Red Hunger (Avatar of Hunger) |
+| The Last Ember | near death, big single hits | Falling Sword (Meteoric Drop) | Heart-Seeker | Red Hunger (Avatar of Hunger) |
 | The Choir's Anvil | shields and thorns | Anvil Charge (Juggernaut Charge) | Iron Carapace | The Iron Shrine (Iron Maiden Monolith) |
 | The Open Vein | bleeding, never standing still | Boiling Stride | Sawblades | Red Monsoon (Crimson Monsoon) |
 | The Cracked Furnace | spend, heal, blow up | Crimson Rush | Hematite Nova | The Forge-Heart (Hearth-Heart Detonation) |
@@ -34,7 +34,7 @@ The eighteen rites divide evenly: each set has one in each slot, and the starter
 
 Names in brackets are the document's. They changed where another game or a band uses them, where they sounded too modern for Vael, or to fit
 the smith's story. What each rite does stays the same. Blood Orbs are called Blood Drops, Iron Shield is called Iron, Adrenaline Boil is
-Boiling Blood, Piston Rhythm is Hammer Rhythm.
+Boiling Blood, Piston Rhythm is Forge Rhythm.
 
 ## What had to change to fit
 
@@ -69,8 +69,10 @@ Boiling Blood, Piston Rhythm is Hammer Rhythm.
   for what kills used to give 0.6 for (`SMITH.surge`).
 - **Healing by swings** is a little lower (0.65% for the first foe, 0.25% for each more, at most 1.8%), so what a rite costs is felt for longer.
 - **The sets** do more to everything but Wardens for it (`SETK.crowd6`), so the class kills as fast as the other three.
-- **Weight:** a swing with a grown hammer, or through three foes and more, shakes and pushes the view and (from the second step on) freezes for a moment;
-  a downward blow with a grown hammer throws up stone and cracks the floor.
+- **Weight:** a swing with a grown sword, or through three foes and more, shakes and pushes the view and (from the second step on) freezes for a moment;
+  a downward blow with a grown sword throws up stone and cracks the floor.
+- **The look:** redrawn after the owner found the shoulders clumsy and asked for a greatsword: a pointed helm with a furnace door, shoulders of three
+  swept plates, a long cloak, a leather apron over the coat, greaves; the sword trails behind while walking and is swung with both hands.
 - **Their story:** `docs/STORY.md`, "Who the Bloodsmith was".
 
 ## What a finished class needs
@@ -80,7 +82,7 @@ Boiling Blood, Piston Rhythm is Hammer Rhythm.
 - **Weapon:** three sizes in 16 headings, one look a set and a premium skin.
 - **Rites:** 18 with icon, effect, sound, rank texts, a set line and a full-set twist each, and a Wound each.
 - **Passives:** 24 with icons, some earned by deeds.
-- **Gear:** six sets with icons, names and bonuses; the Arms (a hammer head and a pair of bellows in the bow and quiver slots) for each;
+- **Gear:** six sets with icons, names and bonuses; the Arms (a greatsword and a pair of bellows in the bow and quiver slots) for each;
   about eight Hallowed pieces; two class enchants.
 - **Growth:** the Calling (its own talent tree), Sutures and Wounds that name its weapon, two pets and their pair.
 - **Around it:** the character screen, title lines, the opening, what Vael says to the smith, the Codex, the best build, Auto Play's pilot,

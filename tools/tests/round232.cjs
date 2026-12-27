@@ -2,7 +2,7 @@
 // Usage: node tools/tests/round232.cjs <outDir> [WxH] [parts] [ids]
 // Round 232: the Bloodsmith. Parts:
 //   rites   every rite cast in a crowd (ids picks some): photos through its length, what it cost, dealt and healed
-//   swing   the hammer at three sizes, both swings, close photos
+//   swing   the sword at three sizes, both swings, close photos
 //   work    every passive, Hallowed power, enchant, Wound, Calling talent and set piece count of the class: the pilot fights with it for a few
 //           seconds (stepped, drawn now and then): errors, damage and health lost against the same fight without it
 //   combos  all 216 choices of three rites, a few seconds each: every one is cast, nothing throws, no NaN
