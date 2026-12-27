@@ -9120,8 +9120,8 @@ function settingsTap(x, y) {
 // Grey "< X >" buttons are pickers (left half steps back, right half
 // forward), green or dark buttons are toggles, red buttons do something.
 const DEV = { cell: 0, tab: 0, il: 6, ri: 4, slot: 0, warden: 0, mon: 0, wound: 0, stn: 0, strat: 1, vigil: 1, set: 0, q: -1, ench: 0, god: false, nocd: false, boxes: false, fps: false, speed: 1, confirm: 0, taps: 0, tapT: 0 };
-const DEV_TABS = ['HERO', 'GEAR', 'FORGE', 'WORLD', 'REGIONS', 'TOWN', 'HALLS', 'PETS', 'DEBUG', 'BUILD'];
-const DEV_HELP = ['GOD MODE, LEVELS, WOUNDS, SAINT LEVEL AND RITE RANKS.', 'MAKE GEAR AT ANY STATION AND RARITY, WHOLE SETS, THE BAG.', 'EMBERSTONES, REFORGE QUALITY, ENCHANTS AND INGREDIENTS, THE ALTAR.', 'DESCEND ANYWHERE ON EITHER MAP KIND, SUMMON WARDENS AND FOES.', 'GO TO A REGION, LANDMARKS AND LORE, THE GATE, THE WALK.', 'UNLOCKS, CURRENCIES, LOOKS, CELLS, BOUNTIES AND THE YARD.', 'THE GAOL, THOSE BEFORE YOU, THE WINDOW, MARKED WOUNDS.', 'INDULGENCES, PETS (OWN, EQUIP, CLEAR), AN INDULGENCE DROP, THE SHOP.', 'FPS, PROFILE, HITBOXES, GAME SPEED, ERRORS AND THE SAVE.', 'THE STRONGEST WHOLE BUILD OF EACH CLASS: GEAR, POWERS, ENCHANTS, GEMS, WINDOW, TALENTS, ALL OF IT.'];
+const DEV_TABS = ['HERO', 'GEAR', 'FORGE', 'WORLD', 'REGIONS', 'TOWN', 'HALLS', 'PETS', 'DEBUG', 'BUILD', 'QUESTS'];
+const DEV_HELP = ['GOD MODE, LEVELS, WOUNDS, SAINT LEVEL AND RITE RANKS.', 'MAKE GEAR AT ANY STATION AND RARITY, WHOLE SETS, THE BAG.', 'EMBERSTONES, REFORGE QUALITY, ENCHANTS AND INGREDIENTS, THE ALTAR.', 'DESCEND ANYWHERE ON EITHER MAP KIND, SUMMON WARDENS AND FOES.', 'GO TO A REGION, LANDMARKS AND LORE, THE GATE, THE WALK.', 'UNLOCKS, CURRENCIES, LOOKS, CELLS, BOUNTIES AND THE YARD.', 'THE GAOL, THOSE BEFORE YOU, THE WINDOW, MARKED WOUNDS.', 'INDULGENCES, PETS (OWN, EQUIP, CLEAR), AN INDULGENCE DROP, THE SHOP.', 'FPS, PROFILE, HITBOXES, GAME SPEED, ERRORS AND THE SAVE.', 'THE STRONGEST WHOLE BUILD OF EACH CLASS: GEAR, POWERS, ENCHANTS, GEMS, WINDOW, TALENTS, ALL OF IT.', 'FINISH QUESTS WITH THEIR PAY AND WITHOUT THE WALKING, TO GET A NEW CHARACTER GOING.'];
 const devOn = () => !!SAVE.dev;
 const showFps = () => DEV.fps || location.search.includes('fps');
 function openDev() { SAVE.dev = true; persist(); game.devBack = game.state === 'dev' ? 'play' : game.state; game.state = 'dev'; sfx('tap'); }
@@ -9268,6 +9268,25 @@ function bestSay(B, hero) {
 }
 // The rows of a tab. Each row is a gold label then up to three cells:
 // B(text, fn, { w: columns, on: toggle state, danger }) or L(text) for plain text.
+// Round 238: finishes quests on the spot, paid as if they had been handed in, with no scenes. `held` is what the Saint has taken on.
+const devQuests = (st) => Object.keys(QS()).filter((id) => { const q = QS()[id]; return q.st === st && !(id.startsWith('story') && +id.slice(5) < storyN()); });
+function devQuestDone(id) {
+  const q = QS()[id], d = qDef(id); if (!q || q.st === 'done') return false; for (const [k, m] of d.goals) q.c[k] = m; q.step = 1;
+  if (d.walk) { q.st = 'done'; SAVE.walkStart = SAVE.walkNight = SAVE.walkDone = SAVE.introSeen = true; }
+  else if (d.story != null) { const C = STORY[d.story], it = rewardPiece(C.reward.ri, d.story < STORY_MAIN ? 1 : Math.max(1, bestIl())); q.st = 'done'; storyComplete(d.story); SAVE.gold = (SAVE.gold || 0) + C.reward.gold; if (it) bagAdd(it, true); }
+  else if (d.rside) { rsidePay(d.rside); const n = RSIDE[d.rside].next; if (n && !qOf(`rside_${n}`)) QS()[`rside_${n}`] = { st: 'active', step: 0, c: {} }; }
+  else if (d.side) sideTurnIn(d.side);
+  else if (d.daily) { const P = d.weekly ? WEEKLY_PAY : DAILY_PAY; q.st = 'done'; SAVE.gold = (SAVE.gold || 0) + P.gold; if (P.embers) SAVE.embers = (SAVE.embers || 0) + P.embers; if (P.tears) SAVE.tears = (SAVE.tears || 0) + P.tears; }
+  else { q.st = 'done'; SAVE.gold = (SAVE.gold || 0) + 100; }
+  return true;
+}
+function devQuestAll(ids, say = 'QUEST') {
+  const away = inRun() && ((storyRun() && ids.some((id) => id === `story${game.run.story}`)) || (regionRun() && room.region === 'acre')); let n = 0; game.hush = true;
+  try { for (const id of ids) if (devQuestDone(id)) n++; ensureQuests(); } finally { game.hush = false; }
+  game.trackWas = null; persist(); if (away) { closeDev(); enterTown(false); } // the run of a chapter that is over has nothing left to do
+  toast(n ? `${n} ${say}${n > 1 ? 'S' : ''} DONE AND PAID` : `NO ${say} TO FINISH`, 1.8); return n;
+}
+function devStory(all) { let n = 0; do { if (!SAVE.walkDone) { SAVE.walkStart = SAVE.walkDone = SAVE.introSeen = SAVE.metOdile = SAVE.storyPro = true; if (qOf('walk_vael')) qOf('walk_vael').st = 'done'; } const id = `story${storyN()}`; if (!STORY[storyN()] || !storyOpenN(storyN())) break; if (!qOf(id)) qOffer(id); n += devQuestAll([id], 'CHAPTER'); } while (all); if (n > 1) toast(`${n} CHAPTERS DONE AND PAID`, 1.8); else if (!n) toast(STORY[storyN()] ? 'THE NEXT ONE OPENS AFTER THE ENDING' : 'EVERY CHAPTER IS DONE', 1.8); }
 function devRows() {
   const B = (t, f, o = {}) => ({ t, f, ...o });
   const L = (t, w = 1, col) => ({ t, lab: true, w, col });
@@ -9359,6 +9378,14 @@ function devRows() {
       R('OPEN', B('THE SHOP', () => openStore(0, 'play')), B('UNEQUIP ALL', () => { SAVE.petEq = null; PETF.on = false; applyGear(); persist(); }), B('DROP INDULGENCE', run(() => { drops.push({ kind: 'indul', x: player.x + 24, y: player.y, z: 8, vx: 0, vy: 0, vz: 100, t: 0 }); }))),
       { info: `INDULGENCES ${indul()}   PETS OWNED ${petsOwned().length}/${PETS.length}   FOLLOWER ${petShown() ? PET_BY[petShown()].name : 'NONE'}` },
     ];
+    case 'QUESTS': { const held = devQuests('active'), off = devQuests('offer'), go = (id) => !(qDef(id).daily); return [ // round 238
+      R('HELD', B('COMPLETE ALL HELD', () => devQuestAll(devQuests('active')), { w: 2 }), B('NOT THE DAILIES', () => devQuestAll(devQuests('active').filter(go)))),
+      R('GOALS ONLY', B('MEET EVERY GOAL, HAND THEM IN MYSELF', () => { let n = 0; for (const id of devQuests('active')) { const q = QS()[id], d = qDef(id); if (d.walk || d.daily || d.site || q.step === 1) continue; for (const [k, m] of d.goals) q.c[k] = m; q.step = 1; n++; } persist(); toast(n ? `${n} READY TO HAND IN` : 'NOTHING TO MEET', 1.6); }, { w: 3 })),
+      R('ON OFFER', B('TAKE THEM ALL', () => { let n = 0; for (const id of devQuests('offer')) { Object.assign(QS()[id], { st: 'active', step: 0, c: {} }); n++; } game.trackWas = null; persist(); toast(n ? `${n} TAKEN` : 'NOTHING ON OFFER', 1.6); }), B('TAKE AND COMPLETE ALL', () => devQuestAll(devQuests('offer')), { w: 2 })),
+      R('STORY', B('NEXT CHAPTER', () => devStory(false)), B('EVERY CHAPTER', () => devStory(true)), B('MARK THE ENDING', () => { SAVE.ending = SAVE.homecoming = 1; ensureQuests(); persist(); toast('THE ENDING COUNTS AS SEEN', 1.6); })),
+      R('HELD NOW', L(held.length ? held.map((id) => qDef(id).title).join(', ') : 'NOTHING', 3, PAL.cloth1)), R('OFFERED NOW', L(off.length ? off.map((id) => qDef(id).title).join(', ') : 'NOTHING', 3, PAL.cloth1)),
+      { info: `HELD ${held.length}   ON OFFER ${off.length}   CHAPTERS DONE ${storyN()} OF ${STORY.length}   GOLD ${SAVE.gold || 0}` },
+    ]; }
     case 'DEBUG': return [
       R('SHOW', tog('FPS', DEV.fps, () => { DEV.fps = !DEV.fps; }), tog('PROFILE', PROFON, () => { PROFON = !PROFON; }), tog('HITBOXES', DEV.boxes, () => { DEV.boxes = !DEV.boxes; })),
       R('GAME SPEED', B(`< SPEED X${DEV.speed} >`, (d) => { const v = [0.25, 0.5, 1, 2, 3]; DEV.speed = v[cyc(v.indexOf(DEV.speed), v.length, d)]; }), B('SKIP TUTORIAL', () => { tut.on = false; SAVE.tutDone = true; persist(); }), B('RESET TUTORIAL', () => { SAVE.tutDone = false; persist(); toast('TUTORIAL RUNS NEXT TIME', 1.2); })),
@@ -11412,12 +11439,16 @@ const rsideWants = (k) => { const q = qOf(`rside_${k}`); return !q || (q.st === 
 const rsideFind = (k) => { if (!qOf(`rside_${k}`)) rsideStart(k); };
 // Round 219: what an errand pays follows the Stations, as gold on the way down does: `gold` holds up to Station VI and grows after it.
 const rsideGold = (D) => (D.reward.trust ? D.reward.gold : Math.round(D.reward.gold * Math.max(1, DIFF[Math.max(0, Math.min(DIFF.length - 1, SAVE.cleared ?? 0))].gold / DIFF[5].gold) / 50) * 50);
+function rsidePay(k) { // what a region quest gives as it is handed in
+  const D = RSIDE[k], q = qOf(`rside_${k}`), R = { ...D.reward, gold: rsideGold(D) }; q.st = 'done'; SAVE.gold = (SAVE.gold || 0) + R.gold; if (R.embers) SAVE.embers = (SAVE.embers || 0) + R.embers; const it = R.ri != null ? rewardPiece(R.ri, Math.max(1, bestIl())) : null; if (it) bagAdd(it, true);
+  if (R.look) lookGrant(R.look); if (R.trust) rivalTrust(R.trust, 1); questFanfare(true); sfx('gold'); toast(`+${R.gold} GOLD${R.embers ? `, +${R.embers} EMBERSTONES` : ''}${it ? `, ${nm(it)}` : ''}`, 3); persist();
+}
 function regionTalk(id) {
   const P = REGION_NPC[id]; if (!P || !regionRun()) return false;
   const seen = (SAVE.rtalk = SAVE.rtalk || {});
   { const k = game.run && game.run.story, X = k != null && P.ch && P.ch[k], q = X && qOf(`story${k}`); if (X && q && q.st === 'active' && (q.c[X.goal] || 0) < 1) { playScene(X.lines.map((t) => [id, t]), () => { seen[id] = 1; persist(); questBump(X.goal); }); return true; } } // round 181: a person's lines for one chapter
   for (const [k, D] of Object.entries(RSIDE)) { if (D.giver !== id) continue; const q = qOf(`rside_${k}`);
-    if (q && q.st === 'active' && q.step === 1) { const R = { ...D.reward, gold: rsideGold(D) }, X = D.next && RSIDE[D.next]; playScene(X ? D.outro.concat(X.intro) : D.outro, () => { q.st = 'done'; SAVE.gold = (SAVE.gold || 0) + R.gold; if (R.embers) SAVE.embers = (SAVE.embers || 0) + R.embers; const it = R.ri != null ? rewardPiece(R.ri, Math.max(1, bestIl())) : null; if (it) bagAdd(it, true); if (R.look) lookGrant(R.look); if (R.trust) rivalTrust(R.trust, 1); questFanfare(true); sfx('gold'); toast(`+${R.gold} GOLD${R.embers ? `, +${R.embers} EMBERSTONES` : ''}${it ? `, ${nm(it)}` : ''}`, 3); persist(); if (X) { const y = D.next; later(3, () => rsideStart(y)); } }); return true; }
+    if (q && q.st === 'active' && q.step === 1) { const X = D.next && RSIDE[D.next]; playScene(X ? D.outro.concat(X.intro) : D.outro, () => { rsidePay(k); if (X) { const y = D.next; later(3, () => rsideStart(y)); } }); return true; }
     if (seen[id] && rsideOffer(k)) { playScene(D.intro, () => rsideStart(k)); return true; } }
   playScene((seen[id] ? P.again : P.lines).map((t) => [id, t]), () => { seen[id] = 1; persist(); questBump(P.goal); });
   return true;
@@ -11729,10 +11760,10 @@ function questFanfare(big) {
 // Round 152: a banner that waits for the district's name card to fade, so the two never sit on top of each other.
 // Round 223: a message for Vael waits its turn: not in a menu or a talk, and not while another message or a slip is being read.
 function townSay(msg, ms, t) { setTimeout(() => { if (game.scene !== 'town') return; if (game.state !== 'play' || game.dialog || game.told || game.toast || homeSoon()) return townSay(msg, 600, t); toast(msg, t); game.toastColor = PAL.gold1; }, ms); }
-function bannerSoon(b, ms = 0) { setTimeout(() => { const wait = Math.max(0, 3.5 - (game.real - (game.cardAt || 0))); const show = (n) => { if (game.scene !== 'town' && !b.any) return; if (n && (game.state !== 'play' || sceneUp() || (game.banner && game.scene === 'town'))) return setTimeout(() => show(n - 1), 400); game.banner = { ...b, t: 0 }; }; setTimeout(() => show(100), wait * 1000); }, ms); } // round 225: it waits until nobody speaks
+function bannerSoon(b, ms = 0) { if (game.hush) return; setTimeout(() => { const wait = Math.max(0, 3.5 - (game.real - (game.cardAt || 0))); const show = (n) => { if (game.scene !== 'town' && !b.any) return; if (n && (game.state !== 'play' || sceneUp() || (game.banner && game.scene === 'town'))) return setTimeout(() => show(n - 1), 400); game.banner = { ...b, t: 0 }; }; setTimeout(() => show(100), wait * 1000); }, ms); } // round 225: it waits until nobody speaks
 function rewardPiece(ri, il) { for (let i = 0; i < 4000; i++) { const c = rollItem(ri >= 4 ? 9 : 3, il); if (c.ri === ri) { c.run = false; return c; } } return null; }
 // A look given by a quest: it goes to the Plush stall, and a line says so once the reward has been read.
-function lookGrant(tag) { const K = looks(), [t, id] = tag.split(':'); if (!K.own.includes(tag)) K.own.push(tag); setTimeout(() => { const L0 = (t === 'd' ? DYES : t === 'b' ? TRAILS : DASHES).find((c) => c.id === id); if (L0) { toast(`NEW LOOK: ${L0.name}. WEAR IT AT THE PLUSH STALL.`, 3.5); game.toastColor = PAL.rose1; } }, 3200); }
+function lookGrant(tag) { const K = looks(), [t, id] = tag.split(':'); if (!K.own.includes(tag)) K.own.push(tag); if (game.hush) return; setTimeout(() => { const L0 = (t === 'd' ? DYES : t === 'b' ? TRAILS : DASHES).find((c) => c.id === id); if (L0) { toast(`NEW LOOK: ${L0.name}. WEAR IT AT THE PLUSH STALL.`, 3.5); game.toastColor = PAL.rose1; } }, 3200); }
 function sideTurnIn(k) {
   const q = qOf(`side_${k}`), D = SIDE[k], R = D.reward; q.st = 'done';
   SAVE.gold = (SAVE.gold || 0) + R.gold; if (R.embers) SAVE.embers = (SAVE.embers || 0) + R.embers; if (R.chrism) chrisms()[0] += R.chrism;
@@ -11743,7 +11774,7 @@ function sideTurnIn(k) {
   let it = R.ri != null ? rewardPiece(R.ri, Math.max(1, bestIl())) : null; if (it) bagAdd(it, true);
   persist(); sfx('gold'); sfx('learn', { gap: 0.2 });
   bannerSoon({ text: `${D.title} COMPLETE`, sub: `+${R.gold} GOLD${R.embers ? `, +${R.embers} EMBERSTONES` : ''}${R.chrism ? ', A CHRISM' : ''}${R.gem != null ? ', A GEM' : ''}`, color: PAL.gold0, any: !!(D.below || D.house) }); if (D.house) ensureQuests();
-  if (it) setTimeout(() => { toast(nm(it), 3); game.toastColor = RARITY[it.ri].color; }, 1200);
+  if (it && !game.hush) setTimeout(() => { toast(nm(it), 3); game.toastColor = RARITY[it.ri].color; }, 1200);
 }
 // A finished chapter pays out: gold and a piece of gear.
 function chRecapLayout() {
