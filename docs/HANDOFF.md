@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-27, after round 233 (build 233 on `master`). Read
+Last updated 2026-12-27, after round 234 (build 234 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -15,6 +15,7 @@ see "The owner's preferences".) When the owner answers with numbers
 its table is in. The owner has not played it yet: expect wishes about how it feels, its cost of health, and its strength against the other classes.
 **Round 233** gave the Bloodsmith a story of three quests, levelled the full sets of all four classes and searched the best builds again, redrew the class with a greatsword and added a portal home on the pause screen. **The owner asked not to be
 asked about payments** (what the pet shop is waiting for) until they bring them up: never put them among the suggestions.
+**Round 234** drew the Saint, the Vesper and the Anchoress anew to the Bloodsmith's level (a `kit` for each class) and made the greatsword's swings bigger.
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
 
@@ -1070,6 +1071,12 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 234 (build 234), the classes level in looks:** (1) The Saint, the Vesper and the Anchoress drawn anew on the same body and the same
+  frames: steel shoulders, knees and shins, a stole and a case of bolts; a leather spaulder, a laced cuirass, wound straps, a thigh knife and a
+  scarf with two tails; a laced bodice, a collar, a circlet and a stitched hem. Every set has its own metal or leather. The near arm swings while they walk
+  and takes part in every pose. (2) The greatsword's trail is a broad band of blood that breaks into drops, wider with each size; at the largest size every
+  third swing is a heavy overhead blow that splits the floor. (3) The Bloodsmith's cloak is wider and gathered into a collar: since round 233 a robe
+  colour hardly showed on the class. Notes in `CLAUDE.md`, round 234.
 - **Round 233 (build 233), after the Bloodsmith:** (1) The class tuned by measuring: Surge fills more slowly, swings heal less, a grown weapon is felt
   (shake, a short freeze, cracked floor). (2) Full sets levelled with `play.cjs`: new `SETK.crowd6` (all but Wardens), so a set that is slow in a crowd is
   not twice as fast on Wardens; `docs/SETS.md` has the numbers before and after. (3) The best builds of all four classes searched again since pets, sets and

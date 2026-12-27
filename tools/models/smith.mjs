@@ -37,6 +37,17 @@ export const smithAnims = (skin, more = {}) => { const M = (o) => smithModel({ s
     M({ bob: 2, lean: 1, legs: [-6, 5], bh: [-5, 6, 1], swing: -2.85, cape: -2, nod: [0.3, 0.3] }),
     M({ bob: 1, lean: 0.4, legs: [-4, 4], bend: [0.6, 0.6], swing: -3.3, cape: -1 }),
   ],
+  // Round 234, the third blow with the sword at its largest: hauled up off the back foot, held there, then brought down on the floor.
+  heavy: () => [
+    T({ bob: 3, lean: -4, legs: [-9, 6], bend: [2, 1], fh: [-7, -3, 1], swing: -2.75, cape: 2, nod: [0.4, 0.8] }),
+    T({ bob: 0, lean: -2.6, legs: [-8, 7], lift: [0, 3.4], bend: [0, 2], fh: [-4, -11.4, 3.4], swing: -2.1, cape: 3, nod: [0.2, -0.8] }),
+    T({ bob: -1, lean: -1.6, legs: [-8, 8], lift: [0, 4.4], bend: [0, 2], fh: [-3.4, -12.4, 3.4], swing: -2.2, cape: 4, nod: [0.4, -1] }),
+    T({ bob: 3, lean: 4.6, legs: [-13, 10], fh: [6, -6.4, 3], swing: -0.75, cape: -7, nod: [1.4, 0.8] }),
+    T({ bob: 8, lean: 6.4, legs: [-15, 12], bend: [2, 3], fh: [5, 6.6, 3], swing: 0.6, cape: -10, nod: [2.4, 3.2] }),
+    T({ bob: 8, lean: 6, legs: [-15, 12], bend: [2, 3], fh: [4.8, 7.2, 3], swing: 0.64, cape: 3, nod: [2.4, 3.6] }),
+    T({ bob: 6, lean: 4, legs: [-12, 10], bend: [1, 2], fh: [4, 7.6, 3], swing: 0.3, cape: -1, nod: [1.6, 2] }),
+    T({ bob: 3, lean: 1.8, legs: [-8, 7], bend: [1, 1], fh: [0, 2, 3], swing: -1.5, cape: -2, nod: [0.8, 0.8] }),
+  ],
   // Round and round with the sword at arm's length (Open Furnace, the wide blows). One turn; the game mirrors it halfway.
   spin: () => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const th = k / 8 * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th);
     return T({ bob: k % 2 ? 2 : 1, bend: [1.2, 1.2], legs: [-7 - sn, 7 + sn], lean: -c * 1.8, cape: sn * 7 - 3, fh: [-3 + c * 8, 5 + sn * 2, 2 + sn * 4], swing: c >= 0 ? sn * 0.3 : Math.PI - sn * 0.3, nod: [c * 0.6, 0.6] }); }),
@@ -86,6 +97,6 @@ export const smithAnims = (skin, more = {}) => { const M = (o) => smithModel({ s
   ], { legs: [-2, 2], bend: [0.4, 0.4], cape: -0.4 }, STANCE),
 }; };
 // The sword alone, at its second and third size.
-const grown = (skin) => { const out = {}; for (const w of [1, 2]) for (const [a, fn] of Object.entries(smithAnims(skin, { weapon: w, layer: true }))) out[a + w] = fn; return out; };
+const grown = (skin) => { const out = {}; for (const w of [1, 2]) for (const [a, fn] of Object.entries(smithAnims(skin, { weapon: w, layer: true }))) if (w > 1 || a !== 'heavy') out[a + w] = fn; return out; };
 const mine = Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'smith');
 export default { smith: smithAnims(null), smithw: grown(null), ...Object.fromEntries(mine.flatMap((k) => [[`smith_${k}`, smithAnims(k)], ...(SWORD[k] ? [[`smithw_${k}`, grown(k)]] : [])])) };

@@ -123,7 +123,9 @@ if (isMainThread && !process.argv.includes('--audit')) {
     w.on('error', bad); w.on('exit', (c) => (c ? bad(new Error(`worker exit ${c}`)) : ok()));
   })));
 }
+const AUDIT = process.argv.includes('--audit'); // round 234: only compares names, draws and writes nothing
 function sheet(name, anims, extra = {}) {
+  if (AUDIT) { const old = Object.keys(anims).filter((k) => !(OVR[name] && OVR[name][k])); if (old.length) console.log(`old art in ${name}: ${old.join(' ')}`); return { name, skip: true }; }
   if (SOME.size && !SOME.has(name)) return { name, skip: true };
   if (GOT) return GOT.get(name);
   if (CLAIM && Atomics.compareExchange(CLAIM, CALL++, 0, 1)) return { name };
@@ -152,7 +154,6 @@ function flamesIn(f) {
   return out;
 }
 function drawSheet(name, anims, extra = {}) {
-  if (process.argv.includes('--audit')) { const old = Object.keys(anims).filter((k) => !(OVR[name] && OVR[name][k])); if (old.length) console.log(`old art in ${name}: ${old.join(' ')}`); }
   setInk(!SOFT_SHEETS.has(name)); setForm(name.startsWith('mon_') || name === 'hunt'); // round 198: monsters are shaded as one rounded body
   if (OVR[name]) { anims = { ...anims }; for (const [a, fn] of Object.entries(OVR[name])) { const k = PROP_K[`${name}/${a}`] || MODEL_K[name.startsWith('mon_') ? a.split('_')[0] : name] || 1; setModelK(k); try { anims[a] = fn().map(upFrame); } finally { setModelK(1); } } }
   if (SEATED.has(name)) for (const [a, fs] of Object.entries(anims)) if (!UNSEATED.test(a)) fs.forEach((f, i) => { fs[i] = seat(f); }); // round 203
@@ -299,6 +300,7 @@ for (const name of ['hall', 'floor', 'props', 'tiles']) {
   sheets.push({ name: `${name}_h`, frame: f, json: { ...src.json, image: `${name}_h.png` } });
 }
 for (const n of FALLS) for (const k of ['_s', '_a']) if (GOT && GOT.has(n + k)) sheets.push({ name: n + k, frame: GOT.get(n + k).frame, json: null });
+if (AUDIT) process.exit(0);
 mkdirSync(OUT, { recursive: true });
 const manifest = SOME.size ? { ...JSON.parse(readFileSync(join(OUT, 'sprites.json'), 'utf8')), palette: PALETTE } : { palette: PALETTE };
 for (const s of sheets) {

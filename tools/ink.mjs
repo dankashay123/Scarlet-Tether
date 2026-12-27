@@ -130,7 +130,7 @@ export class Fig {
   dot(x, y, c, on) { const v = typeof c === 'number' ? c : IDX[c], K = Math.max(1, Math.round(this.k)); if (v === undefined) throw new Error(`no colour ${c}`); const [X, Y] = this.fwd(Math.floor(x) + 0.5, Math.floor(y) + 0.5); for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) this.set(X - (K - 1) / 2 + i, Y - (K - 1) / 2 + j, v, on); }
   // A one-pixel line through points. c: a palette name, or a tone shift (number, small) of what is underneath.
   line(pts, c = 'outline', on = 'any') {
-    const v = IDX[c]; if (v === undefined) throw new Error(`no colour ${c}`);
+    const v = typeof c === 'number' ? c : IDX[c]; if (v === undefined) throw new Error(`no colour ${c}`);
     for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = this.fwd(pts[i][0], pts[i][1]), [bx, by] = this.fwd(pts[i + 1][0], pts[i + 1][1]), n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)))); for (let q = 0; q <= n; q++) this.set(ax + (bx - ax) * q / n, ay + (by - ay) * q / n, v, on); }
   }
   // Shift the tone along a line (a soft fold: +1 darker, -1 lighter), only on one piece.

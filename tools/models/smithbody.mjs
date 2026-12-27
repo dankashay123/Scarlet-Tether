@@ -79,7 +79,7 @@ export function smithModel(pose = {}) {
   const J = { F, cx, B, X, hx, hy, hand: carry ? bh : hd, bh, hero: 'smith', K, q, sway, ph: phase, blink, swing, gown: false, slim: false, premium };
   if (SK && SK.back) SK.back(J);
   // ---- the cloak: long, burnt away along its edge
-  capeP(F, [cx - 3.4 + X, 28 + B], 29, 7.8, phase, M(K.cape), { q: q * 1.02 + 0.1, hem: M(K.capeHem), teeth: 4, rag: 3.6, floor: g0 - 2 });
+  capeP(F, [cx - 4.6 + X, 28 + B], 29, 9.8, phase, M(K.cape), { q: q * 0.98 + 0.26, hem: M(K.capeHem), teeth: 4, rag: 3.6, floor: g0 - 2 });
   let w0 = 0, w1 = 0; const sword = () => { w0 = F.n; if (!noWeapon) greatsword(F, carry ? bh : hd, swing, weapon, W); w1 = F.n; };
   // An arm: mail to the elbow, then a plate vambrace that flares over the wrist, a plated fist.
   const arm = (s, h, far, side) => F.limb(() => {
@@ -112,6 +112,10 @@ export function smithModel(pose = {}) {
   if (SK && SK.body) SK.body(J); else { const t = [cx - 4.6 + X * 0.7, wY + 1], u = -sway * 0.6; F.line([t, [t[0] - 1.4 + u, wY + 8]], 'iron2'); F.line([[t[0] + 1, t[1]], [t[0] + 1.6 + u, wY + 8]], 'iron4'); F.dot(t[0] - 0.4 + u, wY + 9, 'iron2'); F.dot(t[0] + 0.8 + u, wY + 9, 'iron4'); F.dot(t[0] + 0.4, wY + 4, 'iron1'); }
   if (near) { if (carry) sword(); arm(bs, bh, false, sideOf(bs, bh, -0.6)); }
   // ---- the helm: a slim iron pot with a ridge, its furnace door shut over the front, bars and fire in the window
+  // Round 234: the cloak is gathered round the neck, held by a boss: over the shoulder plates while the sword trails, under the arms in a blow.
+  const cowl = () => { const y = 29 + B, x = cx + X, g = F.piece(poly([[x - 6.4, y - 1.8], [x - 3, y - 3], [x + 4, y - 3], [x + 7.6, y - 1.8], [x + 7.2, y + 0.8], [x + 4.6, y + 2.8], [x + 1.4, y + 4.4], [x - 1.6, y + 3.8], [x - 5, y + 2.2], [x - 7, y + 0.4]], { r: 0.6 }), M(K.cape), { bev: 1.6 });
+    F.fold([[x - 5.6, y + 0.4], [x - 1, y + 2.2], [x + 4, y + 1]], 1, g); F.fold([[x - 4.6, y - 1.4], [x + 0.4, y + 0.2], [x + 6, y - 1]], 1, g); F.piece(ell(x + 1.4, y + 3.6, 1.5, 1.5), trim, { cast: 0 }); };
+  if (!carry && !noWeapon) cowl();
   F.piece(poly([[hx - 5.4, hy + 5.6], [hx + 5.4, hy + 6], [hx + 7, hy + 10.4], [hx + 0.6, hy + 12.4], [hx - 7.6, hy + 10.2]], { r: 0.6 }), C.inkD, { bev: 1.8 }); // mail round the neck
   const hm = M(K.hood), helm = F.piece(poly([[hx - 4.4, hy + 6.2], [hx - 6.2, hy + 1.6], [hx - 6.2, hy - 3.6], [hx - 4, hy - 7.4], [hx + 0.4, hy - 10], [hx + 4.4, hy - 7.2], [hx + 6.4, hy - 3.2], [hx + 6.6, hy + 1.6], [hx + 5, hy + 5.4], [hx + 2.2, hy + 7.8], [hx - 1.4, hy + 7.6]], { r: 0.4 }), hm, { bev: 4.4 });
   const fc = [hx + 2, hy + 0.6]; J.fc = fc; // the door: arched, hinged at the back, coming to a point at the chin
@@ -125,7 +129,7 @@ export function smithModel(pose = {}) {
   // ---- the shoulders: three plates one under the other, sweeping out and down from the neck to a point
   const pad = (m, sf, k) => { const c = cx + X + (m < 0 ? bs[0] - cx - X + 7.8 : 0), y = 30.6 + B, p = (x, v) => [c + m * x * k, y + v];
     for (let i = 2; i >= 0; i--) { const o = i * 2.6, t = i * 0.5, id = F.piece(poly([p(4 + t, -3.6 + o), p(8.4, -4 + o), p(12 - t, -1.4 + o), p(14.2 - i * 1.6, 1.4 + o), p(11 - t, 2.4 + o), p(7.6, 1.4 + o), p(4 + t, 1 + o)], { r: 0.5 }), plate, { shift: sf, bev: 2 }); if (i === 0) { if (rimC) F.line([p(4, 0.8), p(7.6, 1.2), p(11, 2.2), p(13.6, 1.4)], rimC[sf], id); F.dot(...p(7.4, -1.4), 'outline'); } } };
-  arm(fs, hd, true, sideOf(fs, hd, -0.25)); pad(1, 1, 0.86); if (!near) arm(bs, bh, false, sideOf(bs, bh, -0.3)); pad(-1, 0, 1);
+  arm(fs, hd, true, sideOf(fs, hd, -0.25)); pad(1, 1, 0.86); if (!near) arm(bs, bh, false, sideOf(bs, bh, -0.3)); pad(-1, 0, 1); if (carry || noWeapon) cowl();
   if (SK && SK.hand) SK.hand(J);
   let mask = null; if (layer) { mask = new Uint8Array(F.px.length); for (let i = 0; i < mask.length; i++) mask[i] = (F.id[i] > w0 && F.id[i] <= w1) || (F.ln[i] > w0 && F.ln[i] <= w1) ? 1 : 0; }
   const out = F.frame(cx, g0); if (mask) for (let i = 0; i < mask.length; i++) if (!mask[i]) out.px[i] = -1;

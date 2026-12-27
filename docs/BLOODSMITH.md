@@ -73,6 +73,8 @@ Boiling Blood, Piston Rhythm is Forge Rhythm.
   a downward blow with a grown sword throws up stone and cracks the floor.
 - **The look:** redrawn after the owner found the shoulders clumsy and asked for a greatsword: a pointed helm with a furnace door, shoulders of three
   swept plates, a long cloak, a leather apron over the coat, greaves; the sword trails behind while walking and is swung with both hands.
+- **Round 234, bigger swings:** a broad trail of blood follows the blade (wider with each size of the sword). At the largest size every third swing is a
+  heavy one: an overhead blow that takes 1.15 times as long, does 1.6 times the damage, reaches 15% farther and splits the floor.
 - **Their story:** `docs/STORY.md`, "Who the Bloodsmith was".
 
 ## What a finished class needs

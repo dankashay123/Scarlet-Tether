@@ -3,6 +3,7 @@
 // Round 232: the Bloodsmith. Parts:
 //   rites   every rite cast in a crowd (ids picks some): photos through its length, what it cost, dealt and healed
 //   swing   the sword at three sizes, both swings, close photos
+//   film    each swing at each size, frame by frame (round 234: the third at the largest is the heavy one)
 //   work    every passive, Hallowed power, enchant, Wound, Calling talent and set piece count of the class: the pilot fights with it for a few
 //           seconds (stepped, drawn now and then): errors, damage and health lost against the same fight without it
 //   combos  all 216 choices of three rites, a few seconds each: every one is cast, nothing throws, no NaN
@@ -37,6 +38,9 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
     }
   }
   if (PARTS.includes('swing')) for (const q of [1, 0.5, 0.12]) { await run({ rites: {} }); await crowd(6, 44); await ev((q) => { player.hp = SM().hp = player.maxHp * q; }, q); for (let k = 0; k < 6; k++) { await wait(130); await shot(`swing-${q}-${k}`, { x: VW / 2 - 90, y: VH / 2 - 100, width: 180, height: 150 }); } await errors(`swing ${q}`); }
+  // Round 234: each swing as a strip of ten moments, by game time (the third at the smallest health is the heavy one).
+  if (PARTS.includes('film')) for (const q of [1, 0.5, 0.12]) { await run({ rites: {} }); await crowd(4, 50, { still: true }); await ev((q) => { player.hp = SM().hp = player.maxHp * q; SM().third = 0; player.fireCd = 9; window.UP0 ||= update; update = () => {}; HS.step1 = (n) => { for (let i = 0; i < n; i++) UP0(1 / 60); nums.length = 0; render(1 / 60); return [(player.x - cam.x) / W, (player.y - cam.y) / H]; }; }, q);
+    for (let w = 0; w < (q < 0.3 ? 3 : 2); w++) { const t = await ev(() => { player.fireCd = 0; let i = 0; while (!(player.swingT > 0) && i++ < 120) HS.step1(1); return [player.swingKind, player.swingMax]; }); for (let k = 0; k < 10; k++) { const [u, v] = await ev((q) => { player.hp = SM().hp = player.maxHp * q; player.fireCd = 9; return HS.step1(3); }, q); await shot(`film-${q}-${w}-${k}`, { x: Math.max(0, Math.min(VW - 260, u * VW - 130)), y: Math.max(0, Math.min(VH - 210, v * VH - 140)), width: 260, height: 210 }); } console.log(q, w, t); } await ev(() => { update = UP0; }); await errors(`film ${q}`); }
   // One stepped fight: the pilot in a crowd that is kept full. Drawn every 24th frame, so a drawing that throws is found too.
   const fight = (o) => ev((o) => {
     let z = 4242 + (o.seed || 0); const R0 = Math.random; Math.random = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 4294967296; };
