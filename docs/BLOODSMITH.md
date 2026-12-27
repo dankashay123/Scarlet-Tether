@@ -63,6 +63,16 @@ Boiling Blood, Piston Rhythm is Hammer Rhythm.
 - **Vael:** `SMITH_SAID` holds what people let slip about who the Bloodsmith was, one line a descent; nobody says it outright.
 - Everything else is in `CLAUDE.md` under round 232.
 
+## Round 233: tuned after measuring
+
+- **The ultimate** ran for about half of every fight (41 to 57% of the time). Surge now fills more slowly: 0.55 for each percent of health spent, 0.42
+  for what kills used to give 0.6 for (`SMITH.surge`).
+- **Healing by swings** is a little lower (0.65% for the first foe, 0.25% for each more, at most 1.8%), so what a rite costs is felt for longer.
+- **The sets** do more to everything but Wardens for it (`SETK.crowd6`), so the class kills as fast as the other three.
+- **Weight:** a swing with a grown hammer, or through three foes and more, shakes and pushes the view and (from the second step on) freezes for a moment;
+  a downward blow with a grown hammer throws up stone and cracks the floor.
+- **Their story:** `docs/STORY.md`, "Who the Bloodsmith was".
+
 ## What a finished class needs
 
 - **Figure:** all sheets (standing, walking, swing in three weapon sizes, dash, flinch, throw, slam, channel, death), a bust, six set looks,

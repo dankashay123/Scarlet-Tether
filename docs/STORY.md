@@ -279,6 +279,21 @@ so that the Saint would not hear Osanne calling. The last time she left it open,
 anybody could look. That is why this Saint remembers. Told in three parts (`SIDE.seam0` to `seam2`): her thimble with 44 scratched in it,
 the papers on the hanging robes, and Tack's shears, with which the Saint cuts the last thread.
 
+## Who the Bloodsmith was (round 233)
+
+Told only to that class, in three quests (`SIDE.nail0` to `nail2`, from Station III on).
+
+1. **NAILS THAT WALK** (Hollis). The box of red nails under his floor has emptied itself. Three of them turn up in the Stations, one a descent: through
+   an apron, through a pair of gloves that still hold a handle, through a chair with chains. All of it fits the player.
+2. **PAID IN FULL** (Hollis, told to Odile). The Choir's order book in the Ashfields: thirty-three orders, one a year, forty nails and a chain, signed for
+   by the same hand. A Saint who comes back remembers nothing, and there are weeks until the next descent, so the Choir gave the Saint work. The hands
+   knew it. They made the nails and the chains they were then given to wear. When the iron ran out they used their own blood. Then the smith asked who
+   the nails were for, and was not let go home again: the eleven years in which Vael had no smith.
+3. **THE LAST CHAIN** (Odile, told to Hollis). One of those the player has been still kneels at an anvil below. Five strikes break the chain. A hammer head
+   is left with a mark cut backwards; struck into lead it is the player's own name.
+
+Afterwards the apron, the gloves and the box stand by the forge, Hollis says it is the player's forge, and people have new lines (`SMITH_AFTER`).
+
 ## The other Saints (round 217)
 
 Vael is not the only town with a Saint. Three of them come down the same stairs:
