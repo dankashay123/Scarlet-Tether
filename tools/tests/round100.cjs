@@ -11,7 +11,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '932x430').split('x').
   const shot = (n) => p.screenshot({ path: `${S}/shots/r100-${n}-${VW}.png` });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 3).join('; ')}`); };
   const pt = (x, y) => p.evaluate(([x, y]) => { const c = document.querySelector('canvas').getBoundingClientRect(); return [c.left + x * c.width / HS.W, c.top + y * c.height / HS.H]; }, [x, y]);
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   // An elite hit down to 5% keeps fighting; no execute anywhere.
   out.elite = await p.evaluate(async () => { HS.SAVE.hero = 'saint'; HS.SAVE.lvl = 60; HS.game.nextDiff = 3; HS.newRun(); HS.tut.on = false; HS.DEV.god = true; for (const e of HS.enemies) e.dead = true; const P = HS.player;
     const e = HS.spawnMonster('golem', P.x + 60, P.y, { room: HS.game.curRoom.id, tier: 'elite' }); e.spawnDelay = 0; e.state = 'move'; e.hp = e.maxHp; HS.hurtEnemy(e, e.maxHp * 0.95, false, 1, 0, 0);

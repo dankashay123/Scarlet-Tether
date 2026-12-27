@@ -9,7 +9,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '932x430').split('x').
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r103-${n}-${VW}.png` });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 3).join('; ')}`); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.indul = 0; HS.SAVE.pets = []; HS.SAVE.petEq = null; });
   await p.evaluate(() => { HS.SAVE.pets = ['lamb']; HS.petEq().battle = ['lamb', null]; HS.petEq().show = 'lamb'; HS.PETF.on = false; });
   // The follower in town.

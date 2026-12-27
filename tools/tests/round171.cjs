@@ -21,7 +21,7 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
   const press = async () => { await p.keyboard.press('KeyE'); await p.waitForTimeout(150); };
   const npc = (id) => p.evaluate((id) => { const n = HS.room.npcs.find((m) => (m.talk || m.npc) === id); return n && { x: n.x, y: n.y }; }, id);
   // A new character: the narrated opening (photograph each picture), then the Vestry.
-  await p.goto('http://localhost:8123/'); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(900);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/`); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(900);
   const W = await p.evaluate(() => HS.W), H = await p.evaluate(() => HS.H);
   await go(); await p.waitForTimeout(500);
   await go(); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);

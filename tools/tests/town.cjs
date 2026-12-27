@@ -5,7 +5,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto('http://localhost:8123/?town&fps'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1200);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&fps`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1200);
   // Close the wake dialog.
   for (let i = 0; i < 12 && await p.evaluate(() => HS.game.state === 'dialog'); i++) { await p.mouse.click(400, 200); await p.waitForTimeout(120); } await p.evaluate(() => { HS.tut.on = false; });
   // One stop in each district (round 43: the town is one square).

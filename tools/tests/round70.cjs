@@ -14,7 +14,7 @@ const S = process.argv[2], [w, h] = (process.argv[3] || '844x390').split('x').ma
   const tapAt = (x, y) => p.evaluate(([x, y]) => HS.onTap(x, y), [x, y]);
   const out = {};
   // A fresh player: splash, then straight to making a character.
-  await p.goto('http://localhost:8123/'); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(1200); await shot('splash');
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/`); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(1200); await shot('splash');
   await tapAt(10, 10); await p.waitForTimeout(300); out.afterSplash = (await st()).state;
   await p.evaluate(() => { HS.game.create.name = 'TAMSIN'; const L = HS.createLayout(); HS.onTap(L.cards[1].x + 20, L.cards[1].y + 20); }); await p.waitForTimeout(300); await shot('create');
   out.createProblems = await p.evaluate(() => HS.textProblems());
@@ -40,7 +40,7 @@ const S = process.argv[2], [w, h] = (process.argv[3] || '844x390').split('x').ma
   // An old save (no roster) becomes the first character.
   const p2 = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(); p2.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
   await p2.addInitScript(() => { if (!sessionStorage.getItem('laid')) { sessionStorage.setItem('laid', 1); localStorage.setItem('hollow-saint', JSON.stringify({ descents: 5, lvl: 9, gold: 1234, hero: 'mendicant', tutorialDone: true, stations: 1 })); } });
-  await p2.goto('http://localhost:8123/'); await p2.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('hollow-saint-chars')).list.length > 0; } catch { return false; } }, null, { timeout: 30000 }); // round 127: wait for the migration, not a fixed time (it ran late on a busy machine)
+  await p2.goto(`http://localhost:${process.env.PORT || 8123}/`); await p2.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('hollow-saint-chars')).list.length > 0; } catch { return false; } }, null, { timeout: 30000 }); // round 127: wait for the migration, not a fixed time (it ran late on a busy machine)
   out.migrated = await p2.evaluate(() => { const R = JSON.parse(localStorage.getItem('hollow-saint-chars')); return { n: R.list.length, hero: R.list[0].hero, name: !!R.list[0].name, gold: HS.SAVE.gold }; });
   console.log(JSON.stringify(out));
   console.log('errors', errs.length, errs.slice(0, 3)); await b.close();

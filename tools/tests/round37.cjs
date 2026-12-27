@@ -9,7 +9,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   const p = await (await b.newContext(WH[0] ? { ...dev, viewport: { width: WH[0], height: WH[1] } } : dev)).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   const tag = WH[0] ? `-${WH[0]}` : '', out = {}, shot = (n, clip) => p.screenshot({ path: `${S}/shots/r37-${n}${tag}.png`, clip });
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   if (process.env.TEXT) await p.evaluate((t) => HS.setOpt('text', t), process.env.TEXT);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.game.state = 'play'; HS.SAVE.cleared = 12; HS.SAVE.gold = 30000; HS.SAVE.embers = 5; HS.SAVE.equip = { hood: HS.makeItem('hood', 2, 'GRAVE HOOD', undefined, 10) }; HS.applyGear(); });
   // BUY tab.

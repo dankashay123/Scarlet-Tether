@@ -9,7 +9,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2 })).newPage(), errs = [], out = {}, bad = [];
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r193-${n}-${VW}.png` }), ok = (n, v) => { out[n] = v; if (!v) bad.push(n); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction(() => window.HS && HS.room, null, { timeout: 60000 }); await p.waitForTimeout(800);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction(() => window.HS && HS.room, null, { timeout: 60000 }); await p.waitForTimeout(800);
   const src = await p.evaluate(async () => (await (await fetch('/index.html')).text()));
   ok('narration', /'faces'\],/.test(src) && /EVERY FACE IN THE CITY WENT DARK/.test(src)); ok('vestry', /YOU HAVE NO FACE/.test(src)); ok('chapter10', /TOOK EVERY FACE I COULD FIND/.test(src));
   // Player text never shows a smile, a grin, teeth or somebody's eyes. News of old builds is left out.

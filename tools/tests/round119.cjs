@@ -11,7 +11,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n, clip) => p.screenshot({ path: `${S}/shots/r119-${n}.png`, clip });
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(500);
   const run = (st) => p.evaluate((st) => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.SAVE.lvl = 60; HS.SAVE.hero = 'mendicant'; HS.game.nextYard = false; HS.game.nextStratum = 1; HS.game.nextDiff = st; HS.game.nextOmens = []; HS.game.nextVigil = 0; HS.newRun(); HS.tut.on = false; HS.game.state = 'play'; HS.DEV.god = true; HS.enemies.length = 0; }, st);
   await run(2);
   // Daggers hover by him at rest.

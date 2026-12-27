@@ -9,7 +9,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r91-${n}-${VW}.png` });
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   // Each pair: [deep, common] that give the same stat; the deep one's value per rank must be higher.
   out.wounds = await p.evaluate(() => { const val = (id, hero, k) => { HS.SAVE.hero = hero; HS.game.run.wounds = { [id]: 1 }; HS.applyGear(); const G = HS.G; return k === 'fire' ? 1 / HS.fireCdOf(1) : G[k] || G.hpPct; };
     const pairs = [['aSwift', 'quick', 'anchoress', 'fire'], ['mBrawler', 'quick', 'mendicant', 'fire'], ['aHunt', 'sHunter', null, 'eliteD'], ['sLitany', 'aPrayer', null, 'cdr'], ['mUnbowed', 'vigil', 'mendicant', 'hpPct']];

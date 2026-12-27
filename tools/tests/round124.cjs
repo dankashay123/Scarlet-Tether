@@ -10,7 +10,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r124-${n}.png` });
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(500);
   const run = (hero) => p.evaluate((hero) => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.SAVE.lvl = 60; HS.SAVE.hero = hero; HS.SAVE.equip = {}; HS.SAVE.altar = { known: [], sockets: {} }; HS.applyGear(true); HS.game.nextYard = false; HS.game.nextStratum = 1; HS.game.nextDiff = 2; HS.game.nextOmens = []; HS.game.nextVigil = 0; HS.newRun(); HS.tut.on = false; HS.game.state = 'play'; HS.DEV.god = true; HS.enemies.length = 0; }, hero);
   const spawn = (list) => p.evaluate((list) => { const P = HS.player; return list.map(([dx, dy, hp, elite]) => { const e = HS.spawnMonster('risen', P.x + dx, P.y + dy, { room: HS.game.curRoom.id }); e.state = 'move'; e.spawnDelay = 0; e.asleep = false; e.hp = e.maxHp = hp; e.speed = 0; if (elite) e.tier = 'elite'; return HS.enemies.indexOf(e); }); }, list);
   const power = (key) => p.evaluate((key) => { HS.G.powers.add(key); }, key);

@@ -11,7 +11,7 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
   const b = await chromium.launch(), errs = [];
   await Promise.all(IDS.map(async (id) => {
     const p = await (await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
-    await p.goto('http://localhost:8123/?run'); await p.waitForFunction('window.HS && HS.room && HS.player', null, { timeout: 60000 });
+    await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('window.HS && HS.room && HS.player', null, { timeout: 60000 });
     await p.evaluate(`T.viewH = ${vh}; resize(); HS.SAVE.story = 10; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.DEV.god = true; HS.SAVE.god = 1; renderHud = () => {}; renderBanner = () => {}; drawPlayer = () => {}; updateCrossbow = () => {}; ${SEASON == null ? 'HS.SAVE.homecoming = HS.SAVE.ending = 1; seasonNow = () => ({ S: { id: "none" }, n: 0, left: 9 }); dressRegion = (id) => { plainTown(); return null; };' : `HS.setSeason(${SEASON});`} if (typeof renderSlip === 'function') renderSlip = () => {};`);
     await p.evaluate(`(async () => { const S0 = regionSeason('${id}'); if (S0 && S0.fall) await seasonArt(S0.fall, FALL_OUT['${id}']); })()`);
     await p.evaluate(`Object.assign(HS.game, { nextRegion: '${id}', nextStory: null, nextSeed: ${SEED}, nextStratum: 1, nextDiff: 3, nextHard: false }); HS.newRun(); HS.game.state = 'play'; room.stormK = 0; room.weatherK = 0.4;`);

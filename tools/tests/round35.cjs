@@ -13,7 +13,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   const tag = WH[0] ? `-${WH[0]}` : '', out = {}, shot = (n) => p.screenshot({ path: `${S}/shots/r35-${n}${tag}.png` });
   const probs = () => p.evaluate(() => HS.textProblems());
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.game.state = 'play'; HS.SAVE.cleared = 12; HS.SAVE.gold = 20000; HS.SAVE.embers = 3000; HS.SAVE.vkeys = 4; HS.SAVE.chrism = [3, 2, 1, 0]; HS.SAVE.devPts = 2; HS.SAVE.gifts = 1;
     const a = HS.ingrs(); for (let i = 0; i < a.length; i++) a[i] = i % 5 ? 2 : 0;
     HS.SAVE.equip.gloves = HS.makeItem('gloves', 2, 'ASHEN GLOVES', undefined, 10); HS.SAVE.equip.hood = HS.makeItem('hood', 2, 'GRAVE HOOD', undefined, 10); HS.applyGear(); });

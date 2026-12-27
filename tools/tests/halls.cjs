@@ -5,7 +5,7 @@ const { chromium } = (() => { try { return require('/opt/node-tools/node_modules
 const W = process.argv[2] || 'past', N = +(process.argv[3] || 3), M = +(process.argv[4] || 3), HERO = process.env.HERO || 'saint', ST = +(process.env.STATION || 12), SET = process.env.SET || '';
 (async () => {
   const b = await chromium.launch(), errs = [], p = await (await b.newContext({ viewport: { width: 667, height: 375 } })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
-  await p.goto('http://localhost:8123/?town&dev'); await p.waitForFunction(() => window.HS && HS.player, null, { timeout: 40000 }); await p.waitForTimeout(900);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&dev`); await p.waitForFunction(() => window.HS && HS.player, null, { timeout: 40000 }); await p.waitForTimeout(900);
   for (let k = 0; k < N; k++) {
     await p.evaluate(`(() => { const st = ${ST}, set = '${SET}'; tut.on = false; game.dialog = null; game.news = null; SAVE.hero = '${HERO}'; SAVE.equip = {}; SAVE.bag = []; SAVE.suspend = null; SAVE.autoW = { on: true, off: 2, def: 2, util: 0 }; SAVE.lvl = 60; SAVE.cleared = st - 1; SAVE.descents = 50; for (const sl of ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver']) SAVE.equip[sl] = makeItem(sl, 2, 'X', undefined, st);
       if (set) { for (const sl of VSETS[set].slots.slice(0, 6)) { const it = makeItem(sl, 4, 'X', undefined, st); it.set = set; SAVE.equip[sl] = it; } for (const sl of ['bow', 'quiver']) SAVE.equip[sl] = armsItem(set, sl, st); }

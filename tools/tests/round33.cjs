@@ -11,7 +11,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   const p = await (await b.newContext(WH[0] ? { ...dev, viewport: { width: WH[0], height: WH[1] } } : dev)).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const tag = WH[0] ? `-${WH[0]}` : '', out = {}, shot = (n) => p.screenshot({ path: `${S}/shots/r33-${n}${tag}.png` });
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2000);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2000);
   if (process.env.TEXT) await p.evaluate((t) => HS.setOpt('text', t), process.env.TEXT);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.game.state = 'play'; HS.SAVE.cleared = 12; HS.SAVE.gold = 99999; HS.SAVE.embers = 2000;
     const it = HS.makeItem('gloves', 2, 'ASHEN GLOVES', undefined, 10); HS.SAVE.equip.gloves = it; HS.applyGear(); });

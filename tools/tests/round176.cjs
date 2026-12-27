@@ -12,7 +12,7 @@ const out = {};
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r176-${n}-${vw}.png` });
   const until = async (fn, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn)); i++) await p.waitForTimeout(100); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   // 1. The walk's pointer (a character still on the walk).
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 0; HS.SAVE.walkDone = false; HS.SAVE.walkStart = true; HS.SAVE.q.walk_vael = { st: 'active', step: 0, c: {} }; HS.game.state = 'play'; HS.player.x = 300; HS.player.y = 1900; });
   await p.waitForTimeout(800); await shot('walk-pointer');

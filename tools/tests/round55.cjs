@@ -11,7 +11,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r55-${n}.png` });
   const words = () => p.evaluate(() => HS.textProblems().filter((q) => /[A-Z]{2}/.test(q.replace(/^[A-Z ]+:/, ''))));
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.lvl = 60; HS.SAVE.hero = 'saint'; HS.SAVE.cleared = 9; HS.enterTown(false); HS.game.state = 'play'; });
   await p.waitForTimeout(800);
   // Round 70: no switching in town. A Mendicant character is made by setting the class and reloading Vael.

@@ -12,7 +12,7 @@ const out = {};
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r177-${n}-${vw}.png` });
   const until = async (fn, n = 200, a) => { for (let i = 0; i < n && !(await p.evaluate(fn, a)); i++) await p.waitForTimeout(100); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   // 1. A long dialog line in a box that fits it (the Vestry's first line).
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.playScene([['odile', 'EASY. DO NOT TRY TO STAND YET. THE WATCH FOUND YOU ON THE CATHEDRAL STEPS AT DAWN: NO NAME, NO MEMORY, NOT A SCRATCH ON YOU. THE CHOIR CALLS THAT A SAINT, AND A SAINT GOES DOWN.']]); });
   await p.waitForTimeout(3500); await shot('dialog'); out.dialogProblems = await p.evaluate(() => HS.textProblems().length);

@@ -10,7 +10,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   const ctx = await b.newContext(WH[0] ? { ...dev, viewport: { width: WH[0], height: WH[1] } } : dev); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const tag = WH[0] ? `-${WH[0]}` : '', out = {};
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(800);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(800);
   await p.evaluate(() => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play'; HS.DEV.god = true; });
   // Every slot holds one rite per set.
   out.perSet = await p.evaluate(() => Object.fromEntries(Object.entries({ m1: 0, m2: 0, pen: 0 }).map(([k]) => [k, [...new Set(Object.values(HS.RITE_BY).filter((r) => Object.keys(HS.RITE_BY).length && r && HS.RITE_BY[r.id] === r).filter((r) => ({ m1: ['water', 'wave', 'storm', 'step', 'brand', 'hymn'], m2: ['chain', 'shackle', 'censer', 'ward', 'nailring', 'asperse'], pen: ['rain', 'pillars', 'font', 'volley', 'pilgrim', 'greatpen'] })[k].includes(r.id)).map((r) => r.set))].sort().join(',')])));

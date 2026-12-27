@@ -14,7 +14,7 @@ const out = {};
   const until = async (fn, a, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn, a)); i++) await p.waitForTimeout(100); };
   const inRegion = (r) => until((r0) => HS.game.scene === 'wound' && HS.game.state === 'play' && HS.room && HS.room.region === r0, r);
   const calm = () => p.evaluate(() => { HS.game.banner = null; HS.game.toast = null; HS.game.dialog = null; if (HS.game.state === 'dialog') HS.game.state = 'play'; for (const e of HS.enemies) if (Math.hypot(e.x - HS.player.x, e.y - HS.player.y) < 320) e.dead = true; });
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 6; HS.SAVE.cleared = 29; HS.SAVE.eliteKills = 12; HS.SAVE.lvl = 60; HS.SAVE.god = 1; HS.DEV.god = true; HS.game.dayKey = 20261122; for (const id of HS.dailyIds()) delete HS.SAVE.q[id]; HS.ensureDailies(); });
   // 1. The travel map: weather pictures, the storm, the daily's mark.
   out.storm = await p.evaluate(() => HS.stormOf());

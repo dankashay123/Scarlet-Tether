@@ -10,7 +10,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   const ctx = await b.newContext(WH[0] ? { ...dev, viewport: { width: WH[0], height: WH[1] } } : dev); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const tag = WH[0] ? `-${WH[0]}` : '', out = {};
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2200);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2200);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play'; HS.SAVE.gold = 9000; HS.SAVE.deaths = 6; });
   await p.mouse.click(300, 200); await p.waitForTimeout(3000);
   const want = ['music_town', 'amb_choir', 'music_undercroft', 'music_nave', 'sting_warden', 'die_bone', 'die_spirit', 'die_cleric', 'roar_charnelKing', 'fall_organist'];
@@ -31,7 +31,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   out.dash = await p.evaluate(() => { let G = HS.plushGeo(); HS.plushTap(G.tabs[3].x + 4, G.tabs[3].y + 4); G = HS.plushGeo(); const i = HS.DASHES.findIndex((q) => q.id === 'rose'), r = G.row(i); HS.plushTap(r.x + 4, r.y + 4); HS.plushTap(G.btn.x + 4, G.btn.y + 4); return HS.looks().dash; });
   await p.waitForTimeout(300); await p.screenshot({ path: `${S}/shots/r24-plush-dash${tag}.png` });
   // A descent at Station X: the Undercroft's music, a Warden slain gives its halo.
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(800);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(800);
   out.run = await p.evaluate(async () => {
     window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play'; HS.game.run.df = HS.DIFF[9];
     HS.game.music = null; await new Promise((r) => setTimeout(r, 400));

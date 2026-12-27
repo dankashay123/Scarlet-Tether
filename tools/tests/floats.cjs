@@ -6,7 +6,7 @@ const { chromium } = (() => { try { return require('/opt/node-tools/node_modules
 const S = process.argv[2], PARTS = (process.argv[3] || 'vael,wild').split(','); require('fs').mkdirSync(`${S}/shots`, { recursive: true });
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 });
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 });
   await p.evaluate(`window.drawnAt = (x, y, skip, near) => HS.room.props.some((q) => { if (q === skip || q.gone) return false; const s = q.sheet || 'props', a = q.anim || q.kind; if (!SPR[s] || !SPR[s].anims[a]) return false; const f = frameOf(s, a, q.frame || 0), X = Math.round(q.x) - (f.ax ?? SPR[s].anchorX ?? Math.floor(f.w / 2)), Y = Math.round(q.y + (q.dy || 0)) - (f.ay ?? SPR[s].anchorY ?? f.h - 1), lx = q.flip ? f.w - 1 - (x - X) : x - X, ly = y - Y; if (lx < -near || ly < -near || lx > f.w + near || ly > f.h + near) return false;
     const c = drawnAt.c || (drawnAt.c = new OffscreenCanvas(64, 64).getContext('2d', { willReadFrequently: true })); c.clearRect(0, 0, 64, 64); c.drawImage(IMG[s], f.x + lx - near, f.y + ly - near, near * 2 + 1, near * 2 + 1, 0, 0, near * 2 + 1, near * 2 + 1); const d = c.getImageData(0, 0, near * 2 + 1, near * 2 + 1).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; });`);
   let bad = 0, n = 0;

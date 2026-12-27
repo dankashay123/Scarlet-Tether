@@ -8,7 +8,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
 (async () => {
   const b = await chromium.launch(); const errs = [], out = { reliq: [] }, probs = [];
   const run = async (o) => { const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-    await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1200);
+    await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1200);
     const r = await p.evaluate(async ([set, pieces, extra, secs]) => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.DEV.god = true; HS.SAVE.hero = 'anchoress'; HS.SAVE.lvl = 60; HS.SAVE.talents = {}; HS.SAVE.passives = [];
       HS.SAVE.equip = {}; for (const s of ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver']) HS.SAVE.equip[s] = HS.makeItem(s, 2, 'X', undefined, 6);
       HS.VSETS[set].slots.slice(0, pieces).forEach((s) => { const it = HS.makeItem(s, 4, 'X', undefined, 6); it.set = set; HS.SAVE.equip[s] = it; });

@@ -11,7 +11,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: VW, height: VH }, acceptDownloads: true }); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   await p.addInitScript(() => localStorage.removeItem('hollow-saint-layout'));
-  await p.goto('http://localhost:8123/?town&dev'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2000);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2000);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.game.state = 'pause'; });
   await p.waitForTimeout(200); await p.screenshot({ path: `${S}/shots/d0-pause.png` });
   // Tap the LAYOUT button through the real input path.

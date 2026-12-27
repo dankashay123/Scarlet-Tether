@@ -13,7 +13,7 @@ const out = {};
   const shot = (n) => p.screenshot({ path: `${S}/shots/r181-${n}-${vw}.png` });
   const until = async (fn, a, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn, a)); i++) await p.waitForTimeout(100); };
   const closeDialog = async () => { const seen = []; for (let i = 0; i < 80 && (await p.evaluate(() => HS.game.state === 'dialog')); i++) { seen.push(await p.evaluate(() => HS.game.dialog && HS.game.dialog.who[HS.game.dialog.i])); await p.mouse.click(vw / 2, vh / 2); await p.waitForTimeout(140); } return [...new Set(seen)]; };
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.DEV.god = true; HS.game.dialog = null; HS.game.state = 'play'; HS.game.run.level = 99; for (const e of HS.enemies) e.dead = true; });
   // 1. The setting, and what each level leaves.
   await p.evaluate(() => { HS.game.setSec = 0; HS.game.state = 'settings'; }); await p.waitForTimeout(400); await shot('settings'); out.setProblems = await p.evaluate(() => HS.textProblems().length);
@@ -39,7 +39,7 @@ const out = {};
   for (let i = 0; i < 40; i++) { await p.waitForTimeout(250); await p.evaluate(() => { HS.game.dialog = null; if (HS.game.state !== 'play') HS.game.state = 'play'; }); }
   await shot('warden-mess'); out.wardenStains = await p.evaluate(() => HS.gores.filter((g) => g.kind === 'stain').length);
   // 3. Chapter 8.
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 7; HS.SAVE.cleared = 29; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.eliteKills = 12; HS.SAVE.lvl = 60; HS.SAVE.god = 1; HS.DEV.god = true; HS.ensureQuests(); });
   out.offered = await p.evaluate(() => HS.qOf('story7') && HS.qOf('story7').st);
   await p.evaluate(() => HS.openStory(7, 'play')); await p.waitForTimeout(400); await shot('story'); out.storyProblems = await p.evaluate(() => HS.textProblems().length);

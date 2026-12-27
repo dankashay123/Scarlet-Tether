@@ -9,12 +9,12 @@ const out = {};
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: vw, height: vh } })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   // 1. Vael: nobody stands on a place's spot; the longest messages fit in two lines on the narrowest phone.
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   for (let i = 0; i < 12 && await p.evaluate(() => HS.game.state === 'dialog'); i++) { await p.mouse.click(400, 200); await p.waitForTimeout(120); }
   out.overlaps = await p.evaluate(() => HS.townOverlaps());
   out.longest = await p.evaluate(() => { const L = [...(HS.STORY_HINT || [])]; return Math.max(...L.map((s) => HS.wrapW(s, 445 - 48).length)); });
   // 2. A descent: an elite pack and commons; kill the elites by damage while the fight goes on.
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.god = 1; HS.SAVE.lvl = 30; HS.enemies.length = 0; const x = HS.player.x + 70, y = HS.player.y;
     HS.spawnPack('golem', 'elite', x, y, 3); for (let i = 0; i < 8; i++) HS.spawnMonster('risen', x + (i % 4) * 14 - 20, y + 30 + Math.floor(i / 4) * 14, {}); });
   const keep = setInterval(() => p.evaluate(() => { if (HS.game.run) HS.game.run.pending = 0; if (HS.game.state !== 'play') HS.game.state = 'play'; HS.player.hp = HS.player.maxHp; HS.game.banner = null; }).catch(() => {}), 120);

@@ -9,7 +9,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r87-${n}-${VW}.png` });
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; });
   // Points: levels and Stations.
   out.pts = await p.evaluate(() => { const r = []; HS.SAVE.talents = {}; HS.SAVE.lvl = 1; HS.SAVE.cleared = -1; r.push(HS.talPts()); HS.SAVE.cleared = 4; r.push(HS.talPts()); HS.SAVE.cleared = 29; r.push(HS.talPts()); HS.SAVE.lvl = 100; r.push(HS.talPts()); return r; });

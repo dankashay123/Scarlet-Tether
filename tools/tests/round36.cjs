@@ -11,7 +11,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   const tag = WH[0] ? `-${WH[0]}` : '', out = {}, shot = (n) => p.screenshot({ path: `${S}/shots/r36-${n}${tag}.png` });
   const probs = () => p.evaluate(() => HS.textProblems());
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.game.state = 'play'; HS.SAVE.cleared = 12; HS.SAVE.descents = 30; HS.SAVE.gold = 20000; HS.SAVE.embers = 20000; HS.SAVE.vkeys = 2; HS.SAVE.gifts = 1; HS.SAVE.devPts = 3;
     HS.SAVE.equip = {}; HS.SAVE.equip.hood = HS.makeItem('hood', 2, 'GRAVE HOOD', undefined, 10); HS.applyGear(); });
   // Aim at mythic DAMAGE on line 2, with the game sped up so it lands soon.

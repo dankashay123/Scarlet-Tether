@@ -24,7 +24,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   const walkTo = async (x, y) => { await p.evaluate(([x, y]) => { HS.player.x = x; HS.player.y = y; HS.game.toast = null; }, [x, y]); await p.waitForTimeout(400); };
   const out = { chapter: CH };
   // A new character and the prologue.
-  await p.goto('http://localhost:8123/'); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(900);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/`); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(900);
   const W = await p.evaluate(() => HS.W), H = await p.evaluate(() => HS.H);
   await go(); await p.waitForTimeout(500);
   if (process.env.HERO) await p.evaluate(`game.create.hero = '${process.env.HERO}'; 0`);

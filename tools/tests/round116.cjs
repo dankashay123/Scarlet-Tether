@@ -4,7 +4,7 @@
 // descent (asks first), paused again, and the pay staying reduced for the rest of the descent.
 const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
 (async () => { const [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number); const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })).newPage();
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.autoW().on = false; HS.SAVE.cleared = 3; });
   await p.waitForTimeout(400); await p.screenshot({ path: `${process.argv[2]}/shots/r116-off-${VW}.png`, clip: { x: VW / 2 - 60, y: 0, width: VW / 2 + 60, height: 140 } });
   const tapI = async (k) => { const pt = await p.evaluate((k) => { const r = document.getElementById('screen').getBoundingClientRect(), c = HS.autoIcons()[k]; return { x: r.left + c.x * r.width / HS.W, y: r.top + c.y * r.height / HS.H }; }, k); await p.touchscreen.tap(pt.x, pt.y); await p.waitForTimeout(300); };

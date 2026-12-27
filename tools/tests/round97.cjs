@@ -10,7 +10,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '932x430').split('x').
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r97-${n}-${VW}.png` });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 3).join('; ')}`); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.lvl = 60; HS.SAVE.embers = 60; HS.SAVE.gold = 90000; HS.SAVE.equip = {}; HS.SAVE.bag = [];
     ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver'].forEach((sl, i) => { const it = HS.makeItem(sl, 1 + i % 4, `PIECE ${i}`, undefined, 4 + i); if (i % 3 === 0 && it.stats[1]) it.stats[1] = [it.stats[1][0], 9, i % 5]; if (i % 4 === 1) { it.ench = HS.ENCHANTS[i % HS.ENCHANTS.length].id; it.enchT = 1 + i % 2; } HS.SAVE.equip[sl] = it; });
     for (let k = 0; k < 6; k++) HS.SAVE.bag.push(HS.makeItem('hood', 2, `SPARE ${k}`, undefined, 6)); HS.applyGear(); HS.openEnchant(); });

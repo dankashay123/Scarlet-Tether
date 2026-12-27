@@ -12,7 +12,7 @@ const out = {};
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r172-${n}-${vw}.png` });
   const logged = () => p.evaluate(() => (HS.ERRS || []).map((e) => e.msg).slice(-4));
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 2; HS.game.news = null; HS.game.state = 'play'; HS.SAVE.lvl = 30; HS.ensureQuests(); });
   // 1. Vael: the South Gate, and photos at true size.
   out.southGate = await p.evaluate(() => { const g = HS.room.interact.find((q) => q.label === 'LEAVE VAEL' && q.x > 1300 && q.y > 2000); return g ? { x: g.x, y: g.y } : null; });

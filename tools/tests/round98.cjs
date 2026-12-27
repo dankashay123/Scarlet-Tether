@@ -11,7 +11,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r98-${n}-${VW}.png` });
   const check = async (n, only) => { const pr = (await p.evaluate(() => HS.textProblems())).filter((q) => !only || only.test(q)).filter((q) => !/^(OFF SCREEN: \d+|[A-Z]+ [\d.]*:? ?"\d+" \/ "\d+")$/.test(q)); /* floating damage numbers */ if (pr.length) probs.push(`${n}: ${pr.slice(0, 3).join('; ')}`); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.lvl = 60; HS.SAVE.embers = 60; HS.SAVE.gold = 90000; HS.SAVE.cleared = 11; HS.SAVE.equip = {}; HS.SAVE.bag = [];
     ['hood', 'mantle', 'gloves', 'bow'].forEach((sl, i) => { HS.SAVE.equip[sl] = HS.makeItem(sl, 2 + i % 2, `PIECE ${i}`, undefined, 5 + i); });
     for (let k = 0; k < 3; k++) HS.SAVE.bag.push(HS.makeItem('hood', 2, `SPARE ${k}`, undefined, 6)); HS.applyGear(); });

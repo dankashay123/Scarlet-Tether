@@ -13,7 +13,7 @@ const out = {};
   const shot = (n) => p.screenshot({ path: `${S}/shots/r173-${n}-${vw}.png` });
   const until = async (fn, n = 120) => { for (let i = 0; i < n && !(await p.evaluate(fn)); i++) await p.waitForTimeout(100); };
   const closeDlg = async () => { for (let i = 0; i < 20 && await p.evaluate(() => HS.game.state === 'dialog' || HS.game.state === 'stig'); i++) { await p.evaluate(() => { if (HS.game.state === 'stig') HS.pickStigma(0); }); await p.mouse.click(400, 200); await p.waitForTimeout(150); } };
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 3; HS.game.news = null; HS.game.state = 'play'; HS.SAVE.lvl = 40; HS.ensureQuests(); HS.SAVE.god = 1; HS.DEV.god = true; });
   // 1. The East Gate.
   out.eastGate = await p.evaluate(() => { const g = HS.room.interact.find((q) => q.label === 'LEAVE VAEL' && q.x > HS.room.pw - 200); if (!g) return null; HS.player.x = g.x; HS.player.y = g.y; return { x: g.x, y: g.y }; });

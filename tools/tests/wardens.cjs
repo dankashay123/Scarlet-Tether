@@ -6,7 +6,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
   const only = (process.argv[3] || '').split(',').filter(Boolean), ids = (await p.evaluate(() => Object.keys(HS.MON).filter((k) => HS.MON[k].warden))).filter((k) => !only.length || only.includes(k)); // round 221: ids split it over several runs
   for (const id of ids) {
     await p.evaluate((id) => {

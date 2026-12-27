@@ -6,7 +6,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1000);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1000);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.descents = 3; HS.SAVE.cleared = 2; HS.SAVE.gold = 9000; HS.SAVE.shop = null; });
   // Shop: buy the first piece.
   await p.evaluate(() => HS.openShop()); await p.waitForTimeout(250); await p.screenshot({ path: `${S}/shots/s1-shop.png` });

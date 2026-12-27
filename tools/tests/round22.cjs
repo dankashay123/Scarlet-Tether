@@ -8,7 +8,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   const b = await chromium.launch(); const dev = devices['iPhone 13 landscape'];
   const ctx = await b.newContext(WH[0] ? { ...dev, viewport: { width: WH[0], height: WH[1] } } : dev); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2200);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2200);
   const tag = WH[0] ? `-${WH[0]}` : '';
   const info = await p.evaluate(() => {
     HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play';

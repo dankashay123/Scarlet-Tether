@@ -9,7 +9,7 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
   const b = await chromium.launch(), errs = [], bad = [];
   for (const id of IDS) {
     const p = await (await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2 })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
-    await p.goto('http://localhost:8123/?run'); await p.waitForFunction('window.HS && HS.room && HS.player', null, { timeout: 60000 });
+    await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('window.HS && HS.room && HS.player', null, { timeout: 60000 });
     await p.evaluate(`HS.SAVE.story = 10; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 9; HS.SAVE.descents = 9; HS.DEV.god = true; HS.SAVE.god = 1; tell = () => {}; worldRise = () => {}; Object.assign(HS.game, { nextRegion: '${id}', nextStory: null, nextSeed: ${+(process.env.SEED || 4000)}, nextStratum: 1, nextDiff: 3, nextHard: false }); HS.newRun(); HS.game.state = 'play'; room.stormSeen = true; for (const e of enemies) e.dead = true;`);
     await p.waitForTimeout(4200); const kinds = await p.evaluate('room.marks.map((m) => m.kind)');
     for (const k of kinds) {

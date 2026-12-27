@@ -8,7 +8,7 @@ const out = {};
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: vw, height: vh } }); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1200);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1200);
   for (let i = 0; i < 12 && await p.evaluate(() => HS.game.state === 'dialog'); i++) { await p.mouse.click(400, 200); await p.waitForTimeout(120); }
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.story = HS.STORY.length; HS.SAVE.eliteKills = 10; HS.ensureQuests(); HS.SAVE.crierDay = 0; HS.SAVE.name = 'MARA'; });
   // News: Station III's Warden killed (opens the Drowned Nave) and a Vigil record since the Crier last called.
@@ -32,7 +32,7 @@ const out = {};
   out.bellAgain = await p.evaluate(() => !!HS.crierNews());
   await p.screenshot({ path: `${S}/shots/minimap.png`, clip: { x: vw * 0.6, y: 0, width: vw * 0.4, height: vh * 0.45 } });
   // A dungeon: the crossbow behind the tallest prop.
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500);
   out.ghost = await p.evaluate(async () => {
     HS.tut.on = false; HS.SAVE.god = 1; for (const e of HS.enemies) { e.dead = true; e.hp = 0; } HS.enemies.length = 0;
     const hOf = (q) => { const A = HS.SPR[q.sheet || 'props'] && HS.SPR[q.sheet || 'props'].anims[q.anim || q.kind]; return A ? A[(q.frame || 0) % A.length].h : 0; };

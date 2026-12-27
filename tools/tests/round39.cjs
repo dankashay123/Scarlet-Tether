@@ -10,7 +10,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   const p = await (await b.newContext(WH[0] ? { ...dev, viewport: { width: WH[0], height: WH[1] } } : dev)).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   const tag = WH[0] ? `-${WH[0]}` : '', out = {}, shot = (n) => p.screenshot({ path: `${S}/shots/r39-${n}${tag}.png` });
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   // Reflect: hit a REMORSEFUL elite 200 times with huge damage at Station XV.
   out.reflect = await p.evaluate(async () => {
     HS.tut.on = false; HS.DEV.god = false; HS.game.nextDiff = 14; HS.game.nextStratum = 1; HS.game.nextOmens = []; HS.newRun(); HS.tut.on = false; HS.game.state = 'play';
@@ -22,7 +22,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   });
   // Stations to XXX.
   out.stations = await p.evaluate(() => ({ n: HS.DIFF.length, last: HS.DIFF[29].name, band: HS.DIFF[29].band, bands: [...new Set(HS.DIFF.map((d) => d.band))], aff: HS.DIFF.map((d) => d.aff).join(''), hp30: Math.round(HS.DIFF[29].hp), hp15: Math.round(HS.DIFF[14].hp) }));
-  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   out.panel = await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.cleared = 28; HS.startDescent(); HS.game.descent.i = 29; return { open: HS.game.descent && 1, problems: HS.textProblems() }; });
   await p.waitForTimeout(250); await shot('descent-xxx');
   out.il = await p.evaluate(() => { HS.game.state = 'play'; HS.SAVE.cleared = 29; const it = HS.makeItem('hood', 2, 'X', undefined, 30); return { sanct: HS.itemSanctity(it), best: HS.SAVE.cleared }; });

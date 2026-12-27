@@ -9,7 +9,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   const p = await (await b.newContext(WH[0] ? { ...dev, viewport: { width: WH[0], height: WH[1] } } : dev)).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   const tag = WH[0] ? `-${WH[0]}` : '', out = {};
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(600);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(600);
   await p.evaluate(() => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play'; HS.DEV.god = true; });
   // Crits: plain, 3x and 6x the recent plain hit, beside some plain hits.
   await p.evaluate(() => { const P = HS.player; window.__M = [0, 1, 2, 3, 4].map((i) => { const m = HS.spawnMonster('risen', P.x - 70 + i * 35, P.y - 30); m.hp = m.maxHp = 1e6; return m; }); });

@@ -8,7 +8,7 @@ const out = {};
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: vw, height: vh } })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.god = 1; HS.enemies.length = 0; });
   const W = await p.evaluate(() => ({ W: HS.W, H: HS.H })), k = vw / W.W;
   const crop = async (name, wx, wy) => { const c = await p.evaluate(([x, y]) => ({ x: x - HS.cam.x, y: y - HS.cam.y }), [wx, wy]); const w = 150, h = 120; await p.screenshot({ path: `${S}/shots/${name}.png`, clip: { x: Math.max(0, (c.x - w / 2) * k), y: Math.max(0, (c.y - h + 30) * k), width: w * k, height: h * k } }); };

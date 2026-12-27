@@ -9,7 +9,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto('http://localhost:8123/?run&dev'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(300);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(300);
   for (const st of STRATA) for (const kind of KINDS) {
     const rooms = await p.evaluate(([st, kind, seed]) => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.cleared = 29; HS.game.nextStratum = st; HS.game.nextMap = kind; HS.game.nextSeed = seed; HS.newRun();
       HS.tut.on = false; HS.game.state = 'play'; HS.DEV.god = true; HS.enemies.length = 0; HS.game.hideHud = true;
