@@ -125,5 +125,12 @@ const mon_common = {}, mon_rare = {};
 for (const [id, fn] of Object.entries({ picker, windfall, redwasp })) { const r = reactions(() => fn(0), 0, id === 'windfall'); mon_common[`${id}_walk`] = () => HALF.map((t) => fn(t)); mon_common[`${id}_attack`] = () => blow(fn, 1, () => rear(() => fn(0, 0))); mon_common[`${id}_hit`] = r.hit; mon_common[`${id}_die`] = r.die; }
 for (const [id, fn] of Object.entries({ beekeeper, tiedOne })) { const r = reactions(() => fn(0), 0.3); mon_rare[`${id}_walk`] = () => HALF.map((t) => fn(t)); mon_rare[`${id}_attack`] = () => blow(fn); mon_rare[`${id}_hit`] = r.hit; mon_rare[`${id}_die`] = r.die; }
 export { leafy, branch, fruit, BARK, BARKD, LEAF, LEAFD, ROBE, ROBED, STRAW };
-export default { mon_common, mon_rare };
+// What flies at the Saint here: a bee as big as a thumb (4 frames), a red leaf turning (4), a windfall (2).
+const small = (w, h, n, fn) => () => Array.from({ length: n }, (_, i) => { const F = new Fig(w, h); F.light = false; fn(F, i, w / 2, h / 2); return F.frame(w / 2, h / 2); });
+const orchfolk = {
+  bee: small(15, 13, 4, (F, i, x, y) => { F.piece(poly(i % 2 ? [[x - 1, y - 1], [x - 5, y - 5], [x - 1, y - 5]] : [[x - 1, y - 1], [x - 2, y - 6], [x + 2, y - 5]], { smooth: true }), LEAF, { cast: 0 }); F.piece(ell([x, y + 0.5], 3.6, 2.4), mat('gold', 1, 2, 3, 5, 6), { bev: 2 }); for (const d of [-1, 1]) F.line([[x + d, y - 1], [x + d, y + 2]], 'shroud7'); F.dot(x + 4, y, 'ink1'); F.dot(x - 5, y + 1, 'iron1'); }),
+  rleaf: small(17, 17, 4, (F, i, x, y) => { const a = i * PI / 4 + 0.3, p = (u, v) => [x + cos(a) * u - sin(a) * v, y + sin(a) * u + cos(a) * v], id = F.piece(poly([p(-6, 0), p(-1, -3.4), p(6, 0), p(-1, 3.2)], { smooth: true }), LEAF, { cast: 0, bev: 1.6 }); F.line([p(-5, 0), p(5, 0)], 'crimson0', id); }),
+  fruit: small(13, 13, 2, (F, i, x, y) => { F.piece(ell([x, y + 0.5], 4.2, 4), mat('ember', 1, 2, 3, 5, 6), { bev: 3 }); F.piece(chain([[x, y - 3, 0.8], [x + (i ? 2 : -1), y - 5.4, 0.7]]), BARK, { cast: 0 }); }),
+};
+export default { mon_common, mon_rare, orchfolk };
 void [ring, pleats, cape, links, sag, face, crack, bite, since, wardenSheets, worn];

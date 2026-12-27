@@ -62,6 +62,23 @@ def _(t, r): return big('crypt', 0.3, (0, wide(note('arco', 26, 2.4, r=1.2)), -1
 @fall('tallyman', mix=-13)
 def _(t, r): return big('crypt', 0.35, (0, vari(note('arco', 28, 3.6, r=1.6), np.linspace(1, 0.5, 16)), -1), (0.1, fallv('ugh_rr3', r, 0.7, 0.35), -2), (1.6, S('m1/slam_06', rate=0.45), 0), (1.6, boom(), -1), (1.7, wide(S('book/riffle pages 1', dur=1.8, fade=0.8)), -8), (2.0, wide(S('mud/mud_04', rate=0.4)), -7))
 
+@roar('pruner', mix=-13)  # shears opened wide, and a breath under glass
+def _(t, r): return big('hall', 0.35, (0, wide(S('vcsl/brakedrum1_bowed_rr2_mid', rate=0.55, dur=2.4, fade=1)), -6), (0.0, S('bfh/bfh1_metal_falling_01', rate=0.9, dur=0.8, fade=0.4), -8), (0.5, struck('iron', 155, 2.2, r), -5), (0.12, breathy(r, 1.0, 'a', size=0.7), -6), (0.55, ork('ey_rr1', r, 6, sub=0.8, hz=26), 0), (0.55, S('m1/slam_05', rate=0.8), -5), (0.55, boom(), -4))
+@fall('pruner', mix=-13)
+def _(t, r): return big('hall', 0.4, (0, fallv('ey_rr1', r, 0.85, 0.4)), (0.45, wide(grains(r, [S(f'ken/metal_light_00{i}') for i in range(5)], 50, 1.4, (1.1, 1.9), (-16, 0), lambda u: u ** 0.8)), -4), (0.9, S('wm/wood_breaking_01', rate=0.55), -1), (1.7, S('wm/wood_falling_05', rate=0.6), -3), (1.7, boom(), -2), (1.8, struck('iron', 98, 3, r), -7))
+@roar('firstTree', mix=-13)  # a trunk that bends, and everybody hanging in it
+def _(t, r): return big('below', 0.35, (0, wide(S('kr/creak2', rate=0.3, fade=0.6)), 0), (0.2, S('wm/wood_cracking_02', rate=0.4), -2), (0.5, K(choir(r, [73.4, 87.3, 110, 116.5], 2.4, 'u', 'a', voices=4, breath=0.3), (0, 0), (0.35, 1), (1, 0)), -4), (0.6, ork('oh_rr1', r, 12, sub=1.0, hz=14, shake=0.5), 0), (0.6, boom(), -2), (0.3, wide(S('vsco/brick_scrape', rate=0.4, fade=0.8)), -10))
+@fall('firstTree', mix=-13)
+def _(t, r): return big('below', 0.4, (0, fallv('oh_rr1', r, 0.6, 0.28)), (0.1, wide(S('kr/creak1', rate=0.25, fade=0.9)), -1), (0.9, S('wm/wood_breaking_01', rate=0.35), 0), (0.2, wide(S('rpg/spell_fire_03', rate=0.5, fade=1)), -6), (2.0, S('wm/wood_falling_05', rate=0.45), -1), (2.0, boom(), 0), (1.0, K(choir(r, [110, 130.8, 164.8], 2.8, 'a', 'u', voices=4), (0, 0.9), (1, 0)), -8))
+@snd('break_wood', 3, -12, pr=2, vary=0.05, st=False, far=True, fade=0.2)  # a bough gives way
+def _(t, r): return at((0, S(['wm/wood_breaking_01', 'wm/wood_cracking_02', 'wm/wood_cracking_03'][t], rate=0.75)), (0.02, S('wm/wood_hit_05', rate=0.6), -5), (0.12, S('wm/wood_falling_05', rate=0.8, dur=0.7, fade=0.4), -8))
+@snd('bees', 3, -24, pr=1, vary=0.05, st=False, far=True, fade=0.25)  # a handful of bees let go
+def _(t, r):
+    n = int(0.9 * SR); y = np.zeros(n)
+    for i in range(9):
+        f = r.uniform(190, 265) * (1 + 0.05 * np.cumsum(r.normal(0, 1, n)) / np.sqrt(n)) * (1 + 0.03 * np.sin(np.arange(n) / SR * r.uniform(20, 40) + r.uniform(0, 6))); ph = 2 * np.pi * np.cumsum(f) / SR; a = np.sin(np.clip(np.linspace(-r.uniform(0, 0.4), 1.2, n), 0, 1) * np.pi) ** 0.7
+        y += a * sum(np.sin(h * ph) / h ** 0.75 for h in range(1, 14)) * r.uniform(0.5, 1)
+    return lp(hp(y / (np.abs(y).max() + 1e-9), 180), 4200)
 @snd('sting_warden', 1, -14, pr=3, vary=0, st=True, far=True, fade=1.5, q=2)
 def _(t, r):
     low = at((0, chord('bass', [28, 35], 6, r=3)), (0, chord('tuba', [28, 35, 40], 4.5, r=3), -4), (0, chord('trombone', [40, 46, 47], 4, r=2.5), -6)); tr = K(chord('cellotrem', [40, 46, 52, 53], 6, r=2), (0, 0.2), (0.45, 1), (0.6, 0.5), (1, 0))

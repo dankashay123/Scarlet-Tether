@@ -336,6 +336,29 @@ def hollowwarden():
     pads(S, 'choir', None, 56, B, 49, 68, 3, vox='o', over=0.3); pads(S, 'choir', None, 84, Q, 49, 66, 2, vox='uo', over=0.4, db=-5, swell=5); pads(S, 'choir', None, 140, B, 49, 73, 4, vox='a', over=0.3); pads(S, 'choir', None, 168, A, 49, 73, 4, vox='a', over=0.3, db=1)
     pads(S, 'veil', 'violintrem', 84, Q, 66, 82, 3, a=0.4, r=0.4, swell=5); pads(S, 'veil', 'violintrem', 168, A, 69, 86, 3, a=0.08, r=0.25); pads(S, 'organ', 'reed', 140, B + A, 47, 66, 3, a=0.03, r=0.2, over=0.05)
     out('music_warden_hollow', S, S.mix({'drive': (-3, 0.2, 0, 5000), 'celli': (-6, 0.25, 80, 5500), 'bones': (-11, 0.4, 200, 9000), 'giant': (0, 0.35, 0, 7000), 'snare': (-9, 0.45, 100, 9000), 'timp': (-5, 0.35, 0, 5000), 'crash': (-12, 0.4, 80, 10000), 'falls': (-9, 0.8, 60, 5000), 'floor': (-5, 0.35, 0, 2500), 'horn': (0, 0.55, 80, 6500), 'high': (-4, 0.55, 200, 9000), 'brass': (-5, 0.45, 0, 5500), 'choir': (-2, 0.75, 100, 7000), 'veil': (-14, 0.7, 250, 8000), 'organ': (-9, 0.5, 60, 5500)}, 'below', -18.4, 5))
-ALL = {'town': town, 'choir': choirs, 'undercroft': undercroft, 'vigil': vigil, 'nave': nave, 'moor': moor, 'ash': ash, 'salt': salt, 'warden': warden_, 'navewarden': navewarden, 'hollow': hollow, 'hollowwarden': hollowwarden}
+def orchard():
+    """The Red Orchard: a harvest round that nobody is left to dance. Three to the bar in A minor with a flat second; plucked strings, a wooden flute with Vael's falling tune, a saw, and the low strings going round underneath."""
+    S = Score(84, 144, 32); r = S.r; P = 'Am Am G Am F Em Bb Am Dm Am F Em Bb Dm Em Am'.split()
+    H = ' '.join(f'{c}/3' for c in P)
+    for b0 in (0, 48, 96):
+        thin = b0 == 48
+        for i, c in enumerate(P):
+            t = b0 + i * 3; pc = tones(c); lo = bassn(pc[0], 31); up = [k for k in range(52, 80) if k % 12 in pc]
+            S.add('floor', t, held('basssoft', lo, 3.4 * S.b, a=0.2, r=0.7), 0 if not thin else -3, 0); S.add('pluck', t, note('basspizz', lo + 12, 1.6, a=0.002, r=0.5), 0, -0.2)
+            if not thin or i % 2 == 0:
+                for q, j in ((1, 1), (2, 2)): S.add('pluck', t + q, note('pizz', up[j], 0.8, a=0.002, r=0.3), -6 - q, 0.25)
+            for q, j in enumerate((0, 2, 3, 4, 3, 2) if i % 2 else (0, 1, 3, 2, 4, 3)):
+                if thin and r.random() < 0.35: continue
+                S.add('harp', t + q * 0.5, note('harp', up[j], 2.4, a=0.002, r=0.9), (0, -7, -4, -6, -3, -6)[q] - (3 if thin else 0), -0.4 + 0.12 * j, 0.016)
+            if i % 4 == 3: S.add('knock', t + 2, rec('claves2_hit_v2_rr1_mid') if 'claves2_hit_v2_rr1_mid' in files('vsco') else S_('vcsl/claves2_hit_v2_rr1_mid'), -2, 0.5); S.add('knock', t + 2.5, S_('vcsl/claves2_hit_v2_rr1_mid') if 'claves2_hit_v2_rr1_mid' in files('vcsl') else rec('claves2_hit_v2_rr1_mid'), -8, 0.5)
+    A = 'A4/2 G4 | E4/2 C4 | D4/2 B3 | A3/3 | C4 A3 F4 | E4/3 | F4/2 D4 | E4/3 | F4 A4 F4 | E4/2 C4 | A4 G4 F4 | G4/2 E4 | F4 D4 Bb3 | D4 F4 A4 | G4 E4 B3 | A3/3'
+    B = 'E5/3 | C5/2 A4 | B4/3 | C5/3 | F5/2 E5 | B4/3 | D5/2 Bb4 | A4/3 | F5/3 | E5/2 C5 | A4/3 | B4/2 G4 | F5/2 D5 | A4/3 | B4/2 E5 | A4/3'
+    sing(S, 'flute', 'recorder', 0, A, 0, -0.25, a=0.09, r=0.3, legato=1.02, phrase=12); sing(S, 'cello', 'cello', 48, A, 0, 0.2, shift=-12, a=0.14, r=0.45, phrase=12); sing(S, 'saw', 'psaltery', 72, ' | '.join(B.split(' | ')[8:]), 0, -0.3, a=0.25, r=0.8, legato=1.25)
+    sing(S, 'flute', 'recorder', 96, A, -1, -0.25, a=0.09, r=0.3, legato=1.02, phrase=12); sing(S, 'saw', 'psaltery', 96, B, -1, 0.35, a=0.25, r=0.8, legato=1.25)
+    pads(S, 'voices', None, 48, H, 48, 62, 2, vox='uo', over=0.6); pads(S, 'veil', 'violatrem', 96, H, 57, 74, 3, a=0.8, r=1.0, over=0.5, swell=2)
+    for b, n in ((45, 'E5'), (69, 'Bb5'), (93, 'A5'), (141, 'E5')): S.add('bell', b, note('handchime', m(n), 6, a=0.001, r=2.5), 0, r.uniform(-0.5, 0.5))
+    for b in (22, 64, 86, 118): S.add('creak', b, wow(pan(S_('kr/creak2', rate=0.45, dur=2.4), r.uniform(-0.8, 0.8)), r, 0.003), 0)
+    y = S.mix({'floor': (-4, 0.3, 0, 900), 'pluck': (-3, 0.35, 0, 6000), 'harp': (-3, 0.45, 60, 0), 'knock': (-17, 0.5, 200, 0), 'flute': (-2, 0.6, 120, 6500), 'cello': (-1, 0.5, 60, 6500), 'saw': (-7, 0.9, 200, 6500), 'voices': (-7, 1.0, 90, 3600), 'veil': (-14, 0.8, 150, 5000), 'bell': (-11, 0.9, 200, 0), 'creak': (-19, 0.8, 100, 4000)}, 'hall', -19.6, 2); out('music_orchard', S, y)
+ALL = {'orchard': orchard, 'town': town, 'choir': choirs, 'undercroft': undercroft, 'vigil': vigil, 'nave': nave, 'moor': moor, 'ash': ash, 'salt': salt, 'warden': warden_, 'navewarden': navewarden, 'hollow': hollow, 'hollowwarden': hollowwarden}
 if __name__ == '__main__':
     for k in sys.argv[1:] or ALL: ALL[k]()
