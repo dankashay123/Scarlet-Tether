@@ -53,7 +53,7 @@ const PDAG = {
 // Centred on the frame; slim: the same shard in flight.
 const PCRY = {
   enlightened: (j, L, k) => feather(j, -L * 0.56, L * 0.62, 4.6 * k),
-  void: (j, L, k) => { const f = L * 0.52; for (const [u, v] of [[f + 1.6, 0], [-f, 0], [0, 6 * k], [0, -6 * k]]) j.p(u ? [[0, -2.4 * k], [u, 0], [0, 2.4 * k]] : [[-2.6, 0], [0, v], [2.6, 0]], BLK, { bev: 1.2 }); j.r(0, 0, 4 * k, 4 * k, 1.3, C.gold); j.e(0, 0, 2.2 * k, 2.2 * k, C.inkD, { flat: true, cast: 0 }); j.d(0, 0, 'rose1'); j.d(1, 0, 'rose0'); j.d(0, 1, 'rose2'); j.d(1, 1, 'rose1'); },
+  void: (j, L, k) => { const f = L * 0.52; for (const [u, v] of [[f + 1.6, 0], [-f, 0], [0, 6 * k], [0, -6 * k]]) j.p(u ? [[0, -2.4 * k], [u, 0], [0, 2.4 * k]] : [[-2.6, 0], [0, v], [2.6, 0]], BLK, { bev: 1.2 }); j.r(0, 0, 4 * k, 4 * k, 1.3, C.gold); j.e(0, 0, 2.2 * k, 2.2 * k, C.inkD, { flat: true, cast: 0 }); if (k > 1.2) { for (const [u, v] of [[1, 1], [1, -1]]) j.c([[-u * 5, -v * 5, 0.8], [u * 5, v * 5, 0.8]], ROSE, { cast: 0 }); return; } j.d(0, 0, 'rose1'); j.d(1, 0, 'rose0'); j.d(0, 1, 'rose2'); j.d(1, 1, 'rose1'); },
   psychedelic: (j, L, k) => { const f = L * 0.55; RAIN.forEach((M, i) => { const t = i / 6 * PI * 2; j.p([[0, 0], [cos(t - 0.34) * f * 0.5, sin(t - 0.34) * 5 * k], [cos(t) * f * (i ? 0.78 : 1.1), sin(t) * 7.4 * k], [cos(t + 0.34) * f * 0.5, sin(t + 0.34) * 5 * k]], M, { bev: 1.4, cast: 0 }); }); j.e(0, 0, 1.8 * k, 1.8 * k, PALE, { cast: 0 }); },
   dread: (j, L, k) => { const f = L * 0.5; j.c([[-f, 0, 1.6 * k], [-f + 3, 0, 1.1 * k], [f - 2, 0, 1.2 * k]], C.bone); for (const u of [-0.42, -0.06, 0.3]) for (const s of [1, -1]) j.c([[L * u, s * 0.6, 0.8], [L * u - 0.8, s * 3.4 * k, 0.75], [L * u + 1.4, s * 4.8 * k, 0.4]], C.bone, { shift: s > 0 ? 1 : 0 }); j.p([[f - 2.6, -2 * k], [f + 2.6, 0], [f - 2.6, 2 * k], [f - 1.6, 0]], LIME, { cast: 0 }); },
   radiant: (j, L, k) => { const f = L * 0.55; for (let i = 0; i < 10; i++) { const t = i / 10 * PI * 2, r = i === 0 ? f + 2 : i === 5 ? f + 0.4 : i % 2 ? 5.4 : 7.4, g = 0.42; j.p([[cos(t - g) * 2.8, sin(t - g) * 2.8], [cos(t) * r, sin(t) * r * k], [cos(t + g) * 2.8, sin(t + g) * 2.8]], C.gold, { cast: 0 }); } j.e(0, 0, 2.8 * k, 2.8 * k, SUN, { cast: 0 }); },
@@ -62,6 +62,9 @@ const PCRY = {
 };
 export const DAGGER_LOOKS = [...Object.keys(DAG), ...Object.keys(PDAG)], SHARD_LOOKS = Object.keys(PCRY);
 export const dagger = (i, k = 'plain') => (PDAG[k] ? turned(i, 34, 18, PDAG[k], -4) : turned(i, 32, 17, plainDag(k), -4));
+// Round 235: the great shard, every tenth: the same crystal twice as long, two splinters beside it.
+export const bigShard = (i) => turned(i, 60, 40, (j, L) => { const f = L * 0.55; for (const s of [1, -1]) j.b([[-f * 0.7, 0.2], [-f * 0.2, 1.8], [f * 0.36, 0.1]], [[-f * 0.7, 0.2], [-f * 0.2, 1.8], [f * 0.36, 0.1]], B('violet', 1, 2, 4, 6), { mid: () => s * 6.4 }); const q = [[-f, 0.3], [-f * 0.3, 4.4], [f * 0.3, 5], [f + 2, 0.1]]; const id = j.b(q, q, B('holy', 0, 1, 3, 5)); j.n([[-f * 0.3, -4], [f * 0.3, 0.4], [f * 0.3, 4.4]], 'holy4', id); j.n([[-f * 0.8, 0], [f * 0.9, 0]], 'white', id); });
+export const premiumBig = (i, k) => turned(i, 60, 36, (j, L) => PCRY[k](j, L, 1.7));
 export const premiumShard = (i, k, slim) => turned(i, 34, 21 * (slim ? 0.88 : 1), (j, L) => PCRY[k](j, L, slim ? 0.78 : 1));
 
 // ------------------------------------------------------------------ bolts ---

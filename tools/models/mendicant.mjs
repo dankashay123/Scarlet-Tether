@@ -33,6 +33,17 @@ const anims = (skin) => { const M = (o) => saintModel({ hero: H, skin, ...STANCE
     A(M({ bob: 2, lean: 1.6, legs: [-7, 5], fh: [5, 9, 2.5], swing: 0.8, bh: [8, -2, 5], swing2: -1.8, cape: -2, nod: [0.6, 0.4] })),
     A(M({ bob: 2, bend: [1, 1], lean: 0.3, legs: [-4, 3], cape: 0, halo: 1 })),
   ],
+  // Round 235: the finishing cut, every third attack: both blades hauled up behind the head, brought down across each other, held low.
+  cross: () => [
+    A(M({ bob: 3, lean: -4, legs: [-6, 2], bend: [2.4, 1], fh: [-4, -9, 1], swing: -2.5, bh: [-8, -7, -2], swing2: -2.9, cape: 3, nod: [0.6, 0.6] })),
+    A(M({ bob: 0, lean: -2.6, legs: [-9, 5], lift: [0, 3], fh: [0, -13, 2], swing: -1.9, bh: [-4, -13, -1], swing2: -2.2, cape: 1, halo: -2, nod: [0.4, -1] })),
+    A(M({ bob: 3, lean: 5, legs: [-12, 8], fh: [13, -3, 3], swing: -0.3, bh: [13, -7, 4.5], swing2: -0.7, cape: -7, nod: [1.6, 0.6] })),
+    A(M({ bob: 7, lean: 7.4, legs: [-14, 10], bend: [0, 2.4], fh: [9, 10, 4], swing: 1.5, bh: [14, 5, 4.5], swing2: 0.45, cape: -10, halo: 1, nod: [2.2, 3] })),
+    A(M({ bob: 7, lean: 7, legs: [-14, 10], bend: [0, 2.4], fh: [-1, 11, 3], swing: 2.4, bh: [11, 10, 4.5], swing2: 1, cape: -8, halo: 1, nod: [2.2, 3] })),
+    A(M({ bob: 5, lean: 5, legs: [-12, 8], bend: [0, 2], fh: [-3, 11, 3], swing: 2.5, bh: [8, 10, 4.5], swing2: 1.3, cape: -5, nod: [1.6, 2] })),
+    A(M({ bob: 3, lean: 2.4, legs: [-8, 6], bend: [0.6, 1], fh: [3, 9, 3], swing: 0.9, bh: [2, 9, 3], swing2: 2, cape: -2, nod: [0.8, 0.8] })),
+    A(M({ bob: 2, bend: [1, 1], lean: 0.6, legs: [-4, 3], cape: 0, halo: 1 })),
+  ],
   // The Thousand Cuts: stabs so fast the arms blur, front and back blade in turn, high and low.
   flurry: () => [
     A(M({ lean: 2, legs: [-3, 3], bend: [1, 1], fh: [13, -3, 3], swing: -0.1, bh: [4, 4, 4], swing2: -1.4, cape: -4 })),

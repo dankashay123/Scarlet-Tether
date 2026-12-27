@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '234';
+const BUILD = '235';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,10 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '235': ['THE BLOODSMITH: A NEW HELM, A NEW FURNACE IN THE CHEST, AND ALL 18 RITES DRAWN AGAIN.',
+    'THE VESPER: WIDER CUTS. EVERY THIRD ATTACK BRINGS BOTH BLADES DOWN IN A CROSS THAT HITS HARDER.',
+    'THE ANCHORESS: SHARDS LEAVE A TAIL OF ICE. EVERY TENTH SHARD IS A GREAT ONE THAT PIERCES AND SHATTERS.',
+    'THE PEOPLE OF VAEL AND THE THREE PRISONERS ARE REDRAWN. OLD BARNABY NO LONGER STANDS BEHIND THE OFFERING WALL.'],
   '234': ['THE SAINT, THE VESPER AND THE ANCHORESS ARE REDRAWN IN EVERY SET AND SKIN, WITH NEW ARMOUR, CLOTH AND POSES.',
     'THE BLOODSMITH: EVERY SWING LEAVES A BROAD TRAIL OF BLOOD, WIDER AS THE SWORD GROWS. AT ITS LARGEST, EVERY THIRD SWING IS A HEAVY BLOW THAT SPLITS THE FLOOR: 60% MORE DAMAGE AND 15% MORE REACH, BUT SLOWER.',
     'THE BLOODSMITH WEARS A CLOTH COLLAR AND A WIDER CLOAK, SO ROBE COLOURS SHOW ON THIS CLASS AGAIN.'],
@@ -5522,7 +5526,7 @@ function makeTown() {
   person('town', 'hollis', 2188, 1336, { talk: 'hollis', face: -1 }); // round 225: at his anvil
   person('town2', 'priest_walk', T0.ax + 40, T0.ay + 6, { talk: 'cinder', face: -1, still: true });
   person('town2', 'tack', GRAFT_AT.x - 78, GRAFT_AT.y + 4, { talk: 'tack' }); // round 217: at the needle table
-  person('town2', 'beggar', 610, base + 122, { talk: 'beggar', bark: 'beggar' });
+  person('town2', 'beggar', 516, base + 150, { talk: 'beggar', bark: 'beggar' });
   if (rivalTold('corvin')) person('rival', 'corvin_idle', TOWN_ROLL.x - 62, TOWN_ROLL.y + 34, { talk: 'corvint', face: 1, still: true }); if (rivalTold('ilse')) person('rival', 'ilse_idle', 2636, 1206, { talk: 'ilset', face: -1, still: true }); // round 218: they stay near once their story is told
   for (const [id, x, y, f] of [['odo', T0.ax - 78, T0.ay + 14, 1], ['merrin', STALLS.ench + 112, SY.ench + 44, -1], ['tamsin', 2016, 772, 1]]) if ((SAVE.freed || {})[id]) { person('captive', `${kinAnim(id)}_walk`, x, y, { talk: id, face: f, still: true }); } // round 202: prisoners set free stay in Vael
   person('town2', 'guard_walk', 320, base + 100, { bark: 'guard', talk: 'guard', still: true, face: 1 });
@@ -14558,7 +14562,7 @@ function addPfx(o) { if (pfx.length < PFX_CAP()) pfx.push({ t: 0, ...o }); }
 // The shot colour of this hero's set (or the Plush stall's trail).
 const SHOT_RAMP = { nails: 'gold', stride: 'fire', font: 'holy', confessor: 'violet', choir: 'blood', iron: 'iron', road: 'bone', alms: 'life', gaol: 'blood', bell: 'frost', cinder: 'fire', anvil: 'iron', vein: 'blood', furnace: 'fire', redchain: 'rose' }; // round 119: the Vesper's sets colour his cuts at 4 pieces
 const TRAIL_RAMP = { ember: 'fire', holy: 'holy', blood: 'blood', violet: 'violet', verdant: 'life', rose: 'blood', silver: 'iron' };
-const shotRamp = () => { const ps = pskin(); if (ps) { const P = PSKIN_BY[ps]; return P.ramp === 'psy' ? PSY_RAMPS[Math.floor(game.real * 3) % 7] : P.ramp; } return TRAIL_RAMP[looks().bolt] || (G && (SHOT_RAMP[G.xskin] || ((isMelee() || isSmith()) && SHOT_RAMP[G.skin]))) || 'gold'; };
+const shotRamp = () => { const ps = pskin(); if (ps) { const P = PSKIN_BY[ps]; return P.ramp === 'psy' ? PSY_RAMPS[Math.floor(game.real * 3) % 7] : P.ramp; } return TRAIL_RAMP[looks().bolt] || (G && (SHOT_RAMP[G.xskin] || ((isMelee() || isSmith()) && SHOT_RAMP[G.skin]))) || (isMelee() ? 'iron' : 'gold'); }; // round 235: the Vesper's own blades cut steel, not gold
 // One art pixel (2x2 world pixels) snapped to the grid.
 const RGB_FILL = new Map(), rgbFill = (c) => { let f = RGB_FILL.get(c); if (!f) { f = `rgb(${c})`; RGB_FILL.set(c, f); } return f; };
 // Round 191: cached fill strings; a part alpha goes through globalAlpha (same result, no string built per pixel).
@@ -14633,6 +14637,14 @@ function drawPfx(ground) {
       for (let i = n0; i <= n1; i++) { const d = i * st, u = head > 0 ? d / head : 0, h = whash(f.seed, i >> 2, 5), h2 = whash(f.seed, i, 9), th = f.th * (0.18 + 0.82 * Math.pow(u, 0.7)) * (u > 0.93 ? (1 - u) / 0.07 * 0.5 + 0.5 : 1) * (0.74 + 0.26 * h) * (1 - 0.75 * k * k); if (k > 0.45 && h2 < (k - 0.45) * 1.7 * (1 - u * 0.5)) continue;
         const a = f.a - sd * f.arc + sd * 2 * f.arc * d, c = Math.cos(a), s = Math.sin(a) * 0.62;
         for (let j = 0; j < th; j += 2) { const v = j / Math.max(6, th), r = f.r - j, g = j > 4 && whash(f.seed, j, 21) < 0.34 && u < 0.92 ? 1 : 0, q = (j < 2 ? (u > 0.6 ? 0 : 1) : v < 0.12 ? 1 : v < 0.34 ? 2 : v < 0.6 ? 3 : 4) + g; if (q > 3 && ((i + (j >> 1)) % 4 === 0)) continue; px2(f.x + c * r, f.y + s * r, R[Math.min(R.length - 1, q)], 1, 2); } } }
+    if (f.kind === 'edge') { // round 235: a blade's crescent: a hard bright rim, thick in its middle, thin at both ends, that closes up behind the point
+      const sd = f.dir || 1, head = Math.min(1, k * 2.8), tail = Math.pow(Math.max(0, (k - 0.3) / 0.7), 1.2), st = 1.6 / f.r / (2 * f.arc);
+      for (let i = Math.ceil(tail / st), i1 = Math.floor(head / st); i <= i1; i++) { const d = i * st, u = (d - tail) / Math.max(0.02, head - tail), th = f.th * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + u * 0.9)), 0.75) * (1 - 0.6 * k * k), a = f.a - sd * f.arc + sd * 2 * f.arc * d, c = Math.cos(a), s = Math.sin(a) * 0.62;
+        for (let j = 0; j < th; j += 1.6) { const v = j / Math.max(4, th), r = f.r - j * (0.7 + 0.5 * u), q = v < 0.16 ? (u > 0.35 ? 0 : 1) : v < 0.4 ? 1 : v < 0.7 ? 2 : 3; if (q > 2 && (i + (j >> 1)) % 3 === 0) continue; px2(f.x + c * r, f.y + s * r, R[Math.min(R.length - 1, q)], 1, 2); } } continue; }
+    if (f.kind === 'xcut') { // two long cuts crossing, the second a moment later
+      for (const s of [1, -1]) { const t = k - (s > 0 ? 0 : 0.1); if (t < 0) continue; const b = f.a + s * 0.78, cx = Math.cos(b), cy = Math.sin(b) * 0.8, go = Math.min(1, t * 5), w = t < 0.25 ? 1 : 1 - (t - 0.25) / 0.65; if (w <= 0) continue; for (let d = -f.r; d <= -f.r + 2 * f.r * go; d += 1.6) { const v = Math.abs(d) / f.r, th = f.th * (1 - v * v) * w * 0.5; for (let j = -th; j <= th; j += 1.6) { const m = Math.abs(j) / Math.max(1.5, th); px2(f.x + cx * d - cy * j * s * 0.9, f.y + cy * d + cx * j * s * 0.9, R[m < 0.3 && t < 0.5 ? 0 : m < 0.6 ? 1 : m < 0.85 ? 2 : 3], 1, th < 1 ? 1 : 2); } } } continue; }
+    if (f.kind === 'glass') { // a great shard breaking: long splinters thrown out of one point, each a small lit blade
+      const go = 1 - Math.pow(1 - Math.min(1, k * 1.5), 3), w = k < 0.4 ? 1 : 1 - (k - 0.4) / 0.6; for (let i = 0; i < 9; i++) { const h = whash(f.seed, i, 3), b = f.rot + (i + h * 0.6) / 9 * Math.PI * 2, L = f.r * (0.55 + 0.45 * h), d0 = L * go * (0.2 + 0.7 * k), d1 = L * go, cx = Math.cos(b), cy = Math.sin(b) * 0.8, drop = k * k * 16; for (let d = d0; d <= d1; d += 1.5) { const v = (d - d0) / Math.max(1, d1 - d0), th = 3.4 * w * Math.min(1, (1 - v) * 1.6, v * 5 + 0.3); for (let j = -th; j <= th; j += 1.5) px2(f.x + cx * d - cy * j, f.y + cy * d + cx * j + drop, R[Math.min(R.length - 1, j < -th * 0.2 ? 0 : j < th * 0.4 ? 1 : 3)], 1, th < 0.8 ? 1 : 2); } } if (k < 0.7) pxRing(f.x, f.y, 5 + k * f.r * 0.9, R, 1 + Math.floor(k * 3), 0.75, 3); continue; }
     if (f.kind === 'dnails') { // round 233: a row of nails driven in one after another, hot, then cooling, then sinking away
       const n = Math.max(1, Math.round(f.d / 15)); for (let i = 0; i <= n; i++) { const u = f.t - i * 0.022; if (u < 0) continue; const x = f.x + (f.x1 - f.x) * i / n + (i % 2 ? 3 : -3) * Math.abs(f.y1 - f.y) / f.d, y = f.y + (f.y1 - f.y) * i / n + (i % 2 ? 3 : -3), k = f.max - f.t < 0.25 ? 3 : f.max - f.t < 0.5 ? 2 : u > 0.55 ? 1 : 0; if (u < 0.05) { px2(x, y - 14, '255,120,110', 0.8, 1); px2(x, y - 18, '255,120,110', 0.5, 1); } spr('maker', 'dnail', k, x, y - (u < 0.03 ? 4 : 0)); } continue; }
     if (f.kind === 'stitch') { // round 217: a welt in the floor and cross stitches over it, pulled tight one after another
@@ -14716,7 +14728,7 @@ function vemit(x, y, o) {
   const n = LOWFX ? Math.ceil((o.n || 1) / 3) : LITE ? Math.ceil((o.n || 1) * 0.6) : o.n || 1, cap = LOWFX ? 160 : LITE ? 320 : 700;
   for (let i = 0; i < n && vparts.length < cap; i++) {
     const a = o.ang !== undefined ? o.ang + rand(-(o.arc || 0), o.arc || 0) : rand(0, Math.PI * 2), sp = (o.sp || 40) * rand(0.4, 1), sd = o.spread || 0;
-    vparts.push({ x: x + rand(-sd, sd), y: y + rand(-sd, sd) * 0.6, z: o.z || 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: (o.up || 0) * rand(0.6, 1.2), t: 0, life: (o.life || 0.6) * rand(0.6, 1.2), ramp: FXR[o.ramp || 'fire'] || FXR[fxRamp(o.ramp)] || FXR.fire, s: o.size || 2, grav: o.grav || 0, drag: o.drag ?? 2, gl: o.glow ?? 6 });
+    vparts.push({ x: x + rand(-sd, sd), y: y + rand(-sd, sd) * 0.6, z: o.z || 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: (o.up || 0) * rand(0.6, 1.2), t: 0, life: (o.life || 0.6) * rand(0.6, 1.2), ramp: o.dark ? darkR(o.ramp || 'fire') : FXR[o.ramp || 'fire'] || FXR[fxRamp(o.ramp)] || FXR.fire, s: o.size || 2, grav: o.grav || 0, drag: o.drag ?? 2, gl: o.glow ?? 6 });
   }
 }
 function updateVparts(dt) {
@@ -14724,6 +14736,7 @@ function updateVparts(dt) {
   for (const p of vparts) { p.t += dt; const d = Math.max(0, 1 - p.drag * dt); p.vx *= d; p.vy *= d; p.vz = p.vz * d - p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(0, p.z + p.vz * dt); }
   vparts = vparts.filter((p) => p.t < p.life);
 }
+const DARKER = {}, darkR = (n) => DARKER[n] || (DARKER[n] = (FXR[n] || FXR[fxRamp(n)] || FXR.fire).slice(2)); // round 235: a ramp without its two palest shades: drops of blood, not sparks
 const vcol = (p) => p.ramp[Math.min(p.ramp.length - 1, Math.floor((p.t / p.life) * p.ramp.length))];
 function drawVparts() {
   // Round 191: culled to the view; fill strings cached per colour (one per ramp step, not one per particle a frame).
@@ -15635,7 +15648,13 @@ function fireCdOf(base) {
 // hits every foe in its narrow arc. MELEE.k is the reference blow that set and
 // Wound effects scale from; a cut deals MELEE.k * MELEE.cut.
 // Round 122: move (run speed, x the base), dashK (dash recharge time), lunge (how far past his reach he leaps onto a foe).
-const MELEE = { reach: 44, arc: 0.8, cd: 0.36, k: 1.75, cut: 0.33, guard: 0.75, hpK: 1.15, swing: 0.3, strike: 0.05, strike2: 0.14, move: 1.25, dashK: 0.75, lunge: 46 };
+// The two blades meet: a cross of light where they went through, and it is felt.
+function finisher(a, reach, R, n) {
+  const p = player, q = reach * 0.62, x = p.x + Math.cos(a) * q, y = p.y - 14 + Math.sin(a) * q * 0.8; addPfx({ kind: 'xcut', x, y, a, r: reach * 0.92, max: 0.3, ramp: R, th: 11 });
+  if (!n) return; addPfx({ kind: 'quake', x, y: y + 14, r: 34, max: 0.3, ramp: R, ground: true }); kickDust(x, y + 14, Math.sign(Math.cos(a)) || 1, 0, 4); game.shake = Math.max(game.shake, 1.8); game.kick = { x: Math.cos(a) * 3.4, y: Math.sin(a) * 3.4, t: 0 }; if (game.real - (game.blowT ?? -9) > 0.3) { game.blowT = game.real; hitStop(0.034); }
+  if (!LOWFX) for (const s of [-1, 1]) for (const f of [0, Math.PI]) vemit(x, y, { dark: true, n: 4, ramp: R, ang: a + s * 0.75 + f, arc: 0.12, sp: 230, up: 10, drag: 5, life: 0.32, size: 2, glow: 3 }); sfx('shing', { vol: 0.75, rate: 0.8 + Math.random() * 0.08, gap: 0.1 });
+}
+const MELEE = { reach: 44, arc: 0.8, cd: 0.36, k: 1.75, cut: 0.33, guard: 0.75, hpK: 1.15, swing: 0.3, strike: 0.05, strike2: 0.14, move: 1.25, dashK: 0.75, lunge: 46, fin: 3, finK: 1.25, restK: 0.74, finReach: 1.1, finSwing: 0.36 }; // round 235: every third attack is the finishing one (finK); the two before it give what it gains (restK)
 function updateMelee(dt) {
   player.xb = null;
   updateVDaggers(dt);
@@ -15658,6 +15677,7 @@ function updateMelee(dt) {
   }
   if (!t || player.fireCd > 0 || td > reach + t.hr + (player.lungeT > 0 ? 14 : 0)) return;
   player.fireCd = fireCdOf(MELEE.cd);
+  const fin = (player.finN = (player.finN || 0) + 1) % MELEE.fin === 0, finK = fin ? MELEE.finK : MELEE.restK; // round 235: both blades at once, crossing
   player.face = t.x < player.x ? -1 : 1;
   const a = Math.atan2(t.y - player.y, t.x - player.x), extra = wound('split') + (G.powers.has('twin') ? 1 : 0) + (sb('alms', 2) ? 1.25 : 0);
   const shot = player.shotN = (player.shotN || 0) + 1;
@@ -15671,30 +15691,32 @@ function updateMelee(dt) {
   if (player.shardN > 0) player.shardN--;
   for (let k = 0; k < nails; k++) spawnBolt(player.x + player.face * 10, player.y - 26, a + (k - (nails - 1) / 2) * 0.16, rng() < T.crossbow.crit + G.crit / 100);
   if (nails && penSyn('volley')) for (let k = 1; k <= nails; k++) bolts[bolts.length - k].pierce++; // round 211
-  player.swingT = MELEE.swing; player.swingA = a; player.swingArc = arc; player.swingCrit = false; player.cutAt = []; 
+  player.swingT = player.swingMax = fin ? MELEE.finSwing : MELEE.swing; player.swingFin = fin; player.swingA = a; player.swingArc = arc; player.swingCrit = false; player.cutAt = []; 
   // One cut: dir 1 is the front blade (sweeping down), -1 the back blade (sweeping up).
   const cut = (dir, first, extra) => {
     if (!player || player.hp <= 0) return;
     const crit = rng() < T.crossbow.crit + G.crit / 100;
     player.cutAt.push({ t: game.time, dir, crit }); if (crit) player.swingCrit = true;
-    addPfx({ kind: 'smear', x: player.x, y: player.y - 16, a, arc, r: reach * 0.9, max: 0.14, ramp: shotRamp(), dir, th: crit ? 5 : 3 });
-    wpn('slash', { vol: 0.8, gap: 0.05 });
+    const R = shotRamp(), far = reach * (fin ? MELEE.finReach : 1); addPfx({ kind: 'edge', x: player.x, y: player.y - 16, a, arc: arc * (fin ? 1.15 : 1.05), r: far * (fin ? 1.08 : 1), max: fin ? 0.26 : 0.19, ramp: R, dir, th: (crit ? 11 : 8) + (fin ? 4 : 0) });
+    wpn('slash', { vol: fin ? 1 : 0.8, rate: fin ? 0.78 : 1, gap: 0.03 });
     let n = 0;
     for (const e of enemies) {
       if (e.dead || e.state === 'spawn' || e.under || (e.spawnDelay > 0)) continue;
       const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy);
-      if (d > reach + e.hr + 6) continue;
+      if (d > far + e.hr + 6) continue;
       let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da));
       if (Math.abs(da) > arc && d > e.hr + 8) continue;
-      boltStrike({ x: e.x, y: e.y - e.hy, vx: Math.cos(a), vy: Math.sin(a), crit, great, bind: bind && first, fire, dmgK: MELEE.k * MELEE.cut * (1 + extra * 0.1) * SW.k, melee: true, cut: true, second: !first, hit: new Set() }, e); n++;
+      boltStrike({ x: e.x, y: e.y - e.hy, vx: Math.cos(a), vy: Math.sin(a), crit, great, bind: bind && first, fire, dmgK: MELEE.k * MELEE.cut * finK * (1 + extra * 0.1) * SW.k, melee: true, cut: true, fin, second: !first, hit: new Set() }, e); n++;
       if (first) strikeSets(SW, e);
     }
     hitBreakables(player.x + Math.cos(a) * 26, player.y + Math.sin(a) * 26, 16);
+    if (fin && !first && !extra) finisher(a, far, R, n);
     if (n) { sfx('stab', { vol: 0.8, gap: 0.05 }); if (crit) { game.shake = Math.max(game.shake, 1.2); sfx('shing', { vol: 0.6, rate: 0.95 + Math.random() * 0.15, gap: 0.1 }); } }
     if (!first && !extra) afterSwingSets(SW, a);
   };
-  later(MELEE.strike, () => cut(1, true));
-  later(MELEE.strike2, () => cut(-1, false));
+  if (fin && t && !(player.dashT > 0) && !(player.lungeT > 0) && td > 26) { player.lungeT = 0.07; player.lungeVx = Math.cos(a) * 150; player.lungeVy = Math.sin(a) * 150; }
+  later(fin ? 0.1 : MELEE.strike, () => cut(1, true));
+  later(fin ? 0.115 : MELEE.strike2, () => cut(-1, false));
   if (G.powers.has('thirdCut') && (player.atkN = (player.atkN || 0) + 1) % 2 === 0) later(MELEE.strike2 + 0.08, () => cut(1, false, true)); // round 124, the Third Hand
   vdaggerCount();
 }
@@ -15887,7 +15909,7 @@ function smithIronBreaks() { // the last of it was struck off
   if ((s.capT || 0) > game.time) carapaceEnds();
   if (pas('slag') && (s.slagT || 0) <= game.time) { s.slagT = game.time + 2; smithBurst(p.x, p.y, 80, 130, { kb: 220, ramp: 'fire' }); gainSurge(15); }
 }
-function carapaceEnds() { const s = SM(); if (!s.capT) return; s.capT = 0; if (s.capBurst) riteCast('carapace', () => smithBurst(player.x, player.y, 84, 200 * (s.capK || 1), { bleed: 1, kb: 120 })); s.capBurst = false; }
+function carapaceEnds() { const s = SM(); if (!s.capT) return; s.capT = 0; for (let k = 0; k < (LOWFX ? 6 : 18); k++) { const a = k / 9 * Math.PI; vemit(player.x + Math.cos(a) * 24, player.y - 20 + Math.sin(a) * 9, { n: 1, ramp: k % 3 ? smRamp() : 'iron', ang: a, arc: 0.4, sp: 90, up: 40, grav: 420, life: 0.5, size: 3, glow: 2 }); } if (s.capBurst) riteCast('carapace', () => smithBurst(player.x, player.y, 84, 200 * (s.capK || 1), { bleed: 1, kb: 120 })); s.capBurst = false; }
 // ---- bleeds: up to 5 stacks, counted for the rite that laid them
 const gashMax = () => SMITH.bleed.max + (pas('serrated') ? 3 : 0) + (sb('vein', 2) ? 2 : 0) + 3 * wound('xArtery');
 const gashOn = (e) => (e.gashN || 0) > 0 && (e.gashT || 0) > game.time;
@@ -15912,7 +15934,7 @@ function smithHurt(e, pct, K = 1, o = {}) {
 let SM_BURST = false;
 function smithBurst(x, y, r, pct, o = {}) {
   const R = o.ramp || smRamp(), L = smFoes(x, y, r), was = SM_BURST; SM_BURST = true; for (const e of L) smithHurt(e, pct, o.K || 1, { x, y, kb: o.kb ?? 40, bleed: o.bleed }); SM_BURST = was;
-  addPfx({ kind: 'quake', x, y, r: r * 1.05, max: 0.4, ramp: R, ground: true }); pfxHit(x, y - 10, true, R); if (r > 60) pfxCrack(x, y, 5, R); vemit(x, y - 8, { n: Math.round(r / 5), ramp: R, sp: r * 2.4, up: 40, life: 0.45, drag: 2.5, grav: 120, size: 2, glow: 5 }); rings.push({ x, y, t: 0, max: 0.35, r, color: FXR[R][3], flat: true });
+  addPfx({ kind: 'quake', x, y, r: r * 1.05, max: 0.4, ramp: R, ground: true }); pfxHit(x, y - 10, true, R); if (r > 60) pfxCrack(x, y, 5, R); vemit(x, y - 8, { dark: true, n: Math.round(r / 5), ramp: R, sp: r * 2.4, up: 40, life: 0.45, drag: 2.5, grav: 120, size: 2, glow: 5 }); rings.push({ x, y, t: 0, max: 0.35, r, color: FXR[R][3], flat: true });
   hitBreakables(x, y, Math.min(r, 40)); game.shake = Math.max(game.shake, r > 90 ? 4 : 2); sfxAt(o.snd || 'bloodburst', x, y, { gap: 0.08, vol: Math.min(1.2, 0.6 + r / 200) }); return L;
 }
 // ---- Blood Drops
@@ -15923,7 +15945,7 @@ function tickDrops(dt) {
     const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (q.t > 0.35 && (q.vac || d < R)) { q.vac = true; const v = 160 + (q.t - 0.35) * 260; q.x += dx / (d || 1) * Math.min(d, v * dt); q.y += dy / (d || 1) * Math.min(d, v * dt); if (d < 9) { q.done = true; dropTaken(); } } }
   s.drops = s.drops.filter((q) => !q.done && q.t < SMITH.drop.t);
 }
-function dropTaken() { const p = player, two = G.powers.has('tongs') ? 2 : 1; smithHeal(p.maxHp * SMITH.drop.hp / 100 * two); gainSurge(SMITH.drop.surge * two); if (pas('siphon')) { p.m1cd = Math.max(0, p.m1cd - 0.5); p.m2cd = Math.max(0, p.m2cd - 0.5); } vemit(p.x, p.y - 18, { n: 6, ramp: 'blood', sp: 40, up: 40, life: 0.4, size: 2, glow: 4 }); sfx('blooddrop', { gap: 0.06, rate: 0.95 + Math.random() * 0.15 }); if (sbw('furnace')) smithBurst(p.x, p.y, 70, 80, { ramp: 'fire' }); }
+function dropTaken() { const p = player, two = G.powers.has('tongs') ? 2 : 1; smithHeal(p.maxHp * SMITH.drop.hp / 100 * two); gainSurge(SMITH.drop.surge * two); if (pas('siphon')) { p.m1cd = Math.max(0, p.m1cd - 0.5); p.m2cd = Math.max(0, p.m2cd - 0.5); } vemit(p.x, p.y - 18, { dark: true, n: 6, ramp: 'blood', sp: 40, up: 40, life: 0.4, size: 2, glow: 4 }); sfx('blooddrop', { gap: 0.06, rate: 0.95 + Math.random() * 0.15 }); if (sbw('furnace')) smithBurst(p.x, p.y, 70, 80, { ramp: 'fire' }); }
 // ---- damage on its way in: the Leash's share, Tempered Blood, Red Hunger's ward, Iron, the shrine; returns what health loses
 function smithTake(dmg, src) {
   const p = player, s = SM(), u = smUlt(), foe = src && src.maxHp && !src.dead && enemies.includes(src) ? src : null; s.hitT = s.actT = game.time;
@@ -15993,7 +16015,7 @@ function smithSwing(t) {
 }
 function smithBlow(a, o) {
   const p = player, s = SM(); if (!p || p.hp <= 0 || smBusy()) return;
-  const four = pas('rhythm') && o.n % 4 === 0, wide = wound('split') + (G.powers.has('twin') ? 1 : 0), reach = smithReach() * (o.quench || o.heavy ? 1.15 : 1), arc = o.whirl ? Math.PI : Math.min(Math.PI, SMITH.arc * (1 + 0.12 * wide) * (four ? 1.3 : 1)), crit = rng() < T.crossbow.crit + G.crit / 100, R = smRamp(), size = smSize();
+  const four = pas('rhythm') && o.n % 4 === 0, wide = wound('split') + (G.powers.has('twin') ? 1 : 0), reach = smithReach() * (o.quench || o.heavy ? 1.15 : 1), arc = o.whirl ? Math.PI : Math.min(Math.PI, SMITH.arc * (1 + 0.12 * wide) * (four ? 1.3 : 1)), crit = rng() < T.crossbow.crit + G.crit / 100, ult = smUlt(), R = ult === 'openfurnace' ? 'fire' : smRamp(), size = smSize();
   if (four && p.hp > 1 && !smFree()) { const c = Math.min(p.hp - 1, p.hp * 0.02); p.hp -= c; s.hp = p.hpSeen = p.hp; smithSpent(c, true); gainSurge(4); }
   const pct = SMITH.swing * (four ? 1.6 : 1) * (o.heavy ? SMITH.heavy : 1) * (o.quench ? 1.5 : 1) * (1 + 0.1 * wide), lay = 1 + (sb('vein', 4) ? 1 : 0) + (G.powers.has('bledhands') ? 1 : 0) + (sbw('vein') && rng() < 0.3 ? 2 : 0), L = [];
   for (const e of enemies) { if (!smAlive(e)) continue; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d > reach + e.hr + 4) continue; let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) > arc && d > e.hr + 10) continue; L.push([d, e]); }
@@ -16001,7 +16023,7 @@ function smithBlow(a, o) {
   for (const [, e] of L.slice(0, mx)) { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; hit++;
     boltStrike({ x: e.x, y: e.y - e.hy, vx: dx / d * (sbw('redchain') ? -1.5 : 1), vy: dy / d * (sbw('redchain') ? -1.5 : 1), crit, great: o.great, dmgK: SMITH.k * pct / 100, melee: true, smith: true, second: hit > 1, hit: new Set() }, e); gash(e, lay, null); }
   s.actT = hit ? game.time : s.actT;
-  bloodTrail(p.x, p.y - 16, a, arc, reach * (0.94 + 0.03 * size), o.down ? p.face : -p.face, [17, 25, 34][size] + (crit || four || o.quench ? 4 : 0) + (o.heavy ? 7 : 0), R, o.heavy ? 0.42 : 0.26 + size * 0.03);
+  bloodTrail(p.x, p.y - 16, a, arc, reach * (0.94 + 0.03 * size), o.down ? p.face : -p.face, [17, 25, 34][size] + (crit || four || o.quench ? 4 : 0) + (o.heavy ? 7 : 0) + (ult === 'hunger' || ult === 'openfurnace' ? 8 : 0), R, o.heavy ? 0.42 : 0.26 + size * 0.03);
   if (o.heavy) smithCleave(a, reach, R); hitBreakables(p.x + Math.cos(a) * reach * 0.6, p.y + Math.sin(a) * reach * 0.6, 22);
   if (hit) {
     const [h0, h1, hc] = SMITH.heal; smithHeal(p.maxHp * Math.min(hc * (sb('redchain', 2) ? 1.5 : 1), h0 + h1 * (hit - 1)) / 100); sfx('smithhit', { gap: 0.05, vol: crit ? 1.2 : 0.95, rate: [1.05, 0.97, 0.88][size] * (0.96 + Math.random() * 0.08) });
@@ -16016,7 +16038,7 @@ function smithBlow(a, o) {
 // Round 234: the blood the sword leaves in the air (drawn as `blood` in drawPfx), with drops thrown off its point.
 function bloodTrail(x, y, a, arc, r, dir, th, ramp, max) {
   addPfx({ kind: 'blood', x, y, a, arc, r, max, ramp, dir, th, seed: Math.floor(rng() * 9999) }); if (LOWFX) return;
-  const n = Math.round(th / (LITE ? 5 : 2.6)); for (let i = 0; i < n; i++) { const u = (i + rng()) / n, q = a - dir * arc + dir * 2 * arc * u, out = r * (0.9 + 0.12 * rng()); later(max * 0.4 * u, () => vemit(x + Math.cos(q) * out, y + Math.sin(q) * out * 0.62, { n: 1, ramp, ang: q + dir * 0.9, arc: 0.4, sp: 90 + rng() * 70, up: 24, grav: 320, life: 0.45, size: rng() < 0.4 ? 3 : 2, glow: 0 })); }
+  const n = Math.round(th / (LITE ? 5 : 2.6)); for (let i = 0; i < n; i++) { const u = (i + rng()) / n, q = a - dir * arc + dir * 2 * arc * u, out = r * (0.9 + 0.12 * rng()); later(max * 0.4 * u, () => vemit(x + Math.cos(q) * out, y + Math.sin(q) * out * 0.62, { dark: true, n: 1, ramp, ang: q + dir * 0.9, arc: 0.4, sp: 90 + rng() * 70, up: 24, grav: 320, life: 0.45, size: rng() < 0.4 ? 3 : 2, glow: 0 })); }
 }
 // The heavy blow lands: the floor splits away from the smith, blood stands up out of the split.
 function smithCleave(a, reach, R) {
@@ -16025,7 +16047,7 @@ function smithCleave(a, reach, R) {
   const segs = [], main = []; let w = 0; for (let d = 12; d < L; d += 2) { w += rand(-1.5, 1.5); w *= 0.9; const X = p.x + ux * d - uy * w, Y = p.y + uy * d + ux * w * 0.7; if (solidAt(X, Y)) break; main.push([X, Y]); if (d > 24 && rng() < 0.16) { const s = []; let b = a + (rng() < 0.5 ? -1 : 1) * rand(0.6, 1.1), bx = X, by = Y; for (let k = 0; k < 5 + rng() * 6; k++) { b += rand(-0.4, 0.4); bx += Math.cos(b) * 2; by += Math.sin(b) * 1.4; if (solidAt(bx, by)) break; s.push([bx, by]); } if (s.length) segs.push(s); } }
   if (main.length) { segs.push(main, main.map(([X, Y], i) => [X, Y + (i > 3 && i < main.length - 5 ? 2 : 1)])); addPfx({ kind: 'crack', x, y, segs, max: 2.8, ramp: R, ground: true }); }
   addPfx({ kind: 'quake', x, y, r: 58, max: 0.36, ramp: R, ground: true });
-  for (let i = 0; i < main.length; i += LITE || LOWFX ? 12 : 5) { const [X, Y] = main[i]; later(i / main.length * 0.1, () => vemit(X, Y, { n: 2, ramp: i % 2 ? 'dust' : R, sp: 34, up: 120 + rng() * 60, grav: 380, life: 0.5, size: i % 2 ? 2 : 3, glow: i % 2 ? 0 : 3 })); }
+  for (let i = 0; i < main.length; i += LITE || LOWFX ? 12 : 5) { const [X, Y] = main[i]; later(i / main.length * 0.1, () => vemit(X, Y, { dark: true, n: 2, ramp: i % 2 ? 'dust' : R, sp: 34, up: 120 + rng() * 60, grav: 380, life: 0.5, size: i % 2 ? 2 : 3, glow: i % 2 ? 0 : 3 })); }
 }
 const smithNote = (v, col = PAL.gold0) => nums.push({ x: player.x, y: player.y - 60, v, t: 0, color: col, small: true });
 // Blood nails: small piercing shots drawn from the sword.
@@ -16040,21 +16062,21 @@ function castSM1(aim) {
   const p = player, s = SM(), id = riteOf('m1').id, w = 1 + 0.4 * wound(SM_W(id)), tw = twist(id); if (s.air || s.drive) return;
   if (id === 'boilstride') return strideToggle();
   const { K } = smithPay(id, riteOf('m1').cost); p.m1cd = riteCd('m1');
-  if (id === 'dropham') { s.air = { t: 0, max: 0.6, K: K * w * (1 + smMiss()), r: 80 * (smSyn(id) ? 1.25 : 1), tw }; p.iframes = Math.max(p.iframes, 0.75); if (aim) { const q = aimPoint(aim, 110); s.air.vx = (q.x - p.x) / 0.6; s.air.vy = (q.y - p.y) / 0.6; } kickDust(p.x, p.y, 0, 1, 9); sfx('smithleap', { gap: 0 }); }
+  if (id === 'dropham') { s.air = { t: 0, max: 0.6, K: K * w * (1 + smMiss()), r: 80 * (smSyn(id) ? 1.25 : 1), tw }; p.iframes = Math.max(p.iframes, 0.75); if (aim) { const q = aimPoint(aim, 110); s.air.vx = (q.x - p.x) / 0.6; s.air.vy = (q.y - p.y) / 0.6; } kickDust(p.x, p.y, 0, 1, 9); sfx('smithleap', { gap: 0 }); smithPic('gout', p.x, p.y + 1, 0.4); }
   else if (id === 'anvilrush') {
     const D = s.drive = { kind: 'rush', a: smDir(aim, 200, true), sp: T.moveSpeed * (1 + G.speed / 100) * 1.6, t: 1.2 + 0.4 * wound('riteAnvilrush'), hits: new Set(), got: 0 }, per = 3 * (smSyn(id) ? 1.5 : 1); p.castT = 0; sfx('smithcharge', { gap: 0 });
-    D.each = () => riteCast(id, () => { p.slowT = p.rootT = 0; p.pull = null; for (const e of smFoes(p.x + Math.cos(D.a) * 10, p.y + Math.sin(D.a) * 10, 20)) { if (!D.hits.has(e)) { D.hits.add(e); smithHurt(e, 110, K * (1 + 0.25 * wound('riteAnvilrush')), { kb: 60 }); if (D.got < 30) { D.got += per; addIron(p.maxHp * per / 100); } sfx('smithhit', { gap: 0.07 }); } if (!smHeavy(e)) { const sd = Math.sign((e.x - p.x) * -Math.sin(D.a) + (e.y - p.y) * Math.cos(D.a)) || 1; e.kx = Math.cos(D.a) * D.sp * 0.9 - Math.sin(D.a) * sd * 90; e.ky = Math.sin(D.a) * D.sp * 0.9 + Math.cos(D.a) * sd * 90; } } if (!LOWFX && rng() < 0.5) vemit(p.x, p.y - 2, { n: 1, ramp: 'dust', sp: 30, up: 14, life: 0.4, size: 2, glow: 0 }); });
-    D.end = () => riteCast(id, () => { const x = p.x + Math.cos(D.a) * 20, y = p.y + Math.sin(D.a) * 20; smithBurst(x, y, 44, 60, { K, kb: 200, ramp: 'iron' }); if (tw) smithBurst(p.x, p.y, 90, 180, { K, kb: 160 }); }); }
+    D.each = () => riteCast(id, () => { p.slowT = p.rootT = 0; p.pull = null; for (const e of smFoes(p.x + Math.cos(D.a) * 10, p.y + Math.sin(D.a) * 10, 20)) { if (!D.hits.has(e)) { D.hits.add(e); smithHurt(e, 110, K * (1 + 0.25 * wound('riteAnvilrush')), { kb: 60 }); if (D.got < 30) { D.got += per; addIron(p.maxHp * per / 100); } sfx('smithhit', { gap: 0.07 }); } if (!smHeavy(e)) { const sd = Math.sign((e.x - p.x) * -Math.sin(D.a) + (e.y - p.y) * Math.cos(D.a)) || 1; e.kx = Math.cos(D.a) * D.sp * 0.9 - Math.sin(D.a) * sd * 90; e.ky = Math.sin(D.a) * D.sp * 0.9 + Math.cos(D.a) * sd * 90; } } smithFurrow(D); });
+    D.end = () => riteCast(id, () => { const x = p.x + Math.cos(D.a) * 20, y = p.y + Math.sin(D.a) * 20; smithBurst(x, y, 44, 60, { K, kb: 200, ramp: 'iron' }); pfxCrack(x, y, 7, 'fire'); vemit(x, y - 10, { n: LOWFX ? 6 : 20, ramp: 'fire', ang: D.a, arc: 1.1, sp: 210, up: 70, grav: 420, life: 0.5, size: 2, glow: 4 }); if (tw) smithBurst(p.x, p.y, 90, 180, { K, kb: 160 }); }); }
   else if (id === 'redrush') {
-    const a = smDir(aim, 180, true), D = s.drive = { kind: 'mist', a, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, t: 0.25, hits: new Set() }; p.iframes = Math.max(p.iframes, 0.35); p.dashStart = game.time - 1; onSmithDash(); sfx('smithrush', { gap: 0 });
-    D.each = () => riteCast(id, () => { for (const e of smFoes(p.x, p.y, 22)) if (!D.hits.has(e)) { D.hits.add(e); smithHurt(e, 90, K * w * (smSyn(id) ? 1.3 : 1), { bleed: 2 }); } vemit(p.x, p.y - 16, { n: LOWFX ? 1 : 4, ramp: 'blood', sp: 26, up: 8, life: 0.45, size: 3, spread: 8, glow: 3 }); });
-    D.end = () => riteCast(id, () => { for (const e of smFoes(p.x, p.y, 70)) { if (!smHeavy(e)) { const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, go = Math.min(36, Math.max(0, d - 24)) * 6.9; e.kx += dx / d * go; e.ky += dy / d * go; } if (!D.hits.has(e)) smithHurt(e, 45, K * w, { bleed: 1 }); skillFx.push({ kind: 'smrope', x0: p.x, y0: p.y - 18, foe: e, t: 0, max: 0.25 }); } if (tw) later(0.15, () => smithBurst(p.x, p.y, 76, 150, { K, bleed: 1 })); }); }
+    const a = smDir(aim, 180, true), D = s.drive = { kind: 'mist', a, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, t: 0.25, hits: new Set() }; p.iframes = Math.max(p.iframes, 0.35); p.dashStart = game.time - 1; onSmithDash(); sfx('smithrush', { gap: 0 }); smithPic('gout', p.x, p.y + 1, 0.45); const V = { kind: 'smriver', pts: [], t: 0, max: 0.8 }; skillFx.push(V);
+    D.each = () => riteCast(id, () => { V.pts.push([p.x, p.y, V.t]); for (const e of smFoes(p.x, p.y, 22)) if (!D.hits.has(e)) { D.hits.add(e); smithHurt(e, 90, K * w * (smSyn(id) ? 1.3 : 1), { bleed: 2 }); } vemit(p.x, p.y - 16, { dark: true, n: LOWFX ? 1 : 4, ramp: 'blood', sp: 26, up: 8, life: 0.45, size: 3, spread: 8, glow: 3 }); });
+    D.end = () => riteCast(id, () => { smithPic('gout', p.x, p.y + 1, 0.5); for (const e of smFoes(p.x, p.y, 70)) { if (!smHeavy(e)) { const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, go = Math.min(36, Math.max(0, d - 24)) * 6.9; e.kx += dx / d * go; e.ky += dy / d * go; } if (!D.hits.has(e)) smithHurt(e, 45, K * w, { bleed: 1 }); skillFx.push({ kind: 'smrope', x0: p.x, y0: p.y - 18, foe: e, t: 0, max: 0.35, w: 3 }); } if (tw) later(0.15, () => smithBurst(p.x, p.y, 76, 150, { K, bleed: 1 })); }); }
   else if (id === 'redhook') {
     const a = smDir(aim, 180, false); let t = null, bs = -1; for (const e of enemies) { if (!smAlive(e)) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d > 184) continue; let da = Math.atan2(e.y - p.y, e.x - p.x) - a; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); if (da > (aim ? 0.3 : 0.6)) continue; const q = (e.boss ? 3 : e.tier === 'elite' ? 2 : e.tier === 'rare' ? 1 : 0) * 1000 + 500 - d; if (q > bs) { bs = q; t = e; } }
     skillFx.push({ kind: 'smhook', x: p.x, y: p.y - 20, a, foe: t, t: 0, max: 1, d: 0, K: K * w, tw, phase: 'fly' }); if (!t) p.m1cd *= 0.5; sfx('chain', { rate: 1.1, gap: 0 }); }
   else if (id === 'effigy') {
     let a = aim ? aim.a : Math.hypot(input.mx, input.my) > 0.2 ? Math.atan2(input.my, input.mx) : null; if (a === null) { const b = bestCluster(140); a = b ? Math.atan2(p.y - b.y, p.x - b.x) : p.face < 0 ? Math.PI : 0; } const x0 = p.x, y0 = p.y; let L = aim ? Math.max(40, 110 * aim.f) : 110;
-    while (L > 8 && boxSolid(p.x + Math.cos(a) * L, p.y + Math.sin(a) * L, WALK_R + 1)) L -= 8; if (L > 8) { p.x += Math.cos(a) * L; p.y += Math.sin(a) * L; } p.iframes = Math.max(p.iframes, 0.3); p.pull = null; onSmithDash(); for (const [x, y] of [[x0, y0], [p.x, p.y]]) { vemit(x, y - 16, { n: LOWFX ? 6 : 18, ramp: 'blood', sp: 90, up: 30, life: 0.45, size: 2, glow: 4 }); }
+    while (L > 8 && boxSolid(p.x + Math.cos(a) * L, p.y + Math.sin(a) * L, WALK_R + 1)) L -= 8; if (L > 8) { p.x += Math.cos(a) * L; p.y += Math.sin(a) * L; } p.iframes = Math.max(p.iframes, 0.3); p.pull = null; onSmithDash(); for (const [x, y] of [[x0, y0], [p.x, p.y]]) { vemit(x, y - 16, { dark: true, n: LOWFX ? 6 : 18, ramp: smRamp(), sp: 90, up: 30, life: 0.45, size: 2, glow: 4 }); if (x !== x0 || y !== y0) smithPic('gout', x, y + 1, 0.5); }
     const E = { kind: 'smeff', x: x0, y: y0, face: p.face, t: 0, max: 3, hp: p.maxHp * 0.3, K: K * w, tw }; skillFx.push(E); for (const e of smFoes(x0, y0, 100)) if (!smHeavy(e)) e.lure = E; addPfx({ kind: 'quake', x: x0, y: y0, r: 100, max: 0.5, ramp: 'blood', ground: true }); sfx('smithrush', { rate: 1.2, gap: 0 }); }
 }
 // What the class's dashes set off whether they come from the button or a rite.
@@ -16072,18 +16094,18 @@ function tickStride(dt) {
 function castSM2(aim) {
   const p = player, s = SM(), id = riteOf('m2').id, w = 1 + 0.4 * wound(SM_W(id)), tw = twist(id), { K, cost } = smithPay(id, riteOf('m2').cost); p.m2cd = riteCd('m2');
   if (id === 'lance') { const a = smDir(aim, 200, false), go = () => { if (!player) return; skillFx.push({ kind: 'smlance', x: player.x, y: player.y - 18, a, t: 0, max: 0.5, d: 0, L: 200 * (smSyn(id) ? 1.25 : 1), K: K * w, crit: smLow(0.4), hits: new Set() }); sfx('bloodlance', { gap: 0 }); }; go(); if (tw) later(0.18, go); }
-  else if (id === 'carapace') { addIron(Math.max(p.maxHp * 0.15, cost * 2) * (1 + 0.25 * wound('riteCarapace')) * (smSyn(id) ? 1.25 : 1) * K, 5); s.capT = game.time + 5; s.capK = K; s.capBurst = tw; }
+  else if (id === 'carapace') { addIron(Math.max(p.maxHp * 0.15, cost * 2) * (1 + 0.25 * wound('riteCarapace')) * (smSyn(id) ? 1.25 : 1) * K, 5); s.capT = game.time + 5; s.cap0 = game.time; s.capK = K; s.capBurst = tw; }
   else if (id === 'saws') { for (const f of skillFx) if (f.kind === 'smsaws') f.t = f.max; skillFx.push({ kind: 'smsaws', n: 3 + wound('riteSaws') + (tw ? 2 : 0), t: 0, max: 4 + (smSyn(id) ? 1.5 : 0), K, got: 0, gotT: 0 }); sfx('sawup', { gap: 0 }); }
-  else if (id === 'spikenova') { const r = 76 * (1 + 0.15 * wound('riteSpikenova')) * (smSyn(id) ? 1.2 : 1), go = (R, k) => { if (!player) return; let n = 0; const wk = 1 + 0.25 * wound('riteSpikenova'); skillFx.push({ kind: 'smspikes', x: player.x, y: player.y, r: R, t: 0, max: 0.7, seed: rng() * 9 }); for (const e of smFoes(player.x, player.y, R)) { const b = gashOn(e); smithHurt(e, 120 + (b ? 45 : 0), K * k * wk, { kb: e.boss ? 0 : 90 }); if (b) n++; } smithHeal(player.maxHp * Math.min(20, 2.5 * n) / 100); addPfx({ kind: 'quake', x: player.x, y: player.y, r: R, max: 0.35, ramp: smRamp(), ground: true }); hitBreakables(player.x, player.y, 40); game.shake = Math.max(game.shake, 3); sfx('spikes', { gap: 0.05 }); }; go(r, 1); if (tw) later(0.35, () => go(r * 1.45, 0.6)); }
+  else if (id === 'spikenova') { const r = 76 * (1 + 0.15 * wound('riteSpikenova')) * (smSyn(id) ? 1.2 : 1), go = (R, k) => { if (!player) return; let n = 0; const wk = 1 + 0.25 * wound('riteSpikenova'); skillFx.push({ kind: 'smspikes', x: player.x, y: player.y, r: R, t: 0, max: 0.7, seed: rng() * 9 }); smithThorns(player.x, player.y, [[R * 0.34, 8, 0, 0], [R * 0.66, 14, 1, 0.05], [R * 0.97, 20, 1, 0.1]], 0.66); pfxCrack(player.x, player.y, 7, smRamp()); for (const e of smFoes(player.x, player.y, R)) { const b = gashOn(e); smithHurt(e, 120 + (b ? 45 : 0), K * k * wk, { kb: e.boss ? 0 : 90 }); if (b) n++; } smithHeal(player.maxHp * Math.min(20, 2.5 * n) / 100); addPfx({ kind: 'quake', x: player.x, y: player.y, r: R, max: 0.35, ramp: smRamp(), ground: true }); hitBreakables(player.x, player.y, 40); game.shake = Math.max(game.shake, 3); sfx('spikes', { gap: 0.05 }); }; go(r, 1); if (tw) later(0.35, () => go(r * 1.45, 0.6)); }
   else if (id === 'leash') { const n = 5 + wound('riteLeash') + (smSyn(id) ? 2 : 0), L = nearestFoes(p.x, p.y, n, 110); if (!L.length) { noFoe(); } for (const f of skillFx) if (f.kind === 'smleash') f.t = f.max; skillFx.push({ kind: 'smleash', foes: L, t: 0, max: 4, K: K * (1 + 0.25 * wound('riteLeash')), tick: 0, tw }); sfx('chain', { rate: 0.75, gap: 0 }); }
-  else if (id === 'bleedout') { s.pulseN = 0; const wk = w * (smSyn(id) ? 1.3 : 1); addPfx({ kind: 'quake', x: p.x, y: p.y, r: 104, max: 0.4, ramp: 'blood', ground: true }); for (const e of smFoes(p.x, p.y, 100)) { const st = gashOn(e) ? e.gashN : 0, left = st ? e.gashT - game.time : 0; e.gashN = 0; e.pulseT = game.time + 0.5; for (let k = 0; k < (LOWFX ? 1 : 4); k++) vemit(e.x, e.y - (e.hy || 10), { n: 1, ramp: 'blood', sp: 150, ang: Math.atan2(p.y - e.y, p.x - e.x), arc: 0.2, up: 10, life: 0.4, size: 2, glow: 3 }); smithHurt(e, 40 + SMITH.bleed.k * st * left * 1.5 * gashK(), K * wk, { crit: st >= 5 }); if (!e.dead && tw) gash(e, 3); } sfx('bloodburst', { gap: 0, rate: 0.8 }); game.shake = Math.max(game.shake, 3); }
+  else if (id === 'bleedout') { s.pulseN = 0; const wk = w * (smSyn(id) ? 1.3 : 1); addPfx({ kind: 'quake', x: p.x, y: p.y, r: 104, max: 0.4, ramp: 'blood', ground: true }); for (const e of smFoes(p.x, p.y, 100)) { const st = gashOn(e) ? e.gashN : 0, left = st ? e.gashT - game.time : 0; e.gashN = 0; e.pulseT = game.time + 0.5; if (st && skillFx.length < 90) smithPic('gout', e.x, e.y + 2, 0.55 + 0.02 * st); skillFx.push({ kind: 'smrope', x0: p.x, y0: p.y - 20, foe: e, x1: e.x, y1: e.y - (e.hy || 10), t: 0, max: 0.55, w: st ? 4 : 2, pull: true }); smithHurt(e, 40 + SMITH.bleed.k * st * left * 1.5 * gashK(), K * wk, { crit: st >= 5 }); if (!e.dead && tw) gash(e, 3); } sfx('bloodburst', { gap: 0, rate: 0.8 }); game.shake = Math.max(game.shake, 3); }
 }
 // The six ultimates. All of them pay 100 Surge; Surge stands still while one runs.
 const SM_ULT_T = { openfurnace: 8, ironshrine: 10, monsoon: 6, hunger: 8, nailfield: 6, forgeheart: 4 };
 function castSmithPen() {
   const p = player, s = SM(), id = riteOf('pen').id, tw = twist(id), long = 1 + (tal('c_slong') ? 0.25 : 0); const left = Math.max(0, game.fervor - 100) + (G.powers.has('pilotlight') ? 25 : 0);
   p.penance = p.penSeen = 0; p.rainT = (SM_ULT_T[id] + (G.powers.has('longReck') ? 2 : 0) + (riteRank(id) - 1) * 0.4 + 1.5 * (wound('riteOpenfurnace') * (id === 'openfurnace') + wound('riteHunger') * (id === 'hunger')) + (wound('riteMonsoon') * (id === 'monsoon') + wound('riteNailfield') * (id === 'nailfield')) + (smRiteHas(id) && ['monsoon', 'hunger', 'openfurnace'].includes(id) ? 1 : 0)) * long;
-  p.rainMax = p.rainT; p.penKind = p.penRite = id; p.penAim = null; p.rainTick = 1; p.castT = 0.32; game.fervor = Math.min(surgeCap() - 100 + 25, left); game.shake = Math.max(game.shake, 4); game.flash = 0.1; s.ult = id; s.ultN = 0; bumpRite(id); riteFlare(id); toast(riteOf('pen').name, 1.5); sfx('penance'); sfx('furnaceblast', { gap: 0 });
+  p.rainMax = p.rainT; p.penKind = p.penRite = id; p.penAim = null; p.rainTick = 1; p.castT = 0.32; game.fervor = Math.min(surgeCap() - 100 + 25, left); game.shake = Math.max(game.shake, 4); game.flash = 0.1; s.ult = id; s.ultN = 0; bumpRite(id); riteFlare(id); toast(riteOf('pen').name, 1.5); sfx('penance'); sfx('furnaceblast', { gap: 0 }); if (id !== 'forgeheart') smithGouts(p.x, p.y, 40, 6, 1);
   if (id === 'openfurnace') { const L = smithBurst(p.x, p.y, 100, 150, { ramp: 'fire', kb: 120 }); smithHeal(p.maxHp * 0.5); addIron(p.maxHp * Math.min(40, 5 * L.length) / 100); }
   else if (id === 'ironshrine') { s.iron = Math.max(s.iron, 0); addIron(p.maxHp * 3); s.shrineAbs = 0; s.shrineT = 0; }
   else if (id === 'monsoon') skillFx.push({ kind: 'smstorm', t: 0, max: p.rainT, r: 180, tick: 0 });
@@ -16124,7 +16146,7 @@ function smithTick(dt) {
   if (s.link && (s.link.tick -= dt) <= 0) { const Q = s.link; Q.tick = 0.25; let tot = 0; for (const v of Q.pot.values()) tot += v; if (tot > 0) { const k = smRiteHas('nailfield') ? 0.45 : 0.35, live = Q.foes.filter(smAlive), was = HIT_RITE; HIT_RITE = 'nailfield'; for (const e of live) { const d = (tot - (Q.pot.get(e) || 0)) * k * SETK.leyK; if (d >= 1) hurtEnemy(e, d, false, 0, 0, 0, { status: true, share: true, kind: 'ley', color: PAL.blood1 }); } HIT_RITE = was; Q.pot.clear(); } }
 }
 function smithSlam(A) {
-  const p = player, go = (r, k, pct = 160) => { if (!player) return; const L = smithBurst(player.x, player.y, r, pct * k, { K: A.K, kb: 70, snd: 'smithslam' }); for (const e of L) if (!e.boss && !e.dead) { e.bound = Math.max(e.bound || 0, 1); if (e.state === 'windup') { e.state = 'move'; e.t = 0; } } pfxCrack(player.x, player.y, 9, smRamp()); game.shake = Math.max(game.shake, 6); }; go(A.r, 1); hitStop(0.05); kickDust(p.x, p.y, 1, 0, 9); kickDust(p.x, p.y, -1, 0, 9); if (A.tw) later(0.4, () => go(A.r * 1.3, 0.6)); }
+  const p = player, go = (r, k, pct = 160) => { if (!player) return; const L = smithBurst(player.x, player.y, r, pct * k, { K: A.K, kb: 70, snd: 'smithslam' }); for (const e of L) if (!e.boss && !e.dead) { e.bound = Math.max(e.bound || 0, 1); if (e.state === 'windup') { e.state = 'move'; e.t = 0; } } pfxCrack(player.x, player.y, 11, smRamp()); smithThorns(player.x, player.y, [[r * 0.42, 9, 1, 0], [r * 0.74, 14, 0, 0.05], [r, 18, 0, 0.1]], 0.62); smithGouts(player.x, player.y, r * 0.6, 3); game.shake = Math.max(game.shake, 6); }; go(A.r, 1); hitStop(0.05); kickDust(p.x, p.y, 1, 0, 9); kickDust(p.x, p.y, -1, 0, 9); if (A.tw) later(0.4, () => go(A.r * 1.3, 0.6)); }
 // What the nail field links echoes (hurtEnemy).
 function smithEcho(e, dmg, opts) { const Q = player && player.sm && player.sm.link; if (!Q || opts.kind === 'ley' || !Q.foes.includes(e)) return; Q.pot.set(e, (Q.pot.get(e) || 0) + dmg); }
 // A foe has died (killEnemy).
@@ -16141,10 +16163,10 @@ function smithFx(f, dt) {
   const p = player, s = SM();
   if (f.kind === 'smshot') { const dx = Math.cos(f.a) * f.v * dt, dy = Math.sin(f.a) * f.v * dt; f.x += dx; f.y += dy; if (solidAt(f.x, f.y + 14)) f.t = f.max; for (const e of enemies) if (smAlive(e) && !f.hits.has(e) && Math.abs(e.x - f.x) < e.hr + 3 && Math.abs(e.y - e.hy - f.y) < e.hr + 6) { f.hits.add(e); smithHurt(e, f.pct, 1, { bleed: 1 }); } }
   else if (f.kind === 'smnail') { const e = f.foe; if (smAlive(e)) { f.x = e.x; f.y = e.y; } if (!f.hit && f.t >= 0.2) { f.hit = true; if (smAlive(e)) smithHurt(e, 300, 1, { kb: 0 }); pfxHit(f.x, f.y - 12, true, 'iron'); addPfx({ kind: 'quake', x: f.x, y: f.y, r: 30, max: 0.3, ramp: 'blood', ground: true }); sfxAt('bloodlance', f.x, f.y, { rate: 0.8, gap: 0.1 }); } }
-  else if (f.kind === 'smlance') { const v = 900 * dt; f.d += v; const x0 = f.x, y0 = f.y; f.x += Math.cos(f.a) * v; f.y += Math.sin(f.a) * v; if (f.d > f.L || solidAt(f.x, f.y + 14)) { f.t = f.max; pfxHit(x0, y0, true, smRamp()); return; }
-    if (!LOWFX) vemit(f.x, f.y, { n: 2, ramp: 'blood', sp: 20, life: 0.35, size: 2, glow: 4 }); for (const e of enemies) if (smAlive(e) && !f.hits.has(e)) { const lx = f.x - x0, ly = f.y - y0, L2 = lx * lx + ly * ly || 1, q = Math.max(0, Math.min(1, ((e.x - x0) * lx + (e.y - e.hy - y0) * ly) / L2)); if (Math.hypot(e.x - x0 - lx * q, e.y - e.hy - y0 - ly * q) < 10 + e.hr) { f.hits.add(e); smithHurt(e, 175, f.K, { crit: f.crit, bleed: 1, kb: 30 }); pfxHit(e.x, e.y - e.hy, true, smRamp()); if (f.crit && smHeavy(e) && !f.back) { f.back = true; p.m2cd = Math.max(0, p.m2cd - 0.5); } } } }
+  else if (f.kind === 'smlance') { const v = 900 * dt; f.d += v; const x0 = f.x, y0 = f.y; f.x += Math.cos(f.a) * v; f.y += Math.sin(f.a) * v; if (f.d > f.L || solidAt(f.x, f.y + 14)) { f.t = f.max; pfxHit(x0, y0, true, smRamp()); skillFx.push({ kind: 'smshaft', x0: f.x - Math.cos(f.a) * f.d, y0: f.y - Math.sin(f.a) * f.d, x: f.x, y: f.y, a: f.a, d: f.d, t: 0, max: 0.5, seed: Math.floor(f.d * 7) }); smithPic('gout', f.x, f.y + 18, 0.5); return; }
+    if (!LOWFX) vemit(f.x, f.y, { dark: true, n: 2, ramp: 'blood', sp: 20, life: 0.35, size: 2, glow: 4 }); for (const e of enemies) if (smAlive(e) && !f.hits.has(e)) { const lx = f.x - x0, ly = f.y - y0, L2 = lx * lx + ly * ly || 1, q = Math.max(0, Math.min(1, ((e.x - x0) * lx + (e.y - e.hy - y0) * ly) / L2)); if (Math.hypot(e.x - x0 - lx * q, e.y - e.hy - y0 - ly * q) < 10 + e.hr) { f.hits.add(e); smithHurt(e, 175, f.K, { crit: f.crit, bleed: 1, kb: 30 }); vemit(e.x, e.y - e.hy, { dark: true, n: LOWFX ? 3 : 9, ramp: smRamp(), ang: f.a, arc: 0.5, sp: 200, up: 40, grav: 380, life: 0.45, size: 3, glow: 2 }); pfxHit(e.x, e.y - e.hy, true, smRamp()); if (f.crit && smHeavy(e) && !f.back) { f.back = true; p.m2cd = Math.max(0, p.m2cd - 0.5); } } } }
   else if (f.kind === 'smhook') { smithHook(f, dt); }
-  else if (f.kind === 'smeff') { if (f.hp <= 0 && f.t < f.max - 0.05) f.t = f.max - 0.05; if (f.t >= f.max - 0.05 && !f.hit) { f.hit = true; const go = () => smithBurst(f.x, f.y, 90 * (smSyn('effigy') ? 1.25 : 1), 140, { K: f.K, bleed: 3 }); go(); if (f.tw) later(0.35, go); for (const e of enemies) if (e.lure === f) e.lure = null; } }
+  else if (f.kind === 'smeff') { if (f.hp <= 0 && f.t < f.max - 0.05) f.t = f.max - 0.05; if (f.t >= f.max - 0.05 && !f.hit) { f.hit = true; const go = () => smithBurst(f.x, f.y, 90 * (smSyn('effigy') ? 1.25 : 1), 140, { K: f.K, bleed: 3 }); smithGouts(f.x, f.y, 34, 5); go(); if (f.tw) later(0.35, go); for (const e of enemies) if (e.lure === f) e.lure = null; } }
   else if (f.kind === 'smwake') { if (!f.lead) return; }
   else if (f.kind === 'smsaws') {
     const R = 52, sp = Math.PI * 3; f.a = (f.a || 0) + sp * dt; if (game.time - f.gotT > 1) { f.gotT = game.time; f.got = 0; } for (let k = 0; k < f.n; k++) { const a = f.a + k * Math.PI * 2 / f.n, x = p.x + Math.cos(a) * R, y = p.y + Math.sin(a) * R * 0.8; for (const e of enemies) if (smAlive(e) && (e.sawT || 0) <= game.time && Math.hypot(e.x - x, (e.y - y) / 0.8) < 13 + e.hr) { e.sawT = game.time + 0.2; smithHurt(e, 35, f.K, { bleed: rng() < 0.5 ? 1 : 0, kb: 14 }); if (f.got < 3) { f.got += 0.4; smithHeal(p.maxHp * 0.004); } sfxAt('sawhit', e.x, e.y, { gap: 0.09 }); if (!LOWFX) sparks(x, y - 12, PAL.blood1, 2); } if (rng() < dt * 8) hitBreakables(x, y, 10); } }
@@ -16156,7 +16178,7 @@ function smithHook(f, dt) {
   const p = player, e = f.foe;
   if (f.phase === 'fly') { const v = 640 * dt; if (smAlive(e)) f.a = Math.atan2(e.y - e.hy - f.y, e.x - f.x); f.x += Math.cos(f.a) * v; f.y += Math.sin(f.a) * v; f.d += v;
     if (smAlive(e) && Math.hypot(e.x - f.x, e.y - e.hy - f.y) < v + e.hr) {
-      const pct = 90, L = [e, ...(smHeavy(e) ? [] : nearestFoes(e.x, e.y, 4 + (smSyn('redhook') ? 3 : 0), 50).filter((q) => q !== e && !smHeavy(q)))]; for (const q of L) { smithHurt(q, pct, f.K, { bleed: 2 }); if (f.tw) later(0.25, () => riteCast('redhook', () => smithHurt(q, pct, f.K))); } sfxAt('hookbite', e.x, e.y, { gap: 0 });
+      const pct = 90, L = [e, ...(smHeavy(e) ? [] : nearestFoes(e.x, e.y, 4 + (smSyn('redhook') ? 3 : 0), 50).filter((q) => q !== e && !smHeavy(q)))]; for (const q of L) { smithHurt(q, pct, f.K, { bleed: 2 }); if (f.tw) later(0.25, () => riteCast('redhook', () => smithHurt(q, pct, f.K))); } sfxAt('hookbite', e.x, e.y, { gap: 0 }); smithPic('gout', e.x, e.y + 2, 0.45);
       const w = 0.04 * wound('riteRedhook'); if (smHeavy(e)) { player.sm.drive = { kind: 'reel', foe: e, sp: 520, vx: 0, vy: 0, t: 0.6, end: () => addIron(p.maxHp * (0.12 + w), 4) }; p.iframes = Math.max(p.iframes, 0.3); p.pull = null; onSmithDash(); } else { addIron(p.maxHp * (0.08 + w)); for (const q of L) { const dx = p.x + Math.cos(f.a) * 34 - q.x, dy = p.y + Math.sin(f.a) * 34 - q.y; q.kx = dx * 6.9; q.ky = dy * 6.9; q.bound = Math.max(q.bound || 0, 0.35); if (q.state === 'windup') { q.state = 'move'; q.t = 0; } } }
       f.phase = 'back'; f.t = 0; f.max = 0.3; }
     else if (f.d > 184 || solidAt(f.x, f.y + 14)) { f.phase = 'back'; f.t = 0; f.max = 0.22; } }
@@ -16169,7 +16191,35 @@ function tickWake(dt) {
 }
 const smithSlow = (e) => ((e.wakeT || 0) > game.time ? 0.75 : 1) * ((e.nailT || 0) > game.time ? 0.6 : 1) * (pas('gushing') && gashOn(e) ? 0.8 : 1);
 
-// ---- how it looks (sheet `smithfx`: saw, spire, hook, lance, nail, drop, plate, shrine, effigy)
+// ---- how it looks (sheet `smithfx`; its frames are listed at the top of tools/models/smithfx.mjs)
+// Round 235: under a premium skin (or the two burning sets) the same pictures in its colour, made once.
+const SMFX_AS = { enlightened: 'violet', void: 'rose', psychedelic: 'rose', dread: 'flame', radiant: 'gold', divine: 'teal', demonic: 'ember', cinder: 'ember', furnace: 'ember' };
+function smSheet() {
+  const c = SMFX_AS[pskin() || (G && G.skin)]; if (!c || !got('smithfx')) return 'smithfx'; const n = `smithfx~${c}`;
+  if (!SPR[n]) { const seen = new Set(), L = []; for (const a of Object.values(SPR.smithfx.anims)) for (const f of a) { const k = `${f.x},${f.y}`; if (!seen.has(k)) { seen.add(k); L.push(f); } } SPR[n] = SPR.smithfx; IMG[n] = recolour(IMG.smithfx, L, c, 'gold', true, 'blood'); }
+  return n;
+}
+const smR = () => FXR[smRamp()] || FXR.blood;
+// A picture that plays once where it stands (gout, splat), and thorns that shoot up in rings: rows of [radius, how many, large 1, wait].
+function smithPic(anim, x, y, max, o = {}) { if (skillFx.length < 140) skillFx.push({ kind: 'smpic', anim, x, y, t: 0, max, flip: rng() < 0.5, ...o }); }
+function smithThorns(x, y, rows, max = 0.6) {
+  const L = []; for (const [r, n0, big, wait] of rows) { const n = LITE || LOWFX ? Math.ceil(n0 * 0.6) : n0, a0 = rng() * 6; for (let k = 0; k < n; k++) { const a = a0 + (k + rng() * 0.5) / n * Math.PI * 2, d = r * (0.9 + 0.16 * rng()), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d * 0.62; if (!solidAt(X, Y)) L.push([X, Y, Math.max(0, Math.min(4, Math.round(Math.cos(a) * 2) + 2)), big ? 0 : 1, wait + rng() * 0.05]); } }
+  skillFx.push({ kind: 'smthorns', L, t: 0, max: max + 0.16 });
+}
+function smithGouts(x, y, r, n, wait = 0) { const m = LOWFX ? Math.ceil(n / 2) : n, a0 = rng() * 6; for (let k = 0; k < m; k++) { const a = a0 + k / m * Math.PI * 2, d = r * (0.6 + 0.4 * rng()); smithPic('gout', x + Math.cos(a) * d, y + Math.sin(a) * d * 0.62, 0.45 + rng() * 0.15, { t: -(wait ? 0.05 : 0.03) * k }); } }
+// Anvil Rush tears the floor open: two glowing grooves behind the smith, sparks off the iron.
+function smithFurrow(D) {
+  const p = player; if (D.fx === undefined) { D.fx = p.x; D.fy = p.y; return; } const d = Math.hypot(p.x - D.fx, p.y - D.fy); if (d < 9) return; const nx = -(p.y - D.fy) / d, ny = (p.x - D.fx) / d, segs = [];
+  for (const s of [-6, 5]) { const L = []; for (let k = 0; k <= d; k += 2) L.push([D.fx + (p.x - D.fx) * k / d + nx * s + rand(-0.8, 0.8), D.fy + (p.y - D.fy) * k / d + ny * s * 0.7 + rand(-0.6, 0.6)]); segs.push(L); }
+  addPfx({ kind: 'crack', x: p.x, y: p.y, segs, max: 1.7, ramp: 'fire', ground: true }); D.fx = p.x; D.fy = p.y; if (LOWFX) return;
+  vemit(p.x, p.y - 2, { n: 2, ramp: 'dust', sp: 40, up: 26, life: 0.45, size: 3, glow: 0 }); vemit(p.x + Math.cos(D.a) * 14, p.y - 6 + Math.sin(D.a) * 12, { n: 3, ramp: 'fire', ang: D.a + Math.PI + rand(-0.9, 0.9), arc: 0.5, sp: 170, up: 60, grav: 380, life: 0.35, size: 2, glow: 3 });
+}
+// The cast itself: blood runs out of the smith and jumps off the floor. No white light (that hid every one of these rites).
+function smithFlare(big, x, y) {
+  const R = smRamp(); sfx('cast', { vol: big ? 0.8 : 0.45, rate: big ? 0.7 : 0.8 + Math.random() * 0.1, gap: 0.1 }); addPfx({ kind: 'quake', x, y, r: big ? 130 : 34, max: big ? 0.6 : 0.3, ramp: R, ground: true });
+  if (big) { pfxCrack(x, y, 10, R); playFx('fx', `sigil_${SIGIL_RAMP[pskin()] || 'blood'}`, x, y, 16, { ground: true }); }
+  const n = LOWFX ? 6 : big ? 34 : 14; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + rng(); vemit(x + Math.cos(a) * 14, y - 12 + Math.sin(a) * 8, { dark: true, n: 1, ramp: R, ang: a, arc: 0.3, sp: (big ? 150 : 90) * (0.6 + rng() * 0.7), up: big ? 110 : 70, grav: 420, life: 0.55, size: k % 3 ? 2 : 3, glow: 0 }); }
+}
 const smHead = (a) => ((Math.round(a / (Math.PI * 2) * 16) % 16) + 16) % 16;
 // A line of `n` marks between two points, sagging by `sag`: chains and strands of blood.
 function smStrand(x0, y0, x1, y1, R, { a = 0.9, sag = 6, link = false, w = 2 } = {}) {
@@ -16191,56 +16241,80 @@ function smithPose(p) { // [anim, frame] of the smith's own poses, or null
   return null;
 }
 const smithLift = () => { const s = player && player.sm; if (!s || !s.air) return 0; const u = s.air.t / s.air.max; return Math.sin(Math.min(1, u) * Math.PI) * 92; };
+// A thick strand of blood with barbs on it, or a wet rope; `pull` sends beads of it to the first end.
+function smVein(x0, y0, x1, y1, R, { a = 1, w = 3, sag = 6, barbs = false, pull = false } = {}) {
+  const d = Math.hypot(x1 - x0, y1 - y0) || 1, n = Math.max(2, Math.round(d / 2)), t = game.real, nx = -(y1 - y0) / d, ny = (x1 - x0) / d, P = []; if (a <= 0.02) return;
+  for (let k = 0; k <= n; k++) { const u = k / n, m = Math.sin(u * Math.PI), wob = Math.sin(u * d * 0.09 - t * 9) * 2.2 * m; P.push([x0 + (x1 - x0) * u + nx * wob, y0 + (y1 - y0) * u + m * sag + ny * wob, u]); }
+  for (const [x, y] of P) px2(x - w / 2 - 1, y - w / 2 - 1, '28,4,12', a, w + 2);
+  for (let k = 0; k <= n; k++) { const [x, y, u] = P[k], b = pull && (u * d / 26 + t * 3.4) % 1 < 0.24; if (barbs && k % 5 === 2 && k > 2 && k < n - 2) { const s = k % 10 === 2 ? 1 : -1; for (let q = 0; q < 5; q++) px2(x + nx * s * (w / 2 + q) - q * 0.4 * (x1 - x0) / d, y + ny * s * (w / 2 + q) - q * 0.4 * (y1 - y0) / d, R[Math.min(R.length - 1, 3 + (q < 2 ? 1 : 0) - (q > 3 ? 1 : 0))], a, q < 2 ? 2 : 1); } px2(x - (w + b) / 2, y - (w + b) / 2, R[b ? 2 : 3], a, w + (b ? 2 : 0)); px2(x - w / 2, y - w / 2 - (b ? 1 : 0), R[b ? 0 : 2], a, Math.max(1, w >> 1)); }
+}
 // Things on the ground: Blood Drops, the boiling wake, the leap's mark, the storm's ring.
 function drawSmithGround() {
-  const p = player, s = p && p.sm; if (!s || !isSmith()) return; const cx = cam.x, cy = cam.y;
+  const p = player, s = p && p.sm; if (!s || !isSmith()) return; const cx = cam.x, cy = cam.y, S = smSheet(), R = smR();
   for (const f of skillFx) {
-    if (f.kind === 'smwake' && onScreen(f.x, f.y, cx, cy, 40)) { const u = f.t / f.max, a = Math.min(1, f.t / 0.1) * (u > 0.7 ? (1 - u) / 0.3 : 1), R = f.r; for (let k = 0; k < (LITE ? 9 : 16); k++) { const h = whash(f.seed, k, 3), h2 = whash(f.seed, k, 7), an = h * Math.PI * 2, d = Math.sqrt(h2) * R; px2(f.x + Math.cos(an) * d, f.y + Math.sin(an) * d * 0.55, FXR.blood[k % 3 ? 4 : 3], 0.75 * a, k % 4 ? 5 : 7); } for (let k = 0; k < 3; k++) { const q = (game.real * 1.7 + whash(f.seed, k, 11)) % 1, an = whash(f.seed, k + Math.floor(game.real * 1.7 + whash(f.seed, k, 11)), 13) * Math.PI * 2; px2(f.x + Math.cos(an) * R * 0.7, f.y + Math.sin(an) * R * 0.4 - q * 4, q < 0.7 ? FXR.blood[2] : FXR.blood[0], a * 0.9, q < 0.5 ? 2 : 1); } }
-    if (f.kind === 'smstorm') { const R = FXR.blood, a = Math.min(1, f.t * 3, (f.max - f.t) * 3); pxRing(p.x, p.y, f.r, R, 4, 0.6 * a, 3, 2); if (!LITE) pxRing(p.x, p.y, f.r - 8 - (game.real * 30) % 40, R, 5, 0.25 * a, 5, 1); }
+    if (f.kind === 'smwake' && onScreen(f.x, f.y, cx, cy, 40)) { const u = f.t / f.max, a = Math.min(1, f.t / 0.1) * (u > 0.75 ? (1 - u) / 0.25 : 1), big = f.r > 26; sprC(S, 'pool', f.seed % 3, f.x, f.y, { alpha: a, flip: f.seed % 2 > 0 }); if (big) { sprC(S, 'pool', (f.seed + 1) % 3, f.x - 7, f.y - 7, { alpha: a }); sprC(S, 'pool', (f.seed + 2) % 3, f.x + 6, f.y + 6, { alpha: a, flip: true }); }
+      for (let k = 0; k < (LITE ? 1 : 3); k++) { const q0 = game.real * 1.9 + whash(f.seed, k, 11), m = Math.floor(q0), q = q0 - m, an = whash(f.seed, k + m, 13) * Math.PI * 2, d = f.r * 0.75 * whash(f.seed, k + m, 17), x = Math.round(f.x + Math.cos(an) * d), y = Math.round(f.y + Math.sin(an) * d * 0.5), z = q < 0.75 ? 1 + Math.round(q * 4) : 0; if (z) { ctx.fillStyle = rgbFill(R[4]); ctx.fillRect(x - z, y - z, z * 2 + 1, z * 2); ctx.fillStyle = rgbFill(R[2]); ctx.fillRect(x - z + 1, y - z - 1, z * 2 - 1, z * 2); px2(x - z + 1, y - z, R[0], a, 1); } else { for (const g of [-1, 1]) { px2(x + g * (2 + (q - 0.75) * 16), y - 3 - (q - 0.75) * 14, R[2], a, 1); px2(x + g * 2, y - 5 - (q - 0.75) * 18, R[1], a, 1); } } } }
+    if (f.kind === 'smriver') for (let i = 0; i < f.pts.length; i += 3) { const [x, y, t0] = f.pts[i], u = (f.t - t0) / 0.75; if (u < 1) sprC(S, 'pool', i % 3, x, y + 1, { alpha: Math.min(1, (1 - u) * 2), flip: i % 2 > 0 }); }
+    if (f.kind === 'smeff') { const a = Math.min(1, f.t / 0.15); sprC(S, 'pool', 0, f.x - 5, f.y, { alpha: a }); sprC(S, 'pool', 1, f.x + 7, f.y + 2, { alpha: a, flip: true }); }
+    if (f.kind === 'smstorm') { const a = Math.min(1, f.t * 3, (f.max - f.t) * 3); pxRing(p.x, p.y, f.r, R, 3, 0.62, 3, 2); if (!LITE) pxRing(p.x, p.y, f.r - 8 - (game.real * 30) % 40, R, 4, 0.62, 5, 1); const n = LITE ? 8 : 18, t = game.real; for (let k = 0; k < n; k++) { const q = t / 1.3 + whash(k, 4, 5), m = Math.floor(q), u = q - m, an = whash(k, m, 27) * Math.PI * 2, d = Math.sqrt(whash(k, m, 29)) * f.r * 0.92; sprC(S, 'pool', k % 3, p.x + Math.cos(an) * d, p.y + Math.sin(an) * d * 0.62, { alpha: a * Math.min(1, u * 8, (1 - u) * 2) * 0.9, flip: k % 2 > 0 }); } }
   }
-  if (s.air) { const A = s.air, u = A.t / A.max, r = A.r; pxRing(p.x, p.y, r, FXR.blood, 3, 0.8, 2, 2); pxRing(p.x, p.y, r * (1 - u) + 6, FXR.fire, 2, 0.9, 1, 2); }
+  const u = smUlt();
+  if (u === 'hunger') { const k = 1 + 0.06 * Math.sin(game.real * 5); for (const [dx, dy, i] of [[-15, -3, 0], [14, -4, 1], [0, 6, 2], [-3, -2, 1]]) sprC(S, 'pool', i, p.x + dx * k, p.y + dy * k, { flip: i > 0 }); pxRing(p.x, p.y, 40 + (game.real * 40) % 26, R, 3, 0.55, 3, 1); }
+  if (u === 'openfurnace') { const r = smithReach(), n = LITE ? 18 : 46, t = game.time * 3.2; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + t * 0.3, v = whash(k, 3, 8), h = 7 + 20 * v * v + 9 * Math.abs(Math.sin(t * 2.6 + k * 1.7)), q = r * (0.94 + 0.09 * whash(k, 5, 8)); flameTongue(p.x + Math.cos(a) * q, p.y + Math.sin(a) * q * 0.62 + 3, h, 3 + h * 0.13, k * 1.9, 1, FXR.fire); } pxRing(p.x, p.y, r, FXR.fire, 3, 0.62, 2, 2); }
+  if (s.air) { const A = s.air, u = A.t / A.max, r = A.r; pxRing(p.x, p.y, r, R, 3, 0.62, 2, 2); pxRing(p.x, p.y, r * (1 - u) + 6, FXR.fire, 2, 0.62, 1, 2); ctx.fillStyle = 'rgba(12,4,10,0.5)'; for (let y = -6; y <= 6; y++) { const w = Math.round(Math.sqrt(1 - y * y / 42) * (10 + 10 * u)); ctx.fillRect(Math.round(p.x) - w, Math.round(p.y) + y, w * 2, 1); } }
   for (const q of s.drops) if (onScreen(q.x, q.y, cx, cy, 12)) { if (q.t > SMITH.drop.t - 2 && Math.floor(game.real * 8) % 2) continue; const bob = q.z ? 0 : Math.round(Math.sin(game.real * 3 + q.i * 2)); ctx.fillStyle = 'rgba(12,4,10,0.45)'; ctx.fillRect(Math.round(q.x) - 4, Math.round(q.y), 8, 2); sprC('smithfx', 'drop', Math.floor(game.real * 6 + q.i) % 4, q.x, q.y - 6 - q.z + bob); }
-}
-// One spike of hematite, leaning `ln` outward: dark rim, lit left side, bright tip.
-function smithSpike(x, y, h, ln) {
-  h = Math.round(h); x = Math.round(x); y = Math.round(y); if (h < 2) return;
-  for (let q = 0; q < h; q++) { const w = Math.max(1, Math.round(7 * (1 - q / h))), X = Math.round(x + ln * q / h) - (w >> 1); ctx.fillStyle = PAL.blood6 || PAL.blood5; ctx.fillRect(X - 1, y - q, w + 2, 1); ctx.fillStyle = q > h * 0.8 ? PAL.blood0 : PAL.blood3; ctx.fillRect(X, y - q, w, 1); if (w > 2) { ctx.fillStyle = PAL.blood1; ctx.fillRect(X, y - q, w >> 1, 1); } }
-  ctx.fillStyle = PAL.blood5; ctx.fillRect(x - 5, y, 10, 1);
 }
 // Standing things that sort with the figures.
 function smithActors(actors) {
-  const p = player, s = p && p.sm; if (!s || !isSmith()) return;
+  const p = player, s = p && p.sm; if (!s || !isSmith()) return; const S = smSheet(), R = smR();
   for (const f of skillFx) {
-    if (f.kind === 'smspire' && f.t >= 0) { const e = f.foe; if (smAlive(e) && f.t < 4) { f.x = e.x; f.y = e.y; } actors.push({ smA: () => { const i = f.t < 0.24 ? Math.min(4, Math.floor(f.t / 0.05)) : f.t > f.max - 0.3 ? Math.max(0, 4 - Math.floor((f.t - f.max + 0.3) / 0.06)) : 4; spr('smithfx', 'spire', i, f.x, f.y + 2); }, y: f.y + 1 }); }
-    if (f.kind === 'smspikes') { const u = f.t / f.max, up = u < 0.12 ? u / 0.12 : u < 0.55 ? 1 : Math.max(0, 1 - (u - 0.55) / 0.45); if (up > 0.05) for (const [q, sh] of [[0.94, 1], [0.56, 0.75]]) { const n = Math.max(6, Math.round(f.r * q / 5)); for (let k = 0; k < n; k++) { const a = (k + 0.5 * (q < 0.9)) / n * Math.PI * 2 + f.seed, rr = f.r * q * (0.9 + 0.14 * whash(k, 3, Math.floor(f.seed * 9))), x = f.x + Math.cos(a) * rr, y = f.y + Math.sin(a) * rr * 0.66; if (!solidAt(x, y)) actors.push({ smA: () => smithSpike(x, y, (20 + 14 * whash(k, 5, 1)) * sh * up, Math.cos(a) * 7 * up), y }); } } }
+    if (f.kind === 'smpic' && f.t >= 0) { const n = SPR.smithfx.anims[f.anim].length; actors.push({ smA: () => spr(S, f.anim, Math.min(n - 1, Math.floor(f.t / f.max * n)), f.x, f.y, { flip: f.flip }), y: f.y }); }
+    if (f.kind === 'smthorns') for (const [x, y, ln, sh, wait] of f.L) { const t = f.t - wait, left = f.max - 0.16 + wait - f.t; if (t < 0 || left <= 0) continue; const g = left < 0.05 ? 0 : left < 0.1 ? 1 : t < 0.035 ? 0 : t < 0.07 ? 1 : t < 0.13 ? 2 : 3; actors.push({ smA: () => spr(S, 'thorn', sh * 20 + ln * 4 + g, x, y), y }); }
+    if (f.kind === 'smriver') actors.push({ smA: () => drawRiver(f, R), y: p.y - 1 });
+    if (f.kind === 'smspire' && f.t >= 0) { const e = f.foe; if (smAlive(e) && f.t < 4) { f.x = e.x; f.y = e.y; } actors.push({ smA: () => { const i = f.t < 0.24 ? Math.min(4, Math.floor(f.t / 0.05)) : f.t > f.max - 0.3 ? Math.max(0, 4 - Math.floor((f.t - f.max + 0.3) / 0.06)) : 4; spr(S, 'spire', i, f.x, f.y + 2); }, y: f.y + 1 }); }
     if (f.kind === 'smnail') actors.push({ smA: () => { const u = Math.min(1, f.t / 0.2), y = f.y - 90 * (1 - u * u) - 14, al = f.t < 0.35 ? 1 : Math.max(0, 1 - (f.t - 0.35) / 0.2); ctx.save(); ctx.translate(Math.round(f.x), Math.round(y)); ctx.scale(2, 2); sprC('smithfx', 'nail', 4, 0, 0, { alpha: al }); ctx.restore(); }, y: f.y + 2 });
-    if (f.kind === 'smeff') actors.push({ smA: () => { const up = Math.min(1, f.t / 0.12), last = f.max - f.t < 0.6; spr('smithfx', 'effigy', 0, f.x + (last && !LOWFX ? Math.round(Math.sin(game.real * 60)) : 0), f.y, { flip: f.face < 0, alpha: up }); }, y: f.y });
-    if (f.kind === 'smsaws') for (let k = 0; k < f.n; k++) { const a = (f.a || 0) + k * Math.PI * 2 / f.n, x = p.x + Math.cos(a) * 52, y = p.y + Math.sin(a) * 52 * 0.6, g = Math.min(1, f.t / 0.15, (f.max - f.t) / 0.15); if (g > 0.3) actors.push({ smA: () => { ctx.fillStyle = 'rgba(12,4,10,0.4)'; ctx.fillRect(Math.round(x) - 8, Math.round(y), 16, 3); sprC('smithfx', 'saw', Math.floor(game.time * 30) % 4, x, y - 14); }, y }); }
+    if (f.kind === 'smeff') actors.push({ smA: () => { const left = f.max - f.t, i = f.t < 0.2 ? Math.floor(f.t / 0.067) : left < 0.35 ? 5 : left < 0.8 ? 4 : 3; spr(S, 'effigy', i, f.x + (left < 0.8 && !LOWFX ? Math.round(Math.sin(game.real * 60) * (left < 0.35 ? 1.4 : 0.8)) : 0), f.y, { flip: f.face < 0 }); if (i > 2 && !LITE) for (let k = 0; k < 4; k++) { const q = (game.real * 1.3 + k * 0.27) % 1; px2(f.x - 11 + k * 7, f.y - 34 + k * 5 % 9 + q * q * 30, R[2], 1, q < 0.7 ? 2 : 1); } }, y: f.y });
+    if (f.kind === 'smsaws') for (let k = 0; k < f.n; k++) { const a = (f.a || 0) + k * Math.PI * 2 / f.n, x = p.x + Math.cos(a) * 52, y = p.y + Math.sin(a) * 52 * 0.6, g = Math.min(1, f.t / 0.15, (f.max - f.t) / 0.15); if (g > 0.3) actors.push({ smA: () => { ctx.fillStyle = 'rgba(12,4,10,0.4)'; ctx.fillRect(Math.round(x) - 12, Math.round(y) - 1, 24, 4); for (let q = LITE ? 9 : 20; q > 1; q--) { const b = a - q * 0.045, X = p.x + Math.cos(b) * 52, Y = p.y + Math.sin(b) * 52 * 0.6 - 14, w = 13 * (1 - q / 21); for (let j = -w; j <= w; j += 3) px2(X + Math.cos(b) * j, Y + Math.sin(b) * j * 0.6, R[Math.min(R.length - 1, 2 + (q >> 3) + (Math.abs(j) > w * 0.6 ? 1 : 0))], (1 - q / 21) * 0.8 * g, 2); } sprC(S, 'saw', Math.floor(game.time * 30) % 4, x, y - 14); }, y }); }
   }
-  if (smUlt() === 'ironshrine') { const a = Math.min(1, (p.rainMax - p.rainT) / 0.25, p.rainT / 0.3); actors.push({ smA: () => spr('smithfx', 'shrine', 0, p.x, p.y + 2, { alpha: a }), y: p.y - 0.5 }); actors.push({ smA: () => spr('smithfx', 'shrine', 1, p.x, p.y + 2, { alpha: a }), y: p.y + 0.5 }); }
-  else if ((s.capT || 0) > game.time) for (let k = 0; k < 4; k++) { const a = game.time * 2.2 + k * Math.PI / 2, x = p.x + Math.cos(a) * 24, y = p.y + Math.sin(a) * 9; actors.push({ smA: () => sprC('smithfx', 'plate', k % 3, x, y - 22 + Math.sin(game.time * 3 + k) * 2), y: p.y + Math.sin(a) }); }
+  if (smUlt() === 'ironshrine') { const a = Math.min(1, (p.rainMax - p.rainT) / 0.25, p.rainT / 0.3); actors.push({ smA: () => spr(S, 'shrine', 0, p.x, p.y + 2, { alpha: a }), y: p.y - 0.5 }); actors.push({ smA: () => spr(S, 'shrine', 1, p.x, p.y + 2, { alpha: a }), y: p.y + 0.5 }); }
+  else if ((s.capT || 0) > game.time) { const up = Math.min(1, (game.time - (s.cap0 || 0)) / 0.28), left = s.capT - game.time, hot = game.time - (s.plateT || -9) < 0.12; for (let k = 0; k < 6; k++) { const a = game.time * 1.7 + k * Math.PI / 3, x = p.x + Math.cos(a) * 25, y = p.y + Math.sin(a) * 9 - 1, z = 22 - 40 * (1 - up) * (1 - up) + Math.sin(game.time * 3 + k) * 1.5; if (left < 0.7 && Math.floor(game.time * 16 + k) % 2) continue; actors.push({ smA: () => sprC(S, 'plate', Math.min(4, Math.round(Math.abs(Math.cos(a)) * 4.4)), x + (hot ? Math.cos(a) * 4 : 0), y - z - (hot ? 2 : 0), { flip: Math.cos(a) < 0 }), y: p.y + Math.sin(a) }); } }
+  if (smUlt() === 'hunger') for (const front of [0, 1]) actors.push({ smA: () => { const t = game.real * 5; for (const h of [0, 1, 2]) for (let q = 0; q < (LITE ? 20 : 40); q++) { const a = t + h * 2.09 - q * 0.075, u = q / 40; if ((Math.sin(a) > 0 ? 1 : 0) !== front) continue; const w = Math.max(1, Math.round(5 * (1 - u))), r = 24 + 5 * Math.sin(t * 0.6 + h); px2(p.x + Math.cos(a) * r, p.y - 8 - h * 15 + Math.sin(a) * r * 0.36 + u * 9 - smithLift(), R[Math.min(R.length - 1, 1 + Math.floor(u * 4))], 1, w); } }, y: p.y + (front ? 0.6 : -0.6) });
+  if (s.drive && s.drive.kind === 'rush') { const D = s.drive; actors.push({ smA: () => drawProw(p.x, p.y, D.a), y: p.y + (Math.sin(D.a) > -0.2 ? 0.6 : -0.6) }); }
+}
+// Anvil Rush: a wedge of hot iron air ahead of the smith, its two wings streaming back.
+function drawProw(x, y, a) {
+  const c = Math.cos(a), s = Math.sin(a), t = game.time * 26; for (const side of [-1, 1]) for (let q = 0; q < 17; q++) { const u = q / 17, w = q * 1.7, back = 46 - q * q * 0.17, len = 6 + u * 24 + 5 * Math.sin(t + q * 2.3); for (let j = 0; j < len; j += 2) { const v = j / len, X = x + c * (back - j) - s * side * w, Y = y - 19 + (s * (back - j) + c * side * w) * 0.66 - 4 * (1 - u) + 0.35 * q; if (v > 0.55 && (q + (j >> 1)) % 2) continue; px2(X, Y, j < 2 ? FXR.iron[0] : v < 0.25 ? FXR.fire[1] : v < 0.5 ? FXR.fire[3] : v < 0.78 ? FXR.fire[4] : FXR.fire[5], 1, 2); } }
+}
+// Red Rush: the smith as a river of blood, thick where it has just been, breaking into threads behind.
+function drawRiver(f, R) {
+  const P = f.pts, n = P.length; if (n < 2) return; for (let i = 1; i < n; i++) { const [x0, y0] = P[i - 1], [x1, y1, t0] = P[i], u = (f.t - t0) / 0.5; if (u >= 1) continue; const d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / d, ny = (x1 - x0) / d; for (let k = 0; k < d; k += 2) { const x = x0 + (x1 - x0) * k / d, y = y0 + (y1 - y0) * k / d - 15 + u * 8, w = 13 * (1 - u) * (0.8 + 0.2 * Math.sin(i * 1.3 + f.t * 20)); for (let j = -w; j <= w; j += 2) { const h = whash(i * 9 + (k >> 1), Math.round(j) + 40, 5); if (h < u * 0.9) continue; const v = Math.abs(j) / Math.max(4, w), q = (j * ny + j * 0.2 < -w * 0.35 ? 1 : v < 0.45 ? 2 : v < 0.8 ? 3 : 4) + (h > 0.86 ? 1 : 0); px2(x + nx * j, y + ny * j, R[Math.min(R.length - 1, q)], 1, 2); } } }
 }
 function drawSmithAir() {
-  const p = player; if (!isSmith() || !p.sm) return; const s = p.sm;
+  const p = player; if (!isSmith() || !p.sm) return; const s = p.sm, S = smSheet(), R = smR();
   for (const f of skillFx) {
-    if (f.kind === 'smshot') sprC('smithfx', 'nail', smHead(f.a), f.x, f.y);
-    else if (f.kind === 'smlance') { const n = LITE ? 3 : 6; for (let k = n; k >= 1; k--) { const d = Math.min(f.d, k * 7); px2(f.x - Math.cos(f.a) * d, f.y - Math.sin(f.a) * d, FXR.blood[Math.min(4, 1 + (k >> 1))], 0.8 - k * 0.1, Math.max(2, 5 - (k >> 1))); } if (f.t < f.max) sprC('smithfx', 'lance', smHead(f.a), f.x, f.y); }
-    else if (f.kind === 'smhook') { smStrand(p.x + p.face * 8, p.y - 20, f.x, f.y, FXR.iron, { link: true, sag: f.phase === 'fly' ? 2 : 5 }); sprC('smithfx', 'hook', smHead(f.a), f.x, f.y); }
-    else if (f.kind === 'smrope') { const e = f.foe; if (e) smStrand(f.x0, f.y0, e.x, e.y - (e.hy || 10), FXR.blood, { a: 1 - f.t / f.max, sag: 3 }); }
-    else if (f.kind === 'smleash') { for (const e of f.foes) smStrand(p.x, p.y - 20, e.x, e.y - (e.hy || 10), FXR.blood, { a: Math.min(1, f.t * 8, (f.max - f.t) * 5), sag: 8 }); }
-    else if (f.kind === 'smlinks') { const L = f.foes.filter(smAlive); for (let k = 1; k < L.length; k++) { let b = 0, bd = 1e9; for (let q = 0; q < k; q++) { const d = Math.hypot(L[q].x - L[k].x, L[q].y - L[k].y); if (d < bd) { bd = d; b = q; } } if (bd < 220) smStrand(L[b].x, L[b].y - 6, L[k].x, L[k].y - 6, f.ley ? FXR.blood : FXR.iron, { a: 0.75 * Math.min(1, f.t * 6, (f.max - f.t) * 3), sag: f.ley ? 0 : 4, link: !f.ley, w: f.ley ? 1 : 2 }); } }
-    else if (f.kind === 'smstorm') { const n = LITE ? 40 : 110, t = game.real, a = Math.min(1, f.t * 3, (f.max - f.t) * 3); for (let k = 0; k < n; k++) { const per = 0.32 + whash(k, 1, 5) * 0.16, q = (t / per + whash(k, 2, 5)), m = Math.floor(q), u = q - m, an = whash(k, m, 7) * Math.PI * 2, d = Math.sqrt(whash(k, m, 9)) * f.r, x = p.x + Math.cos(an) * d, y = p.y + Math.sin(an) * d * 0.62; if (u < 0.78) { const h = (1 - u / 0.78) * 150, X = Math.round(x - h * 0.12), Y = Math.round(y - h); ctx.fillStyle = `rgba(122,14,34,${0.8 * a})`; ctx.fillRect(X, Y - 18, 2, 18); ctx.fillStyle = `rgba(224,32,46,${0.95 * a})`; ctx.fillRect(X, Y - 10, 1, 10); ctx.fillStyle = `rgba(255,150,130,${a})`; ctx.fillRect(X, Y - 3, 2, 3); } else { const v = (u - 0.78) / 0.22; px2(x - 2 - v * 4, y - v * 3, FXR.blood[2], a * (1 - v), 1); px2(x + 2 + v * 4, y - v * 3, FXR.blood[2], a * (1 - v), 1); px2(x, y - v * 6, FXR.blood[1], a * (1 - v), 1); } } }
+    if (f.kind === 'smshot') sprC(S, 'nail', smHead(f.a), f.x, f.y);
+    else if (f.kind === 'smlance') { if (f.t < f.max) { const d = Math.min(f.d, 90); smVein(f.x - Math.cos(f.a) * d, f.y - Math.sin(f.a) * d, f.x, f.y, R, { w: 4, sag: 0 }); const k = Math.min(1, f.d / 56); sprC(S, 'lance', smHead(f.a), f.x - Math.cos(f.a) * 40 * k, f.y - Math.sin(f.a) * 40 * k); } }
+    else if (f.kind === 'smshaft') { const u = f.t / f.max, c = Math.cos(f.a), q = Math.sin(f.a), w0 = 7 * (1 - u) * (1 - u * 0.5); for (let d = 10; d < f.d; d += 2) { const h = whash(f.seed, d >> 1, 3); if (h < (u - 0.2) * 1.4) continue; const w = w0 * Math.min(1, d / 40) * Math.min(1, (f.d - d) / 24 + 0.2) * (0.75 + 0.5 * h), fall = u * u * 34 * h; for (let j = -w; j <= w; j += 2) px2(f.x0 + c * d - q * j, f.y0 + q * d + c * j * 0.8 + fall, R[Math.min(R.length - 1, (Math.abs(j) < w * 0.35 && u < 0.35 ? 0 : 2) + Math.floor(Math.abs(j) / Math.max(2, w) * 2) + (u > 0.5 ? 1 : 0))], 1, 2); } }
+    else if (f.kind === 'smhook') { const taut = f.phase === 'back' ? Math.sin(game.real * 50) * 1.2 : 0; drawChainLine(p.x + p.face * 10, p.y - 20, f.x - Math.cos(f.a) * 12, f.y - Math.sin(f.a) * 12 + taut); sprC(S, 'hook', smHead(f.a), f.x, f.y); }
+    else if (f.kind === 'smrope') { const e = f.foe; const u = f.t / f.max; if (f.pull) { const v = Math.max(0, (u - 0.25) / 0.75), x = f.x1 + (f.x0 - f.x1) * v, y = f.y1 + (f.y0 - f.y1) * v; smVein(p.x, p.y - 20, x, y, R, { w: f.w, sag: 5, pull: true }); } else if (e) smVein(f.x0, f.y0, e.x, e.y - (e.hy || 10), R, { a: Math.min(1, 2 - 2 * u), w: f.w || 2, sag: 3 }); }
+    else if (f.kind === 'smleash') { for (const e of f.foes) smVein(p.x, p.y - 20, e.x, e.y - (e.hy || 10), R, { a: Math.min(1, f.t * 8, (f.max - f.t) * 5), sag: 8, w: 3, barbs: true, pull: true }); }
+    else if (f.kind === 'smlinks') { const L = f.foes.filter(smAlive); for (let k = 1; k < L.length; k++) { let b = 0, bd = 1e9; for (let q = 0; q < k; q++) { const d = Math.hypot(L[q].x - L[k].x, L[q].y - L[k].y); if (d < bd) { bd = d; b = q; } } if (bd < 220) smStrand(L[b].x, L[b].y - 6, L[k].x, L[k].y - 6, f.ley ? R : FXR.iron, { a: 0.75 * Math.min(1, f.t * 6, (f.max - f.t) * 3), sag: f.ley ? 0 : 4, link: !f.ley, w: 2 }); } }
+    else if (f.kind === 'smstorm') { const n = LITE ? 26 : 64, t = game.real, a = Math.min(1, f.t * 3, (f.max - f.t) * 3); // swords of blood out of the dark, each leaves its splash
+      for (let k = 0; k < n; k++) { const per = 0.5 + whash(k, 1, 5) * 0.25, q = t / per + whash(k, 2, 5), m = Math.floor(q), u = q - m; if (whash(k, m, 3) > a) continue; const an = whash(k, m, 7) * Math.PI * 2, d = Math.sqrt(whash(k, m, 9)) * f.r, x = p.x + Math.cos(an) * d, y = p.y + Math.sin(an) * d * 0.62; if (!onScreen(x, y, cam.x, cam.y, 60)) continue; if (u < 0.5) { const h = Math.pow(1 - u / 0.5, 1) * 190; if (k % 3) { ctx.fillStyle = rgbFill(R[4]); ctx.fillRect(Math.round(x), Math.round(y - h) - 26, 2, 26); ctx.fillStyle = rgbFill(R[2]); ctx.fillRect(Math.round(x), Math.round(y - h) - 13, 1, 13); } else { ctx.fillStyle = rgbFill(R[4]); ctx.fillRect(Math.round(x), Math.round(y - h) - 78, 1, 30); spr(S, 'rain', 0, x, y - h); } } else if (k % 3 === 0 && u < 0.62) spr(S, 'rain', 0, x, y + 5); else if (u < 0.86) spr(S, 'splat', Math.min(2, Math.floor((u - 0.5) / 0.12)), x, y); } }
   }
+  if (smUlt() === 'openfurnace' && p.hp > 0) { const r = smithReach() * 0.86, a0 = game.time * 15.7; for (const h of [0, Math.PI]) for (let q = 0; q < 1.9; q += 2.4 / r) { const u = q / 1.9, a = a0 + h - q, w = (h ? 9 : 15) * (1 - u); for (let j = 0; j < w; j += 2) { const v = j / 15; if (u > 0.4 && whash(Math.floor(a * 14), j, 6) < (u - 0.4) * 1.5) continue; px2(p.x + Math.cos(a) * (r - j), p.y - 15 + Math.sin(a) * (r - j) * 0.62, FXR.fire[Math.min(5, 1 + Math.floor(u * 2.4 + v * 2.6))], 1, 2); } } } // the blade's own fire, all the way round
   // The furnace vents while an ultimate runs; steam off low health.
+  if (!LOWFX && smUlt() === 'openfurnace' && p.hp > 0) { const a = game.time * 15; vemit(p.x + Math.cos(a) * 60, p.y - 16 + Math.sin(a) * 38, { dark: true, n: 2, ramp: 'fire', sp: 30, up: 40, life: 0.5, grav: -40, size: 3, glow: 0 }); }
   if (!LOWFX && p.hp > 0 && (smUlt() || s.stride) && rng() < 0.35) vemit(p.x + rand(-8, 8), p.y - 30, { n: 1, ramp: smUlt() === 'openfurnace' ? 'fire' : 'bone', sp: 10, up: 46, life: 0.7, grav: -20, size: 2, glow: smUlt() === 'openfurnace' ? 5 : 0 });
   if ((s.shieldT || 0) > game.time) pxRing(p.x, p.y - 20, 26, FXR.fire, 2, 0.9, 2, 2);
   if (s.iron > 0 && game.time - (s.plateT || -9) < 0.25) pxRing(p.x, p.y - 20, 22 + (game.time - s.plateT) * 40, FXR.iron, 2, 0.8 * (1 - (game.time - s.plateT) * 4), 3, 1);
 }
 function drawSmithGlow() {
   const p = player, s = p && p.sm; if (!s || !isSmith()) return; const m = smMiss(), beat = 0.5 + 0.5 * Math.sin(game.time * (2.5 + m * 6));
+  if (smUlt() === 'hunger') glowTo(p.x, p.y - 20, 50, smR()[3], 0.3); if (smUlt() === 'openfurnace') glowTo(p.x, p.y - 10, 100, '255,122,31', 0.35 + 0.08 * Math.sin(game.real * 9));
   if (p.hp > 0) glowTo(p.x + p.face * 3, p.y - 34 - smithLift(), 9 + 8 * m + beat * 2 * m, '255,122,31', 0.16 + 0.24 * m); // the furnace door: the lower the health, the brighter
   for (const q of s.drops) if (onScreen(q.x, q.y, cam.x, cam.y, 12)) glowTo(q.x, q.y - 6 - q.z, 11, '224,32,46', 0.5);
-  for (const f of skillFx) { if (f.kind === 'smlance') glowTo(f.x, f.y, 26, FXR.blood[1], 0.8 * (1 - f.t / f.max)); else if (f.kind === 'smshot') glowTo(f.x, f.y, 9, FXR.blood[2], 0.5); else if (f.kind === 'smeff' && f.max - f.t < 0.6) glowTo(f.x, f.y - 20, 26, FXR.blood[1], 0.5); else if (f.kind === 'smsaws') for (let k = 0; k < f.n; k++) { const a = (f.a || 0) + k * Math.PI * 2 / f.n; glowTo(p.x + Math.cos(a) * 52, p.y + Math.sin(a) * 31 - 14, 16, FXR.blood[2], 0.45); } else if (f.kind === 'smspikes') glowTo(f.x, f.y - 6, f.r, FXR.blood[2], 0.35 * (1 - f.t / f.max)); else if (f.kind === 'smwake' && !LITE && f.seed % 2) glowTo(f.x, f.y, 20, FXR.blood[3], 0.3 * (1 - f.t / f.max)); }
+  for (const f of skillFx) { if (f.kind === 'smlance') glowTo(f.x, f.y, 26, smR()[2], 0.7 * (1 - f.t / f.max)); else if (f.kind === 'smshaft' && f.t < 0.2) for (let d = 20; d < f.d; d += 40) glowTo(f.x0 + Math.cos(f.a) * d, f.y0 + Math.sin(f.a) * d, 24, smR()[2], 0.5 * (1 - f.t / 0.2)); else if (f.kind === 'smriver' && f.pts.length && f.t < 0.4) { const q = f.pts[f.pts.length - 1]; glowTo(q[0], q[1] - 14, 30, smR()[2], 0.5); } else if (f.kind === 'smshot') glowTo(f.x, f.y, 9, FXR.blood[2], 0.5); else if (f.kind === 'smeff' && f.max - f.t < 0.6) glowTo(f.x, f.y - 20, 26, FXR.blood[1], 0.5); else if (f.kind === 'smsaws') for (let k = 0; k < f.n; k++) { const a = (f.a || 0) + k * Math.PI * 2 / f.n; glowTo(p.x + Math.cos(a) * 52, p.y + Math.sin(a) * 31 - 14, 16, FXR.blood[2], 0.45); } else if (f.kind === 'smspikes') glowTo(f.x, f.y - 6, f.r, FXR.blood[2], 0.35 * (1 - f.t / f.max)); else if (f.kind === 'smwake' && !LITE && f.seed % 2) glowTo(f.x, f.y, 20, FXR.blood[3], 0.3 * (1 - f.t / f.max)); }
 }
 function updateCrossbow(dt) {
   if (isSmith()) return updateSmith(dt);
@@ -16293,10 +16367,14 @@ function deadHands() { // the Anchoress's
 }
 // Round 227: what a blow weighs in each class's hand: [freeze, shake, push of the view] of a crit and of a great blow. The Saint's bolt punches,
 // the Vesper's blade bites and holds, the Anchoress's glass is quick and only rings. Freeze, shake, flash and sound all fall on the frame it lands.
-const WEIGHT = { saint: { crit: [0.022, 1.2, 2], great: [0.045, 2.6, 4] }, mendicant: { crit: [0.034, 1.4, 3], great: [0.06, 3, 4] }, anchoress: { crit: [0, 0.8, 1], great: [0.03, 1.8, 2] }, smith: { crit: [0.05, 2.4, 4], great: [0.075, 4, 6] } };
+const WEIGHT = { saint: { crit: [0.022, 1.2, 2], great: [0.045, 2.6, 4] }, mendicant: { crit: [0.034, 1.4, 3], great: [0.06, 3, 4] }, anchoress: { crit: [0, 0.8, 1], great: [0.032, 2.2, 3.2] }, smith: { crit: [0.05, 2.4, 4], great: [0.075, 4, 6] } };
 function blowFeel(b, e) {
-  if (b.storm || b.splint || b.rico || b.nailSplit || (!b.crit && !b.great)) return; const w = (WEIGHT[heroId()] || WEIGHT.saint)[b.great ? 'great' : 'crit'], sp = Math.hypot(b.vx, b.vy) || 1;
+  if (b.storm || b.splint || b.rico || b.nailSplit || (!b.crit && !b.great && !b.big)) return; const w = (WEIGHT[heroId()] || WEIGHT.saint)[b.great || b.big ? 'great' : 'crit'], sp = Math.hypot(b.vx, b.vy) || 1;
   if (game.real - (game.blowT ?? -9) < 0.3) return; game.blowT = game.real; if (w[0]) hitStop(w[0]); game.shake = Math.max(game.shake, w[1]); game.kick = { x: b.vx / sp * w[2], y: b.vy / sp * w[2], t: 0 };
+}
+function greatShard(x, y, hy) {
+  const R = shardRamp(); addPfx({ kind: 'glass', x, y: y - hy, r: 40, rot: rng() * 6, seed: Math.floor(rng() * 999), max: 0.36, ramp: R }); addPfx({ kind: 'quake', x, y, r: 38, max: 0.32, ramp: R, ground: true }); sfxAt('glass', x, y, { vol: 1, rate: 0.72 + Math.random() * 0.1, gap: 0.06 });
+  if (!LOWFX) vemit(x, y - hy, { n: 9, ramp: R, sp: 170, up: 60, grav: 400, life: 0.5, size: 2, glow: 2 });
 }
 function boltStrike(b, e) {
   if (e.tier === 'elite' || e.boss) petHart(1 / HART.hits); // round 229: the Grave Hart
@@ -16316,7 +16394,7 @@ function boltStrike(b, e) {
   if (b.melee && !b.second && ench('weighted') && !e.boss && (player.wtN = (player.wtN || 0) + 1) % E2('weighted', 5, 4) === 0) { e.bound = Math.max(e.bound || 0, E2('weighted', 1, 1.5)); sparks(e.x, e.y - (e.hy || 10), PAL.iron0, 4); }
   if (b.melee && b.crit && tal('c_mcrush') && !e.boss) e.bound = Math.max(e.bound || 0, 0.5);
   procHit(b, e, raw); blowFeel(b, e);
-  wpnHit(e.x, e.y, b.crit || b.great); pfxHit(e.x - b.vx / sp * 4, e.y - (e.hy || 10), b.crit || b.great, b.shard ? 'holy' : shotRamp(), !!b.melee); if (b.shard && b.crit) sfx('glass', { vol: 0.7, rate: 0.9 + Math.random() * 0.3, gap: 0.08 });
+  wpnHit(e.x, e.y, b.crit || b.great); pfxHit(e.x - b.vx / sp * 4, e.y - (e.hy || 10), b.crit || b.great, b.shard ? shardRamp() : shotRamp(), !!b.melee); if (b.big) greatShard(e.x, e.y, e.hy || 10); if (b.shard && b.crit) sfx('glass', { vol: 0.7, rate: 0.9 + Math.random() * 0.3, gap: 0.08 });
   if (ench('frostbite')) e.boltSlowT = game.time + E2('frostbite', 2, 4);
   if (b.crit && ench('stormlink')) for (const o of nearestFoes(e.x, e.y, 4, 90).filter((q) => q !== e && !q.dead).slice(0, E2('stormlink', 1, 2))) { hurtEnemy(o, raw * E2('stormlink', 0.5, 0.75), false, 0, 0, 20, { status: true, color: PAL.holy0 }); (game.zaps = game.zaps || []).push({ x0: e.x, y0: e.y - e.hy, x1: o.x, y1: o.y - o.hy, t: 0 }); }
   if (pas('kindling') && rng() < 0.1) e.burn = Math.max(e.burn || 0, T.thurible.burn.time);
@@ -17100,6 +17178,7 @@ const riteRank = (id) => 1 + RANK_AT.filter((n) => ((SAVE.riteXp && SAVE.riteXp[
 // A bright burst where a rite is cast: a flash, two rings and sparks in its set's colour.
 const SIGIL_RAMP = { enlightened: 'violet', void: 'rose', psychedelic: 'rose', dread: 'flame', radiant: 'gold', divine: 'teal', demonic: 'ember', font: 'holy', nails: 'gold', stride: 'ember', confessor: 'violet', choir: 'crimson', reliquary: 'violet', iron: 'iron', road: 'sand', alms: 'moss', gaol: 'blood', bell: 'teal', glass: 'holy', psalter: 'crimson', lantern: 'ember', thorn: 'rot', cinder: 'ember', anvil: 'iron', vein: 'blood', furnace: 'gold', redchain: 'crimson', apron: 'ember' }; // the Reckoning circle's colour, by skin or set (fx sigil_<ramp>)
 function riteFlare(id, x = player.x, y = player.y) {
+  if (isSmith()) return smithFlare(RITE_BY[id] && SRITES.pen.some((q) => q.id === id), x, y); // round 235
   const ps = pskin(), rgb = (ps && RITE_FX_P[ps].glow) || SET_RGB[RITE_BY[id].set] || '255,244,176';
   const big = [RITES, MRITES, ARITES, SRITES].some((L) => L.pen.some((q) => q.id === id)), ramp = riteRamp(RITE_BY[id].set);
   addPfx({ kind: 'rune', x, y, r: big ? 52 : 32, max: big ? 0.8 : 0.5, ramp, ground: true });
@@ -18495,7 +18574,7 @@ function castMM2(aim) {
 // (SHARD.rate crossbow shots between its bolts), so more shards is more damage.
 // A shard's bolt is a little weaker as the count grows (shardDmgK); the
 // Shattered Reliquary's 4 pieces add damage for every shard above the base 3.
-const SHARD = { base: 4, cap: 16, bonusCap: 12, orbit: 26, spin: 1.7, z: 22, rate: 3 }; // round 94: the Shattered Reliquary's bonus counts shards up to 12
+const SHARD = { base: 4, cap: 16, bonusCap: 12, orbit: 26, spin: 1.7, z: 22, rate: 3, big: 10, bigK: 1.8, restK: 0.88 }; // round 94: the Shattered Reliquary's bonus counts shards up to 12
 // Round 92: the Shattered Reliquary's 4-piece bonus at the shards you have now (its card shows it live).
 const reliqNow = () => (player && isAnch() ? SETK.shardPer * Math.max(0, Math.min(SHARD.bonusCap, shardCount()) - SHARD.base) : 0);
 const aSyn = (id) => { const st = RITE_BY[id].set; return sb(st, 2) || sbw(st); };
@@ -18616,12 +18695,14 @@ function fireShard(s, t, n, o = {}) {
   const great = (sbw('nails') && shot % 5 === 0) || (tal('greatbolt') > 0 && shot % 10 === 0) || (G.powers.has('greatShard') && shot % 5 === 0), bind = sbw('confessor') && shot % 8 === 0;
   const fire = (sbw('stride') && p.emberShots > 0) || (p.emberRelicT || 0) > game.time || (p.rainT > 0 && p.penRite === 'relicpyre');
   if (sbw('stride') && p.emberShots > 0) p.emberShots--;
+  const big = (p.bigN = (p.bigN || 0) + 1) % SHARD.big === 0; // round 235: every tenth shard is a great one, with the strength the nine before it gave up
   const m = (o.n || 1) + wound('split') + (G.powers.has('twin') ? 1 : 0) + (volley ? 2 : 0) + (ench('prism') && shot % E2('prism', 5, 3) === 0 ? 1 : 0), z0 = s.z, zv = ((t.hy || 10) - z0) / (d / T.crossbow.speed);
   const pierce = T.crossbow.pierce + (G.powers.has('pierce') ? 1 : 0) + wound('pierce') + tal('pierce') + (sb('nails', 2) ? 1 : 0) + (volley && penSyn('volley') ? 1 : 0) + (sbw('reliquary') ? 1 : 0) + (G.powers.has('sealShard') ? 1 : 0) + tal('c_apierce') + (great ? 99 : 0);
-  for (let k = 0; k < m; k++) { const a = base + (k - (m - 1) / 2) * 0.16; bolts.push({ z: z0, zv, x: sx, y: sy, vx: Math.cos(a) * T.crossbow.speed, vy: Math.sin(a) * T.crossbow.speed, life: 0.8, pierce, hit: new Set(), crit, trail: [], great, bind, fire, shard: true, ember: (p.emberRelicT || 0) > game.time, split: (p.splinterT || 0) > game.time ? (twist('splinter') ? 3 : 2) : crit && (sb('glass', 4) || wound('xPrism')) ? 2 : 0, dmgK: shardDmgK(n) * (o.k || 1) * (volley ? SETK.splinterK : 1) }); }
+  for (let k = 0; k < m; k++) { const a = base + (k - (m - 1) / 2) * 0.16, bg = big && k === m >> 1; bolts.push({ z: z0, zv, x: sx, y: sy, vx: Math.cos(a) * T.crossbow.speed, vy: Math.sin(a) * T.crossbow.speed, life: 0.8, big: bg, pierce: pierce + (bg ? 1 : 0), hit: new Set(), crit, trail: [], great, bind, fire, shard: true, ember: (p.emberRelicT || 0) > game.time, split: (p.splinterT || 0) > game.time ? (twist('splinter') ? 3 : 2) : crit && (sb('glass', 4) || wound('xPrism')) ? 2 : 0, dmgK: shardDmgK(n) * (bg ? 1 + SHARD.bigK * m : big ? 1 : SHARD.restK) * (o.k || 1) * (volley ? SETK.splinterK : 1) }); }
   if (!o.quiet) wpn('chime', great ? { vol: 0.8, rate: 0.6 + rng() * 0.04, gap: 0.05 } : { vol: 0.5, rate: [0.84, 0.94, 1.06, 1.19][Math.floor(rng() * 4)], gap: 0.05 }); // four pitches; a low one for a great shard // round 76: a glass ping, not the crossbow's thud
-  vemit(sx, sy, { n: 2, ramp: 'holy', sp: 30, life: 0.2, glow: 3, size: 1 });
+  const R = shardRamp(); if (big) { wpn('chime', { vol: 0.95, rate: 0.62, gap: 0.05 }); addPfx({ kind: 'muzzle', x: sx, y: sy, a: base, max: 0.2, ramp: R }); game.kick = { x: -Math.cos(base) * 1.6, y: -Math.sin(base) * 1.6, t: 0 }; } vemit(sx, sy, { n: big ? 8 : 3, ramp: R, ang: base, arc: big ? 0.7 : 0.5, sp: big ? 120 : 60, life: 0.25, glow: 3, size: big ? 2 : 1 });
 }
+const shardRamp = () => (pskin() ? shotRamp() : 'holy'); // a premium skin's shards leave its own colour
 // A shard flying through foes cuts them (Shard Ward, Reliquary Nova, the Cathedral, the Walled Cell's mantle).
 function shardCut(s, n, k) {
   const sy = s.y;
@@ -18871,7 +18952,7 @@ function updateAbilities(dt) {
     if (!LOWFX && rng() < dt * pl.r * 0.12) { const a = rng() * Math.PI * 2, d = rng() * pl.r; parts.push({ kind: 'spark', x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d * 0.6, z: 0, vx: 0, vy: 0, vz: rand(30, 70), c: isMelee() ? PAL[riteFx().pool + (rng() < 0.5 ? '0' : '1')] || PAL.holy1 : rng() < 0.5 ? PAL.holy1 : PAL.white, life: 0.6 }); } // round 122: his pools spark in their own colour
   }
   if ((player.wardT || 0) > game.time && (player.wardRing = (player.wardRing || 0) - dt) <= 0) { player.wardRing = 0.35; rings.push({ x: player.x, y: player.y - 22, t: 0, max: 0.35, r: 26, color: '255,209,85' }); }
-  if (player.rainT > 0 && (player.penRing = (player.penRing || 0) - dt) <= 0) { player.penRing = 0.3; rings.push({ x: player.x, y: player.y, t: 0, max: 0.5, r: 60, color: SET_RGB[(RITE_BY[player.penKind] || {}).set] || '224,32,46', flat: true }); }
+  if (player.rainT > 0 && !isSmith() && (player.penRing = (player.penRing || 0) - dt) <= 0) { player.penRing = 0.3; rings.push({ x: player.x, y: player.y, t: 0, max: 0.5, r: 60, color: SET_RGB[(RITE_BY[player.penKind] || {}).set] || '224,32,46', flat: true }); }
   pools = pools.filter((pl) => pl.t < T.flask.time);
 
   for (const c of chains) {
@@ -19494,13 +19575,15 @@ function render() {
     if (!b.shard && isMelee() && SPR.fx.anims.vdagger) { const a = Math.atan2(b.vy / 0.55, b.vx), fr = ((Math.round(a / (Math.PI * 2) * 16) % 16) + 16) % 16, c = frameOf('fx', vdAnim(), fr), k = b.great ? 2 : 1;
       ctx.drawImage(IMG.fx, c.x, c.y, c.w, c.h, Math.round(b.x) - (c.w >> 1) * k, Math.round(b.y) - (c.h >> 1) * k, c.w * k, c.h * k); continue; }
     if (b.shard && SPR.fx.anims.crystal) { const CB = psk && SPR.fx.anims[`crystalbolt_${psk}`] ? `crystalbolt_${psk}` : SPR.fx.anims.crystalbolt ? 'crystalbolt' : 'crystal'; const a = Math.atan2(b.vy / 0.55, b.vx), fr = ((Math.round(a / (Math.PI * 2) * 16) % 16) + 16) % 16, c = frameOf('fx', CB, fr), k = b.great ? 2 : 1;
+      if (b.big && SPR.fx.anims.crystalbig) { sprC('fx', psk && SPR.fx.anims[`crystalbig_${psk}`] ? `crystalbig_${psk}` : 'crystalbig', fr, b.x, b.y); continue; }
       ctx.drawImage(IMG.fx, c.x, c.y, c.w, c.h, Math.round(b.x) - (c.w >> 1) * k, Math.round(b.y) - (c.h >> 1) * k, c.w * k, c.h * k); continue; }
     const f = frameOf('fx', b.shard ? 'shardbolt' : boltAnim, 0);
     ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y)); ctx.rotate(Math.atan2(b.vy, b.vx)); if (b.great) ctx.scale(2, 2);
     ctx.drawImage(IMG.fx, f.x, f.y, f.w, f.h, -f.w + 3, -Math.floor(f.h / 2), f.w, f.h); ctx.restore();
   }
   // Chunky pixel trails behind the bolts, cooling down the shot's ramp (round 60).
-  { const R0 = dimR(shotRamp()), RI = dimR('holy'), st = LOWFX ? 4 : 2; for (const b of bolts) if (b.trail && b.trail.length) { const R = b.shard ? RI : R0, fade = b.shard ? 0.3 : 1; /* a shard leaves a faint ice trail */ const pts = [[b.x, b.y], ...b.trail], tot = pts.length - 1; for (let i = 0; i < tot; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0); for (let d = 0; d < L; d += st) { const u = (i + d / Math.max(1, L)) / tot; px2(x0 + (x1 - x0) * d / L, y0 + (y1 - y0) * d / L, R[Math.min(R.length - 1, Math.floor(u * 4))], b.shard ? fade * (1 - u) : 1 - u * 0.75); } } } }
+  { const R0 = dimR(shotRamp()), RI = dimR(shardRamp()), st = LOWFX ? 4 : 2; for (const b of bolts) if (b.trail && b.trail.length) { const R = b.shard ? RI : R0, pts = [[b.x, b.y], ...b.trail], tot = pts.length - 1, w0 = b.big ? 8 : b.crit ? 5 : 3.4; for (let i = 0; i < tot; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0); for (let d = 0; d < L; d += st) { const u = (i + d / Math.max(1, L)) / tot, x = x0 + (x1 - x0) * d / L, y = y0 + (y1 - y0) * d / L;
+    if (b.shard) { const w = w0 * (1 - u) * (1 - u * 0.4), c = Math.min(R.length - 1, 1 + Math.floor(u * 3)); if (w < 0.7) continue; const z = w > 5 ? 3 : w > 2 ? 2 : 1; if (w > 2.5) { px2(x - w / 2, y - w / 2, R[Math.min(R.length - 1, c + 1)], 0.75 * (1 - u), Math.round(w)); } px2(x - z / 2, y - z / 2, R[c - 1], 0.9 - u * 0.6, z); } else px2(x, y, R[Math.min(R.length - 1, Math.floor(u * 4))], 1 - u * 0.75); } } } } // round 235: a shard is followed by a tapering tail of ice
   drawFxs(false);
   if (player.target) drawMarker(player.target, player.lock === player.target);
   ctx.restore();
@@ -19899,7 +19982,7 @@ function drawSaint() {
   else if (p.anim !== 'dash' && p.hurt > 0.1) { anim = 'hit'; i = Math.max(0, Math.min(5, Math.floor((0.3 - p.hurt) * 30))); }
   else if (isAnch() && p.anim === 'idle' && (p.raiseT || 0) > game.time && SPR[saintBase()] && SPR[saintBase()].anims.raise) { anim = 'raise'; const t = game.time - (p.raise0 || 0); i = t < 0.08 ? 0 : (p.raiseT - game.time) < 0.1 ? 2 : 1; }
   else if (p.anim !== 'dash' && p.swingT > 0 && isMelee() && p.rainT > 0 && p.penRite === 'hundredblows') { anim = 'flurry'; i = Math.floor(game.time * 28) % 4; } // round 123: the Thousand Cuts
-  else if (p.anim !== 'dash' && p.swingT > 0 && isMelee()) { anim = 'swing'; const t = MELEE.swing - p.swingT; i = t < 0.025 ? 0 : t < 0.07 ? 1 : t < 0.11 ? 2 : t < 0.135 ? 3 : t < 0.18 ? 4 : t < 0.22 ? 5 : t < 0.26 ? 6 : 7; }
+  else if (p.anim !== 'dash' && p.swingT > 0 && isMelee()) { anim = 'swing'; const t = (p.swingMax || MELEE.swing) - p.swingT; if (p.swingFin && SPR[saintBase()].anims.cross) { anim = 'cross'; i = t < 0.045 ? 0 : t < 0.085 ? 1 : t < 0.11 ? 2 : t < 0.17 ? 3 : t < 0.23 ? 4 : t < 0.28 ? 5 : t < 0.32 ? 6 : 7; } else i = t < 0.025 ? 0 : t < 0.07 ? 1 : t < 0.11 ? 2 : t < 0.135 ? 3 : t < 0.18 ? 4 : t < 0.22 ? 5 : t < 0.26 ? 6 : 7; }
   let lift = 0; if (isSmith() && anim !== 'die' && game.scene === 'wound' && !(p.castT > 0 && !smBusy()) && !(p.hurt > 0.1 && !smBusy())) { const Q = smithPose(p); if (Q) { [anim, i] = Q; p.spinFlip = false; } lift = smithLift(); } // round 232
   if (G.quiver && anim !== 'die' && !noBow()) spr('weapon', G.quiver, 0, p.x - p.face * 10, p.y - 23 + (anim === 'run' && i % 4 < 2 ? 2 : 0), { flip: p.face < 0 });
   const flip = anim === 'spin' && isMelee() ? (p.face < 0) !== !!p.spinFlip : p.face < 0;
@@ -20310,7 +20393,7 @@ function drawAbilitiesGlow() {
   for (const f of skillFx) if (f.kind === 'flare') { const k = f.t / f.max; glowRGB(f.x, f.y, f.r * (0.5 + k), f.rgb, 0.5 * (1 - k)); glowRGB(f.x, f.y, f.r * 0.3 * (1 - k) + 4, '255,244,176', 0.4 * (1 - k)); }
   if (isAnch() && player.shards) { const em = (player.emberRelicT || 0) > game.time; for (const sh of player.shards) glow(sh.x, sh.y - sh.z, 10, em ? 'rgba(255,140,60,0.5)' : 'rgba(138,224,255,0.42)'); if ((player.swardT || 0) > game.time) glow(player.x, player.y - 16, 40, 'rgba(190,130,255,0.3)'); }
   if ((player.wardT || 0) > game.time) { const pu = 0.5 + Math.sin(game.real * 9) * 0.15; glowRGB(player.x, player.y - 22, 34, '255,209,85', pu); }
-  if (player.rainT > 0) { const rgb = SET_RGB[(RITE_BY[player.penKind] || {}).set] || '224,32,46'; glowRGB(player.x, player.y - 10, 46 + Math.sin(game.real * 7) * 6, rgb, 0.4); }
+  if (player.rainT > 0 && !isSmith()) { const rgb = SET_RGB[(RITE_BY[player.penKind] || {}).set] || '224,32,46'; glowRGB(player.x, player.y - 10, 46 + Math.sin(game.real * 7) * 6, rgb, 0.4); }
   for (const f of skillFx) if (f.kind === 'hymn' && f.t < f.max) { const d = f.L * Math.min(1, f.t / f.max); glow(f.x + Math.cos(f.a) * d, f.y + Math.sin(f.a) * d * 0.8 - 6, 30, 'rgba(255,122,31,0.55)'); }
   for (const c of chains) {
     if (c.phase === 'fly') glowRGB(c.x, c.y, 10, RF.chain, 0.5);
@@ -21817,7 +21900,7 @@ function renderCreate() {
     const art = h - 35;
     ctx.save(); ctx.beginPath(); ctx.rect(x + 1, y + 1, w - 2, art); ctx.clip();
     const rg = ctx.createRadialGradient(x + w / 2, y + art * 0.55, 4, x + w / 2, y + art * 0.55, w * 0.6); rg.addColorStop(0, `rgba(${rgb},${on ? 0.4 : 0.18})`); rg.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = rg; ctx.fillRect(x, y, w, art);
-    ctx.translate(Math.round(x + w / 2), Math.round(y + Math.max(118, art + 22))); ctx.scale(2, 2); spr(H0.sheet, 'idle', on ? Math.floor(game.real * 6) : 0, 0, 0, { alpha: on ? 1 : 0.55 }); ctx.restore();
+    ctx.translate(Math.round(x + w / 2), Math.round(y + Math.max(136, art + 30))); ctx.scale(2, 2); spr(H0.sheet, 'idle', on ? Math.floor(game.real * 6) : 0, 0, 0, { alpha: on ? 1 : 0.55 }); ctx.restore();
     ctx.fillStyle = on ? '#ffd155' : 'rgba(170,190,225,0.25)'; ctx.fillRect(x, y, w, on ? 2 : 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
     let ty = y + art + 5;
     text(H0.name, x + w / 2, ty, on ? PAL.gold1 : PAL.cloth1, { align: 'center', bold: true, glow: on }); ty += 14;

@@ -44,6 +44,9 @@ function one(id, t = 0, atk = -1, bound = false, grown = false) {
   const w = atk === 0 || atk === 1, k = atk === 2;
   const Q = WHO[id], F = new Fig(W, H).soft(), G = bound ? { B: [0, 0, 1, 1][t], s: 0, lean: 1 } : gait(t, PV(w, k, 0, 1, -1), id === 'odo' ? 4.6 : 5.2, 2.4, 5.6), y = G.B + (atk === 1 ? 1 : 0), legs = bound ? 11 : 23, hip = G0 - legs + y, sh = hip - 17 + (id === 'odo' ? -1 : 0), bx = CX + (G.lean + (atk === 1 ? -0.6 : 0)) * 0.9 + (bound ? 1 : 0), s = G.s, hx = bx + (bound ? 3.4 : 2.4), hy = sh - 10.6 + (bound ? 2.4 : 0), cx = CX;
   if (bound) posts(F, false);
+  // Round 235: what hangs behind them: a torn cloak, and once their story is told a whole one with a band along its hem
+  { const K = CLOAK[id], w = Q.w, y = bound ? G0 - 5 : grown ? G0 - 8 : G0 - 15, x = cx - w - 6 - s * 1.4 - (atk === 2 ? 5 : 0), j = grown ? 0.6 : 2.6, M = grown ? K.whole : K.torn, id2 = F.piece(poly([[bx + 4, sh], [bx - w + 1, sh - 1], [bx - w - 2.6, sh + 5], [x + 1, sh + 17], [x - 2, y - 3], [x - 1, y + 1], [x + 2, y - j], [x + 5, y + 1.4], [x + 8, y - j * 1.2], [x + 11, y + 1], [cx + 5, y - j]]), M, { bev: 3 });
+    F.fold([[bx - w, sh + 4], [x + 3, sh + 18], [x + 2, y - 1]], 1, id2); F.fold([[bx - w + 3, sh + 8], [x + 7, y - 8], [x + 6.4, y]], 1, id2); if (grown) F.line([[x - 1, y - 2], [x + 5, y - 1], [x + 11, y - 1.6]], K.band, id2); }
   // where the hands go
   let h1, h2; if (bound) { h1 = [cx + 21, sh - 7 + y * 0.5]; h2 = [cx - 20, sh - 7 + y * 0.5]; }
   else if (id === 'odo') { h1 = PV(w, k, [bx - 3, sh - 13], [bx + 19, sh + 5], [bx + 10, sh + 14 + s]); h2 = PV(w, k, [bx - 15, sh - 5], [bx + 12, sh + 10], [bx - 9, sh + 15 - s]); }
@@ -58,9 +61,10 @@ function one(id, t = 0, atk = -1, bound = false, grown = false) {
   arm(F, [bx + Q.w - 2, sh + 2.4], h1, { ...sleeve, shift: 1, side: bound ? 1 : w ? 1 : 1 }); { const m = [bx + Q.w - 2, sh + 2.4]; cuff(m, h1); }
   // legs
   if (bound) { for (const [d, sf] of [[4, 1], [-2, 0]]) { F.limb(() => { F.piece(chain([[cx + d * 0.6, hip + 1, 4], [cx + d + 8, G0 - 3.4, 3.2]]), Q.skirt, { shift: sf }); F.piece(chain([[cx + d + 7, G0 - 2.4, 2.4], [cx + d - 6, G0 - 1.8, 2]]), skin, { shift: sf }); }); F.piece(ell([cx + d - 8, G0 - 2], 3, 1.8), skin, { shift: sf }); } }
-  else for (const [d, q, sf] of [[G.f, 2.4, 1], [G.b, -2.4, 0]]) { const an = [cx + q + d.x, G0 - 2.4 - d.up]; leg(F, [cx + q, hip], an, { thigh: Q.skirt, shin: skin, foot: skin, r: [3.4, 2.4, 1.8], shift: sf }); shackle(F, [an[0], an[1] - 4], [an[0], an[1] - 1], 2, irons, sf); links(F, [[an[0] - 2, an[1] - 1], [an[0] - 5, an[1] + 1], [an[0] - 9, G0]], irons, 1.2); }
+  else for (const [d, q, sf] of [[G.f, 2.4, 1], [G.b, -2.4, 0]]) { const an = [cx + q + d.x, G0 - 2.4 - d.up]; leg(F, [cx + q, hip], an, { thigh: Q.skirt, shin: skin, foot: skin, r: [3.4, 2.4, 1.8], shift: sf }); for (const u of [0.62, 0.74, 0.86]) { const m = lerp([cx + q, hip], an, u); F.line([[m[0] - 2, m[1] + 0.8], [m[0] + 2, m[1] - 0.6]], id === 'odo' ? 'sand5' : id === 'merrin' ? 'bone2' : 'wood3', 'any'); } shackle(F, [an[0], an[1] - 4], [an[0], an[1] - 1], 2, irons, sf); links(F, [[an[0] - 2, an[1] - 1], [an[0] - 5, an[1] + 1], [an[0] - 9, G0]], irons, 1.2); }
   robe(F, cx, hip - 5, bound ? G0 - 4 : G0 - 9, Q.w - 1.4, Q.w + (bound ? 5 : 3), Q.skirt, { n: 7, jag: 2, sway: -s });
   const V = torso(F, bx, sh, cx, hip - 2, Q.w, Q.w - 1.6, Q.body, { bev: 5 }); F.fold([[bx - 4, sh + 3], [bx - 5, sh + 10]], 1, V); F.fold([[bx + 3, sh + 5], [bx + 1, sh + 12]], 1, V);
+  SKIRT[id](F, cx, hip, bound ? G0 - 5 : G0 - 10, s);
   if (grown) GROWN[id](F, bx, sh, cx, hip, t, s, V);
   if (id === 'odo') { F.piece(chain([[bx - 9, sh - 1, 2], [bx, sh + 5, 2], [bx + 9, sh - 1, 2]]), C.leatherD); F.piece(ell([bx, sh + 8], 2.8, 3), C.bronze); F.dot(bx, sh + 10.4, 'outline'); }
   if (id === 'merrin') { for (const [a, b] of [[-3, 5], [0, 8], [3, 6]]) F.line([[bx + a, sh + 1], [bx + a, sh + b]], 'bone1', V); F.piece(chain([[cx - 5.6, hip - 4, 1.2], [cx + 6, hip - 4, 1.2]]), C.rope); }
@@ -68,7 +72,7 @@ function one(id, t = 0, atk = -1, bound = false, grown = false) {
   F.piece(ell([bx + 1, sh - 2], 3, 2.4), skin); HEAD[id](F, hx, hy, t, k); if (grown && id === 'merrin') for (const [a, b, h] of [[-9, 2, 3], [8.6, 3, 4], [3, -8.4, 7]]) candle(F, hx + a, hy + b, h, { t: t + a });
   // the near hand and what it holds
   if (id === 'tamsin' && !bound) { const a = PV(w, k, -2.2, 0.62, -1.05), P = haft(F, h1, a, -24, 20, C.wood, 1.3), e = P(20), n = [-sin(a), cos(a)], u = [cos(a), sin(a)], q = (l, r) => [e[0] + u[0] * l + n[0] * r, e[1] + u[1] * l + n[1] * r]; F.piece(poly([q(-1, -4.4), q(-1, 4.4), q(8, 4.8), q(13, 0), q(8, -4.8)]), C.iron, { bev: 2 }); F.line([q(0, 0), q(9, 0)], 'iron5'); hand(F, h1, skin, 'fist', a); }
-  arm(F, [bx - Q.w + 3.6, sh + 3], h2, { ...sleeve, side: bound ? -1 : PV(w, k, -1, 1, 1) }); cuff([bx - Q.w + 2, sh + 2.6], h2);
+  arm(F, [bx - Q.w + 3.6, sh + 3], h2, { ...sleeve, side: bound ? -1 : PV(w, k, -1, 1, 1) }); PAD[id](F, bx - Q.w + 3, sh + 1.6, grown); cuff([bx - Q.w + 2, sh + 2.6], h2);
   if (id === 'odo' && !bound) { swing(h2, 0); if (grown) { const e = PV(w, k, [h2[0] - 25, h2[1] + 4], [h2[0] + 29, h2[1] + 4], [h2[0] - 7 - s * 2, G0 - 12]); handbell(F, e[0], e[1], PV(w, k, 0.7, -0.9, 0.25 + s * 0.05), 1.25); } }
   if (id === 'merrin' && !bound) { const f = [(h1[0] + h2[0]) / 2 + (PV(w, k, 2, 5, 2)), Math.min(h1[1], h2[1]) - 3], r = PV(w, k, 5, 3.4, 2.6); F.piece(poly([[f[0] - r, f[1] + r * 0.6], [f[0] - r * 0.8, f[1] - r * 0.5], [f[0] - 0.4, f[1] - r * 2.1], [f[0] + r * 0.8, f[1] - r * 0.6], [f[0] + r, f[1] + r * 0.5], [f[0], f[1] + r]], { smooth: true }), C.ember, { cast: 0 }); F.piece(ell([f[0], f[1] + r * 0.1], r * 0.45, r * 0.7), C.hot, { cast: 0, line: false }); }
   return F.frame(CX, G0);
@@ -78,6 +82,21 @@ function handbell(F, x, y, a, q) {
   const c = cos(a), n = sin(a), P = (u, v) => [x + (u * c - v * n) * q, y + (u * n + v * c) * q];
   F.piece(poly([P(-1.6, 0), P(1.6, 0), P(3.4, 2.4), P(4, 6.4), P(6, 9.4), P(-6, 9.4), P(-4, 6.4), P(-3.4, 2.4)], { smooth: true }), C.bronze, { bev: 3 }); F.line([P(-4.4, 7), P(4.4, 7)], 'gold1'); F.piece(ell(P(0, 10.4), 1.5 * q, 1.3 * q), irons, { cast: 0 });
 }
+const CLOAK = {
+  odo: { torn: mat('shroud', 2, 3, 5, 6), whole: mat('crimson', 2, 3, 5, 7), band: 'gold2' }, merrin: { torn: mat('slate', 3, 4, 6, 7), whole: mat('cloth', 0, 1, 3, 5), band: 'gold1' }, tamsin: { torn: mat('shroud', 3, 4, 6, 7), whole: mat('moss', 2, 4, 6, 7), band: 'gold3' },
+};
+// The near shoulder: Odo's is half a bell riveted on, Merrin's wax that ran down from the head, Tamsin's three straps of boiled leather.
+const PAD = {
+  odo(F, x, y, g) { const M = g ? C.bronze : irons, q = F.piece(poly([[x - 6.4, y + 3], [x - 5.4, y - 2.4], [x - 1, y - 5], [x + 3.4, y - 3], [x + 4.6, y + 2.4], [x - 1, y + 4.4]], { smooth: true }), M, { bev: 3 }); F.piece(chain([[x - 6.4, y + 3, 0.9], [x - 1, y + 4.4, 1], [x + 4.6, y + 2.4, 0.9]]), g ? C.gold : rustI, { cast: 0.4 }); F.fold([[x - 3.4, y - 3.4], [x - 4, y + 2.6]], 1, q); },
+  merrin(F, x, y, g) { F.piece(poly([[x - 4.4, y + 2], [x - 4, y - 2.4], [x, y - 3.8], [x + 3.4, y - 2], [x + 3.6, y + 2], [x + 2.4, y + 5.4], [x + 1.2, y + 2.4], [x - 0.6, y + 7], [x - 1.8, y + 2.6], [x - 3.2, y + 4.8]]), C.wax, { bev: 2 }); if (g) candle(F, x - 1, y - 3.4, 2.6, { t: 1 }); },
+  tamsin(F, x, y, g) { for (const [d, w] of [[4.2, 4.2], [1.6, 4.8], [-1.4, 4.4]]) F.piece(poly([[x - w, y + d], [x - w + 0.8, y + d - 3], [x + w - 1.6, y + d - 3.4], [x + w - 0.6, y + d - 0.4], [x, y + d + 1]], { r: 0.6 }), g ? C.leather : C.leatherD, { bev: 1.6 }); F.dot(x - 0.4, y - 2.4, 'gold2'); },
+};
+// What is worn over the skirt: an apron of split hide, strips of prayer cloth, a digger's apron with its pocket.
+const SKIRT = {
+  odo(F, cx, hip, y, s) { const a = F.piece(poly([[cx - 3, hip - 4], [cx + 6, hip - 4], [cx + 7 - s, y - 1], [cx + 3.4 - s, y + 2], [cx + 1.6 - s, y - 1.4], [cx - 1 - s, y + 1.4], [cx - 3.6 - s, y - 2]]), C.leatherD, { bev: 2 }); F.line([[cx - 2, hip - 2], [cx + 5.6, hip - 2]], 'wood3', a); for (const u of [0.3, 0.6]) F.dot(cx + 1.6, hip + (y - hip) * u, 'iron1', a); F.piece(chain([[cx - 7, hip - 4, 1.3], [cx, hip - 3, 1.4], [cx + 7.4, hip - 4, 1.3]]), C.leather); F.piece(rect(cx + 1, hip - 5.4, 3.4, 3.4), C.bronze, { cast: 0 }); F.dot(cx + 2.4, hip - 4, 'outline'); },
+  merrin(F, cx, hip, y, s) { for (const [d, l, c] of [[-4, 0.7, 'crimson3'], [0.4, 0.95, 'gold2'], [4.6, 0.75, 'crimson3']]) { const b = hip + (y - hip) * l, q = F.piece(poly([[cx + d - 1.5, hip - 3], [cx + d + 1.7, hip - 3], [cx + d + 1.9 - s * l, b], [cx + d - s * l, b + 1.6], [cx + d - 1.7 - s * l, b]]), C.cream, { bev: 1 }); F.dot(cx + d - s * l * 0.8, b - 3, c, q); F.dot(cx + d - s * l * 0.8, b - 4, c, q); F.dot(cx + d + 1 - s * l * 0.8, b - 4, c, q); F.dot(cx + d - 1 - s * l * 0.8, b - 4, c, q); F.dot(cx + d - s * l * 0.8, b - 5, c, q); } },
+  tamsin(F, cx, hip, y, s) { const a = F.piece(poly([[cx - 4, hip - 3], [cx + 6.4, hip - 3], [cx + 7 - s, y], [cx + 1 - s, y + 1.4], [cx - 5 - s, y]]), C.linenD, { bev: 2 }); F.piece(chain([[cx + 1.6 - s * 0.4, hip - 1.4, 1.1], [cx + 1.6 - s * 0.4, hip + 4, 1.1]]), C.wood); F.piece(rect(cx - 1.4 - s * 0.4, hip + 2.4, 6, 4.6), C.linenD, { on: a, line: 'outline' }); },
+};
 const GROWN = {
   odo(F, bx, sh, cx, hip) { F.piece(poly([[bx - 9.6, sh - 2], [bx - 5, sh - 3], [cx + 8, hip - 3], [cx + 4, hip - 1]]), mat('crimson', 3, 4, 6, 7), { bev: 2 }); F.line([[bx - 7, sh - 1], [cx + 6, hip - 3]], 'crimson3'); }, // the ringers' sash
   merrin(F, bx, sh, cx, hip, t) { // a mantle of wax, and the book on the belt

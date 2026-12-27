@@ -91,7 +91,7 @@ export default {
     burst: () => [0, 1, 2, 3].map(EN.burst),
     smoke: () => [0, 1, 2, 3].map(EN.smoke),
     thurible: () => [0, 1].map(EN.thurible), ...Object.fromEntries(AR.CENSERS.map((k) => [`thurible_${k}`, () => [0, 1].map((i) => AR.censer(k, i))])),
-    shard: () => [0, 1, 2, 3].map(AR.shard), shardbolt: () => [AR.shardBolt()], crystal: turns((i) => EN.crystal(i)), crystalbolt: turns((i) => EN.crystal(i, true)),
+    shard: () => [0, 1, 2, 3].map(AR.shard), shardbolt: () => [AR.shardBolt()], crystal: turns((i) => EN.crystal(i)), crystalbolt: turns((i) => EN.crystal(i, true)), crystalbig: turns((i) => AR.bigShard(i)), ...Object.fromEntries(AR.SHARD_LOOKS.map((k) => [`crystalbig_${k}`, turns((i) => AR.premiumBig(i, k))])),
     ...Object.fromEntries(AR.SHARD_LOOKS.flatMap((k) => [[`crystal_${k}`, turns((i) => AR.premiumShard(i, k, false))], [`crystalbolt_${k}`, turns((i) => AR.premiumShard(i, k, true))]])),
     ...Object.fromEntries(AR.DAGGER_LOOKS.map((k) => [k === 'plain' ? 'vdagger' : `vdagger_${k}`, turns((i) => AR.dagger(i, k))])),
     flask: () => [IC.flask()],

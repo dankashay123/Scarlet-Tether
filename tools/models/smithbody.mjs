@@ -5,11 +5,13 @@
 // blink), so the helpers in base.mjs work here.
 // weapon: how far the sword has grown (0, 1, 2); layer: draw the whole figure, keep only the sword (sheet smithw);
 // two: both hands on the grip (the default; the near hand's target is worked out); carry: the near hand alone holds it.
-import { Fig, chain, ell, poly, rect, ring, mat, glow, pleats, C, leg, hand as handP, cape as capeP, joint, sin, cos, PI, lerp, hyp } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, ring, mat, tone, glow, pleats, C, leg, hand as handP, cape as capeP, joint, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { HM, SKINS, OX, OY } from './hero.mjs';
 
 const M = (n) => { const m = typeof n === 'string' ? HM[n] : n; if (!m) throw new Error(`smith: no material ${n}`); return m; };
 const BLOOD = mat('blood', 0, 1, 3, 5, 7, { shiny: 1, bright: 1 }), HOT = glow('blood', 0, 1, 3), COAL = mat('ink', 5, 4, 3, 1), DARK = mat('iron', 3, 5, 6, 7, 8, { shiny: 1 });
+// Round 235: the class's own metals and cloth: blackened plate with a bright edge, a cloak the colour of dying coals, its hem still alight.
+const FORGED = mat('iron', 1, 3, 5, 6, 8, { shiny: 1 }), SOOT = mat('iron', 3, 5, 6, 7, 8, { shiny: 1 }), COALS = tone('roof', 'ember3', 'blood2', 'roof2', 'roof3', 'roof4'), EMBERS = tone('ember', 'ember1', 'ember2', 'ember3', 'ember4', 'roof3');
 // What each skin's sword is made of: iron the blade itself, cr the blood round it, core the light in it, edge the bright line, haft
 // the grip, band guard and pommel. kind: crack (heat runs through it), block (an executioner's broad square end), thorn (barbed),
 // cage (bands of metal hold it), hook (a hook at the back of the tip, chain at the pommel).
@@ -60,7 +62,7 @@ export function greatsword(F, g, a, size, W, len = REACH[size]) {
 }
 
 const RIM = { gold: ['gold1', 'gold3'], iron: ['iron1', 'iron4'], rust: ['ember1', 'roof2'], leather: ['wood1', 'wood4'], horn: ['bone1', 'bone4'], violet: ['violet0', 'violet3'], shardGlow: ['violet0', 'violet3'], silver: ['iron0', 'iron3'], smoulder: ['ember0', 'ember3'], roseGlow: ['rose0', 'rose3'], psyGold: ['gold0', 'gold2'], vial: ['flame0', 'flame2'] };
-export const SMITH = { apron: 'leather', robe: 'inkRobe', robeDark: 'void', hood: 'helm', cowl: 'potIron', cape: 'rustDark', capeHem: 'char', trim: 'bronze', tabard: 'leather', cross: 'bronze', hose: 'ink', boot: 'potIron', brace: 'potIron', door: 'iron', lamp: HOT, lampC: ['blood0', 'blood1', 'blood2'] };
+export const SMITH = { apron: 'leather', robe: 'inkRobe', robeDark: 'void', hood: SOOT, cowl: FORGED, cape: COALS, capeHem: EMBERS, trim: C.gold, tabard: 'leather', cross: 'bronze', hose: 'ink', boot: SOOT, brace: SOOT, door: 'iron', lamp: HOT, lampC: ['blood0', 'blood1', 'blood2'] };
 
 export function smithModel(pose = {}) {
   const { bob = 0, legs = 0, lift = [0, 0], bend = [0, 0], cape = 0, lean = 0, blink = false, skin = null, swing = -0.9, fh = [4, 9, 3], bh: bhT = null, ph = null, nod = [0, 0], weapon = 0, layer = false, noWeapon = false, two = true, carry = false } = pose;
@@ -96,16 +98,17 @@ export function smithModel(pose = {}) {
   for (const [side, sw, up, kb] of [[-1, legX[0], lift[0], bend[0]], [1, legX[1], lift[1], bend[1]]]) {
     const an = [cx + side * 1.2 + sw, g0 - 2.8 - up], hp = [cx + side * 2.9 + X * 0.3, 45 + B], sf = side < 0 ? 1 : 0;
     const kn = leg(F, hp, an, { thigh: M(K.hose), boot: M(K.boot), shin: M(K.hose), foot: M(K.boot), r: [3.7, 3, 2.3], len: [9.9 + kb * 0.4, 9.9 + kb * 0.4], shift: sf, toe: 5.4, top: 0.1, sole: SK?.soles ? 'ember0' : undefined });
-    F.piece(poly([[kn[0] - 2.6, kn[1] - 1.4], [kn[0] + 0.6, kn[1] - 3.4], [kn[0] + 3.4, kn[1] - 0.8], [kn[0] + 1.6, kn[1] + 2.4], [kn[0] - 1.6, kn[1] + 2]]), plate, { shift: sf, bev: 1.6 }); F.line([[an[0] - 1.8, an[1] - 2.8], [an[0] + 1.8, an[1] - 2.8]], sf ? 'outline' : 'iron4');
+    F.piece(poly([[kn[0] - 2.6, kn[1] - 1.4], [kn[0] + 0.6, kn[1] - 3.4], [kn[0] + 3.4, kn[1] - 0.8], [kn[0] + 1.6, kn[1] + 2.4], [kn[0] - 1.6, kn[1] + 2]]), plate, { shift: sf, bev: 1.6 }); F.piece(chain([[an[0] - 2.4, an[1] - 3, 0.7], [an[0] + 2.2, an[1] - 3, 0.7]]), trim, { shift: sf, cast: 0 }); if (!sf) F.line([lerp(kn, an, 0.25), lerp(kn, an, 0.66)].map((v) => [v[0] - 1.2, v[1]]), 'iron2');
   }
   const pan = (x0, x1, y1, dx, sf) => { const id = F.piece(poly([[cx + x0 + X * 0.6, wY - 1], [cx + x1 + X * 0.6, wY - 1], [cx + x1 * 1.7 + dx, hY + y1 * 0.4], [cx + (x0 + x1) * 0.85 + dx, hY + y1], [cx + x0 * 1.75 + dx, hY - 0.6]]), rm, { shift: sf, bev: 2.4, tex: pleats(cx + (x0 + x1) / 2 * 1.3 + dx, wY, hY + 1, Math.abs(x1 - x0) / 2, Math.abs(x1 - x0) * 0.9, 3, 0.15) }); return id; };
   pan(2.4, 5.8, 0.6, -sway * 0.7, 1); pan(-6, -0.4, 1.2, -sway * 1.2, 0);
   // The leather apron between them, scorched at the foot.
   const sx = cx + 1.7 + X * 0.6, fl = 53.6 + oy + bob * 0.4, dx = -sway * 1.4, A = F.piece(poly([[sx - 3.4, wY], [sx + 3.4, wY], [sx + 4.4 + dx * 0.5, wY + 7], [sx + 4.4 + dx, fl - 1.8], [sx + 2.4 + dx, fl - 0.4], [sx + 1 + dx, fl - 1.8], [sx - 0.6 + dx, fl + 0.8], [sx - 2.4 + dx, fl - 0.8], [sx - 4 + dx, fl - 0.2], [sx - 4.2 + dx * 0.5, wY + 7]]), M(K.apron), { bev: 2.4 });
-  F.fold([[sx - 0.6, wY + 3], [sx - 1.2 + dx, fl - 1]], 1, A); if (!premium) for (const [x, y] of [[-3, 9], [-2, 10], [1.6, 9.4], [2.6, 8.4], [0, 10.6], [-1, 11]]) F.dot(sx + x + dx * 0.9, wY + y, 'wood8', A);
+  F.fold([[sx - 1.6, wY + 3], [sx - 2.4 + dx, fl - 1]], 1, A); if (!SK) { const mx = sx + 0.6 + dx * 0.45; for (const y of [3.6, 6, 8.4]) { F.dot(sx - 3.6 + dx * y / 11, wY + y, 'gold2', A); F.dot(sx + 3.4 + dx * y / 11, wY + y, 'gold3', A); } F.line([[mx - 1, wY + 3.6], [mx + 1, wY + 3.6]], 'gold1', A); F.line([[mx, wY + 3.6], [mx, wY + 8]], 'gold2', A); } if (!premium) for (const [x, y] of [[-3, 9], [-2, 10], [1.6, 9.4], [2.6, 8.4], [0, 10.6], [-1, 11]]) F.dot(sx + x + dx * 0.9, wY + y, 'wood8', A);
   // ---- the breastplate, drawn in at the waist; a ridge down its middle and three slits with the fire behind them
   const ch = F.piece(poly([[cx - 8 + X, 30.6 + B], [cx - 4 + X, 27 + B], [cx + 5 + X, 27 + B], [cx + 8 + X, 30.6 + B], [cx + 7.4 + X * 0.95, 35 + B], [cx + 5.4 + X * 0.8, 39.4 + B], [cx + 1.8 + X * 0.8, 41 + B], [cx - 5 + X * 0.8, 39.2 + B], [cx - 7.2 + X * 0.95, 35 + B]], { r: 0.6 }), plate, { bev: 3.6 }); J.furnace = [cx + 1.6 + X, 35.6 + B];
-  { const f = J.furnace, [a, b, c] = K.lampC; for (const [y, l, r] of [[-2.6, -3.4, 3], [0, -2.8, 2.4], [2.6, -1.8, 1.4]]) { F.line([[f[0] + l, f[1] + y - 1], [f[0] + r, f[1] + y - 1]], 'outline', ch); F.line([[f[0] + l, f[1] + y], [f[0] + r, f[1] + y]], c, ch); F.line([[f[0] + l + 1, f[1] + y], [f[0] + r - 1, f[1] + y]], b, ch); F.dot(f[0] - 0.4, f[1] + y, a, ch); } }
+  { const f = J.furnace, [a, b, c] = K.lampC; F.piece(ell([f[0], f[1]], 4.9, 4.3), trim, { bev: 1.2, cast: 0 }); F.piece(ell([f[0], f[1]], 3.7, 3.2), COAL, { flat: true, cast: 0, line: false }); // a round door in the breast, three bars, the fire behind them
+    for (const [y, w] of [[-2, 1.8], [-1, 2.8], [0, 3.2], [1, 2.8], [2, 1.8]]) F.line([[f[0] - w, f[1] + y], [f[0] + w, f[1] + y]], y < 0 ? c : b); F.line([[f[0] - 1.6, f[1] + 1], [f[0] + 1.6, f[1] + 1]], a); F.dot(f[0] - 0.5, f[1], a); for (const x of [-2, 0.4, 2.6]) F.line([[f[0] + x, f[1] - 2.4], [f[0] + x, f[1] + 2.4]], 'outline'); }
   F.piece(poly([[cx - 5.2 + X * 0.8, 39 + B], [cx + 5.6 + X * 0.8, 39.2 + B], [cx + 5.4 + X * 0.7, wY + 0.6], [cx - 5.2 + X * 0.7, wY + 0.6]]), rm, { shift: 1, cast: 0 });
   // ---- belt, buckle, a pouch and the tongs
   F.piece(chain([[cx - 5.8 + X * 0.8, wY, 1.4], [cx + X * 0.8, wY + 0.7, 1.45], [cx + 5.8 + X * 0.8, wY, 1.4]]), C.leatherD); F.piece(rect(sx - 1.8, wY - 1.1, 3.6, 3.2), trim, { cast: 0 }); F.dot(sx - 0.4, wY + 0.2, 'outline');
@@ -115,21 +118,24 @@ export function smithModel(pose = {}) {
   // Round 234: the cloak is gathered round the neck, held by a boss: over the shoulder plates while the sword trails, under the arms in a blow.
   const cowl = () => { const y = 29 + B, x = cx + X, g = F.piece(poly([[x - 6.4, y - 1.8], [x - 3, y - 3], [x + 4, y - 3], [x + 7.6, y - 1.8], [x + 7.2, y + 0.8], [x + 4.6, y + 2.8], [x + 1.4, y + 4.4], [x - 1.6, y + 3.8], [x - 5, y + 2.2], [x - 7, y + 0.4]], { r: 0.6 }), M(K.cape), { bev: 1.6 });
     F.fold([[x - 5.6, y + 0.4], [x - 1, y + 2.2], [x + 4, y + 1]], 1, g); F.fold([[x - 4.6, y - 1.4], [x + 0.4, y + 0.2], [x + 6, y - 1]], 1, g); F.piece(ell(x + 1.4, y + 3.6, 1.5, 1.5), trim, { cast: 0 }); };
-  if (!carry && !noWeapon) cowl();
   F.piece(poly([[hx - 5.4, hy + 5.6], [hx + 5.4, hy + 6], [hx + 7, hy + 10.4], [hx + 0.6, hy + 12.4], [hx - 7.6, hy + 10.2]], { r: 0.6 }), C.inkD, { bev: 1.8 }); // mail round the neck
-  const hm = M(K.hood), helm = F.piece(poly([[hx - 4.4, hy + 6.2], [hx - 6.2, hy + 1.6], [hx - 6.2, hy - 3.6], [hx - 4, hy - 7.4], [hx + 0.4, hy - 10], [hx + 4.4, hy - 7.2], [hx + 6.4, hy - 3.2], [hx + 6.6, hy + 1.6], [hx + 5, hy + 5.4], [hx + 2.2, hy + 7.8], [hx - 1.4, hy + 7.6]], { r: 0.4 }), hm, { bev: 4.4 });
-  const fc = [hx + 2, hy + 0.6]; J.fc = fc; // the door: arched, hinged at the back, coming to a point at the chin
-  F.piece(poly([[fc[0] - 4.4, fc[1] - 3.6], [fc[0] + 4.2, fc[1] - 3.6], [fc[0] + 4.4, fc[1] + 1.4], [fc[0] + 1.4, fc[1] + 6.4], [fc[0] - 1.4, fc[1] + 6.4], [fc[0] - 4.2, fc[1] + 2.6]]), M(K.door), { bev: 1.4, cast: 0, shift: premium ? 0 : 1 });
-  F.piece(rect(fc[0] - 3.4, fc[1] - 2.4, 6.8, 4.6), COAL, { flat: true, cast: 0 });
-  { const [a, b, c] = blink ? ['ink2', 'ink1', 'ink1'] : K.lampC; for (let i = 0; i < 6; i++) { const x = fc[0] - 2.8 + i; F.dot(x, fc[1] + 1.4, i % 3 === 1 ? a : b); F.dot(x, fc[1] + 0.4, i > 0 && i < 5 ? a : b); F.dot(x, fc[1] - 0.6, i % 2 ? b : c); F.dot(x, fc[1] - 1.6, c); } }
-  for (const x of [-1.8, 1.2]) F.line([[fc[0] + x, fc[1] - 2], [fc[0] + x, fc[1] + 1.4]], 'iron7');
-  F.piece(chain([[hx - 6, hy - 3.6, 0.7], [hx + 0.2, hy - 4, 0.75], [hx + 6.2, hy - 3.6, 0.7]]), trim, { cast: 0 }); F.line([[hx + 0.8, hy - 9.4], [hx + 1.6, hy - 5.4]], 'iron6', helm); F.line([[hx - 0.2, hy - 9], [hx + 0.6, hy - 5.4]], 'iron2', helm); // brow band, the ridge
+  const over = !carry && !noWeapon && fh[1] > -4; if (!carry && !noWeapon && !over) cowl();
+  // Round 235: a taller, darker helm; the nails the smith made stand out of its ridge like a mane.
+  const hm = M(K.hood), h = (x, y) => [hx + x * 1.12, hy + 5 + (y - 5) * 1.12];
+  if (SK ? SK.crest : true) for (const [x, y, a, l] of [[-6, -1.4, -3.02, 6.4], [-5.2, -5.4, -2.72, 8.4], [-2.6, -8, -2.36, 9.6], [1, -9, -1.98, 9]]) { const p = h(x, y), n = [-sin(a), cos(a)], id = F.piece(poly([[p[0] - n[0] * 1.9, p[1] - n[1] * 1.9], [p[0] + cos(a) * l, p[1] + sin(a) * l], [p[0] + n[0] * 1.9, p[1] + n[1] * 1.9]]), SK && SK.crest !== true ? SK.crest : C.steel, { cast: 0 }); F.fold([[p[0] + n[0] * 0.6, p[1] + n[1] * 0.6], [p[0] + cos(a) * l * 0.7, p[1] + sin(a) * l * 0.7]], 2, id); }
+  const helm = F.piece(poly([h(-4.4, 6.2), h(-6.2, 1.6), h(-6.2, -3.6), h(-4, -7.4), h(0.4, -10), h(4.4, -7.2), h(6.4, -3.2), h(6.6, 1.6), h(5, 5.4), h(2.2, 7.8), h(-1.4, 7.6)], { r: 0.4 }), hm, { bev: 4.4 });
+  const fc = [hx + 2.2, hy]; J.fc = fc; // the door: arched, hinged at the back, coming to a point at the chin
+  F.piece(poly([[fc[0] - 5, fc[1] - 4.2], [fc[0] + 4.6, fc[1] - 4.2], [fc[0] + 4.8, fc[1] + 1.6], [fc[0] + 1.6, fc[1] + 7.4], [fc[0] - 1.6, fc[1] + 7.4], [fc[0] - 4.8, fc[1] + 3]]), M(K.door), { bev: 1.6, cast: 0, shift: premium ? 0 : 1 });
+  F.piece(rect(fc[0] - 4, fc[1] - 3, 8, 5.6), COAL, { flat: true, cast: 0 });
+  { const [a, b, c] = blink ? ['ink2', 'ink1', 'ink1'] : K.lampC; for (let i = 0; i < 7; i++) { const x = fc[0] - 3.4 + i; F.dot(x, fc[1] + 1.8, i % 3 === 1 ? a : b); F.dot(x, fc[1] + 0.8, i > 0 && i < 6 ? a : b); F.dot(x, fc[1] - 0.2, i % 2 ? b : c); F.dot(x, fc[1] - 1.2, c); } }
+  for (const x of [-2.2, 1.6]) F.line([[fc[0] + x, fc[1] - 2.6], [fc[0] + x, fc[1] + 2]], 'iron7'); F.dot(fc[0] - 4.4, fc[1] - 3, 'iron1'); F.dot(fc[0] - 4.4, fc[1] + 2, 'iron1');
+  F.piece(chain([[...h(-6, -3.8), 0.8], [...h(0.2, -4.4), 0.85], [...h(6.2, -3.8), 0.8]]), trim, { cast: 0 }); F.line([h(0.8, -9.2), h(1.6, -5.4)], 'iron7', helm); F.line([h(-0.2, -8.8), h(0.6, -5.4)], 'iron2', helm); F.line([h(-5.6, -3), h(-5.6, 1.4)], 'iron3', helm); // brow band, the ridge, the light on its back
   if (SK && SK.head) SK.head(J);
   if (!carry) sword();
   // ---- the shoulders: three plates one under the other, sweeping out and down from the neck to a point
   const pad = (m, sf, k) => { const c = cx + X + (m < 0 ? bs[0] - cx - X + 7.8 : 0), y = 30.6 + B, p = (x, v) => [c + m * x * k, y + v];
-    for (let i = 2; i >= 0; i--) { const o = i * 2.6, t = i * 0.5, id = F.piece(poly([p(4 + t, -3.6 + o), p(8.4, -4 + o), p(12 - t, -1.4 + o), p(14.2 - i * 1.6, 1.4 + o), p(11 - t, 2.4 + o), p(7.6, 1.4 + o), p(4 + t, 1 + o)], { r: 0.5 }), plate, { shift: sf, bev: 2 }); if (i === 0) { if (rimC) F.line([p(4, 0.8), p(7.6, 1.2), p(11, 2.2), p(13.6, 1.4)], rimC[sf], id); F.dot(...p(7.4, -1.4), 'outline'); } } };
-  arm(fs, hd, true, sideOf(fs, hd, -0.25)); pad(1, 1, 0.86); if (!near) arm(bs, bh, false, sideOf(bs, bh, -0.3)); pad(-1, 0, 1); if (carry || noWeapon) cowl();
+    for (let i = 2; i >= 0; i--) { const o = i * 2.6, t = i * 0.5, id = F.piece(poly([p(4 + t, -3.6 + o), p(8.4, -4 + o), p(12 - t, -1.4 + o), p(14.2 - i * 1.6, 1.4 + o), p(11 - t, 2.4 + o), p(7.6, 1.4 + o), p(4 + t, 1 + o)], { r: 0.5 }), plate, { shift: sf, bev: 2 }); if (i === 0) { if (rimC) F.line([p(4, 0.8), p(7.6, 1.2), p(11, 2.2), p(13.6, 1.4)], rimC[sf], id); F.dot(...p(8.4, -1.6), 'outline'); } } };
+  arm(fs, hd, true, sideOf(fs, hd, -0.25)); pad(1, 1, 0.86); if (over) cowl(); if (!near) arm(bs, bh, false, sideOf(bs, bh, -0.3)); pad(-1, 0, 1); if (carry || noWeapon) cowl();
   if (SK && SK.hand) SK.hand(J);
   let mask = null; if (layer) { mask = new Uint8Array(F.px.length); for (let i = 0; i < mask.length; i++) mask[i] = (F.id[i] > w0 && F.id[i] <= w1) || (F.ln[i] > w0 && F.ln[i] <= w1) ? 1 : 0; }
   const out = F.frame(cx, g0); if (mask) for (let i = 0; i < mask.length; i++) if (!mask[i]) out.px[i] = -1;

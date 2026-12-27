@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-27, after round 234 (build 234 on `master`). Read
+Last updated 2026-12-27, after round 235 (build 235 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -16,6 +16,7 @@ its table is in. The owner has not played it yet: expect wishes about how it fee
 **Round 233** gave the Bloodsmith a story of three quests, levelled the full sets of all four classes and searched the best builds again, redrew the class with a greatsword and added a portal home on the pause screen. **The owner asked not to be
 asked about payments** (what the pet shop is waiting for) until they bring them up: never put them among the suggestions.
 **Round 234** drew the Saint, the Vesper and the Anchoress anew to the Bloodsmith's level (a `kit` for each class) and made the greatsword's swings bigger.
+**Round 235** polished the Bloodsmith (helm, furnace, all rites), gave the Vesper and the Anchoress finishing hits and redrew the people of Vael and the prisoners. The owner put off a **Summoner class** until the Bloodsmith is polished: it may be offered again. Round 236 is to add a fifth Stratum below the Hollow Below.
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
 
@@ -1071,6 +1072,11 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 235 (build 235), the Bloodsmith polished, heavier blows, the people of Vael:** (1) The Bloodsmith: a bigger helm with a crest of nails and a barred door, a forged
+  mantle, a cloak like coals; all 18 rites drawn anew (thorns, gouts, rivers and pools of blood, plates, the effigy) and recoloured for premium skins. (2) The Vesper's cuts leave
+  wide crescents and every third attack is a cross of both blades; the Anchoress's shards trail ice and every tenth is a great one. Measured with `play.cjs`: within 10% of build 234.
+  (3) The 16 people of Vael have mantles, capes, hood rims, pouches, boots; Odo, Merrin and Tamsin have cloaks, shoulder pieces and aprons, finer ones once their story is told.
+  (4) Fixed: Old Barnaby stood hidden behind the Offering Wall; halos cut off on the New Character cards.
 - **Round 234 (build 234), the classes level in looks:** (1) The Saint, the Vesper and the Anchoress drawn anew on the same body and the same
   frames: steel shoulders, knees and shins, a stole and a case of bolts; a leather spaulder, a laced cuirass, wound straps, a thigh knife and a
   scarf with two tails; a laced bodice, a collar, a circlet and a stitched hem. Every set has its own metal or leather. The near arm swings while they walk
