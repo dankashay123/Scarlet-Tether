@@ -184,7 +184,8 @@ Object.assign(W, {
   bScale: (F) => { anvilS(F, 20, 27, 1.25); for (const [x, y, s] of [[6, 14, 3], [12, 8, 2.6], [20, 14, 3.4], [20, 4, 2.2]]) plateS(F, x, y, s, s * 1.1); for (const [x, y] of [[9, 20], [14, 18]]) F.dot(x, y, 'ember1'); },
   bStoke: (F) => { flame(F, 13, 30, 4.4, C.ember); flame(F, 20, 31, 6.4, FIRE); F.piece(rect(4, 32, 32, 4, 0.6), C.ironD); for (const x of [8, 14, 20]) F.piece(rect(x - 1, 27, 2, 10, 0.4), C.iron, { cast: 0 }); },
   bThrift: (F) => { F.piece(poly([[20, 3], [9, 12], [6, 23], [11, 33], [20, 37], [29, 33], [34, 23], [31, 12]]), mat('slate', 1, 3, 5, 7), { bev: 3 }); F.piece(poly([[8, 25], [32, 25], [28.4, 32], [20, 35], [11.6, 32]]), bloodM, { cast: 0 }); F.line([[8, 24], [32, 24]], 'blood0'); F.piece(rect(15, 1.6, 10, 4, 0.8), C.wood); },
-  bSpatter: (F) => { for (const [a, l] of [[-PI / 2, 17], [-2.1, 16], [-2.7, 15], [2.9, 14], [2.2, 14]]) nail(F, at([20, 22], a)(4), a, l, 1.4, bloodM); F.piece(ell([20, 22], 5.4, 5), bloodM); F.dot(18, 19, 'white'); },
+  bRun: (F) => { for (const [x, y0, y1, m] of [[4.4, 15, 31, C.goreD], [9.8, 9, 28, bloodM]]) F.piece(poly([[x + 1.4, y0], [x + 2.6, (y0 + y1) / 2], [x + 0.6, y1], [x - 1, (y0 + y1) / 2]]), m, { cast: 0 }); gsword(F, [20, 37], -PI / 2, 35, 2.2); }, // round 237
+  bSpatter: (F) => { for (const [a, l] of [[-2.75, 17], [-2.35, 21], [-1.95, 25], [-PI / 2, 29]]) nail(F, at([20, 35], a)(5), a, l, 1.5, bloodM); pool(F, 20, 35, 11, 3.2, C.goreD); }, // round 237: a fan of nails (the old ball of blood read as a face)
 });
 for (const id in W) addPic(id, W[id]);
 for (const id in TOOL) for (const t of ['n', 'm', 'a', 'b']) addPic(id + (t === 'n' ? '' : '_' + t), (F) => TOOL[id](F, t));

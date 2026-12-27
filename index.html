@@ -330,6 +330,7 @@ const HERO_TEXT_A = [
 ];
 // The Bloodsmith's (round 232): a greatsword and bellows, blows for bolts, Surge for Zeal.
 const HERO_TEXT_B = [
+  ['POOLS FROM YOUR RITES ARE TWICE AS WIDE.', 'THE BLOOD OF BOILING STRIDE SPREADS 60% WIDER.'], ['CHAINS AND SHACKLES HOLD 2 S LONGER.', 'THE BLOOD LEASH, THE RED CHAINS AND THE FIELD OF NAILS HOLD 2 S LONGER.'], ['YOUR FIRE TRAILS BURN TWICE AS HOT.', 'FIRE TRAILS AND THE BLOOD OF BOILING STRIDE HURT TWICE AS MUCH.'],
   ['THE CROSSBOW OR MACE IS 25% SLOWER AND HITS TWICE AS HARD.', 'THE GREATSWORD IS 25% SLOWER AND HITS TWICE AS HARD.'], ['BOLTS PIERCE ONE MORE FOE AND SPLIT AT THE LAST.', 'SWINGS REACH 15% FARTHER.'], ['BOLTS PIERCE ONE MORE FOE.', 'SWINGS REACH 8% FARTHER.'], ['NAILS PIERCE ONE MORE FOE.', 'SWINGS REACH 8% FARTHER.'],
   ['THE CROSSBOW FIRES ONE MORE NAIL.', 'THE SWORD SWINGS WIDER AND HITS 10% HARDER.'], ['EVERY 10TH BOLT DEALS X3 AND PIERCES EVERY FOE.', 'EVERY 10TH SWING DEALS X3.'],
   ['THE FIRST BOLT TO HIT A FOE DEALS', 'YOUR FIRST SWING ON A FOE DEALS'], [/THE CROSSBOW FIRES/g, 'THE SWORD SWINGS'], [/\bBOLTS (SLOW|SET|DEAL|BURST)\b/g, 'SWINGS $1'], [/\b(\d+)(ST|ND|RD|TH) BOLT\b/g, '$1$2 SWING'],
@@ -2238,7 +2239,7 @@ const STORY_USE = [
   { stone: 'p_check', wall: 2, fire: 0, tone: 'violet', bay(B) { B.type = 'robe'; }, lay(Q) { for (const y of [-5, 6]) { Q.two('statue', 9, y); Q.two('candelabra', 12, y); } } },
 ];
 const USES = { 1: ['chapel', 'store', 'crypt', 'refectory', 'books', 'cells', 'gallery', 'cistern', 'dorter'], 2: ['chapel', 'store', 'crypt', 'books', 'gallery', 'cistern', 'cells'], 3: ['charnel', 'crypt', 'chapel', 'cells', 'gallery', 'books'], 4: ['robes', 'coffins', 'gallery', 'crypt', 'chapel', 'books'], 5: ['grove', 'hives', 'pressroom', 'nursery', 'fruitstore', 'staked'], u: ['crypt', 'chapel', 'gallery'] };
-const RARE_LOOK = { rare_chapel: { stone: null, wall: 0, fire: 1 }, rare_library: { stone: 'p_board', wall: 3, fire: 1, bay(B, D) { B.type = 'bare'; D.wall(B, 'books'); } }, rare_furnace: { stone: 'p_sett', wall: 1, fire: 1, bay(B) { B.type = B.rank % 2 ? 'graves' : 'skulls'; } }, rare_robes: { stone: 'p_check', wall: 2, fire: 0, bay(B) { B.type = 'robe'; } }, rare_grave: { stone: null, wall: 0, fire: 2 } };
+const RARE_LOOK = { rare_chapel: { stone: null, wall: 0, fire: 1 }, rare_library: { stone: 'p_board', wall: 3, fire: 1, bay(B, D) { B.type = 'bare'; D.wall(B, 'books'); } }, rare_furnace: { stone: 'p_sett', wall: 1, fire: 1, bay(B) { B.type = B.rank % 2 ? 'graves' : 'skulls'; } }, rare_shed: { stone: null, wall: 0, fire: 1 }, rare_robes: { stone: 'p_check', wall: 2, fire: 0, bay(B) { B.type = 'robe'; } }, rare_grave: { stone: null, wall: 0, fire: 2 } };
 // Which use each room has: the special ones by their type, the rest from a shuffled list, so none comes twice before all came once.
 function useRooms(rooms, seed, st, far) {
   const L = USES[st].map((u, i) => [whash(seed, i, 224), u]).sort((a, b) => a[0] - b[0]).map((q) => q[1]); let k = 0;
@@ -9872,7 +9873,7 @@ function eventsPick(seed, S, bare) {
   for (let k = 0; have < want && k < 3; k++, have++) { let L = Object.keys(EV).filter(free); const M = L.filter((id) => !last.includes(id)); if (M.length) L = M; else if (have) break; if (!L.length) break; let x = whash(seed, 226, 2 + k) * L.reduce((a, id) => a + EV[id][0], 0); out.push(L.find((id) => (x -= EV[id][0]) < 0) || L[0]); }
   if (!week) SAVE.evLast = out.slice(); return out;
 }
-const RARE_OF = { 1: 'chapel', 2: 'library', 3: 'furnace', 4: 'robes', 5: 'robes' };
+const RARE_OF = { 1: 'chapel', 2: 'library', 3: 'furnace', 4: 'robes', 5: 'shed' };
 function rareFor(seed, S, strat) {
   if (S) return S.rare ? S.rare.id : null; if (tut.on || game.buildRegion || game.buildUnder || game.nextVigil || game.nextCell || game.nextYard || game.nextStory != null) return null;
   return game.nextRare || game.buildEvs.includes('rare') ? RARE_OF[strat] || null : null;
@@ -9967,6 +9968,20 @@ const RARE = {
     touch(M, p) { sfx('breath', { vol: 1.4, rate: 0.7, gap: 0 }); RARE.robes.fall(p); if (p !== M.one) { M.n++; game.run.rare.n = M.n; M.glow = 1; const n = 1 + (M.n > 2 ? 1 : 0); for (let k = 0; k < n; k++) M.foes.push(digUp('husk', p.x + k * 18 - 6, p.y - 2, 0.35 + k * 0.2, { room: M.room.id })); if (M.n === 1) rareSay('SOMETHING WAS KNEELING THERE. LOOK AT THEIR SHADOWS.'); return; }
       const lost = M.n; M.glow = 2.4; sfx('knell', { vol: 1, rate: 0.5, gap: 0 }); game.shake = Math.max(game.shake, 5); for (const q of M.L) if (!q.gone) RARE.robes.fall(q); rings.push({ x: M.x, y: M.y, t: 0, max: 1, r: 170, color: '154,106,230' }); rarePay(M, p.x, p.y + 10, () => { maybeTear(p.x, p.y + 10, lost ? 0.15 : 0.4); if (!lost) dropLoot(p.x, p.y + 10, { item: 1, itemBoost: 4 }); }); rareSay(lost ? 'THE EMPTY ROBE GIVES UP WHAT IT KEPT.' : 'YOU CHOSE RIGHT THE FIRST TIME. IT GIVES YOU MORE.'); },
     tick(M, dt) { M.glow = Math.max(M.st === 'done' ? 0 : 0.25, (M.glow || 0) - dt * 0.6); if (!LOWFX && rng() < dt * 5) vemit(M.x + rand(-34, 34), M.y + rand(-8, 8), { n: 1, ramp: 'violet', sp: 4, up: 24, life: 1.2, size: 1, glow: 3 }); } },
+  // V (round 237): three young branches grafted on to old stocks. One may be cut, for what it bears; the other two wither, and what fed on it comes up.
+  shed: { name: 'THE GRAFTING SHED', sub: 'CUT ONE OF THE THREE BRANCHES',
+    what: [['CUT: GEM', 'WHAT LAY IN ITS SHADE COMES UP. KILL IT.'], ['CUT: GRAFT', 'IT WAS NOT AN EMPTY ROBE.'], ['CUT: EMBERSTONES', 'THE PICKERS WANT THEIR IRON BACK. KILL THEM.']],
+    lay({ r, X, Y, hw, P, place, lights }) {
+      P('shed', -5, -4, 11, 2); P('stock', -6, 1, 1, 1, { frame: 0 }); P('stock', 0, 4, 1, 1, { frame: 3 }); P('stock', 6, 1, 1, 1, { frame: 6 }); if (hw > 10) for (const s of [-1, 1]) place(r, 'goods', X + (s < 0 ? -hw : hw - 3), Y + 5, 3, 1, { sheet: 'orchard', anim: 'goods', frame: s < 0 ? 0 : 2 });
+      lights.push({ x: (X + 1.5) * TILE, y: (Y - 5.6) * TILE, gy: (Y - 2) * TILE, r: 130, c: 'ember', a: 0.8, flick: 1.2 }, { x: (X + 0.5) * TILE, y: (Y + 3) * TILE, r: 130, c: 'gold', a: 0.4 }); },
+    start(M) { const L = M.L = rareProp('stock').sort((a, b) => a.frame - b.frame), p = rareProp('shed')[0]; if (L.length < 3 || !p) return false; M.p = p; M.x = (room.rareAt.x + 0.5) * TILE; M.y = (room.rareAt.y + 2) * TILE;
+      L.forEach((q, k) => room.interact.push({ x: q.x, y: q.y + 8, r: 30, lift: 112, label: RARE.shed.what[k][0], icon: 'use', hunt: true, get done() { return M.st === 'done' || M.cut != null; }, use() { RARE.shed.cut(M, k); } })); },
+    was(M, k) { M.cut = game.run.rare.pick = k; M.L.forEach((q, i) => { q.frame = i * 3 + (i === k ? 1 : 2); }); M.due = 0.4; }, // a resumed descent: what was cut stays cut
+    cut(M, k) { const q = M.L[k]; RARE.shed.was(M, k); M.due = 0.9; M.at0 = game.time; sfxAt('slash', q.x, q.y, { rate: 0.6, vol: 1.4, gap: 0 }); sfxAt('break', q.x, q.y, { rate: 0.8, vol: 1.2, gap: 0 }); later(0.25, () => sfxAt('breath', M.x, M.y, { rate: 0.55, vol: 1.6, gap: 0 })); game.shake = Math.max(game.shake, 5); gush(q.x, q.y - 48, 26, 22, 'blood', { sp: 80, up: 70 });
+      M.L.forEach((o, i) => { vemit(o.x, o.y - 80, { n: LOWFX ? 8 : 30, ramp: i === k ? 'blood' : 'dust', sp: 34, up: 6, life: 1.4, grav: 46, spread: 18, size: 2, glow: 0 }); }); pfxCrack(q.x, q.y, 5, 'dust'); rareSay(RARE.shed.what[k][1]); persist(); },
+    come(M) { const q = M.L[M.cut], n = curDiff().n, a = M.x, b = M.y; M.x = q.x; M.y = q.y + 10; M.came = true; if (M.cut === 0) rareFoes(M, 5 + Math.ceil(n / 10), 34, 120, ['windfall', 'windfall', 'husk']); else if (M.cut === 1) { M.foes.push(digUp('tiedOne', q.x + 26, q.y + 10, 0.6, { room: M.room.id, tier: 'elite', name: 'THE ONE IN THE BRANCHES', hpK: 1.8 })); rareFoes(M, 2, 60, 110, ['picker']); sfx('elite', { rate: 0.7, gap: 0 }); } else rareFoes(M, 4 + Math.ceil(n / 10), 50, 130, ['picker']); M.x = a; M.y = b; },
+    tick(M, dt) { if (M.st === 'done' || M.cut == null) return; if (M.due > 0) { if (M.at0 != null || Math.hypot(M.x - player.x, M.y - player.y) < 200) M.due -= dt; return; } const q = M.L[M.cut]; if (!M.came) { RARE.shed.come(M); return; } if (!LOWFX && rng() < dt * 5) vemit(q.x + rand(-5, 5), q.y - 56, { n: 1, ramp: 'blood', sp: 8, up: 0, life: 0.8, grav: 160, glow: 0 }); if (!allDown(M.foes)) return;
+      const x = q.x, y = q.y + 16, k = M.cut, n = curDiff().n; rarePay(M, x, y, () => { if (k === 0) maybeGem(x, y, 1, { lift: 1.6 }); else if (k === 1) graftDrop(x, y, pick(GRAFTS).id, n >= GRAFT_DROP.black && rng() < 0.3 ? 2 : 1); else for (let i = 0; i < 6 + Math.ceil(n / 6); i++) drops.push({ kind: 'ember', x: x + rand(-30, 30), y: y + rand(0, 14), z: 14, vx: rand(-70, 70), vy: rand(-10, 40), vz: rand(120, 190), t: 0 }); }); } },
 };
 // How many it has had (a row of bones over it) and how long it will burn.
 function drawRareGauge() { const M = room.rare; if (!M || M.id !== 'furnace' || M.st !== 'burn') return; const x0 = Math.round(M.p.x) - M.need * 4, y = Math.round(M.p.y) - 92, n = M.need * 8; ctx.fillStyle = PAL.outline; ctx.fillRect(x0 - 3, y - 3, n + 5, 15); ctx.fillStyle = PAL.ink2; ctx.fillRect(x0 - 2, y - 2, n + 3, 13); for (let k = 0; k < M.need; k++) { ctx.fillStyle = k < M.n ? PAL.ember2 : PAL.ink0; ctx.fillRect(x0 + k * 8, y, 7, 6); if (k < M.n) { ctx.fillStyle = PAL.gold1; ctx.fillRect(x0 + k * 8, y, 7, 2); } } ctx.fillStyle = PAL.iron2; ctx.fillRect(x0, y + 8, Math.round((n - 1) * M.burn / 50), 2); }
@@ -9975,6 +9990,7 @@ function furnaceFeed(e) { const M = room.rare, p = M.p; if (M.st !== 'burn' || e
 function rareBuild(S) {
   room.rare = null; const R0 = game.run, at = room.rareAt; if (!at) { R0.rare = null; return; } const id = at.r.rare, st = S && S.rare ? S.rare.st : 'wait'; R0.rare = { id, st };
   const M = { id, D: RARE[id], room: at.r, x: 0, y: 0, st, met: st === 'done', foes: [], n: 0 }; if (M.D.start(M) === false) return; room.rare = M;
+  if (id === 'shed' && S && S.rare && S.rare.pick != null) RARE.shed.was(M, S.rare.pick);
   if (id === 'robes' && st !== 'done') R0.rare.n = M.n = (S && S.rare && S.rare.n) || 0; // round 209: a wrong robe is not forgotten by a resumed descent
   if (st === 'done') { if (id === 'robes') for (const p of [...M.L]) RARE.robes.fall(p); if (id === 'library') { for (const q of M.pages) room.props.splice(room.props.indexOf(q), 1); M.pages = []; } }
 }
@@ -12119,7 +12135,7 @@ const curDiff = () => game.scene === 'wound' && game.run && game.run.df ? game.r
 // THE LOOKING GLASS: the Warden is the Saint: their own clothes, weapon, attacks and Reckoning. It dashes when they dash (to
 // the other side) and answers a Reckoning with its own. At each phase it breaks into more of them.
 function mirrorDress(e) {
-  const q = echoSelf(curDiff().n), id = ECHO_OF[q.h] || 'echoSaint', M = MON[id], pen = MON.echoPen.attacks[ECHO_PEN[PEN_BASE[q.p] || q.p] ?? 0], shot = { saint: 'ebolt', mendicant: 'edagger', anchoress: 'eshard' }[q.h] || 'ebolt';
+  const q = echoSelf(curDiff().n), id = ECHO_OF[q.h] || 'echoSaint', M = MON[id], pen = MON.echoPen.attacks[ECHO_PEN[PEN_BASE[q.p] || q.p] ?? 0], shot = { saint: 'ebolt', mendicant: 'edagger', anchoress: 'eshard', smith: 'edagger' }[q.h] || 'ebolt';
   e.def = { ...e.def, sheet: pastSheet(q), attack: M.attack, move: M.move, keep: M.keep || 0, speed: M.speed + 6, attacks: [...M.attacks, pen.shot ? { ...pen, shot } : pen] }; e.name = q.n.toUpperCase(); e.title = 'THE LOOKING GLASS'; e.echo = q; e.mir = { d: 0, cd: 0, pen: e.def.attacks.length - 1, was: false };
   glassBurst(e.x, e.y, 30);
 }
@@ -14027,11 +14043,11 @@ function passK(e, crit) {
 // soak: they take SOAK_K damage from everything for SOAK_T s. kindle: they burst when they die (riteDeath).
 // link: while bound, each takes LINK_K of all that is dealt to the others (linkTick). Judge a change with `best.cjs matrix`.
 const SOAK_K = 1.25, SOAK_T = 4, LINK_K = 0.1, WARD_K = 1.3;
-const RITE_MARK = { water: 'soak', wave: 'soak', asperse: 'soak', font: 'soak', undertow: 'soak', deluge: 'soak', consecrate: 'soak', reliquaryfont: 'soak', shackleblow: 'open', hymn: 'kindle', censer: 'kindle', cinderslam: 'kindle', pyre: 'kindle', relicpyre: 'kindle', pilgrim: 'kindle', shackle: 'link', chainsweep: 'link', shardchain: 'link' };
+const RITE_MARK = { water: 'soak', wave: 'soak', asperse: 'soak', font: 'soak', undertow: 'soak', deluge: 'soak', consecrate: 'soak', reliquaryfont: 'soak', shackleblow: 'open', dropham: 'open', redhook: 'open', monsoon: 'soak', forgeheart: 'kindle', hymn: 'kindle', censer: 'kindle', cinderslam: 'kindle', pyre: 'kindle', relicpyre: 'kindle', pilgrim: 'kindle', shackle: 'link', chainsweep: 'link', shardchain: 'link' };
 // Round 214: the Hundredfold did nine tenths of the best Saint's work and ran nearly all the time. Only its two side bolts are the rite's now (the middle one
 // is the crossbow's, 25% stronger, `bow`), it fires less fast (`rate`), needs `fill` seconds to charge again, and the other two rites recharge `cd` times as fast.
 const HUNDRED = { rate: 0.62, cd: 2, bow: 1.25, fill: 6 };
-const RITE_K = { storm: 2, chain: 4, hook: 2.8, verdict: 3, water: 2.8, wave: 2.8, step: 1.1, hymn: 2.3, brand: 2.7, censer: 4.6, shackle: 3.6, asperse: 5.2, nailring: 2.4, rain: 4, pillars: 3.2, pilgrim: 4.8, font: 3.6, nailburst: 1.8, chainsweep: 3, cinderslam: 1.2, hammer: 2.2, tolling: 2.2, pyre: 1.7, consecrate: 1.8, shrapnel: 1.2, relicpyre: 3.4, reliquaryfont: 3, relicjudge: 1, anvilrush: 2, carapace: 2, ironshrine: 2.6, redhook: 2.8, leash: 2.2, nailfield: 2.7, effigy: 1.9, bleedout: 1.7, openfurnace: 1.8, saws: 1.8, boilstride: 1.8, dropham: 1.5, forgeheart: 0.75, spikenova: 1.2, redrush: 1.4 };
+const RITE_K = { storm: 2, chain: 4, hook: 2.8, verdict: 3, water: 2.8, wave: 2.8, step: 1.1, hymn: 2.3, brand: 2.7, censer: 4.6, shackle: 3.6, asperse: 5.2, nailring: 2.4, rain: 4, pillars: 3.2, pilgrim: 4.8, font: 3.6, nailburst: 1.8, chainsweep: 3, cinderslam: 1.2, hammer: 2.2, tolling: 2.2, pyre: 1.7, consecrate: 1.8, shrapnel: 1.2, relicpyre: 3.4, reliquaryfont: 3, relicjudge: 1, anvilrush: 2, carapace: 2, ironshrine: 2.6, redhook: 2.8, leash: 2.2, nailfield: 2.7, effigy: 1.9, bleedout: 1.25, openfurnace: 1.8, saws: 1.8, boilstride: 1.8, dropham: 1.5, forgeheart: 0.75, spikenova: 1.2, redrush: 1.4 };
 const RITE_OWN = { water: 1.25, wave: 1.3, font: 1.4, asperse: 1.3, hymn: 1.3, censer: 1.3, rain: 1.2, pilgrim: 2.2, brand: 1.3, hundredblows: 1.3, pyre: 1.6, tolling: 1.5, cinderslam: 1.3, reliquaryfont: 1.5, shrapnel: 1.3 }, ROUND_R = { shackle: 130, censer: 120 }; // how far the Saint's two rings reach: she keeps her distance, so at 95 and 85 they missed what she was shooting at
 const riteK = (id) => (RITE_K[id] || 1) * (RITE_OWN[id] && twist(id) ? RITE_OWN[id] : 1);
 const riteCritK = () => 2 * (1 + (G.critD || 0) / 100), riteCritP = () => Math.min(1, T.crossbow.crit + (G.crit || 0) / 100);
@@ -14144,7 +14160,7 @@ function setFoeK(e, kind) {
   if ((kind === 'nova' || kind === 'trail') && stride) set('stride', stride);
   if (kind === 'pool' && sb('font', 4)) set('font', s6('font') ? SETK.font : SETK.font4);
   if ((e.brandT || 0) > game.time) k *= 1.25;
-  if ((e.soakT || 0) > game.time) k *= SOAK_K; if ((e.openT || 0) > game.time && HIT_BOLT && HIT_BOLT.melee && !riteNow()) k *= OPEN_K; if ((player.wardT || 0) > game.time) k *= WARD_K; // round 214
+  if ((e.soakT || 0) > game.time) k *= SOAK_K; if ((e.openT || 0) > game.time && HIT_BOLT && HIT_BOLT.melee && !riteNow()) k *= isSmith() ? SMITH.open : OPEN_K; if ((player.wardT || 0) > game.time) k *= WARD_K; // round 214
   if (e.burn > 0 && G.powers.has('burnVuln')) k *= 1.3;
   if ((player.inPoolT || 0) > game.time) k *= 1.25; // round 213, the Baptist's Hood
   if (G.powers.has('firstBlood') && e.hp > e.maxHp * 0.8) k *= 1.4; // round 124
@@ -15974,7 +15990,7 @@ function drawSwingGlow() {
 // health spent and hits taken fill Surge (game.fervor; player.penance only mirrors it, so everything that reads or feeds a
 // Reckoning's charge works). Percentages in SMITH are of the base blow (smRaw), of maximum health, or of health as it stands,
 // as named. One metre of the owner's document is 20 px. State lives in player.sm (SM()).
-const SMITH = { guard: 0.7, hpK: 1.15, k: 3.3, swing: 140, heavy: 1.6, reach: 60, arc: 1.22, foes: 6, cd: 0.8, haste: 0.8, step: 26, heal: [0.65, 0.25, 1.8], bleed: { max: 5, t: 4, k: 12 }, grace: 0.4,
+const SMITH = { guard: 0.7, hpK: 1.15, k: 3.3, swing: 140, heavy: 1.6, reach: 60, arc: 1.22, foes: 6, cd: 0.8, haste: 0.8, step: 26, heal: [0.65, 0.25, 1.8], bleed: { max: 5, t: 4, k: 20 }, grace: 0.4, open: 1.4, // open: what the sword deals to a foe the leap or the hook has laid open (round 237)
   surge: { spent: 0.55, floor: 3, hurt: 0.3, zeal: 0.42, decay: 5, wait: 6, stride: 3 }, iron: { wait: 4, decay: 0.1 }, drop: { t: 10, r: 50, hp: 5, surge: 5 } };
 const SM_W = (id) => `rite${id[0].toUpperCase()}${id.slice(1)}`; // the Wound of a rite
 const SM = () => player.sm || (player.sm = { iron: 0, ironT: -9, drops: [], n: 0, swing: 0, hp: player.hp, actT: -9, hitT: -9 });
@@ -16185,7 +16201,7 @@ const smithNote = (v, col = PAL.gold0) => nums.push({ x: player.x, y: player.y -
 // Blood nails: small piercing shots drawn from the sword.
 function bloodNails(x, y, a, n, pct, sp = 0.16) { for (let k = 0; k < n; k++) skillFx.push({ kind: 'smshot', x, y, a: a + (k - (n - 1) / 2) * sp, v: 330, t: 0, max: 0.55, pct, hits: new Set() }); sfx('bloodnail', { gap: 0.08 }); }
 // The Red Chain at four pieces: every 4th swing chains foes together.
-function redChains(e0) { const n = sb('redchain', 6) ? 8 : 4, L = [e0, ...nearestFoes(e0.x, e0.y, 14, 90).filter((e) => e !== e0 && smAlive(e))].slice(0, n); for (const e of L) e.redT = game.time + 4; skillFx.push({ kind: 'smlinks', foes: L, t: 0, max: 4 }); sfx('chain', { rate: 0.85, vol: 0.7, gap: 0.2 }); }
+function redChains(e0) { const n = sb('redchain', 6) ? 8 : 4, L = [e0, ...nearestFoes(e0.x, e0.y, 14, 90).filter((e) => e !== e0 && smAlive(e))].slice(0, n); for (const e of L) e.redT = game.time + 4 + (G.powers.has('longBind') ? 2 : 0); skillFx.push({ kind: 'smlinks', foes: L, t: 0, max: 4 + (G.powers.has('longBind') ? 2 : 0) }); sfx('chain', { rate: 0.85, vol: 0.7, gap: 0.2 }); }
 
 // ---- the rites
 // Where a rite goes: the drag, else the stick (travel) or the thickest crowd in reach.
@@ -16221,7 +16237,7 @@ function tickStride(dt) {
   s.strideT += dt; while (s.strideT >= 0.5) { s.strideT -= 0.5; s.half = !s.half;
     if (!smFree()) { const c = Math.min(p.hp - 1, p.hp * 0.02 * (pas('glassfurn') ? 1.25 : 1) * Math.pow(0.88, wound('bThrift')) * (sb('apron', 4) ? 0.85 : 1)); p.hp -= c; s.hp = p.hpSeen = p.hp; smithSpent(c, true); gainSurge(Math.max(SMITH.surge.stride / 2, c / p.maxHp * 100 * SMITH.surge.spent)); if (p.hp < p.maxHp * 0.05) { s.stride = false; p.m1cd = 1; smithNote('TOO LOW', PAL.blood1); return; } }
     if (s.half && pas('steam')) smithSteam(); }
-  if (s.wakeX === undefined || Math.hypot(p.x - s.wakeX, p.y - s.wakeY) > 13) { s.wakeX = p.x; s.wakeY = p.y; const wide = twist('boilstride') ? 2 : 1; skillFx.push({ kind: 'smwake', rite: 'boilstride', x: p.x, y: p.y, r: 20 * (wide > 1 ? 1.6 : 1), t: 0, max: 2.5 + (smSyn('boilstride') ? 1.5 : 0), seed: Math.floor(rng() * 99) }); }
+  if (s.wakeX === undefined || Math.hypot(p.x - s.wakeX, p.y - s.wakeY) > 13) { s.wakeX = p.x; s.wakeY = p.y; const wide = twist('boilstride') ? 2 : 1; skillFx.push({ kind: 'smwake', rite: 'boilstride', x: p.x, y: p.y, r: 20 * (wide > 1 ? 1.6 : 1) * (G.powers.has('bigPools') ? 1.6 : 1), t: 0, max: 2.5 + (smSyn('boilstride') ? 1.5 : 0), seed: Math.floor(rng() * 99) }); }
 }
 function castSM2(aim) {
   const p = player, s = SM(), id = riteOf('m2').id, w = 1 + 0.4 * wound(SM_W(id)), tw = twist(id), { K, cost } = smithPay(id, riteOf('m2').cost); p.m2cd = riteCd('m2');
@@ -16229,7 +16245,7 @@ function castSM2(aim) {
   else if (id === 'carapace') { addIron(Math.max(p.maxHp * 0.15, cost * 2) * (1 + 0.25 * wound('riteCarapace')) * (smSyn(id) ? 1.25 : 1) * K, 5); s.capT = game.time + 5; s.cap0 = game.time; s.capK = K; s.capBurst = tw; }
   else if (id === 'saws') { for (const f of skillFx) if (f.kind === 'smsaws') f.t = f.max; skillFx.push({ kind: 'smsaws', n: 3 + wound('riteSaws') + (tw ? 2 : 0), t: 0, max: 4 + (smSyn(id) ? 1.5 : 0), K, got: 0, gotT: 0 }); sfx('sawup', { gap: 0 }); }
   else if (id === 'spikenova') { const r = 76 * (1 + 0.15 * wound('riteSpikenova')) * (smSyn(id) ? 1.2 : 1), go = (R, k) => { if (!player) return; let n = 0; const wk = 1 + 0.25 * wound('riteSpikenova'); skillFx.push({ kind: 'smspikes', x: player.x, y: player.y, r: R, t: 0, max: 0.7, seed: rng() * 9 }); smithThorns(player.x, player.y, [[R * 0.34, 8, 0, 0], [R * 0.66, 14, 1, 0.05], [R * 0.97, 20, 1, 0.1]], 0.66); pfxCrack(player.x, player.y, 7, smRamp()); for (const e of smFoes(player.x, player.y, R)) { const b = gashOn(e); smithHurt(e, 120 + (b ? 45 : 0), K * k * wk, { kb: e.boss ? 0 : 90 }); if (b) n++; } smithHeal(player.maxHp * Math.min(20, 2.5 * n) / 100); addPfx({ kind: 'quake', x: player.x, y: player.y, r: R, max: 0.35, ramp: smRamp(), ground: true }); hitBreakables(player.x, player.y, 40); game.shake = Math.max(game.shake, 3); sfx('spikes', { gap: 0.05 }); }; go(r, 1); if (tw) later(0.35, () => go(r * 1.45, 0.6)); }
-  else if (id === 'leash') { const n = 5 + wound('riteLeash') + (smSyn(id) ? 2 : 0), L = nearestFoes(p.x, p.y, n, 110); if (!L.length) { noFoe(); } for (const f of skillFx) if (f.kind === 'smleash') f.t = f.max; skillFx.push({ kind: 'smleash', foes: L, t: 0, max: 4, K: K * (1 + 0.25 * wound('riteLeash')), tick: 0, tw }); sfx('chain', { rate: 0.75, gap: 0 }); }
+  else if (id === 'leash') { const n = 5 + wound('riteLeash') + (smSyn(id) ? 2 : 0), L = nearestFoes(p.x, p.y, n, 110); if (!L.length) { noFoe(); } for (const f of skillFx) if (f.kind === 'smleash') f.t = f.max; skillFx.push({ kind: 'smleash', foes: L, t: 0, max: 4 + (G.powers.has('longBind') ? 2 : 0), K: K * (1 + 0.25 * wound('riteLeash')), tick: 0, tw }); sfx('chain', { rate: 0.75, gap: 0 }); }
   else if (id === 'bleedout') { s.pulseN = 0; const wk = w * (smSyn(id) ? 1.3 : 1); addPfx({ kind: 'quake', x: p.x, y: p.y, r: 104, max: 0.4, ramp: 'blood', ground: true }); for (const e of smFoes(p.x, p.y, 100)) { const st = gashOn(e) ? e.gashN : 0, left = st ? e.gashT - game.time : 0; e.gashN = 0; e.pulseT = game.time + 0.5; if (st && skillFx.length < 90) smithPic('gout', e.x, e.y + 2, 0.55 + 0.02 * st); skillFx.push({ kind: 'smrope', x0: p.x, y0: p.y - 20, foe: e, x1: e.x, y1: e.y - (e.hy || 10), t: 0, max: 0.55, w: st ? 4 : 2, pull: true }); smithHurt(e, 40 + SMITH.bleed.k * st * left * 1.5 * gashK(), K * wk, { crit: st >= 5 }); if (!e.dead && tw) gash(e, 3); } sfx('bloodburst', { gap: 0, rate: 0.8 }); game.shake = Math.max(game.shake, 3); }
 }
 // The six ultimates. All of them pay 100 Surge; Surge stands still while one runs.
@@ -16244,10 +16260,10 @@ function castSmithPen() {
   else if (id === 'hunger') { s.frozen = p.hp; s.ward = p.maxHp * 1.5 * (tw ? 1.5 : 1); }
   else if (id === 'nailfield') {
     const L = enemies.filter((e) => smAlive(e) && Math.hypot(e.x - p.x, (e.y - p.y) / 0.8) < 200).sort((a, b) => (smHeavy(b) ? 1 : 0) - (smHeavy(a) ? 1 : 0) || Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 15 + (tw ? 10 : 0));
-    L.forEach((e, i) => { skillFx.push({ kind: 'smspire', foe: e, x: e.x, y: e.y, t: -i * 0.02, max: 4.4 }); smithHurt(e, 180, 1 + 0.3 * wound('riteNailfield'), {}); if (!e.boss) e.bound = Math.max(e.bound || 0, 4); else e.nailT = game.time + 4; }); s.link = { foes: L, pot: new Map(), tick: 0 }; skillFx.push({ kind: 'smlinks', foes: L, t: 0, max: p.rainT, ley: true }); sfx('spikes', { rate: 0.8, gap: 0 }); game.shake = 6; }
+    L.forEach((e, i) => { skillFx.push({ kind: 'smspire', foe: e, x: e.x, y: e.y, t: -i * 0.02, max: 4.4 }); smithHurt(e, 180, 1 + 0.3 * wound('riteNailfield'), {}); if (!e.boss) e.bound = Math.max(e.bound || 0, 4 + (G.powers.has('longBind') ? 2 : 0)); else e.nailT = game.time + 4; }); s.link = { foes: L, pot: new Map(), tick: 0 }; skillFx.push({ kind: 'smlinks', foes: L, t: 0, max: p.rainT, ley: true }); sfx('spikes', { rate: 0.8, gap: 0 }); game.shake = 6; }
   else if (id === 'forgeheart') {
     const v = Math.max(0, p.hp - p.maxHp * 0.15), pc = v / p.maxHp * 100; p.hp -= v; s.hp = p.hpSeen = p.hp; smithSpent(v, true); p.iframes = Math.max(p.iframes, 1); s.shieldT = game.time + 1; p.graceT = game.time + 1; const K = 1 + 0.3 * wound('riteForgeheart');
-    const go = (k) => { if (!player) return; smithBurst(player.x, player.y, 200, (450 + 5 * pc) * k, { K, ramp: 'fire', kb: 260 }); for (const r of [90, 150, 200]) addPfx({ kind: 'flames', x: player.x, y: player.y, r, max: 0.6, ramp: 'fire' }); game.flash = 0.16; game.shake = 9; }; go(1); hitStop(0.06, true); if (tw) later(1, () => riteCast(id, () => go(0.5))); }
+    const go = (k) => { if (!player) return; for (const e of smFoes(player.x, player.y, 200)) e.burn = Math.max(e.burn || 0, T.thurible.burn.time); smithBurst(player.x, player.y, 200, (450 + 5 * pc) * k, { K, ramp: 'fire', kb: 260 }); for (const r of [90, 150, 200]) addPfx({ kind: 'flames', x: player.x, y: player.y, r, max: 0.6, ramp: 'fire' }); game.flash = 0.16; game.shake = 9; }; go(1); hitStop(0.06, true); if (tw) later(1, () => riteCast(id, () => go(0.5))); }
 }
 const smRiteHas = (id) => { const st = RITE_BY[id].set; return sb(st, 2) || sbw(st); };
 function shrineShock() { const p = player, s = SM(); s.shrineAbs = 0; s.shrineT = 0; riteCast('ironshrine', () => smithBurst(p.x, p.y, 90 * (smRiteHas('ironshrine') ? 1.2 : 1), 140 * (1 + 0.4 * wound('riteIronshrine')) * (twist('ironshrine') ? 1.5 : 1), { bleed: 2, kb: 90 })); }
@@ -16259,7 +16275,7 @@ function smithTick(dt) {
   const p = player, s = SM(), u = smUlt();
   // What fed the Reckoning's charge outside addFervor (gems, a Rubric of Echo) is Surge too; then the mirror.
   if (p.penance > (p.penSeen || 0) + 0.01 && !u) game.fervor = Math.min(surgeCap(), game.fervor + (p.penance - (p.penSeen || 0)) / T.penance.charge * 100);
-  if (!u && game.time - s.actT > SMITH.surge.wait && !weekRule('fever')) game.fervor = Math.max(0, game.fervor - SMITH.surge.decay * dt);
+  if (!u && game.time - s.actT > SMITH.surge.wait && !weekRule('fever')) game.fervor = Math.max(0, game.fervor - SMITH.surge.decay * (gf('venom') ? 2 : 1) * (G.powers.has('decay') ? 0.5 : 1) * dt);
   p.penance = p.penSeen = u ? 0 : Math.min(T.penance.charge, T.penance.charge * game.fervor / 100);
   if (s.ult && !u) smithUltEnds(s.ult);
   // Healing from anywhere else, the frozen health of Red Hunger, the Sealed Vessel's cap.
@@ -16318,7 +16334,7 @@ function smithHook(f, dt) {
 }
 // Boiling Stride's trail works once for all its patches: a foe on any of them is scalded every half second.
 function tickWake(dt) {
-  const s = SM(); if ((s.wakeN = (s.wakeN || 0) - dt) > 0) return; s.wakeN = 0.1; const W0 = skillFx.filter((f) => f.kind === 'smwake'); if (!W0.length) return; const w = 1 + 0.4 * wound('riteBoilstride'), K = (pas('glassfurn') ? 1.35 : 1) * (sb('furnace', 2) ? 1.2 : 1);
+  const s = SM(); if ((s.wakeN = (s.wakeN || 0) - dt) > 0) return; s.wakeN = 0.1; const W0 = skillFx.filter((f) => f.kind === 'smwake'); if (!W0.length) return; const w = (1 + 0.4 * wound('riteBoilstride')) * (G.powers.has('hotTrail') ? 2 : 1), K = (pas('glassfurn') ? 1.35 : 1) * (sb('furnace', 2) ? 1.2 : 1);
   for (const e of enemies) if (smAlive(e) && W0.some((f) => Math.hypot(e.x - f.x, (e.y - f.y) / 0.7) < f.r + 4)) { e.wakeT = game.time + 0.25; if ((e.wakeCd || 0) <= game.time) { e.wakeCd = game.time + 0.5; e.wakeB = !e.wakeB; const was = HIT_RITE; HIT_RITE = 'boilstride'; smithHurt(e, 45, w * K, { dot: true, bleed: e.wakeB ? 1 : 0 }); HIT_RITE = was; } }
 }
 const smithSlow = (e) => ((e.wakeT || 0) > game.time ? 0.75 : 1) * ((e.nailT || 0) > game.time ? 0.6 : 1) * (pas('gushing') && gashOn(e) ? 0.8 : 1);
@@ -16526,7 +16542,7 @@ function boltStrike(b, e) {
   if (b.melee && !b.second && ench('weighted') && !e.boss && (player.wtN = (player.wtN || 0) + 1) % E2('weighted', 5, 4) === 0) { e.bound = Math.max(e.bound || 0, E2('weighted', 1, 1.5)); sparks(e.x, e.y - (e.hy || 10), PAL.iron0, 4); }
   if (b.melee && b.crit && tal('c_mcrush') && !e.boss) e.bound = Math.max(e.bound || 0, 0.5);
   procHit(b, e, raw); blowFeel(b, e);
-  wpnHit(e.x, e.y, b.crit || b.great); pfxHit(e.x - b.vx / sp * 4, e.y - (e.hy || 10), b.crit || b.great, b.shard ? shardRamp() : shotRamp(), !!b.melee); if (b.big) greatShard(e.x, e.y, e.hy || 10); if (b.shard && b.crit) sfx('glass', { vol: 0.7, rate: 0.9 + Math.random() * 0.3, gap: 0.08 });
+  wpnHit(e.x, e.y, b.crit || b.great); pfxHit(e.x - b.vx / sp * 4, e.y - (e.hy || 10), b.crit || b.great, b.shard ? shardRamp() : b.smith && smRamp() === 'blood' ? 'fire' : shotRamp(), !!b.melee); if (b.big) greatShard(e.x, e.y, e.hy || 10); if (b.shard && b.crit) sfx('glass', { vol: 0.7, rate: 0.9 + Math.random() * 0.3, gap: 0.08 });
   if (ench('frostbite')) e.boltSlowT = game.time + E2('frostbite', 2, 4);
   if (b.crit && ench('stormlink')) for (const o of nearestFoes(e.x, e.y, 4, 90).filter((q) => q !== e && !q.dead).slice(0, E2('stormlink', 1, 2))) { hurtEnemy(o, raw * E2('stormlink', 0.5, 0.75), false, 0, 0, 20, { status: true, color: PAL.holy0 }); (game.zaps = game.zaps || []).push({ x0: e.x, y0: e.y - e.hy, x1: o.x, y1: o.y - o.hy, t: 0 }); }
   if (pas('kindling') && rng() < 0.1) e.burn = Math.max(e.burn || 0, T.thurible.burn.time);
@@ -16773,11 +16789,11 @@ const playTip = (id) => PLAY_TIP[PEN_BASE[id] || id] || null;
 // What they do is in the block "the Bloodsmith"; his Reckonings (called the ultimates) run on their own code.
 const SRITES = {
   m1: [
-    { id: 'dropham', name: 'FALLING SWORD', set: 'cinder', icon: 'dropham', cd: 6, cost: 15, text: 'LEAP OUT OF REACH AND CRASH DOWN. STUNS FOES FOR 1 S. THE LOWER YOUR HEALTH, THE HARDER IT HITS, UP TO TWICE AS HARD.' },
+    { id: 'dropham', name: 'FALLING SWORD', set: 'cinder', icon: 'dropham', cd: 6, cost: 15, text: 'LEAP OUT OF REACH AND CRASH DOWN. STUNS FOES FOR 1 S. THE LOWER YOUR HEALTH, THE HARDER IT HITS, UP TO TWICE AS HARD. FOR 5 S THEY TAKE 40% MORE DAMAGE FROM YOUR SWORD.' },
     { id: 'anvilrush', name: 'ANVIL CHARGE', set: 'anvil', icon: 'anvilrush', cd: 5.5, cost: 10, text: 'CHARGE FOR 1.2 S. NOTHING STOPS YOU. FOES IN THE WAY ARE SHOVED ALONG, AND EACH GIVES IRON EQUAL TO 3% OF YOUR HEALTH, UP TO 30%.' },
     { id: 'boilstride', name: 'BOILING STRIDE', set: 'vein', icon: 'boilstride', cd: 1, cost: 4, toggle: true, text: 'SWITCH IT ON AND OFF. RUN 35% FASTER AND LEAVE BOILING BLOOD THAT BURNS, SLOWS AND BLEEDS FOES. IT DRAINS HEALTH WHILE IT IS ON.' },
     { id: 'redrush', name: 'CRIMSON RUSH', set: 'furnace', icon: 'redrush', cd: 4, cost: 10, text: 'RUSH AHEAD AS A RED MIST THAT NOTHING CAN HIT. FOES YOU PASS TAKE 2 BLEEDS. WHERE YOU STOP, FOES AROUND YOU ARE PULLED IN.' },
-    { id: 'redhook', name: 'ARTERIAL HOOK', set: 'redchain', icon: 'redhook', cd: 5, cost: 8, text: 'A HOOK DRAGS A FOE AND THOSE BESIDE IT TO YOU. AN ELITE OR WARDEN DRAGS YOU TO IT INSTEAD. GIVES IRON.' },
+    { id: 'redhook', name: 'ARTERIAL HOOK', set: 'redchain', icon: 'redhook', cd: 5, cost: 8, text: 'A HOOK DRAGS A FOE AND THOSE BESIDE IT TO YOU. AN ELITE OR WARDEN DRAGS YOU TO IT INSTEAD. GIVES IRON. FOR 5 S THEY TAKE 40% MORE DAMAGE FROM YOUR SWORD.' },
     { id: 'effigy', name: 'THE EMPTY SHAPE', set: 'apron', icon: 'effigy', cd: 5, cost: 12, text: 'STEP AWAY AND LEAVE A SHAPE OF BLOOD BEHIND. FOES GO FOR IT FOR 3 S, THEN IT BURSTS AND LAYS 3 BLEEDS.' },
   ],
   m2: [
@@ -16791,8 +16807,8 @@ const SRITES = {
   pen: [
     { id: 'hunger', name: 'RED HUNGER', set: 'cinder', icon: 'hunger', text: '8 S. YOUR HEALTH STAYS WHERE IT IS, RITES ARE FREE, YOU SWING TWICE AS FAST AND REACH FAR. A WARD TAKES THE DAMAGE, UP TO 150% OF YOUR HEALTH.' },
     { id: 'ironshrine', name: 'THE IRON SHRINE', set: 'anvil', icon: 'ironshrine', text: '10 S. IRON WORTH THREE TIMES YOUR HEALTH, AND YOU CANNOT DIE. BLOWS IT TAKES ANSWER WITH SHOCKWAVES THAT LAY 2 BLEEDS.' },
-    { id: 'monsoon', name: 'RED MONSOON', set: 'vein', icon: 'monsoon', text: '6 S. RED RAIN FOLLOWS YOU. IT CUTS EVERY FOE NEAR YOU AND LAYS BLEEDS. BLEEDING FOES THAT DIE IN IT BURST.' },
-    { id: 'forgeheart', name: 'THE FORGE-HEART', set: 'furnace', icon: 'forgeheart', text: 'VENTS YOU DOWN TO 15% HEALTH IN ONE GREAT BLAST. THE MORE IT VENTS, THE HARDER IT HITS. THEN HEALS 15% PER SECOND FOR 4 S.' },
+    { id: 'monsoon', name: 'RED MONSOON', set: 'vein', icon: 'monsoon', text: '6 S. RED RAIN FOLLOWS YOU. IT CUTS EVERY FOE NEAR YOU AND LAYS BLEEDS. FOES IN IT TAKE 25% MORE DAMAGE. BLEEDING FOES THAT DIE IN IT BURST.' },
+    { id: 'forgeheart', name: 'THE FORGE-HEART', set: 'furnace', icon: 'forgeheart', text: 'VENTS YOU DOWN TO 15% HEALTH IN ONE GREAT BLAST. THE MORE IT VENTS, THE HARDER IT HITS. FOES IT LEAVES ALIVE BURN AND BURST WHEN THEY DIE. THEN HEALS 15% PER SECOND FOR 4 S.' },
     { id: 'nailfield', name: 'FIELD OF NAILS', set: 'redchain', icon: 'nailfield', text: 'NAILS BURST UP UNDER 15 FOES, HOLD THEM FOR 4 S AND JOIN THEM FOR 6 S: PART OF WHAT ONE TAKES, THE OTHERS TAKE TOO.' },
     { id: 'openfurnace', name: 'OPEN FURNACE', set: 'apron', icon: 'openfurnace', text: '8 S. A BLAST HEALS 50% AND GIVES IRON FOR EACH FOE HIT. THEN EVERY SWING GOES ALL THE WAY ROUND, RITES ARE FREE AND YOU RUN 30% FASTER.' },
   ],
@@ -18533,7 +18549,7 @@ function pastWave(H) {
 }
 function echoRise(H, q, N, w) {
   const id = ECHO_OF[q.h] || 'echoSaint', x = N ? hallX(N.k) : hallX(0), e = spawnMonster(id, x, hallY() + 14, { tier: 'elite', affixes: w >= 5 ? shuffled(['swift', 'hale', 'warded', 'blinking', 'smoldering', 'hoarfrost', 'tolling']).slice(0, Math.min(3, Math.floor((w - 2) / 3))) : [], room: 0, name: q.old ? `${q.n}, LONG AGO` : `${q.n.toUpperCase()} OF STATION ${ROMAN[q.s - 1] || q.s}`, hpK: PAST.hp * PAST.hpUp ** (w - 1) });
-  const pen = MON.echoPen.attacks[ECHO_PEN[PEN_BASE[q.p] || q.p] ?? 0]; e.def = { ...e.def, sheet: pastSheet(q), attacks: [...MON[id].attacks, pen.shot ? { ...pen, shot: { saint: 'ebolt', mendicant: 'edagger', anchoress: 'eshard' }[q.h] || 'ebolt' } : pen] }; e.cds = e.def.attacks.map((a, i) => i === e.def.attacks.length - 1 ? rand(3, 6) : rand(0.5, 1.4)); const sp = Math.min(1.6, 1 + PAST.fast * (w - 1)); e.speedK *= sp; e.cdK *= 1 / sp; e.dmgK *= PAST.dmg * PAST.dmgUp ** (w - 1);
+  const pen = MON.echoPen.attacks[ECHO_PEN[PEN_BASE[q.p] || q.p] ?? 0]; e.def = { ...e.def, sheet: pastSheet(q), attacks: [...MON[id].attacks, pen.shot ? { ...pen, shot: { saint: 'ebolt', mendicant: 'edagger', anchoress: 'eshard', smith: 'edagger' }[q.h] || 'ebolt' } : pen] }; e.cds = e.def.attacks.map((a, i) => i === e.def.attacks.length - 1 ? rand(3, 6) : rand(0.5, 1.4)); const sp = Math.min(1.6, 1 + PAST.fast * (w - 1)); e.speedK *= sp; e.cdK *= 1 / sp; e.dmgK *= PAST.dmg * PAST.dmgUp ** (w - 1);
   Object.assign(e, { state: 'move', asleep: false, awake: true, echo: q }); if (N) N.out = e; game.focus = e; sfxAt('cry_spirit', x, hallY(), { rate: 0.8, gap: 0.2 }); vemit(x, hallY() - 20, { n: LOWFX ? 6 : 18, ramp: 'violet', sp: 18, up: 30, life: 0.9, grav: -14, spread: 14 }); addPfx({ kind: 'quake', x, y: hallY() + 14, r: 40, max: 0.5, ramp: 'violet', ground: true });
 }
 function pastTick(H, dt) {
@@ -19267,6 +19283,7 @@ function updatePlayer(dt) {
   if (p.dashT > 0) {
     p.dashT -= dt; vx = p.dashDx * T.dash.speed; vy = p.dashDy * T.dash.speed;
     if (sb('stride', 6)) for (const e of enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 16 + e.r) e.brandT = game.time + 6;
+    if (wound('bRun') && isSmith()) for (const e of smFoes(p.x, p.y, 16)) if ((e.ranT || 0) <= game.time) { e.ranT = game.time + 0.6; const n = wound('bRun'); smithHurt(e, 100 + 60 * n, 1, { bleed: n }); addPfx({ kind: 'edge', x: e.x, y: e.y - (e.hy || 10), a: Math.atan2(p.dashDy, p.dashDx) + 1.57, arc: 0.9, r: 24, max: 0.2, th: 5, dir: 1, ramp: smRamp() }); sfx('smithhit', { gap: 0.05, rate: 1.15 }); }
     if (gm('through')) for (const e of enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 14 + e.r) { if (!((e.cutT || 0) > game.time)) vemit(e.x, e.y - (e.hy || 10), { n: 5, ramp: 'life', sp: 50, life: 0.35, glow: 4 }); e.cutT = game.time + 5; }
     // The Penitent's Stride: the dash leaves a line of holy fire.
     if (p.dashT <= 0 && (sb('stride', 2) || p.stepTrail)) skillFx.push({ kind: 'trail', rite: p.stepTrail ? p.trailRite || null : null, seed: rng() * 9, x0: p.dashX, y0: p.dashY, x1: p.x, y1: p.y, t: 0, max: p.stepTrail ? 3 + wound('riteStep') : 2, tick: 0, k: p.stepTrail ? 4 * (1 + wound('riteStep') * 0.5) * (p.trailRite === 'step' && mSyn('step') ? 1.3 : 1) : 1 });
@@ -19518,10 +19535,10 @@ function castDir(x, y) {
   if (any) { const n = Math.hypot(vx, vy) || 1, q = Math.min(0.72, Math.max(0.42, n)) / n; vx *= q; vy *= q; } CAST_V[0] = vx; CAST_V[1] = vy; return any;
 }
 const NOCAST = new Set(['portal', 'portalfloor', 'plaguepit', 'creep', 'wool', 'flotsam', 'snow_heap', 'ash_heap', 'hatch', 'homedoor', 'coats', 'parcel', 'taper', 'page', 'noshade', 'campfire', 'cat', 'streetarch', 'sixth', 'left', 'sunkpew', 'reeds', 'lily', 'punt', 'gap', 'bed', 'beds', 'plot', 'wallmap', 'pen', 'strange']);
-const FOOT_D = { wrong: 5, guide: 7, ribs: 9, toll: 8, tidebell: 9, bookcase: 9, furnace: 16, desk: 10, bell: 9, beams: 16, kneel: 8, pillar: 7, column: 9, statue_saint: 9, statue_angel: 9, statue_knight: 9, statue: 9, skullpillar: 8, altar: 11, ashaltar: 11, sarcophagus: 13, tomb: 6, shrine: 9, organ: 13, boneshelf: 9, cairn: 12, skullheap: 8, crate: 9, chest: 10, coffin: 5, maiden: 7, cage: 7, pew: 11, bonepew: 11, drywell: 4, well: 4, urn: 4, barrel: 5, torch: 0, candelabra: 0, lamp: 2, fence: 1, post: 2, scarecrow: 0, thorn: 4, oak: 5, tree: 4, chartree: 4, willow: 5, gibbet: 2, tent: 14, sheep: 3, drywall: 6, menhir: 6, boulder: 5 };
+const FOOT_D = { shed: 14, stock: 6, wrong: 5, guide: 7, ribs: 9, toll: 8, tidebell: 9, bookcase: 9, furnace: 16, desk: 10, bell: 9, beams: 16, kneel: 8, pillar: 7, column: 9, statue_saint: 9, statue_angel: 9, statue_knight: 9, statue: 9, skullpillar: 8, altar: 11, ashaltar: 11, sarcophagus: 13, tomb: 6, shrine: 9, organ: 13, boneshelf: 9, cairn: 12, skullheap: 8, crate: 9, chest: 10, coffin: 5, maiden: 7, cage: 7, pew: 11, bonepew: 11, drywell: 4, well: 4, urn: 4, barrel: 5, torch: 0, candelabra: 0, lamp: 2, fence: 1, post: 2, scarecrow: 0, thorn: 4, oak: 5, tree: 4, chartree: 4, willow: 5, gibbet: 2, tent: 14, sheep: 3, drywall: 6, menhir: 6, boulder: 5 };
 // Boxes with a top that shows: how high they stand. Their shadow is their footprint swept to the lower right. Lying things
 // (`LIES`) sweep their whole picture instead.
-const BOXED = { rm_table: 24, rm_bench: 10, rm_hearth: 70, rm_bed: 18, rm_cupboard: 70, rm_books: 72, rm_desk: 26, rm_irons: 34, rm_barrels: 26, rm_stack: 28, rm_sacks: 10, rm_wood: 14, tor: 96, hcairn: 60, spoil: 18, dam: 44, nave: 92, rick: 64, bodycart: 26, ribs: 22, cover: 40, granary: 44, coffer: 12, strong: 16, sunk: 12, hymnal: 14, sledge: 14, ashcart: 28, snow_work: 34, flood_work: 40, ash_work: 22, kiln: 30, bookcase: 72, clerk: 28, lid: 14, desk: 26, sarcophagus: 20, altar: 24, ashaltar: 26, crate: 17, chest: 17, pew: 24, bonepew: 24, boneshelf: 46, organ: 58, stall: 50, stall_ench: 50, stall_pool: 50, stall_board: 50, plush: 50, stall_awning: 36, house: 78, tall: 96, tavern: 92, forge: 88, mausoleum: 96, chapel: 80, hut: 52, farm: 60, mill: 80, ruin: 60, abbey: 90, stilthouse: 60, sunkhouse: 46, belltower: 90, loft: 104, crane: 70, customs: 92, deadhouse: 74, ropewalk: 54, hull: 110, cradle: 26, barrels: 18, coil: 12, capstan: 24, dory: 16, figure: 30, gatetower: 84, sluice: 60, furnace: 56, cryptdoor: 56, crate_stack: 28, hedge: 34, wagon: 34, cart: 26, trough: 12, planter: 12, flowers: 12, bench: 11, drywall: 22, barrow: 50, woodpile: 14, hay: 14, sacks: 10, tomb: 14,
+const BOXED = { shed: 70, rm_table: 24, rm_bench: 10, rm_hearth: 70, rm_bed: 18, rm_cupboard: 70, rm_books: 72, rm_desk: 26, rm_irons: 34, rm_barrels: 26, rm_stack: 28, rm_sacks: 10, rm_wood: 14, tor: 96, hcairn: 60, spoil: 18, dam: 44, nave: 92, rick: 64, bodycart: 26, ribs: 22, cover: 40, granary: 44, coffer: 12, strong: 16, sunk: 12, hymnal: 14, sledge: 14, ashcart: 28, snow_work: 34, flood_work: 40, ash_work: 22, kiln: 30, bookcase: 72, clerk: 28, lid: 14, desk: 26, sarcophagus: 20, altar: 24, ashaltar: 26, crate: 17, chest: 17, pew: 24, bonepew: 24, boneshelf: 46, organ: 58, stall: 50, stall_ench: 50, stall_pool: 50, stall_board: 50, plush: 50, stall_awning: 36, house: 78, tall: 96, tavern: 92, forge: 88, mausoleum: 96, chapel: 80, hut: 52, farm: 60, mill: 80, ruin: 60, abbey: 90, stilthouse: 60, sunkhouse: 46, belltower: 90, loft: 104, crane: 70, customs: 92, deadhouse: 74, ropewalk: 54, hull: 110, cradle: 26, barrels: 18, coil: 12, capstan: 24, dory: 16, figure: 30, gatetower: 84, sluice: 60, furnace: 56, cryptdoor: 56, crate_stack: 28, hedge: 34, wagon: 34, cart: 26, trough: 12, planter: 12, flowers: 12, bench: 11, drywall: 22, barrow: 50, woodpile: 14, hay: 14, sacks: 10, tomb: 14,
   high: 92, row: 80, shop: 60, burnt: 56, fallen: 34, clock: 110, church: 96, barracks: 70, granary: 92, shed: 44, deadstall: 36, coffins: 24, plinth: 34 };
 const LIES = { slates: 8, bookfall: 16, ash: 7, coffin: 9, fallencol: 14, boat: 16, anvil: 9, bucket: 6, sixth: 20, bonepile: 5, grave_moor: 18, grave_fen: 18, grave_ash: 18, grave_salt: 18, grave_isle: 18, grave_port: 18 };
 const BOX_IN = { tor: 18, hcairn: 12, spoil: 8, rick: 16, bodycart: 6, ribs: 10, house: 6, tall: 6, tavern: 10, forge: 8, hut: 10, stall: 4, stilthouse: 8, sunkhouse: 6, chapel: 8, mill: 34, gatetower: 3, wagon: 24, cart: 6, barrow: 26, abbey: 4 };
@@ -22308,6 +22325,7 @@ const WOUNDS = [
   { id: 'bScale', name: 'FORGE SCALE', hero: 'smith', r: 0, max: 3, text: () => 'ALL IRON YOU GAIN IS 20% THICKER.' },
   { id: 'bStoke', name: 'STOKED', hero: 'smith', r: 1, max: 3, text: () => '+20% SURGE GAIN.' },
   { id: 'bThrift', name: 'THIN BLOOD', hero: 'smith', r: 1, max: 3, text: () => 'RITES COST 12% LESS HEALTH AND GIVE THE SAME SURGE.' },
+  { id: 'bRun', name: 'RUN THROUGH', hero: 'smith', r: 1, max: 3, text: (n) => `DASHING THROUGH A FOE CUTS IT (${100 + n * 60}% DAMAGE) AND LAYS ${n} ${n > 1 ? 'BLEEDS' : 'BLEED'}.` }, // round 237
   { id: 'bSpatter', name: 'SPATTER', hero: 'smith', r: 2, max: 2, text: (n) => `EVERY ${6 - n}TH SWING THROWS 5 BLOOD NAILS.` },
   // Mythic Wounds (round 80): never offered on a card. Sacrifice 7 ranks on the level-up screen for one at random. One rank each.
   { id: 'xHalo', mythic: true, name: 'THE UNBROKEN HALO', r: 3, max: 1, text: () => '+40% DAMAGE AND +25% MAX HP.' },
@@ -22358,13 +22376,14 @@ const SUTURES = [
   { name: 'FULL RELIQUARY', hero: 'anchoress', of: ['aSwift', 'ashard'], st: { haste: 7 } },
   { name: 'BROKEN WINDOW', hero: 'anchoress', of: ['aHunt', 'aBurst'], st: { eliteD: 8 } },
   { name: 'LONG REACH, HARD HANDS', hero: 'smith', of: ['bHaft', 'heavy'], st: { critD: 12 } },
-  { name: 'THE RUNNING WOUND', hero: 'smith', of: ['bBlood', 'bSpatter'], st: { dmg: 8 } },
+  { name: 'THE RUNNING WOUND', hero: 'smith', of: ['bBlood', 'bSpatter'], st: { red: 12 } },
   { name: 'SCALE AND SLAG', hero: 'smith', of: ['bScale', 'vigil'], st: { armor: 4, vital: 6 } },
   { name: 'A FULL GRATE', hero: 'smith', of: ['bStoke', 'fervent'], st: { reck: 15 } },
   { name: 'NOTHING WASTED', hero: 'smith', of: ['bThrift', '@m2'], st: { cdr: 6 } },
+  { name: 'NO WAY ROUND', hero: 'smith', of: ['bRun', 'swift'], st: { after: 12 } }, // round 237
   { name: 'SPARKS FLY', hero: 'smith', of: ['bSpatter', 'luck'], st: { crit: 4 } },
 ];
-const SUT_TXT = { near: (v) => `BOLTS HIT ${v}% HARDER ON FOES CLOSE TO YOU`, great: (v) => `GREAT NAILS HIT ${v}% HARDER`, back: (v) => `THE BACK BLADE HITS ${v}% HARDER`, after: (v) => `BLOWS HIT ${v}% HARDER FOR 2 SECONDS AFTER A DASH`, splint: (v) => `SPLINTERS HIT ${v}% HARDER`, still: (v) => `TAKE ${v}% LESS DAMAGE WHILE YOU STAND STILL`, dmg: (v) => `+${v}% DAMAGE`, crit: (v) => `+${v}% CRIT CHANCE`, critD: (v) => `CRITS DEAL ${v}% MORE`, eliteD: (v) => `+${v}% DAMAGE TO ELITES AND WARDENS`, vital: (v) => `+${v}% MAX HP`, lok: (v) => `+${v} HP A KILL`, dash: (v) => `DASH RECHARGES ${v}% FASTER`,
+const SUT_TXT = { near: (v) => `BOLTS HIT ${v}% HARDER ON FOES CLOSE TO YOU`, great: (v) => `GREAT NAILS HIT ${v}% HARDER`, back: (v) => `THE BACK BLADE HITS ${v}% HARDER`, red: (v) => `THE SWORD HITS BLEEDING FOES ${v}% HARDER`, after: (v) => `BLOWS HIT ${v}% HARDER FOR 2 SECONDS AFTER A DASH`, splint: (v) => `SPLINTERS HIT ${v}% HARDER`, still: (v) => `TAKE ${v}% LESS DAMAGE WHILE YOU STAND STILL`, dmg: (v) => `+${v}% DAMAGE`, crit: (v) => `+${v}% CRIT CHANCE`, critD: (v) => `CRITS DEAL ${v}% MORE`, eliteD: (v) => `+${v}% DAMAGE TO ELITES AND WARDENS`, vital: (v) => `+${v}% MAX HP`, lok: (v) => `+${v} HP A KILL`, dash: (v) => `DASH RECHARGES ${v}% FASTER`,
   speed: (v) => `+${v}% MOVE SPEED`, cens: (v) => `THE CENSER HITS ${v}% HARDER`, fervor: (v) => `+${v}% ZEAL GAIN`, cdr: (v) => `RITES RECHARGE ${v}% FASTER`, reck: (v) => `THE RECKONING CHARGES ${v}% FASTER`, haste: (v) => `ATTACK ${v}% FASTER`, armor: (v) => `+${v}% ARMOR`, gold: (v) => `+${v}% GOLD` };
 const sutText = (s) => Object.entries(s.st).map(([k, v]) => SUT_TXT[k](v)).join(', ') + '.';
 const sutures = () => SUTURES.filter((s) => !s.hero || s.hero === heroId());
@@ -22376,7 +22395,7 @@ const sutMateName = (tok) => tok[0] === '@' ? `${riteOf(tok.slice(1)).name} WOUN
 // The Suture a card would sew, if you hold its other half and not yet this one.
 const sutMakes = (w) => wound(w.id) ? null : (sutMates(w).find((q) => !q.on && sutHeld(q.mate)) || {}).s || null;
 function sutureStats(g) { for (const s of sutures()) if (sutOn(s)) for (const [k, v] of Object.entries(s.st)) g[k] = (g[k] || 0) + v; }
-const sutK = (b, e) => 1 + ((G.near && Math.hypot(e.x - player.x, e.y - player.y) < 80 ? G.near : 0) + (G.great && b.great ? G.great : 0) + (G.back && b.second ? G.back : 0) + (G.after && game.time < (player.skidT || -9) + 2 ? G.after : 0) + (G.splint && b.splint ? G.splint : 0)) / 100; // round 199
+const sutK = (b, e) => 1 + ((G.near && Math.hypot(e.x - player.x, e.y - player.y) < 80 ? G.near : 0) + (G.great && b.great ? G.great : 0) + (G.back && b.second ? G.back : 0) + (G.after && game.time < (player.skidT || -9) + 2 ? G.after : 0) + (G.splint && b.splint ? G.splint : 0) + (G.red && b.smith && gashOn(e) ? G.red : 0)) / 100; // round 199
 const censK = () => 1 + ((G && G.cens) || 0) / 100;
 // Round 80: the sacrifice and the reroll on the level-up screen.
 // A reroll costs about a quarter of a full clear's gold: 500 at Station I, scaled by the Station's gold (round 81, measured).
