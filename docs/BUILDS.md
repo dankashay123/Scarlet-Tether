@@ -51,7 +51,7 @@ The Hundredfold's side bolts do about half the damage in a crowd (nine tenths be
 - **Altar:** The Tallyman's Case, Seal of the First Tithe, The Quiver of No Mercy
 - **Rites and their Rubrics:** Nail Storm: Zeal, Mercy, Echo; Chain of Penance: Swiftness, Zeal, Echo; The Hundredfold: Might, Swiftness, Echo
 - **Passives:** First Blood, Headsman's Eye, Elite Hunter, Zealous Fury
-- **Pets:** Nail Finch, Stone Cherub, and for finding Tithe Cat, Ember Fox
+- **Pets (round 229, all at level 6):** Nail Finch, Censer Mouse, and for finding Tithe Cat, Ember Fox
 - **Gems:**
   - Bloodstone: +28% damage to a foe with no other foe near it; 60% of a kill's spare damage hits the nearest foe; +16% damage while you are moving; +40% damage to the last foe that hit you; +2% damage for each foe near you, up to 8 foes
   - Tearstone: a perfect dodge charges your reckoning by 8%; each kill by a rite charges your reckoning by 0.6%; at full zeal, 30% of the zeal you gain charges your reckoning again; above half zeal, rites recharge 12% faster; the first hit a foe takes from a rite deals +100% damage
@@ -82,7 +82,7 @@ In a crowd Crippling Cut does about half of the damage (seven tenths before roun
 - **Altar:** The Venom-Stained Gloves, The Long Descent, The Satchel of No Mercy
 - **Rites and their Rubrics:** Crippling Cut: Might, Swiftness, Echo; Blood Hook: Might, Swiftness, Ward; The Red Hour: Swiftness, Zeal, Ward
 - **Passives:** Pilgrim's Pace, Headsman's Eye, Elite Hunter, Second Wind
-- **Pets:** White Lamb, Stone Cherub, and for finding Tithe Cat, Ember Fox
+- **Pets (round 229, all at level 6):** Shadow Hound, Stone Cherub, and for finding Tithe Cat, Ember Fox
 - **Gems:**
   - Bloodstone: +40% damage to the last foe that hit you; +30% damage while you have no dashes left; +2% damage for each foe near you, up to 8 foes; +30% damage to foes that are about to attack; 60% of a kill's spare damage hits the nearest foe
   - Tearstone: every 4th rite recharges 60% faster; each kill by a rite charges your reckoning by 0.6%; at full zeal, 30% of the zeal you gain charges your reckoning again; a rite cast within 3 s of another deals +30% damage; the first hit a foe takes from a rite deals +100% damage
@@ -113,7 +113,7 @@ Judgement of Relics does half the damage in a crowd and her shards the other hal
 - **Altar:** The Silent Reliquary, Seal of the First Tithe, The Penitent's Reliquary
 - **Rites and their Rubrics:** Ember Relic: Swiftness, Zeal, Ward; Splinter Crown: Might, Zeal, Mercy; Judgement of Relics: Might, Swiftness, Echo
 - **Passives:** First Blood, Headsman's Eye, Elite Hunter, Warden-Breaker
-- **Pets:** Votive Wisp, White Lamb, and for finding Tithe Cat, Ember Fox
+- **Pets (round 229, all at level 6):** Ember Imp, Votive Wisp, and for finding Tithe Cat, Ember Fox
 - **Gems:**
   - Bloodstone: +30% damage to foes that are about to attack; +40% damage to the last foe that hit you; +30% damage while you have no dashes left; +28% damage to a foe with no other foe near it; +2% damage for each minute of a descent, up to 10 minutes
   - Tearstone: a foe hit by a rite takes +20% damage from your weapon for 4 s; a rite cast within 3 s of another deals +30% damage; a perfect dodge charges your reckoning by 8%; each kill by a rite charges your reckoning by 0.6%; at full zeal, 30% of the zeal you gain charges your reckoning again
