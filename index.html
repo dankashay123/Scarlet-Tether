@@ -217,7 +217,7 @@ function lookOf(e) { const s = e.def.sheet; if (s !== 'mon_warden') return s; fo
 // when somebody wears it, a Warden's torn bodies and the narrated pictures when they are due. A sheet that is not here yet is an empty
 // picture: whoever asks for it (`IMG[name]`) sends for it at once, and when it lands every kept picture is made again (`picturesAgain`).
 // `got(name)`: is it here? Ask that before anything is made from a sheet and kept. A new sheet of Vael needs its name in TOWN_SHEETS.
-const FRONT_SHEETS = ['ui', 'town2', 'saint', 'mendicant', 'anchoress', 'smith', 'smithw'], TOWN_SHEETS = 'city town wild floor salt weapon folk street loot fx props inside pets season offer captive gems omens hunt past home graft gaol maker portal'.split(' ');
+const FRONT_SHEETS = ['ui', 'town2', 'saint', 'mendicant', 'anchoress', 'smith', 'smithw'], TOWN_SHEETS = 'city town wild floor salt weapon folk street loot fx props inside pets season offer captive gems omens hunt past home graft gaol maker portal plant'.split(' ');
 const LATER = /^(saint|mendicant|anchoress|smithw?)_|^mon_w\d_|^opening$|^pets\d$/, LOAD_ALL = /[?&](run|town)\b/.test(location.search) && !/[?&]lazy\b/.test(location.search); // the tests' addresses load everything first
 const SHEET_P = {}, MISS = new Set(), BLANK = document.createElement('canvas'), WHEN = {}; let VER = {}, STALE = false; BLANK.width = BLANK.height = 1;
 WHEN.town = new Promise((ok) => { WHEN.townOk = ok; }); WHEN.all = new Promise((ok) => { WHEN.allOk = ok; });
@@ -431,6 +431,7 @@ const DASHES = [
   { id: 'tally', name: 'CAGED LIGHTS', short: 'LIGHTS', earn: 'q:tally', rgb: '232,190,110', bits: 'gold' }, // the sixth hunt (round 200)
   { id: 'ferry', name: 'THE FERRYMAN\'S WAKE', short: 'FERRY', earn: 'q:odd', rgb: '110,206,196', bits: 'water' }, // the five strange places (round 213)
   { id: 'snuff', name: 'SNUFFED LIGHTS', short: 'SNUFF', earn: 'q:kin_merrin_2', rgb: '236,214,170', bits: 'bone' }, { id: 'clay', name: 'GRAVE CLAY', short: 'CLAY', earn: 'q:kin_tamsin_2', rgb: '150,98,66', bits: 'dust' }, // Merrin's and Tamsin's stories (round 213)
+  { id: 'petals', name: 'WHITE PETALS', short: 'PETALS', earn: 'q:orch2', rgb: '236,226,214', bits: 'bone', soft: true }, // the Red Orchard's story (round 237)
   { id: 'nails', name: 'THE LAST ORDER', short: 'NAILS', earn: 'q:nail2', rgb: '214,44,52', bits: 'blood' }, // the Bloodsmith's story (round 233): each dash leaves a row of red nails in the floor
   { id: 'stitch', name: 'THE RED THREAD', short: 'THREAD', earn: 'q:seam2', rgb: '196,40,52', bits: 'blood' }, // the Seamstress's story (round 217): each dash is sewn up behind you
   { id: 'wax', name: 'BROKEN SEALS', short: 'SEALS', earn: 'q:vows', rgb: '214,52,58', bits: 'blood' }, // every vow kept once (round 213)
@@ -3587,9 +3588,9 @@ const SETK = { crowdedShards: 0.5, splinterK: 0.6, choirHp: 3, choirHp6: 1.5, ch
   // Lantern and Nails through their own numbers, so no card shows a multiplier under 1), and the sets that
   // took the most damage given a damage-taken multiplier at six pieces (guard6), so no set is far safer or deadlier than another.
   // Round 233: `crowd6` (six pieces) counts against everything but Wardens, so a set that was slow in a crowd is not also twice as fast on them.
-  crowd6: { nails: 2.6, stride: 1.7, font: 1.6, bell: 1.7, glass: 1.7, reliquary: 2.9, psalter: 1.8, lantern: 1.6, cinder: 1.3, anvil: 2.4, vein: 1.2, furnace: 1.4, redchain: 2.5 },
+  crowd6: { nails: 2.6, stride: 1.9, font: 1.9, thorn: 1.15, bell: 1.7, glass: 1.7, reliquary: 2.9, psalter: 1.8, lantern: 1.6, cinder: 1.3, anvil: 2.6, vein: 1.2, furnace: 1.4, redchain: 2.5 },
   six: { confessor: 1.2, iron: 1.2, road: 1.1, alms: 1.05, bell: 1.2, gaol: 1.05, glass: 2.1, thorn: 1.5, psalter: 1.79, lantern: 1.35, cinder: 2, anvil: 2.7, vein: 2.4, furnace: 1.75, redchain: 2.7 },
-  guard6: { vein: 0.6, furnace: 0.75, redchain: 0.75, font: 0.75, confessor: 0.85, choir: 0.5, iron: 0.6, alms: 0.85, glass: 0.45, psalter: 0.4, lantern: 0.62 },
+  guard6: { vein: 0.5, reliquary: 0.8, furnace: 0.75, redchain: 0.75, font: 0.75, confessor: 0.85, choir: 0.5, iron: 0.6, alms: 0.85, glass: 0.4, psalter: 0.4, lantern: 0.62 },
   // Round 105: the same at four pieces, so 4+2 mixes take about as much damage as each other (setbal.cjs at Station XII).
   guard4: { choir: 0.55, confessor: 0.75, font: 0.8, iron: 0.7, alms: 0.7, gaol: 0.88, bell: 0.7, reliquary: 0.72, glass: 0.6, psalter: 0.42, lantern: 0.45 } };
 const WARDEN = { hp: 2500, hpK: 1.8, dmgK: 1.6, enrage: 100, items: 2 };
@@ -3907,9 +3908,11 @@ const LAST_STAND = {
     if (lastEvery(L, 'fly', 0.17, L.t)) { const a = rand(0, 6.283), D0 = rand(150, 200), x = L.dx + Math.cos(a) * D0, y = L.dy + Math.sin(a) * D0 * 0.72, b = Math.atan2(L.dy - 10 - y, L.dx - x); shots.push({ x, y: y - 8, vx: Math.cos(b) * 96, vy: Math.sin(b) * 96, kind: pick(['bone', 'violet']), dmg: 7 * MON_DMG * e.dmgK, life: D0 / 104, src: e }); }
     if (!LOWFX && rng() < dt * 34) { const a = rand(0, 6.283), D0 = rand(60, 150); vemit(L.dx + Math.cos(a) * D0, L.dy + Math.sin(a) * D0 * 0.7, { n: 1, ramp: 'dust', dir: Math.atan2(-Math.sin(a) * 0.7, -Math.cos(a)), sp: 90, up: 0, life: 0.7, size: 1, glow: 0 }); } } },
   // It gets up out of the Saint's own steps and walks them again, a second behind.
-  hollowSaint: { title: 'IT WALKS IN YOUR STEPS', sub: 'WHAT FOLLOWS YOU TAKES YOUR OWN PATH. DO NOT STOP, DO NOT TURN BACK.', say: 'I HAVE BEEN WHERE YOU ARE. I AM ALWAYS WHERE YOU WERE.', ramp: 'violet', rgb: '170,120,255', cd: 2.6, run(e, L, dt) {
+  hollowSaint: { title: 'IT WALKS IN YOUR STEPS', sub: 'YOUR ECHO TAKES YOUR OWN PATH. KEEP MOVING, AND LEAD IT THROUGH THE HOLLOW SAINT TO HURT IT.', say: 'I HAVE BEEN WHERE YOU ARE. I AM ALWAYS WHERE YOU WERE.', ramp: 'violet', rgb: '170,120,255', cd: 2.6, move: 'chase', run(e, L, dt) {
     const P = L.path = L.path || []; P.push([L.t, player.x, player.y, player.face, Math.hypot(input.mx, input.my) > 0.15 || player.dashT > 0]); while (P.length && P[0][0] < L.t - 3.4) P.shift();
     L.echo = []; for (const D of L.t > 13 ? [1.45, 2.8] : L.t > 1.6 ? [1.45] : []) { const q = P.find((v) => v[0] >= L.t - D); if (!q) continue; L.echo.push({ x: q[1], y: q[2], face: q[3], run: q[4], D }); if (Math.hypot(q[1] - player.x, (q[2] - player.y) / 0.75) < 12 && !(player.iframes > 0) && lastEvery(L, 'touch', 1.2, L.t)) { damagePlayer(e, 11 * MON_DMG * e.dmgK, [[player.x, player.y]], 'steps'); vemit(player.x, player.y - 16, { n: 14, ramp: 'violet', sp: 70, up: 40, life: 0.6, spread: 8 }); } }
+    // Round 237: it walks after the Saint now, so it crosses the Saint's old steps: an echo that goes through it takes a piece of it and stuns it for a moment.
+    for (const q of L.echo) if (L.t > 2.4 && Math.hypot(q.x - e.x, (q.y - e.y) / 0.75) < 24 && lastEvery(L, 'self', 1.7, L.t)) { const n = Math.round(e.maxHp * LAST.hp * 0.085); e.tiredT = game.time + 1.1; e.bound = Math.max(e.bound || 0, 0.7); e.hp = Math.max(1, e.hp - n); e.flashK = 1; nums.push({ x: e.x, y: e.y - e.hy * 2 - 6, v: n, t: 0, color: PAL.violet0 || PAL.gold0 }); sfxAt('break_glass', e.x, e.y, { vol: 1.3, rate: 0.8, gap: 0 }); game.shake = Math.max(game.shake, 5); rings.push({ x: e.x, y: e.y - 10, t: 0, max: 0.6, r: 70, color: '170,120,255' }); vemit(e.x, e.y - 30, { n: LOWFX ? 10 : 34, ramp: 'violet', sp: 110, up: 60, life: 0.8, spread: 14, size: 2, glow: 5 }); }
     if (L.echo.length && lastEvery(L, 'step', 0.42, 1.7)) for (const q of L.echo) if (q.run) lz(e, { kind: 'circle', x: q.x, y: q.y, r: 15, delay: 0.8, dmg: 9, mat: 'seam' }); } },
   // It counts to five: near, far, near, far; on five the stroke through all of them.
   tallyman: { title: 'IT COUNTS TO FIVE', sub: 'INK NEAR IT: STEP AWAY. INK FAR FROM IT: STEP CLOSE.', say: 'ONE. TWO. THREE. FOUR. AND YOU.', ramp: 'violet', rgb: '234,223,196', hold: () => true, run(e, L) {
@@ -3922,8 +3925,10 @@ const LAST_STAND = {
     if (n > 1) later(3.4, () => { if (e.dead) return; for (const o of n % 2 ? [-24, 24] : [0]) lz(e, { kind: 'line', x: player.x - 170, y: player.y - 12 + o, ang: 0, len: 340, w: 15, delay: 0.95, dur: 0.18, dmg: 13, style: 'stroke', mat: 'nail', snd: ['shing', 0.8, 1] }); }); } },
   // It puts its roots down: they come up in spokes all round it, then in the gaps between, while the last fruit falls.
   firstTree: { title: 'IT TAKES ROOT', sub: 'STAND BETWEEN THE ROOTS. THE NEXT ONES COME UP IN THE GAPS.', say: 'THEN WE WILL GROW HERE. BOTH OF US.', ramp: 'ember', rgb: '255,122,31', hold: () => true, run(e, L) {
-    if (lastEvery(L, 'spokes', 4.8)) { const m = 7, a0 = Math.atan2(player.y - e.y, player.x - e.x); sfxAt('grind', e.x, e.y, { rate: 0.6, vol: 1.6, gap: 0 }); for (const v of [0, 1]) for (let i = 0; i < m; i++) rootRun(e, e.x, e.y, a0 + (i + v / 2) / m * 6.283, 9, 16 * MON_DMG * e.dmgK, 1 + v * 1.7, v * 1.55); }
-    if (lastEvery(L, 'fruit', 2.2, 3)) for (let i = 0; i < 3; i++) { const [x, y] = i ? lastSpot(30, 70) : [player.x, player.y]; lz(e, { kind: 'circle', x, y, r: 21, delay: 1.05 + i * 0.2, dmg: 14, from: [e.x + rand(-40, 40), e.y - 120], shot: 'fruit', pool: 'fire', poolLife: 3.2, poolDps: 9 * MON_DMG, mat: 'ember' }); } } },
+    // Round 237: harder. Half way through it a third set of roots comes up, turned the other way, and a robe drops out of the branches at every other round.
+    const low = e.hp < e.maxHp * LAST.hp * 0.55; if (lastEvery(L, 'spokes', low ? 5.4 : 4.6)) { const m = 8, a0 = Math.atan2(player.y - e.y, player.x - e.x); sfxAt('grind', e.x, e.y, { rate: 0.6, vol: 1.6, gap: 0 }); for (const v of low ? [0, 1, 2] : [0, 1]) for (let i = 0; i < m; i++) rootRun(e, e.x, e.y, a0 + (i + (v % 2) / 2) / m * 6.283, 11, 20 * MON_DMG * e.dmgK, 0.95 + v * 1.35, v * 1.2);
+      if (L.n.spokes % 2 === 0 && enemies.filter((q) => q.sown && !q.dead).length < 3) for (let k = 0; k < 2; k++) { const [x, y] = lastSpot(70, 120), q = digUp('tiedOne', x, y, 0.8, { room: e.room, minion: true, hpK: 0.45 }); q.sown = true; } }
+    if (lastEvery(L, 'fruit', low ? 1.7 : 2.1, 2.6)) for (let i = 0; i < (low ? 5 : 4); i++) { const [x, y] = i ? lastSpot(26, 76) : [player.x + input.mx * 34, player.y + input.my * 26]; lz(e, { kind: 'circle', x, y, r: 22, delay: 1 + i * 0.16, dmg: 17, from: [e.x + rand(-40, 40), e.y - 120], shot: 'fruit', pool: 'fire', poolLife: 3.6, poolDps: 11 * MON_DMG, mat: 'ember' }); } }},
 };
 // Round 236: roots that run under the floor in a crooked line and come up one after another. `at`: when the first comes up, `wait`: how long before they show.
 function rootRun(e, x0, y0, a, n, dmg, at, wait = 0) {
@@ -4901,6 +4906,7 @@ const CATHEDRAL_X = tk(720), CATHEDRAL_DY = 0;
 const TOWN_SQ = { x0: 920, x1: 1960, y0: 928, y1: 1504, fx: 1440, fy: 1150 }; // the market square and its fountain
 const STALLS = { stall: 1150, ench: 1730, tavern: 721, pool: 1060, forge: 2090, plush: 1230, board: 1650 };
 const STALL_Y = { stall: 1024, ench: 1024, tavern: 1360, pool: 1328, forge: 1280, plush: 1424, board: 1424 };
+const WHITE_AT = [1610, 846];
 const TOWN_ACRE = { x0: 1936, x1: 2816, y1: 840, gap0: 1980, gap1: 2100 }, TOWN_CELLS = 2660;
 const TOWN_ALTAR = { x0: 808, x1: 1072, y0: 580, y1: 784, ax: 936, ay: 704 };
 const TOWN_ROLL = { x: 2300, y: 1000 }, TOWN_YARD = { x: 2488, y: 1900, x0: 2160, x1: 2816, y0: 1776, y1: 2090 };
@@ -5558,6 +5564,7 @@ function makeTown() {
   const lampL = LAMPS.map(([x, y], i) => { const p = place('lamp', x, y, 1, { sheet: 'town', anim: 'lamp', ph: rng() * 9 }), L = { x, y: p.y - 52, gy: p.y, r: 120, c: 'ember', a: 0.95, flick: rng() * 9 }; block(x - 5, p.y - 6, x + 5, p.y + 1); lights.push(L); return { p, L, x, y: p.y, on: true, k: 1, t: 0 }; });
   const brazier = (x, y) => { place('brazier', x, y, 1, { ph: rng() * 9 }); lights.push({ x, y: Math.floor(y / TILE) * TILE - 24, r: 100, c: 'ember', a: 0.95, flick: rng() * 9 }); block(x - 9, y - 6, x + 9, y + 4); };
   const st = (anim, x, y, o = {}) => place(anim, x, y, 1, { sheet: 'street', ...o });
+  if (orchDone(2)) { const T = place('white', ...WHITE_AT, 1, { sheet: 'plant' }); if (T) block(T.x - 6, T.y - 8, T.x + 6, T.y + 1); } // round 237: what came up beside the cathedral
   if (isSmith() && nailDone(2)) place('keep', 2164, 1290, 1, { sheet: 'maker' }); // round 233: the Bloodsmith's own things, back at the forge
   for (const [s, anim, x, y, fr, flip] of TOWN_THINGS) { const o = { sheet: SH[s] }; if (fr !== undefined) o.frame = fr; if (flip) o.flip = true; if (anim === 'vigil') o.ph = rng() * 9; const p = place(anim, x, y, 1, o), f = frameOf(p.sheet, anim, fr || 0); if (f.h > 100) p.big = f.h + 20;
     if (anim === 'vigil') lights.push({ x, y: p.y - 14, r: 58, c: 'gold', a: 0.7, flick: rng() * 9 });
@@ -10605,6 +10612,7 @@ function talk(id) {
 // replay a chapter or reread its scenes from the STORY page (pause tile). The Saint never speaks.
 const SPEAKER = {
   tack: { name: 'TACK, THE APPRENTICE', sheet: 'town2', anim: 'tack' }, // round 217
+  gardener: { name: 'THE GARDENER', sheet: 'plant', anim: 'plot', head: [42, 42] }, // round 237
   bound: { name: 'THE SMITH', sheet: 'maker', anim: 'bound', head: [37, 36] }, leechwife: { name: 'THE LEECHWIFE', sheet: 'trade', anim: 'wife', head: [55, 57] }, get fed() { return { name: 'THE THIRSTY ONE', sheet: 'trade', anim: `fed_${heroId()}`, fr: 1, head: [38, 23] }; }, // round 202
   odo: { name: 'ODO', sheet: 'captive', anim: 'odo_walk', head: [61, 36] }, merrin: { name: 'MERRIN', sheet: 'captive', anim: 'merrin_walk', head: [61, 36] }, tamsin: { name: 'TAMSIN', sheet: 'captive', anim: 'tamsin_walk', head: [61, 36] },
   odile: { name: 'SISTER ODILE', sheet: 'town', anim: 'odile' }, vane: { name: 'ARCHDEACON VANE', sheet: 'town2', anim: 'vane' },
@@ -11082,6 +11090,34 @@ SIDE.nail2 = { need: () => isSmith() && nailDone(1), giver: 'odile', turn: 'holl
   intro: [['odile', 'FOR THE LAST ELEVEN YEARS THERE WAS NO SMITH IN VAEL, AND THE NAILS STILL CAME.'], ['odile', 'I HEARD WHERE FROM. AT NIGHT, UNDER THE CATHEDRAL. FOUR BLOWS AND A REST. IT HAS NOT STOPPED.'], ['odile', 'YOU LEFT ONE OF YOURSELVES DOWN THERE, STILL WORKING. GO AND SAY IT IS ENOUGH.']],
   get outro() { return [['see', 'YOU PUT THE STAMP ON THE COUNTER.'], ['hollis', 'THE MARK IS CUT BACKWARDS. IT HAS TO BE. NOBODY CAN READ IT UNTIL YOU HIT SOMETHING WITH IT.'], ['see', 'HOLLIS LAYS A STRIP OF LEAD ON THE ANVIL AND STEPS ASIDE. YOU STRIKE IT ONCE.'], ['hollis', named('IT SAYS XNAMEAX.', SAVE.name || 'SAINT')], ['hollis', 'SO. THIS IS YOUR FORGE. I ONLY KEPT THE FIRE IN.'], ['hollis', 'I OWE YOU FOR THE SOUP.']]; },
   seek: { down: true, sheet: 'maker', anim: 'bound', label: 'STRIKE', snd: 'hit_iron', lift: 78, wide: 5, act: (M) => chainStrike(M) } };
+// Round 237: who planted the Red Orchard, told in three parts: the root in the Hollow Below, the tags on the trees, the place kept for the forty-fifth.
+const orchDone = (k) => (qOf(`side_orch${k}`) || {}).st === 'done';
+SIDE.orch0 = { need: () => storyDone() && strataOpen(4), giver: 'barkeep', turn: 'barkeep', title: 'THE LAST CASK', goals: [['root', 3, 'FOLLOW THE ROOT DOWN']], reward: { gold: 4000, embers: 10 }, tip: 'ONE IN EVERY DESCENT IN STRATUM IV', sum: 'A ROOT HAS GROWN THROUGH THE LAST CASK OF THE CHOIR\'S RED WINE. IT COMES UP FROM THE HOLLOW BELOW. FIND THREE PLACES WHERE IT SHOWS.',
+  intro: [['barkeep', 'THE CHOIR SENT ME ITS LAST CASK OF THE RED. THE ONE YOU GET A CUP OF BEFORE YOU GO DOWN.'], ['barkeep', 'THERE IS NO VINEYARD ON THE STAMP. AND SOMETHING HAS GROWN THROUGH THE STAVES. FROM THE INSIDE.'], ['barkeep', 'IT IS A ROOT, AND IT POINTS AT THE CATHEDRAL. I WOULD LIKE TO KNOW WHAT I HAVE BEEN SELLING.']],
+  get outro() { return [['barkeep', 'APPLES.'], ['barkeep', 'I SOLD THAT CASK BY THE CUP. PEOPLE SAID IT MADE THEM REMEMBER THINGS. A STAIR. A BELL. COLD WATER. NONE OF THEM HAD EVER BEEN DOWN THERE.'], ['barkeep', 'I HAVE POURED THE REST AWAY. IT TOOK A LONG TIME TO GO DOWN THE DRAIN.'], SAVE.orchard ? ['barkeep', 'WHERE THERE IS A GATE THERE IS A GARDENER. ASK SISTER ODILE. SHE ALWAYS HELD THE CUP.'] : ['barkeep', 'A GATE HAS A KEY, AND A WARDEN CARRIES THE KEYS. THE ONE IN THE HOLLOW BELOW, I SUPPOSE.']]; },
+  seek: { down: 4, sheet: 'plant', anim: 'root0', anims: ['root0', 'root1', 'root2'], label: 'LOOK', snd: 'creak', still: true, lift: 66, wide: 3, light: [0, -20], lines: [[['see', 'A ROOT AS THICK AS YOUR ARM HAS COME UP THROUGH THE FLOOR. IT HAS GROWN INTO THE COLLAR OF AN EMPTY RED ROBE AND OUT AGAIN.'], ['see', 'THERE IS NO EARTH DOWN HERE FOR IT TO LIVE ON.']], [['see', 'A CASK WITH THE CHOIR\'S RING BURNT INTO THE LID. THE ROOT CAME OUT OF IT, NOT IN.'], ['see', 'WHAT IS LEFT INSIDE SMELLS OF IRON AND APPLES.']], [['see', 'A GARDEN GATE, LET INTO THE FLOOR. SOMEBODY HAS OILED THE HINGES.'], ['see', 'THERE IS EVENING LIGHT UNDER IT, AND RED LEAVES COMING DOWN. IT IS LOCKED.']]] } };
+SIDE.orch1 = { need: () => orchDone(0) && strataOpen(5), giver: 'odile', turn: 'odile', title: 'WHAT THE TAGS SAY', goals: [['tags', 3, 'READ THE TAGS ON THE TREES']], reward: { gold: 5000, gem: 3 }, tip: 'ONE IN EVERY DESCENT IN STRATUM V', sum: 'WHOEVER PLANTED THE RED ORCHARD WROTE DOWN WHAT LIES UNDER EACH TREE. READ THREE OF THE TAGS AND TELL SISTER ODILE.',
+  intro: [['odile', 'THERE IS A RED LEAF IN YOUR HOOD. SO THE GARDEN IS TRUE.'], ['odile', 'I HELD THE CUP FOR YOU EVERY TIME. I TOLD YOU IT WAS WINE. THAT IS WHAT I WAS TOLD.'], ['odile', 'A GARDENER HANGS A TAG ON EVERYTHING, WHAT IT IS AND WHEN IT WAS PLANTED. READ THEM TO ME.']],
+  outro: [['odile', 'THE SEVENTH. THE NINETEENTH. THE THIRTY-FIRST. I SIGNED FOR THOSE ROBES.'], ['odile', 'THEY DO NOT DIE DOWN THERE. THEY LIE AWAKE. ONE OF YOU COULD NOT WALK PAST THAT, AND WENT ROUND WITH A SPADE. A TREE AT LEAST IS STANDING UP.'], ['odile', 'THEN THE CHOIR FOUND OUT THAT THE TREES BEAR FRUIT. THEY SENT DOWN SHEARS, AND A PRESS.'], ['odile', 'THAT IS HOW YOUR HANDS ALWAYS KNEW WHAT TO DO BEFORE YOU DID. YOU HAD DRUNK IT.']],
+  seek: { down: 5, sheet: 'plant', anim: 'tag0', anims: ['tag0', 'tag1', 'tag2'], label: 'READ THE TAG', snd: 'page', still: true, lift: 84, light: [10, -40], lines: [[['see', 'A TALL TREE, TIED TO ITS STAKE WITH STRIPS OF RED CLOTH.'], ['see', '\'THE SEVENTH. FELL ON THE STAIR. ALWAYS WANTED TO SEE OUT. PLANTED WHERE IT CAN LOOK OVER THE WALL.\'']], [['see', 'THIS ONE HAS GROWN DOWN INSTEAD OF UP, TOWARDS A BOWL. THE BOWL IS EMPTY.'], ['see', '\'THE NINETEENTH. ASKED FOR WATER FOR ELEVEN YEARS. FILL THE BOWL EVERY DAY. DO NOT FORGET.\'']], [['see', 'A TREE CURLED ROUND ITSELF. SOMEBODY HAS WRAPPED CLOTH ROUND THE TOP OF IT, WHERE EARS WOULD BE.'], ['see', '\'THE THIRTY-FIRST. COULD NOT SLEEP FOR THE BELLS. AS FAR FROM THEM AS THERE IS.\''], ['see', 'THE LETTERS LEAN TO THE LEFT. YOURS DO THAT.']]] } };
+SIDE.orch2 = { need: () => orchDone(1), giver: 'odile', turn: 'odile', title: 'THE FORTY-FIFTH', goals: [['pip', 1, 'PLANT THE PIP']], reward: { gold: 7000, embers: 14, look: 's:petals' }, tip: 'IT STANDS IN STRATUM V', sum: 'THERE IS A PLACE IN THE RED ORCHARD THAT WAS KEPT FOR YOU. PLANT AN APPLE PIP THERE INSTEAD, AND WATER IT THREE TIMES. THE ORCHARD WILL TRY TO STOP YOU.',
+  intro: [['odile', 'SOMEBODY WHO COUNTS SO CAREFULLY HAS ALREADY DUG THE NEXT ONE.'], ['odile', 'THAT IS YOU, SAINT.'], ['odile', 'I BOUGHT AN APPLE IN THE SQUARE. A PLAIN ONE. NOBODY IS BURIED UNDER IT. PUT A PIP OF IT IN YOUR PLACE, AND LET THEM HAVE THAT INSTEAD OF YOU.']],
+  outro: [['odile', 'WHITE?'], ['odile', 'THEN THERE IS ONE TREE DOWN THERE THAT IS ONLY A TREE.'], ['odile', 'THE SECOND. I WAS A GIRL. I REMEMBER SOMEBODY IN RED WHO MENDED THE CLOISTER GARDEN THE WEEK BEFORE THE DESCENT, AND ASKED WHO WOULD WATER IT.'], ['odile', 'THERE WERE FOUR MORE PIPS IN THE APPLE. GO AND LOOK BESIDE THE CATHEDRAL. IT CAME UP OVERNIGHT.']],
+  seek: { down: 5, sheet: 'plant', anim: 'plot', label: 'PLANT', next: 'WATER', snd: 'dig', lift: 96, wide: 5, off: [18, -20, 44], glow: 'gold', act: (M) => plotStep(M) } };
+const PLOT_N = 4, PLOT_SAY = [null, 'THAT IS NOT YOU.', 'NOBODY UNDER IT? THEN WHAT WILL IT REMEMBER?', 'THE OTHERS NEVER HAD LEAVES LIKE THAT.', 'ONCE MORE. MY ARM IS STIFF.'];
+function plotStep(M) {
+  const p = player, P = M.p, R0 = game.run; if (M.busy || M.done) return; if (M.n >= PLOT_N) return plotEnd(M); // a descent taken up again after the last watering
+  if (!M.met) { M.met = true; return playScene([['see', 'AN OPEN PLACE BETWEEN THE TREES. IT IS AS LONG AS YOU ARE. THE TAG IS WRITTEN ALREADY: THE FORTY-FIFTH.'], ['gardener', 'YOU ARE EARLY. IT IS NOT DRY YET.'], ['gardener', 'IT DOES NOT HURT. YOU STAND UP AGAIN IN SPRING.']], () => {}); }
+  const n = M.n = (M.n || 0) + 1, x0 = P.x + 17 * (P.flip ? -1 : 1), y0 = P.y - 8; M.busy = true; p.face = x0 > p.x ? 1 : -1; P.frame = n; (R0.seek ||= {}).orch2_n = n; sfxAt(n > 1 ? 'wade' : 'dig', x0, y0, { vol: 1.3, gap: 0 }); if (n > 1) sfxAt('creak', x0, y0, { rate: 1.3, vol: 1.2, gap: 0 }); vemit(x0, y0 - (n > 1 ? 14 * n : 4), { n: LOWFX ? 8 : 24, ramp: n > 1 ? 'moss' : 'dust', sp: 40, up: 50, life: 0.8, grav: 120, spread: 12, size: 2, glow: n > 1 ? 3 : 0 }); addPfx({ kind: 'quake', x: x0, y: P.y, r: 60 + n * 14, max: 0.5, ramp: n > 1 ? 'moss' : 'dust', ground: true });
+  later(0.7, () => { const F = M.foes = [], T = ['picker', 'windfall', 'husk']; for (let k = 0; k < 3 + n; k++) for (let q = 0; q < 14; q++) { const a = rng() * 6.283, d = rand(76, 150), x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d * 0.7; if (boxSolid(x, y, 8) || Math.hypot(x - p.x, y - p.y) < 36) continue; F.push(digUp(T[(k + n) % 3], x, y, 0.4 + k * 0.14)); break; }
+    M.t = game.time + 30; if (n === PLOT_N) { F.push(digUp('tiedOne', P.x - 60, P.y + 26, 0.8, { tier: 'elite', name: 'THE FORTY-FOURTH', hpK: 1.6 })); sfx('elite', { rate: 0.7, gap: 0 }); } game.bossSay = { text: PLOT_SAY[n], t: game.real, e: { x: P.x - 34, y: P.y, def: { hy: 40 } }, friend: true }; persist(); });
+}
+function plotEnd(M) {
+  const P = M.p, x0 = P.x + 17 * (P.flip ? -1 : 1); if (M.done) return; M.done = true; P.frame = 5; (game.run.seek ||= {}).orch2 = 1; sfxAt('chime', x0, P.y, { rate: 0.6, vol: 1.2, gap: 0 }); sfxAt('gust', x0, P.y, { rate: 1.2, gap: 0 }); room.lights.push({ x: x0, y: P.y - 70, r: 130, c: 'holy', a: 0.8, gy: P.y }); vemit(x0, P.y - 74, { n: LOWFX ? 14 : 60, ramp: 'bone', sp: 46, up: 10, life: 2.4, grav: 22, spread: 30, size: 2, glow: 0 }); M.white = true;
+  later(1.3, () => playScene([['gardener', 'IT IS WHITE.'], ['gardener', 'I HAD FORGOTTEN THEY COULD BE WHITE.'], ['see', 'THE GARDENER SETS DOWN THE CAN, VERY CAREFULLY, SO THAT NOTHING SPILLS.']], () => {
+    P.frame = 6; sfxAt('creak', P.x - 34, P.y, { rate: 0.5, vol: 1.6, gap: 0 }); sfxAt('breath', P.x - 34, P.y, { vol: 1.3, rate: 0.7, gap: 0 }); vemit(P.x - 34, P.y - 60, { n: LOWFX ? 10 : 34, ramp: 'bone', sp: 26, up: 40, life: 1.6, grav: 20, size: 2, spread: 14, glow: 0 });
+    later(1.4, () => playScene([['see', 'THE BARK HAS CLOSED OVER THE HANDS. ON THE BACK OF THE TAG THERE IS ONE MORE LINE, WRITTEN LONG AGO.'], ['see', '\'THE SECOND. KEPT THE OTHERS COMPANY.\'']], () => { questBump('pip'); persist(); })); })); persist();
+}
 // The chain: five strikes, each paid for like a rite; the noise brings up a few of the dead, and the next strike waits for them.
 const CHAIN_N = 5, CHAIN_COST = 12, CHAIN_SAY = [null, null, ['bound', 'I KNOW THAT SWORD. I MADE IT FOR WHOEVER CAME BACK.'], null, ['bound', 'ONE MORE. THEN SOMEBODY ELSE CAN CARRY THE BUCKET.']];
 function chainStrike(M) {
@@ -11091,7 +11127,7 @@ function chainStrike(M) {
     if (n >= CHAIN_N) return chainEnd(M); const pool = poolC().filter((q) => q[1] === 0 && !MON[q[0]].fly).map((q) => q[0]), F = M.foes = []; for (let k = 0; k < 2 + n; k++) for (let q = 0; q < 14; q++) { const a = rng() * 6.283, d = rand(76, 140), x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d * 0.7; if (boxSolid(x, y, 8) || Math.hypot(x - p.x, y - p.y) < 36) continue; F.push(digUp(pick(pool), x, y, 0.5 + k * 0.14)); break; }
     M.t = game.time + 25; if (CHAIN_SAY[n]) game.bossSay = { text: CHAIN_SAY[n][1], t: game.real, e: { x: P.x - 14, y: P.y, def: { hy: 34 } }, friend: true }; persist(); });
 }
-function chainTick() { const M = room.chainM; if (M && M.busy && !M.done && M.foes && (game.time > M.t || M.foes.every((e) => e.dead))) { M.busy = false; M.foes = null; if (!LOWFX) vemit(M.p.x + 46, M.p.y - 34, { n: 8, ramp: 'blood', sp: 20, up: 40, life: 0.8, glow: 4 }); } }
+function chainTick() { const M = room.chainM; if (M && M.white && !LOWFX && rng() < 0.12) vemit(M.p.x + 17 + rand(-34, 34), M.p.y - rand(50, 90), { n: 1, ramp: 'bone', sp: 10, up: 0, life: 2.6, grav: 14, size: 1, glow: 0 }); if (M && M.k === 'orch2') { if (M.busy && !M.done && M.foes && (game.time > M.t || M.foes.every((e) => e.dead))) { M.busy = false; M.foes = null; if (M.n >= PLOT_N) plotEnd(M); } return; } if (M && M.busy && !M.done && M.foes && (game.time > M.t || M.foes.every((e) => e.dead))) { M.busy = false; M.foes = null; if (!LOWFX) vemit(M.p.x + 46, M.p.y - 34, { n: 8, ramp: 'blood', sp: 20, up: 40, life: 0.8, glow: 4 }); } }
 function chainEnd(M) {
   const P = M.p; M.done = true; (game.run.seek ||= {}).nail2 = 1; sfxAt('ironbreak', P.x, P.y, { gap: 0 });
   later(0.9, () => playScene([['bound', 'IT STOPPED.'], ['see', 'THEY HOLD OUT THEIR HANDS. THE PALMS ARE WORN SMOOTH. THERE ARE NO LINES LEFT ON THEM.'], ['bound', 'WHO ARE THEY FOR? I ASKED ONCE. I THINK YOU ARE WHO THEY ARE FOR.']], () => {
@@ -11101,7 +11137,7 @@ function chainEnd(M) {
 const seekAnim = (k, used) => { const S = SIDE[k].seek, q = qOf(`side_${k}`), n = q ? (q.step ? SIDE[k].goals[0][1] : q.c[SIDE[k].goals[0][0]] || 0) : 0; return S.anims ? S.anims[Math.max(0, Math.min(S.anims.length - 1, n - (used ? 1 : 0)))] : S.anim; };
 function seekPut(k, p, i, used) {
   const D = SIDE[k], S = D.seek, key = D.goals[0][0], M = { k, p, x: p.x, y: p.y, room: p.room0, done: !!used }, glow = () => { if (S.light) room.lights.push({ x: p.x + S.light[0] * (p.flip ? -1 : 1), y: p.y + S.light[1], r: 78, c: 'gold', a: 0.8, flick: 2, gy: p.y }); }, L0 = S.lit && !used ? { x: p.x + S.lit[0], y: p.y + S.lit[1], r: 78, c: 'ember', a: 0.9, flick: 2, gy: p.y } : null; if (L0) room.lights.push(L0); (room.seeks ||= []).push(M); if (used) { p.frame = S.act ? 6 : S.still ? 0 : 1; glow(); return; }
-  if (S.act) { room.chainM = M; M.n = p.frame = (game.run.seek && game.run.seek[`${k}_n`]) || 0; M.met = M.n > 0; room.lights.push({ x: p.x + 46, y: p.y - 34, r: 74, c: 'blood', a: 0.7, flick: 2, gy: p.y }); room.interact.push({ x: p.x + 66, y: p.y + 10, r: 46, lift: S.lift, label: S.label, icon: 'use', hunt: true, get done() { return M.done || M.busy; }, use: () => S.act(M) }); return; }
+  if (S.act) { room.chainM = M; M.n = p.frame = (game.run.seek && game.run.seek[`${k}_n`]) || 0; M.met = M.n > 0; const O = S.off || [46, -34, 66]; room.lights.push({ x: p.x + O[0], y: p.y + O[1], r: 74, c: S.glow || 'blood', a: 0.7, flick: 2, gy: p.y }); room.interact.push({ x: p.x + O[2], y: p.y + 10, r: 46, lift: S.lift, get label() { return M.n && S.next ? S.next : S.label; }, icon: 'use', hunt: true, get done() { return M.done || M.busy; }, use: () => S.act(M) }); return; }
   const it = { x: p.x, y: p.y + 8, r: 36, lift: S.lift || S.anim === 'lamp' ? S.lift || 74 : S.anim === 'body' || S.anim === 'bell' ? 34 : 56, label: S.label, icon: 'use', hunt: true, get done() { return M.done; }, use: () => { M.done = true; if (S.down) { (game.run.seek ||= {})[k] = 1; } if (S.gone) { p.gone = true; for (const [x, y] of p.tiles || []) room.solid[y][x] = false; } else if (!S.still) p.frame = 1; if (S.swing) M.swing = game.time; if (L0) L0.a = 0; glow(); sfx(S.snd, { vol: 0.9, gap: 0 }); vemit(p.x, p.y - 18, { n: LOWFX ? 4 : 10, ramp: S.light ? 'gold' : 'dust', sp: 30, up: 40, life: 0.6, glow: S.light ? 4 : 0 }); const n = (qOf(`side_${k}`).c[key] || 0); const say = S.lines[Math.min(n, S.lines.length - 1)]; playScene(Array.isArray(say) ? say : [['see', say]], () => questBump(key)); persist(); } }; if (!S.down) spotReach(it); room.interact.push(it);
 }
 function seekShow() { // regions
@@ -13046,8 +13082,8 @@ const MON = {
     phases: [[A('crop', { range: 280, windup: 0.7, cd: 7, dmg: 13 })], [A('multidash', { n: 3, range: 220, min: 0, windup: 0.6, cd: 8, dmg: 17, speed: 300, time: 0.28 }), A('snip', { twice: true, range: 260, len: 250, windup: 0.75, cd: 7.5, dmg: 13 })]] },
   firstTree: { name: 'THE FIRST TREE', tier: 'elite', warden: true, stratum: 5, sheet: 'mon_warden', hp: 3000, speed: 11, r: 19, hy: 54, hr: 28, move: 'chase', fervor: 40, attacks: [
     A('slam', { range: 58, rad: 42, windup: 0.9, cd: 2.9, dmg: 23 }),
-    A('roots', { n: 12, fan: 3, range: 260, windup: 0.8, cd: 5, dmg: 15, at: 0.55 }),
-    A('lob', { n: 4, spreadR: 54, rad: 20, range: 240, windup: 0.7, cd: 5, dmg: 12, shot: 'fruit', pool: 'fire', poolLife: 4, poolDps: 20 }),
+    A('roots', { n: 13, fan: 3, range: 260, windup: 0.8, cd: 4.2, dmg: 17, at: 0.55 }),
+    A('lob', { n: 5, spreadR: 58, rad: 20, range: 240, windup: 0.7, cd: 4.6, dmg: 13, shot: 'fruit', pool: 'fire', poolLife: 4, poolDps: 20 }),
     A('summon', { monster: 'windfall', n: 4, range: 300, windup: 0.6, cd: 12 })],
     phases: [[A('leaves', { n: 12, radius: 66, range: 280, windup: 0.7, cd: 6.5, dmg: 9, speed: 200, shot: 'rleaf' })], [A('spiral', { streams: 3, dur: 2.6, rate: 0.13, range: 250, windup: 0.8, cd: 8, dmg: 8, speed: 95, shot: 'rleaf' }), A('pattern', { shape: 'ring', at: 'player', n: 11, radius: 72, rad: 19, delay: 0.9, range: 280, windup: 0.6, cd: 6, dmg: 15, style: 'root' })]] },
   // Round 200: the Tallyman, only under the sixth grave (`grave` keeps it out of every Warden list). It counted the dead for the
@@ -13336,18 +13372,19 @@ function updateEnemy(e, dt) {
 function moveEnemy(e, dt, dx, dy, dist) {
   const d = e.def, com = !e.elite && !e.boss, own = ownK(e), sp = d.speed * (com ? 0.93 + 0.14 * own : 1) * e.speedK * e.slowK * (e.still ? 1.5 : 1) * (gf('lamp') ? 1.15 : 1);
   let vx = 0, vy = 0;
-  if (e.boss && dy > 0 && (d.move === 'kite' || d.move === 'fly')) { const q = Math.hypot(dx, dy * 2) / dist; dist *= q; dx *= q; dy *= q; } // round 221: a Warden that keeps its distance keeps less of it straight above the Saint, where the screen ends
+  const mv = (e.last && e.last.D.move) || d.move; // round 237: a last stand can change how a Warden walks
+  if (e.boss && dy > 0 && (mv === 'kite' || mv === 'fly')) { const q = Math.hypot(dx, dy * 2) / dist; dist *= q; dx *= q; dy *= q; } // round 221: a Warden that keeps its distance keeps less of it straight above the Saint, where the screen ends
   const way = !d.fly && d.move !== 'flee' ? foeWay(e, dt, dist) : null; // round 202: round a corner; round 210: as soon as something stands between
   const to = (k) => { if (way && k > 0) { vx = way[0] * sp * k; vy = way[1] * sp * k; return; } vx = dx / dist * sp * k; vy = dy / dist * sp * k; };
-  if (com && !way && d.move === 'chase' && dist > 70) { const a = Math.atan2(dy, dx) + (own - 0.5) * 1.3 * Math.min(1, (dist - 70) / 130); vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; } // round 220: a crowd comes on in a loose line, each a little to its own side, and closes in at the end
-  else if (d.move === 'chase' || (way && d.move === 'circle')) to(1);
-  else if (d.move === 'kite' || d.move === 'fly') {
+  if (com && !way && mv === 'chase' && dist > 70) { const a = Math.atan2(dy, dx) + (own - 0.5) * 1.3 * Math.min(1, (dist - 70) / 130); vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; } // round 220: a crowd comes on in a loose line, each a little to its own side, and closes in at the end
+  else if (mv === 'chase' || (way && mv === 'circle')) to(1);
+  else if (mv === 'kite' || mv === 'fly') {
     if (way) to(1); else if (dist < d.keep - 15) to(-0.9); else if (dist > d.keep + 25) to(1);
     else { const s = (Math.sin(e.animT * 0.7 + e.x) > 0 ? 1 : -1) * (e.turn || 1); vx = -dy / dist * sp * 0.6 * s; vy = dx / dist * sp * 0.6 * s; }
-  } else if (d.move === 'circle') {
+  } else if (mv === 'circle') {
     const k = dist > d.keep + 10 ? 1 : dist < d.keep - 10 ? -0.6 : 0;
     const s = e.turn || 1; vx = dx / dist * sp * k - dy / dist * sp * 0.9 * s; vy = dy / dist * sp * k + dx / dist * sp * 0.9 * s;
-  } else if (d.move === 'flee') {
+  } else if (mv === 'flee') {
     if (dist < 160) to(-1.1); else { vx = Math.cos(e.animT) * sp * 0.4; vy = Math.sin(e.animT * 1.3) * sp * 0.4; }
     if (e.hp < e.maxHp) { e.escape = (e.escape ?? 12) - dt; if (e.escape <= 0) { rings.push({ x: e.x, y: e.y - 10, t: 0, max: 0.6, r: 30, color: '154,106,230' }); playFx('fx', 'smoke', e.x, e.y - 8, 12); e.dead = true; e.escaped = true; toast('THE IMP ESCAPED', 2); return; } }
   }
@@ -13358,7 +13395,7 @@ function moveEnemy(e, dt, dx, dy, dist) {
   }
   e.vx = vx; e.vy = vy;
   // A dead zone stops a monster lined up with the Saint flipping every frame.
-  const fx = d.move === 'flee' ? vx : dx;
+  const fx = mv === 'flee' ? vx : dx;
   if (Math.abs(vx) > 2 && Math.abs(fx) > 6) e.face = fx < 0 ? -1 : 1;
   const ox = e.x, oy = e.y;
   moveCircle(e, vx * dt, vy * dt, walkR(e), way ? 10 : 7);
@@ -15802,7 +15839,7 @@ function finisher(a, reach, R, n) {
   if (!n) return; addPfx({ kind: 'quake', x, y: y + 14, r: 34, max: 0.3, ramp: R, ground: true }); kickDust(x, y + 14, Math.sign(Math.cos(a)) || 1, 0, 4); game.shake = Math.max(game.shake, 1.8); game.kick = { x: Math.cos(a) * 3.4, y: Math.sin(a) * 3.4, t: 0 }; if (game.real - (game.blowT ?? -9) > 0.3) { game.blowT = game.real; hitStop(0.034); }
   if (!LOWFX) for (const s of [-1, 1]) for (const f of [0, Math.PI]) vemit(x, y, { dark: true, n: 4, ramp: R, ang: a + s * 0.75 + f, arc: 0.12, sp: 230, up: 10, drag: 5, life: 0.32, size: 2, glow: 3 }); sfx('shing', { vol: 0.75, rate: 0.8 + Math.random() * 0.08, gap: 0.1 });
 }
-const MELEE = { reach: 44, arc: 0.8, cd: 0.36, k: 1.75, cut: 0.33, guard: 0.75, hpK: 1.15, swing: 0.3, strike: 0.05, strike2: 0.14, move: 1.25, dashK: 0.75, lunge: 46, fin: 3, finK: 1.25, restK: 0.74, finReach: 1.1, finSwing: 0.36 }; // round 235: every third attack is the finishing one (finK); the two before it give what it gains (restK)
+const MELEE = { reach: 44, arc: 0.8, cd: 0.36, k: 1.75, cut: 0.33, guard: 0.69, hpK: 1.15, swing: 0.3, strike: 0.05, strike2: 0.14, move: 1.25, dashK: 0.75, lunge: 46, fin: 3, finK: 1.25, restK: 0.74, finReach: 1.1, finSwing: 0.36 }; // round 235: every third attack is the finishing one (finK); the two before it give what it gains (restK)
 function updateMelee(dt) {
   player.xb = null;
   updateVDaggers(dt);
@@ -19233,7 +19270,7 @@ function startDash(p, { len = 1, step = false, dir = null } = {}) {
   if (p.sentence) cleanseSentence(p);
   if (Math.abs(dx) > 0.1) p.face = Math.sign(dx);
   playFx('fx', 'smoke', p.x, p.y - 4, 18, { alpha: 0.6 });
-  if (p === player) { const D0 = DASHES.find((q) => q.id === looks().dash); if (D0 && D0.bits) { vemit(p.x, p.y - 14, { n: LOWFX ? 4 : 12, ramp: D0.bits, sp: 70, up: 50, life: 0.6, grav: 240, spread: 10, glow: 0 }); if (D0.snd) sfx(D0.snd, { vol: 0.3, rate: 1.5, gap: 0.3 }); } }
+  if (p === player) { const D0 = DASHES.find((q) => q.id === looks().dash); if (D0 && D0.bits) { if (D0.soft) vemit(p.x, p.y - 20, { n: LOWFX ? 6 : 20, ramp: D0.bits, sp: 40, up: 34, life: 1.7, grav: 26, spread: 14, glow: 0 }); else vemit(p.x, p.y - 14, { n: LOWFX ? 4 : 12, ramp: D0.bits, sp: 70, up: 50, life: 0.6, grav: 240, spread: 10, glow: 0 }); if (D0.snd) sfx(D0.snd, { vol: 0.3, rate: 1.5, gap: 0.3 }); } }
   if (p === player) kickDust(p.x, p.y, -p.dashDx, -p.dashDy, 9); // round 194: the push off the back foot
   tut.flags.dashed = (tut.flags.dashed || 0) + 1;
   // Martyr's Ward: the next dash is a perfect dodge.
@@ -19947,6 +19984,7 @@ const windAt = (x, y) => { const g = Math.sin(x * 0.0085 + y * 0.003 - WIND_T * 
 const tw0 = () => game.scene === 'town' || !!(room && room.region);
 // What sways by itself: [how, how far in pixels]. `lean` bends from the foot (plants), `bob` floats on water.
 const SWAY = {
+  plant: { white: ['lean', 1.4], tag0: ['lean', 1.4] },
   orchard: { tree: ['lean', 1.6], whips: ['lean', 1], espal: ['leaf', 1] },
   season: { flotsam: ['bob', 1.4] },
   town2: { oak: ['lean', 3.4], tree: ['lean', 3.4], bush: ['lean', 1.3], hedge: ['lean', 0.8], flowers: ['lean', 1.4] }, street: { planter: ['leaf', 1.4], weeds: ['lean', 1.4] },
