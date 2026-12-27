@@ -7,7 +7,7 @@ const secs = +(process.argv[2] || 8);
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
-  await p.goto('http://localhost:8123/?run&prof'); await p.waitForTimeout(1000);
+  await p.goto('http://localhost:8123/?run&prof'); await p.waitForFunction(() => window.HS && HS.player && HS.room, null, { timeout: 60000 }); await p.waitForTimeout(1000);
   await p.evaluate(() => {
     window.HS_AUTOSTIG = true; HS.tut.on = false; HS.player.hp = HS.player.maxHp = 1e7;
     Object.assign(HS.game.run.wounds, { split: 3, pierce: 3, arc: 3, heavy: 2, luck: 5, quick: 3, orbit: 3, nova: 2, choir: 2 });

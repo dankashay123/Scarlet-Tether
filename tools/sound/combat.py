@@ -98,12 +98,23 @@ def _(t, r): return at((0, S(f'm2/footstep_wet_0{1 + t % 3}', pk=True, rate=r.un
 @snd('step_ash', 5, -38, pr=0, vary=0.08, bal=0.4)
 def _(t, r): return at((0, S(f'ken/footstep_snow_00{t}', lo=120, rate=1.1)), (0, S(f'ken/soft_medium_00{t}'), -9))
 
+# Round 227: snow that gives, a board that knocks, and water to the shin: the leg goes in, the water closes, the leg comes out.
+@snd('step_snow', 6, -36, pr=0, vary=0.07, bal=0.3)
+def _(t, r): return at((0, S(f'ken/footstep_snow_00{t % 5}', lo=90, hi=8000, rate=r.uniform(0.82, 0.95))), (0.02, grains(r, [bp(noise(r, 0.012), 900, 3600) * env(int(0.012 * SR), 0.001, 0.006)], 12, 0.13, (0.7, 1.4), (-24, -13)), -2), (0, S(f'ken/soft_medium_00{t % 5}', rate=0.9), -6))
+@snd('step_wood', 6, -35, send=0.1, pr=0, vary=0.06, bal=0.4)
+def _(t, r): return at((0, S(f'ken/footstep_wood_00{t % 5}', rate=r.uniform(0.85, 1.0), dur=0.22)), (0, struck('wood', 118 + 9 * t, 0.12, r), -7), (0.03, S(f'kr/creak{1 + t % 3}', dur=0.14, rate=1.2, fade=0.08), -21 if t % 3 else -13), (0.02, cloth(r), -18))
+@snd('wade', 8, -30, send=0.16, pr=0, vary=0.08)
+def _(t, r):
+    inn = S(f'water/splash_{[9, 10, 6, 14, 2, 15, 9, 6][t]:02d}', dur=0.34, rate=r.uniform(0.7, 0.9), pk=True, hi=5200, fade=0.16); out = S(f'm2/footstep_wet_0{1 + t % 3}', pk=True, rate=r.uniform(1.05, 1.25), dur=0.2)
+    slosh = bp(noise(r, 0.3), 260, 1500)[: int(0.3 * SR)] * np.sin(np.linspace(0, np.pi, int(0.3 * SR))) ** 2
+    return at((0, inn), (0, thump(150, 70, 0.02, 0.1), -9), (0.04, slosh, -10), (0.15, out, -8), (0.17, grains(r, [S('water/bubble_02', dur=0.06, rate=1.7)], 4, 0.16, (0.8, 1.7), (-26, -16))))
+
 # ------------------------------------------------------------ gore, bodies ---
 WET = ['water/slime_02', 'water/slime_05', 'water/slime_08', 'water/slime_13', 'water/slime_16', 'mud/mud_03', 'mud/mud_05', 'mud/mud_07', 'mud/mud_19', 'mud/mud_18']
 @snd('splat', 7, -23, send=0.08, pr=1, vary=0.08, bal=0.55)
 def _(t, r):
     return at((0, S(WET[t], pk=True, dur=0.4, rate=r.uniform(0.75, 0.95))), (0, S(f'mud/mud_{[10, 12, 14, 16, 17, 20, 4][t]:02d}', pk=True, dur=0.3, rate=0.9), -5), (0, thump(120, 46, 0.03, 0.18), -5), (0.08, grains(r, [S('mud/mud_22', dur=0.08), S('mud/mud_11', dur=0.08), S('water/slime_12', dur=0.08)], 9, 0.45, (0.9, 1.7), (-24, -10))))
-@snd('kill', 7, -14, send=0.10, pr=2, vary=0.06, bal=0.7)
+@snd('kill', 7, -17, send=0.10, pr=2, vary=0.06, bal=0.7)
 def _(t, r):
     crack = at((0, S(f'wm/wood_breaking_0{1 + t % 2}', rate=r.uniform(0.75, 1.0), dur=0.25)), (0.02, S(f'c1/eat_0{3 + t % 2}', pk=True, dur=0.12, rate=0.7), -4))
     return at((0, S(f'ken/punch_heavy_00{t % 5}', pk=True, dur=0.3)), (0, S(WET[(t * 3) % 10], pk=True, dur=0.45, rate=0.8), -3), (0.008, crack, -6), (0, thump(125, 40, 0.04, 0.3, g=2.6), -1), (0.1, grains(r, [S('mud/mud_22', dur=0.08), S('mud/mud_08', dur=0.1)], 8, 0.4, (0.8, 1.5), (-26, -13))))
@@ -139,17 +150,17 @@ def _(t, r): return at((0, S(f'vsco/glass_break{["", "2", "3", "5", "7"][t]}', p
 def _(t, r): return at((0, S(f'bfh/bfh1_metal_falling_0{1 + t}', pk=True)), (0, struck('plate', r.uniform(380, 520), 0.5, r), -5), (0, S(f'ken/plate_heavy_00{t}', pk=True, dur=0.3), -3), (0.1, S('rpg/chain_03', dur=0.5), -10))
 
 # -------------------------------------------------------- what monsters throw ---
-@snd('eshot', 6, -27, send=0.12, pr=1, vary=0.08)
+@snd('eshot', 6, -25, send=0.12, pr=1, vary=0.08)
 def _(t, r): return at((0, whoosh(r, 0.22, (1500, 700, 300), 0.7, 0.12, 1.3)), (0, S(f'c1/spit_0{1 + t % 3}', pk=True, dur=0.2, rate=0.8), -6), (0, thump(260, 90, 0.05, 0.14), -5))
-@snd('eshot_bone', 4, -27, send=0.12, pr=1, vary=0.08)
+@snd('eshot_bone', 4, -25, send=0.12, pr=1, vary=0.08)
 def _(t, r): return at((0, whoosh(r, 0.24, (500, 2200, 900), 0.6, 0.3, 1.6, flutter=0.4)), (0, struck('bone', 900 + 90 * t, 0.06, r), -5), (0, S('wm/wood_cracking_02', rate=0.9), -10))
-@snd('eshot_fire', 4, -25, send=0.12, pr=1, vary=0.08)
+@snd('eshot_fire', 4, -24, send=0.12, pr=1, vary=0.08)
 def _(t, r): return at((0, whoosh(r, 0.36, (300, 1400, 500), 1.0, 0.18, 1.3)), (0, S(f'rpg/spell_fire_0{[6, 1, 2, 6][t]}', pk=True, dur=0.35, rate=1.1 + 0.1 * t, fade=0.15), -4), (0, crackle(r, 0.3, 80), -12))
-@snd('eshot_holy', 4, -27, send=0.3, pr=1, vary=0.03)
+@snd('eshot_holy', 4, -25, send=0.3, pr=1, vary=0.03)
 def _(t, r): return at((0, whoosh(r, 0.24, (2200, 5200, 2600), 0.5, 0.2, 1.5), -5), (0, struck('bell', 520 * semi([0, 3, 5, 7][t]), 0.45, r, soft=0.003), -3))
-@snd('eshot_water', 4, -26, send=0.18, pr=1, vary=0.08)
+@snd('eshot_water', 4, -24, send=0.18, pr=1, vary=0.08)
 def _(t, r): return at((0, S(f'water/splash_{[9, 10, 2, 14][t]:02d}', pk=True, dur=0.25)), (0, S(f'water/bubble_0{1 + t % 3}', dur=0.2, rate=0.8), -5), (0, whoosh(r, 0.2, (900, 2200, 700), 0.8, 0.2, 1.4), -8))
-@snd('eshot_iron', 4, -26, send=0.14, pr=1, vary=0.06)
+@snd('eshot_iron', 4, -24, send=0.14, pr=1, vary=0.06)
 def _(t, r): return at((0, whoosh(r, 0.2, (900, 3800, 1600), 0.5, 0.25, 1.6)), (0, struck('iron', 1500 + 160 * t, 0.2, r), -8), (0, S(f'ken/metal_light_00{t}', dur=0.1), -9))
 @snd('mswing', 6, -28, send=0.08, pr=1, vary=0.08)
 def _(t, r): return at((0, whoosh(r, 0.27, (240, 1100 + 150 * (t % 3), 320), 0.8, 0.45, 2.4)), (0, S(f'air/swish {1 + t}', rate=0.75, dur=0.4), -5), (0.02, S(f'c1/{["grunt_01", "grunt_02", "misc_04", "misc_09", "grunt_05", "misc_02"][t]}', rate=0.8, dur=0.25, hi=1800), -13))

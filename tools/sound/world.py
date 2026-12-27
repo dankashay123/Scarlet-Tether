@@ -32,14 +32,29 @@ def _(t, r): return at((0, S(f'kr/{["handlecoins", "handlecoins2"][t % 2]}', dur
 @snd('learn', 3, -17, send=0.35, pr=2, vary=0.005, bal=0.4)
 def _(t, r):
     f = 146.8 * semi([0, 2, 5][t]); c = choir(r, [f, f * 1.5, f * 2], 1.5, 'o', 'a', voices=2, breath=0.3, buzz=1.1).mean(1); return at((0, struck('iron', f * 1.5, 0.5, r), -8), (0, thump(110, 50, 0.05, 0.35)), (0, c * curve(len(c), (0, 0), (0.1, 1), (1, 0)), -4), (0.03, struck('bell', f * 2, 1.5, r, det=0.002), -4), (0.0, whoosh(r, 0.6, (300, 3000, 900), 0.8, 0.25, 1.6), -10))
-@snd('legend', 2, -15, send=0.4, pr=3, vary=0, st=True, fade=0.8, q=2, bal=0.15)  # a Hallowed piece
+@snd('legend', 2, -14, send=0.4, pr=3, vary=0, st=True, fade=0.8, q=2, bal=0.15)  # a Hallowed piece
 def _(t, r):
     k = [50, 53][t]; hz = lambda m: 440 * 2 ** ((m - 69) / 12); c = choir(r, [hz(k), hz(k + 7), hz(k + 12), hz(k + 15), hz(k + 19)], 3.0, 'u', 'a', voices=3, breath=0.25); return room(at((0, struck('bell', hz(k), 3.4, r, det=0.002)), (0, thump(84, 34, 0.08, 0.7), -2), (0, c * curve(len(c), (0, 0), (0.18, 1), (0.5, 0.7), (1, 0))[:, None], -2), *[(0.12 + 0.09 * i, pan(note('harp', k + 12 + q, 2, r=1.4), -0.6 + 0.3 * i), -5) for i, q in enumerate((0, 7, 12, 15, 19))], (0, held('pedal', k - 12, 2.8, a=0.05, r=1.6), -8)), 'nave', 0.3, 7000)
 @snd('levelup', 3, -17, send=0.35, pr=3, vary=0, fade=0.5, bal=0.15)
 def _(t, r):
     k = [55, 57, 58][t]; hz = lambda m: 440 * 2 ** ((m - 69) / 12); c = choir(r, [hz(k), hz(k + 7), hz(k + 12)], 1.7, 'u', 'a', voices=2, breath=0.3, scoop=-0.05).mean(1); return at((0, whoosh(r, 0.45, (250, 2600, 1200), 0.9, 0.55, 1.7), -8), (0.18, struck('bell', hz(k), 1.9, r, det=0.002)), (0.18, struck('bell', hz(k + 7), 1.6, r, det=0.002), -4), (0.3, struck('bell', hz(k + 12), 1.6, r, det=0.002), -5), (0.12, c * curve(len(c), (0, 0), (0.2, 1), (1, 0)), -4), (0.18, thump(120, 48, 0.06, 0.4), -3))
 
+# --- doors (round 227) ---
+@snd('door_open', 3, -23, send=0.3, pr=2, vary=0.03)  # the latch lifts, the hinge gives, the street stays outside
+def _(t, r): return at((0, S('kr/metallatch', rate=0.95 + 0.06 * t, dur=0.25), -2), (0.13, S(f'kr/creak{1 + t % 3}', rate=0.86 + 0.05 * t, dur=0.6, fade=0.2), -4), (0.16, S(f'kr/dooropen_{1 + t % 2}', rate=0.9, dur=0.6, fade=0.2), -1), (0.5, thump(120, 60, 0.02, 0.12), -9))
+@snd('door_shut', 3, -21, send=0.4, pr=2, vary=0.03, bal=0.3)
+def _(t, r): return at((0, S(f'kr/creak{1 + t % 3}', rate=1.05, dur=0.3, fade=0.12), -9), (0.2, S(f'kr/doorclose_{1 + t}', rate=0.9, dur=0.5, fade=0.2)), (0.2, thump(105, 48, 0.03, 0.22), -2), (0.31, S('kr/metallatch', rate=1.1, dur=0.2), -7))
+@snd('stairs', 2, -22, send=0.7, pr=2, vary=0.02, fade=0.4)  # the way down: boots on worn steps, going away
+def _(t, r): return at(*[(0.31 * i + r.uniform(0, 0.03), S(f'kr/footstep0{(t * 3 + i) % 10}', rate=0.92 - 0.03 * i, hi=6500 - 900 * i), -1.6 * i) for i in range(6)], (0, S('kr/metallatch', rate=0.7, dur=0.3), -5), (0.05, S(f'kr/creak{1 + t}', rate=0.6, dur=0.9, fade=0.3), -8))
+
 # --- loot ---
+@snd('find', 3, -21, send=0.28, pr=2, vary=0.005)  # round 227: a Rubric, an ingredient, a Testament, a Tear. They used to ring like a Hallowed piece.
+def _(t, r): k = [57, 60, 55][t]; hz = 440 * 2 ** ((k + 12 - 69) / 12); return at((0, S('book/page turn 2', dur=0.2, hi=7000, fade=0.1), -11), (0, note('harp', k, 1.4, r=1), -1), (0.09, note('harp', k + 7, 1.4, r=1), -2), (0.18, struck('bell', hz, 1.3, r, det=0.002), -7))
+@snd('set_whole', 2, -14, send=0.4, pr=3, vary=0, st=True, fade=0.8, q=2, bal=0.2)  # round 227: the sixth piece of a set goes on
+def _(t, r):
+    k = [45, 47][t]; hz = lambda m: 440 * 2 ** ((m - 69) / 12); c = choir(r, [hz(k), hz(k + 7), hz(k + 12), hz(k + 16)], 2.8, 'o', 'a', voices=3, breath=0.25)
+    clasp = at(*[(0.11 * i, at((0, S(f'ken/metal_medium_00{i % 5}', rate=0.8 + 0.05 * i, dur=0.25), -3), (0, struck('plate', 420 * 2 ** (i / 6), 0.3, r, bright=0.8), -9)), -9 + 1.6 * i) for i in range(6)])
+    return room(at((0, clasp), (0.62, thump(90, 34, 0.08, 0.7, g=2.4), 1), (0.62, struck('bell', hz(k + 12), 3, r, det=0.002)), (0.62, struck('bell', hz(k + 19), 2.4, r, det=0.002), -5), (0.6, c * curve(len(c), (0, 0), (0.12, 1), (0.5, 0.7), (1, 0))[:, None], -1)), 'nave', 0.25, 7000)
 @snd('gold', 6, -29, pr=0, vary=0.05)
 def _(t, r): return at((0, S(['rpg/item_coins_01', 'rpg/item_coins_02', 'rpg/item_coins_03', 'rpg/item_coins_04', 'kr/handlecoins', 'kr/handlecoins2'][t], dur=0.32, lo=900, fade=0.12)), (0.01, struck('iron', 2300 + 170 * t, 0.12, r, det=0.03), -14))
 @snd('pickup', 5, -25, pr=1, vary=0.04)  # a piece of gear goes into the bag

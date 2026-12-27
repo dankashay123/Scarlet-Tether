@@ -14,7 +14,7 @@ const out = {};
   const until = async (fn, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn)); i++) await p.waitForTimeout(100); };
   const closeDlg = async (where) => { let n = 0; for (let i = 0; i < 30 && await p.evaluate(() => HS.game.state === 'dialog' || HS.game.state === 'stig'); i++) { if (where && n++ === 1) await shot(where); await p.evaluate(() => { if (HS.game.state === 'stig') HS.pickStigma(0); }); await p.mouse.click(400, 200); await p.waitForTimeout(150); } return n; };
   const clear = () => p.evaluate(() => { for (const e of HS.enemies) if (Math.hypot(e.x - HS.player.x, e.y - HS.player.y) < 500) e.dead = true; HS.game.banner = null; });
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1500);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction(() => window.HS && HS.player && HS.room, null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 6; HS.SAVE.cleared = 3; HS.SAVE.lvl = 40; HS.game.state = 'play'; HS.ensureQuests(); HS.SAVE.god = 1; HS.DEV.god = true; HS.SAVE.lore = { m_circle: 1, f_dam: 1, f_village: 1 }; });
   // 1. The travel map from the Pilgrims' Gate.
   await p.evaluate(() => { const g = HS.room.interact.find((q) => q.label === 'LEAVE VAEL'); HS.player.x = g.x; HS.player.y = g.y; }); await p.waitForTimeout(400); await p.keyboard.press('KeyE'); await p.waitForTimeout(400);

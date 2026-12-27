@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-26, after round 226 (build 226 on `master`). Read
+Last updated 2026-12-26, after round 227 (build 227 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -11,7 +11,7 @@ see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
 
 **Rounds 219 to 228 are polish only: suggest nothing new until they are done.** The rule and the plan for
-all ten rounds are in "Rounds 219 to 228" below. The next round is 227.
+all ten rounds are in "Rounds 219 to 228" below. The next round is 228, the last of the ten: its reply may suggest new things again.
 
 **Build 206 (fixes the owner reported while round 207 was being made):** dry-stone walls and stones could close off parts of a region,
 with landmarks behind them: `clearWays` in `makeRegion` now takes away what blocks a way (`tools/tests/ways.cjs` and `marks.cjs`, keep both
@@ -458,7 +458,7 @@ Tarmouth). What was seen is written as seen; what still has to be checked says s
 5. The end of a descent: the tally should show what was good about the run, and what to do with it.
 Set balance stays closed (see the preferences).
 
-**Round 227: sound and feel**
+**Round 227: sound and feel** (done, build 227, with five things the owner asked for while it was made. Left over: under steady fire a foe is still pale 16 to 23% of the time)
 1. The mix in a full crowd: what must be heard (warnings, the Saint being hit) over what may be lost.
 2. The weight of a blow for each class: sound, freeze, flash and shake together. Few white-outs: in the crowd photos the middle of the fight is a white blot.
 3. The big moments: a Hallowed drop, a level, a Warden's fall, a full set.
@@ -1068,6 +1068,12 @@ Until round 228 is done the plan above decides; ideas for new things in these no
 
 ## History by round
 
+- **Round 227:** the owner: "Yes make those changes, as well as all 5", then four reports from play. First the round 226 prices, which the owner found too kind ("This should be a grindy game not just hand outs"):
+  tempering keeps its old prices to Station XV and then grows by 19% a Station; all 45 Testaments take about 450 descents again; the dry find is a chance of 35% and no longer sure.
+  (1) The crowd has its own bus and sinks under warnings (`FRONT`, `yieldTo`): half of all warnings used to lie 15 dB or more under the noise, now 7. (2) `WEIGHT` and `blowFeel`: freeze, shake and a push of the view per class, on crits and great blows only; paler flashes; a hit taken
+  weighs by its share of health. (3) `bigLanding`, the level's column, the great bell as a Warden's body settles, `setWhole`. (4) New steps (snow, boards, water), doors, stairs, small finds. (5) `MUSIC_TURN` and `A.mood`: pieces fade into each other, calm and fight differ in level and tone, silence after a Warden.
+  From play: a tree with gloves hanging on nothing (`floaters.mjs`, `floats.cjs` look for such pieces everywhere); loot names out in the regions (a dialogue that never ended hid them); nothing on roads and paths (`roads.cjs`: 95 pieces in Vael and 29 to 64 on four maps of each region before, 0 now);
+  ENTER at a region's door after its chapter only gave a line of text: it opens the Descent panel now; the drowned village's bell kept its ! and RING once rung. Found on the way: on some maps the dead house in Tarmouth was taken away because it closed a strip of dock, and Bera's errand could not be done.
 - **Round 222:** the owner: "All" (the last old windows). (1) The Martyr's vow moved onto the Vows page: its own writ on red cloth with a wax seal beside the ten, a button at the foot on the smallest phone; its place in Vael opens that page, the old page is gone. (2) The Scrying Pool is a pool: three ledges, one a mark, the bet shown in the water, the stake as coins on the rim and in the water once it stands. The Vigil Roll: a scroll on its rods and a wall of 13 niches with redrawn halo stands (an upright ring on a forked post); a tap says how a halo is earned. (3) Plush Stall: tiles with pictures for all 77 looks, the figure at twice its size in the alcove, bolts and dashes shown moving; the shop's pets and skins the same way. (4) The Gaol: cell doors with the elite behind wide bars, lit from behind, the grille drawn up when picked; Those Before You: robes on hooks, a tap shows who wore it. (5) Altar's memory: grey stone copies of the powers not learned yet, names readable, text on parchment; Settings on plates with the notes on a slip; pause: the word on an iron plate, RESUME fills its row.
 - **Round 225:** the owner: "All" (Vael and the story). (1) Scenes in Vael are staged (`stageOpen`): speakers walk up, turn to each other, move their hands, bow
   and go home; the HUD is gone while they speak; chapters 1 to 5, the Vestry and the walk have fewer, shorter lines. (2) The opening is eight moving pictures
