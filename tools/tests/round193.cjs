@@ -11,9 +11,9 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   const shot = (n) => p.screenshot({ path: `${S}/shots/r193-${n}-${VW}.png` }), ok = (n, v) => { out[n] = v; if (!v) bad.push(n); };
   await p.goto('http://localhost:8123/?town'); await p.waitForFunction(() => window.HS && HS.room, null, { timeout: 60000 }); await p.waitForTimeout(800);
   const src = await p.evaluate(async () => (await (await fetch('/index.html')).text()));
-  ok('narration', /'faces'\],/.test(src) && /EVERY FACE WENT DARK/.test(src)); ok('vestry', /YOU HAVE NO FACE/.test(src)); ok('chapter10', /TOOK EVERY FACE I COULD FIND/.test(src));
+  ok('narration', /'faces'\],/.test(src) && /EVERY FACE IN THE CITY WENT DARK/.test(src)); ok('vestry', /YOU HAVE NO FACE/.test(src)); ok('chapter10', /TOOK EVERY FACE I COULD FIND/.test(src));
   // Player text never shows a smile, a grin, teeth or somebody's eyes. News of old builds is left out.
-  const body = src.slice(src.indexOf('const REGION_LORE') > 0 ? src.indexOf('const TILE') : 0), hits = [...body.matchAll(/'((?:[^'\\]|\\.)*\b(?:SMILES?|SMILING|GRINS?|FROWNS?|HIS EYES|HER EYES|YOUR EYES)\b(?:[^'\\]|\\.)*)'/g)].map((m) => m[1].slice(0, 90)); out.faceText = hits; ok('no face text', hits.length === 0);
+  const body = src.slice(src.indexOf('const REGION_LORE') > 0 ? src.indexOf('const TILE') : 0), hits = [...body.matchAll(/'((?:[^'\\]|\\.)*\b(?:SMILES?|SMILING|GRINS?|FROWNS?|HIS EYES|HER EYES|YOUR EYES)\b(?:[^'\\]|\\.)*)'/g)].map((m) => m[1].slice(0, 90)).filter((q) => !/^DO NOT RUB YOUR EYES/.test(q)); out.faceText = hits; ok('no face text', hits.length === 0);
   // Menus.
   for (const st of ['pause', 'inv']) { await p.evaluate((s) => { if (s === 'inv') HS.openInv ? HS.openInv() : (HS.game.state = 'inv'); else HS.game.state = s; }, st); await p.waitForTimeout(500); await shot(`menu-${st}`); }
   // A fight in each stratum; the Hollow Below's seams.

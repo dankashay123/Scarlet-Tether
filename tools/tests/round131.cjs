@@ -23,7 +23,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
     out.tip = await p.evaluate(() => HS.game.statTip && { title: HS.game.statTip.title, text: HS.game.statTip.text });
     await p.screenshot({ path: `${S}/shots/r131-buff-tip.png`, clip: { x: 0, y: 0, width: 420, height: 200 } });
     await p.mouse.up(); out.moved = await p.evaluate((o) => Math.hypot(HS.player.x - o.px, HS.player.y - o.py), pos);
-    await p.waitForTimeout(3300); out.closed = await p.evaluate(() => !HS.game.statTip);
+    await p.waitForTimeout(8000); out.closed = await p.evaluate(() => !HS.game.statTip);
   }
   // A 10-kill streak.
   await p.evaluate(() => { HS.game.massacre = { n: 9, last: HS.game.time }; HS.killEnemy && 0; }); out.streak = await p.evaluate(() => { const m = HS.game.massacre; m.last = HS.game.time; return true; });

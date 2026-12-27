@@ -18,7 +18,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
     const T = tag === 'stone' ? HS.game.waystone : HS.game.warden, P = HS.player, dx = T.x - P.x, dy = T.y - P.y;
     const d = g.getImageData(Math.round(M.x * k), Math.round(M.y * k), Math.round(M.w * k), Math.round(M.h * k)).data; let hot = 0, side = 0;
     for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], bb = d[i + 2], px = (i / 4) % Math.round(M.w * k), py = Math.floor(i / 4 / Math.round(M.w * k));
-      const warm = tag === 'stone' ? bb > 180 && gg > 150 && r < 200 : r > 200 && bb < 120 && (gg < 90 || gg > 150); if (!warm) continue; hot++;
+      const warm = tag === 'stone' ? bb > gg - 6 && gg > r + 20 && gg > 80 : r > 200 && bb < 120 && (gg < 90 || gg > 150); if (!warm) continue; hot++;
       const ex = px / k - M.w / 2, ey = py / k - M.h / 2; if (Math.sign(ex) === Math.sign(dx) && Math.abs(ex) > M.w / 2 - 12 || Math.sign(ey) === Math.sign(dy) && Math.abs(ey) > M.h / 2 - 12) side++; }
     return { hot, side }; }, tag);
   await p.evaluate(() => { const P = HS.player; HS.spawnWarden(); const w = HS.game.warden; w.x = P.x + 900; w.y = P.y + 260; w.speed = 0; w.asleep = true; w.state = 'idle'; });

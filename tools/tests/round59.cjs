@@ -9,6 +9,7 @@ const fs = require('fs');
 const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number);
 (async () => {
   const b = await chromium.launch(); const errs = [], out = {};
+  fs.mkdirSync(`${S}/shots`, { recursive: true });
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);

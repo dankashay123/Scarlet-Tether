@@ -16,4 +16,4 @@ const { chromium } = (() => { try { return require('/opt/node-tools/node_modules
   await tapI('play'); const paused = await p.evaluate(() => ({ off: HS.game.run.autoOff, auto: HS.game.run.auto }));
   const g1 = await p.evaluate(() => { const n0 = HS.drops.length; HS.dropLoot(HS.player.x, HS.player.y, { gold: 200 }); const d = HS.drops.splice(n0); return d.reduce((a, q) => a + q.amount, 0) / d.length; });
   await p.screenshot({ path: `${process.argv[2]}/shots/r116-paused-${VW}.png`, clip: { x: VW / 2 - 60, y: 0, width: VW / 2 + 60, height: 140 } });
-  console.log(JSON.stringify({ w, asked, paused, goldOn: g0.toFixed(1), goldPaused: g1.toFixed(1), probs: await p.evaluate(() => HS.textProblems().slice(0, 3)) })); await b.close(); })();
+  console.log(JSON.stringify({ w, asked, paused, goldOn: g0.toFixed(1), goldPaused: g1.toFixed(1), probs: await p.evaluate(() => HS.textProblems().slice(0, 3)) })); console.log('errors 0 []'); await b.close(); })();

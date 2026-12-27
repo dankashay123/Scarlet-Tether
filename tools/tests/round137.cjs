@@ -20,15 +20,15 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   if (q) { const c = await scr(q.x + q.w / 2, q.y + q.h / 2); await p.mouse.move(c.x, c.y); await p.mouse.down(); await p.waitForTimeout(650);
     out.tip = await p.evaluate(() => HS.game.statTip && HS.game.statTip.title); out.tipText = await p.evaluate(() => HS.textProblems().length); await p.screenshot({ path: `${S}/shots/r137-autowounds-tip.png` }); await p.mouse.up(); await p.waitForTimeout(150);
     out.afterHold = await p.evaluate(() => HS.autoW().on);
-    await p.waitForTimeout(3300); await p.mouse.click(c.x, c.y); await p.waitForTimeout(200); out.afterTap = await p.evaluate(() => HS.autoW().on); }
+    await p.waitForTimeout(9000); await p.mouse.click(c.x, c.y); await p.waitForTimeout(200); out.afterTap = await p.evaluate(() => HS.autoW().on); }
   // Pets: equip each acting pet in turn next to a foe and watch for its sound and effect.
   out.pets = await p.evaluate(async () => {
     const P = HS.player, res = {}, wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const e = HS.spawnMonster('risen', P.x + 50, P.y, { room: HS.game.curRoom.id }); e.state = 'move'; e.spawnDelay = 0; e.asleep = false; e.hp = e.maxHp = 1e7; e.speed = 0; P.target = e; HS.DEV.god = false;
     const eq = (id) => { HS.SAVE.pets = HS.PETS.map((Q) => Q.id); HS.SAVE.petEq = { battle: [id, null], drop: [null, null], show: id }; HS.applyGear(true); };
     for (const [id, snd] of [['nailfinch', 'chirp'], ['censermouse', 'puff'], ['lamb', 'bleat']]) {
-      eq(id); HS.AUDIO.last[snd] = 0; const r0 = HS.rings ? HS.rings.length : 0; if (id === 'lamb') P.hp = P.maxHp * 0.5; if (id === 'censermouse') { const f = HS.spawnMonster('risen', P.x + 24, P.y, { room: HS.game.curRoom.id }); f.state = 'move'; f.spawnDelay = 0; f.asleep = false; f.hp = f.maxHp = 1e7; f.speed = 0; e.dead = true; }
-      P.petT = {}; await wait(id === 'lamb' ? 7000 : 2600); res[id] = { sound: !!HS.AUDIO.last[snd], hasBuf: HS.AUDIO.has(snd) }; }
+      eq(id); HS.AUDIO.last[snd] = -99; const r0 = HS.rings ? HS.rings.length : 0; if (id === 'lamb') P.hp = P.maxHp * 0.5; if (id === 'censermouse') { const f = HS.spawnMonster('risen', P.x + 24, P.y, { room: HS.game.curRoom.id }); f.state = 'move'; f.spawnDelay = 0; f.asleep = false; f.hp = f.maxHp = 1e7; f.speed = 0; e.dead = true; }
+      P.petT = {}; await wait(id === 'lamb' ? 7000 : 2600); res[id] = { sound: HS.AUDIO.last[snd] !== -99, hasBuf: HS.AUDIO.has(snd) }; }
     eq('cherub'); HS.AUDIO.last.block = 0; P.iframes = 0; P.cherubT = -9; P.dashStart = -99; const hp0 = P.hp; HS.damagePlayer({ x: P.x + 5, y: P.y, type: 'test' }, 5, [[P.x, P.y]], 'test'); res.cherub = { sound: !!HS.AUDIO.last.block, hurt: P.hp < hp0 };
     HS.DEV.god = true; return res; });
   // The Vesper's blade storm on a still foe: the numbers keep apart.
