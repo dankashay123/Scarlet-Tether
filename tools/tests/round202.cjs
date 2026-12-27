@@ -7,7 +7,7 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
 (async () => {
   const b = await chromium.launch(), errs = [], bad = []; let p;
   const open = async (hero = 'saint', q = 'run') => { p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e)));
-    await p.goto(`http://localhost:${PORT}/?${q}`); await p.waitForTimeout(1500); await p.evaluate((hero) => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.hero = hero; HS.SAVE.lvl = 60; HS.SAVE.story = 10; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 20; HS.SAVE.stillHint = 1; HS.applyGear(true); HS.DEV.god = true; HS.game.state = 'play'; window.HS_AUTOSTIG = true; }, hero); };
+    await p.goto(`http://localhost:${PORT}/?${q}`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.evaluate((hero) => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.hero = hero; HS.SAVE.lvl = 60; HS.SAVE.story = 10; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 20; HS.SAVE.stillHint = 1; HS.applyGear(true); HS.DEV.god = true; HS.game.state = 'play'; window.HS_AUTOSTIG = true; }, hero); };
   const shot = (n) => p.screenshot({ path: `${S}/shots/r202-${n}-${w}.png` });
   const text = async (n) => { const t = (await p.evaluate(() => HS.textProblems())).filter((q) => !/"\d+!?" \/ "\d+!?"/.test(q) && !/OFF SCREEN: \d+$/.test(q)); /* two damage numbers side by side are no fault */ if (t.length) bad.push(`${n}: ${t.slice(0, 5).join('; ')}`); };
   const ok = (c, m) => { if (!c) bad.push(m); };

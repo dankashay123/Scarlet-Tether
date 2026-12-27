@@ -12,7 +12,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number), 
   const p = await (await b.newContext(WH[0] ? { ...dev, viewport: { width: WH[0], height: WH[1] } } : dev)).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   const tag = `${WH[0] ? `-${WH[0]}` : ''}${SAFE ? `-s${SAFE}` : ''}`, shot = (n) => p.screenshot({ path: `${S}/shots/r34-${n}${tag}.png` });
-  await p.goto(`http://localhost:8123/?run${SAFE ? `&safe=${SAFE}` : ''}`); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:8123/?run${SAFE ? `&safe=${SAFE}` : ''}`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.game.state = 'play'; HS.DEV.god = true; HS.SAVE.cleared = 12; HS.game.nextDiff = 10; HS.game.nextStratum = 1; HS.game.nextOmens = []; HS.game.nextVigil = 0; HS.newRun(); HS.tut.on = false; HS.game.state = 'play'; HS.DEV.god = true; });
   await p.waitForTimeout(800);
   const out = {}, check = async (n) => { await p.waitForTimeout(200); await shot(n); out[n] = await p.evaluate(() => HS.textProblems().filter((q) => !/"[0-9,]+!?"/.test(q) && !/^OFF SCREEN: [0-9,]+!?$/.test(q))); }; // damage numbers rise behind the HUD

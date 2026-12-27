@@ -7,7 +7,7 @@ const { chromium } = (() => { try { return require('/opt/node-tools/node_modules
 const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const errs = [];
-  const page = async (w, h, url) => { const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); await p.goto(`http://localhost:8123/${url}`); await p.waitForTimeout(1200); return p; };
+  const page = async (w, h, url) => { const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); await p.goto(`http://localhost:8123/${url}`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1200); return p; };
   // Rites panel at three sizes, Reckoning tab open.
   for (const [w, h] of [[932, 430], [844, 390], [667, 375]]) {
     const p = await page(w, h, '?run');

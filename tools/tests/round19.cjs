@@ -7,7 +7,7 @@ const { chromium } = (() => { try { return require('/opt/node-tools/node_modules
 const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const errs = [];
-  const page = async (w, h, url) => { const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); await p.goto(`http://localhost:8123/${url}`); await p.waitForTimeout(1200); return p; };
+  const page = async (w, h, url) => { const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); await p.goto(`http://localhost:8123/${url}`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1200); return p; };
   const p = await page(844, 390, '?town');
   const fill = () => p.evaluate(() => { HS.tut.on = false; HS.SAVE.bag = []; HS.SAVE.gold = 20000; HS.SAVE.chrism = [1, 1, 1, 1]; HS.SAVE.altarPity = 0; HS.SAVE.altar = { known: ['veilFont'], sockets: {} };
     for (const id of ['stormHands', 'emberQuiver', 'saintTooth', 'veilFont', 'pallWard', 'chainHands']) { const L = HS.LEGENDS.find((q) => q.id === id); const it = HS.makeItem(L.slot, 3, L.name, undefined, 2 + (id.length % 5)); it.power = id; HS.SAVE.bag.push(it); } HS.openAltar(); });
