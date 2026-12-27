@@ -1080,8 +1080,10 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 - **Round 238 (build 238), quests in the dev menu, all five suggestions:** the owner asked for "an option to complete all held quests" in the dev menu and took all five.
   (1) Dev QUESTS tab: complete all held, only their goals, take and complete what is on offer, chapters one by one or all, the ending, the white tree's size and apple.
   (2) The Burning Choir: nothing of its six pieces grew with the Station. Its fire ring now widens and sings louder for 8 s of a Reckoning. Station XX, eight seeds: 4.3 to 6.4 kills a second.
-  The Last Confessor was next to last there and got `crowd6` 1.35. RESULTS
-  (3) `round238.cjs dead` for the Vesper and the Anchoress: DEADNOTE
+  The Last Confessor was next to last there and got `crowd6` 1.35.
+  Full sets measured with `play.cjs` (30 s, eight seeds, crowds only): 4.7 to 8.4 kills a second at XX, 5.8 to 9.6 at XII.
+  (3) `round238.cjs dead` for the Vesper and the Anchoress: Hands of the Jailer did nothing for either; `holdMore()` now lengthens their own binds. Everything else works, some of it only with certain rites.
+  Lines still reported SAME are what those fights cannot show (gold, a charge the test forces, healing at full health): Blood Meal was checked by itself.
   (4) The bell (ring again: better pay, worse guests), the library (strike your name, read, or write a name), the furnace (low or high fire), the robes (lay it down or put it on).
   (5) The Grafted Bow, the Pruner's Hands, the Beekeeper's Veil, Bark of the First Tree: 6% a Warden, 1.5% more after each miss (about eight kills).
   (6) The white tree: three sizes (0, 4 and 12 orchard Wardens), a look for each season, six apples, about one in three descents.
