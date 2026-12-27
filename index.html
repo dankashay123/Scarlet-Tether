@@ -15730,9 +15730,10 @@ const smFree = () => { const u = smUlt(); return u === 'openfurnace' || u === 'h
 // ---- Surge
 const surgeCap = () => (pas('overpress') ? 125 : 100);
 function gainSurge(n) {
-  const p = player; if (!(n > 0) || !p || p.rainT > 0) return; SM().actT = game.time;
+  const p = player, up = p && p.rainT > 0, keep = up ? gm('overflow') / 100 : 1; if (!(n > 0) || !p || !keep) return; SM().actT = game.time;
   const k = 1 + ((G.fervor || 0) + (G.reck || 0) + ts('reckon') + (G.powers.has('penance') ? 40 : 0) + rubV(riteOf('pen').id, 'swift') + 20 * wound('bStoke') + (sb('furnace', 2) ? 20 : 0) + (tal('c_bsurge') ? 25 : 0)) / 100;
-  game.fervor = Math.min(surgeCap(), game.fervor + n * k * (gf('crown') ? 0.75 : 1) * (gf('venom') ? 0.7 : 1)); game.fervorT = 0; game.best = Math.max(game.best, Math.min(100, game.fervor));
+  const add = n * k * keep * (gf('crown') ? 0.75 : 1) * (gf('venom') ? 0.7 : 1); if (up) { SM().kept = Math.min(60, (SM().kept || 0) + add); return; } // the gem's Overflow
+  game.fervor = Math.min(surgeCap(), game.fervor + add); game.fervorT = 0; game.best = Math.max(game.best, Math.min(100, game.fervor));
 }
 // ---- paying with health. Returns K (what the rite's damage takes on top) and `cost` (what it would have cost, free or not).
 function smithPay(id, pct) {
@@ -15967,7 +15968,7 @@ function castSmithPen() {
 const smRiteHas = (id) => { const st = RITE_BY[id].set; return sb(st, 2) || sbw(st); };
 function shrineShock() { const p = player, s = SM(); s.shrineAbs = 0; s.shrineT = 0; riteCast('ironshrine', () => smithBurst(p.x, p.y, 90 * (smRiteHas('ironshrine') ? 1.2 : 1), 140 * (1 + 0.4 * wound('riteIronshrine')) * (twist('ironshrine') ? 1.5 : 1), { bleed: 2, kb: 90 })); }
 // An ultimate has run out.
-function smithUltEnds(id) { const p = player, s = SM(); s.ult = null; if (id === 'ironshrine') s.iron = Math.min(s.iron, p.maxHp * 0.5); if (id === 'hunger') { s.frozen = null; s.ward = 0; } if (id === 'nailfield') s.link = null; sfx('steam', { gap: 0 }); if (!LOWFX) vemit(p.x, p.y - 16, { n: 14, ramp: 'bone', sp: 60, up: 40, life: 0.7, size: 2, glow: 0 }); }
+function smithUltEnds(id) { const p = player, s = SM(); s.ult = null; if (s.kept > 0) { game.fervor = Math.min(surgeCap(), game.fervor + s.kept); game.fervorT = 0; s.kept = 0; } if (id === 'ironshrine') s.iron = Math.min(s.iron, p.maxHp * 0.5); if (id === 'hunger') { s.frozen = null; s.ward = 0; } if (id === 'nailfield') s.link = null; sfx('steam', { gap: 0 }); if (!LOWFX) vemit(p.x, p.y - 16, { n: 14, ramp: 'bone', sp: 60, up: 40, life: 0.7, size: 2, glow: 0 }); }
 
 // ---- every frame
 function smithTick(dt) {
@@ -17145,7 +17146,7 @@ const GEM_STATS = {
   soaked: { c: 1, v: [10, 20], m: 0.5, text: (v) => `A FOE HIT BY A RITE TAKES +${v}% DAMAGE FROM YOUR WEAPON FOR 4 S.` },
   firsthit: { c: 1, v: [50, 100], m: 0.05, text: (v) => `THE FIRST HIT A FOE TAKES FROM A RITE DEALS +${v}% DAMAGE.` },
   pair: { c: 1, v: [15, 30], m: 0.2, text: (v) => `A RITE CAST WITHIN 3 S OF ANOTHER DEALS +${v}% DAMAGE.` },
-  overflow: { c: 1, v: [15, 30], m: 0.1, text: (v) => `AT FULL ZEAL, ${v}% OF THE ZEAL YOU GAIN CHARGES YOUR RECKONING AGAIN.` },
+  overflow: { c: 1, v: [15, 30], m: 0.1, text: (v) => (isSmith() ? `${v}% OF THE SURGE YOU WOULD GAIN DURING AN ULTIMATE IS KEPT FOR WHEN IT ENDS.` : `AT FULL ZEAL, ${v}% OF THE ZEAL YOU GAIN CHARGES YOUR RECKONING AGAIN.`) },
   harvest: { c: 1, v: [0.3, 0.6], m: 8, text: (v) => `EACH KILL BY A RITE CHARGES YOUR RECKONING BY ${v}%.` },
   hizeal: { c: 1, v: [6, 12], m: 0.25, text: (v) => `ABOVE HALF ZEAL, RITES RECHARGE ${v}% FASTER.` },
   dodgepen: { c: 1, v: [4, 8], m: 0.4, text: (v) => `A PERFECT DODGE CHARGES YOUR RECKONING BY ${v}%.` },

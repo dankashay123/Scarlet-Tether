@@ -34,7 +34,7 @@ fs.mkdirSync(`${out}/shots`, { recursive: true });
       cmp('soaked', () => { const e = foe(); hit(e, rt); return hit(e); });
       cmp('firsthit', () => hit(foe(), rt));
       cmp('pair', () => { P.m1cd = P.m2cd = 1; P.castR = null; rubricCast(rt, 'm1'); rubricCast(r2, 'm2'); return hit(foe(), r2); });
-      cmp('overflow', () => { G.fervor = 100; still(() => addFervor(10)); return P.penance; });
+      cmp('overflow', () => { if (isSmith()) { G.fervor = 0; P.rainT = 5; SM().kept = 0; addFervor(40); smithUltEnds('hunger'); P.rainT = 0; return 10 + G.fervor; } G.fervor = 100; still(() => addFervor(10)); return P.penance; });
       cmp('harvest', () => { G.fervor = 0; const e = foe(60, { hp: 50 }); hit(e, rt); return P.penance; });
       cmp('hizeal', () => { G.fervor = 80; P.m1cd = 10; updateAbilities(1); return 10 - P.m1cd; });
       cmp('dodgepen', () => { perfectDodge(); return P.penance; });
