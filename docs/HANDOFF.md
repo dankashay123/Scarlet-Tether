@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-27, after round 236 (build 236 on `master`). Read
+Last updated 2026-12-27, after round 237 (build 237 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -17,8 +17,9 @@ its table is in. The owner has not played it yet: expect wishes about how it fee
 asked about payments** (what the pet shop is waiting for) until they bring them up: never put them among the suggestions.
 **Round 234** drew the Saint, the Vesper and the Anchoress anew to the Bloodsmith's level (a `kit` for each class) and made the greatsword's swings bigger.
 **Round 235** polished the Bloodsmith (helm, furnace, all rites), gave the Vesper and the Anchoress finishing hits and redrew the people of Vael and the prisoners. The owner put off a **Summoner class** until the Bloodsmith is polished: it may be offered again.
-**Round 236** added the fifth Stratum, the Red Orchard, below the Hollow Below (five foes, two Wardens, its own ground, rooms, music, two omen cards). Open there: a rare room of
-its own (it uses the kneeling robes of Stratum IV), a story or quest that leads into it, Hallowed pieces or a set tied to it. The owner has not played it yet.
+**Round 236** added the fifth Stratum, the Red Orchard, below the Hollow Below (five foes, two Wardens, its own ground, rooms, music, two omen cards).
+**Round 237** gave it a rare room (the grafting shed), three quests (who planted it) and battle music, polished the Bloodsmith, levelled the classes again and reworked the last stands of the
+Hollow Saint and the First Tree. Open there: Hallowed pieces or a set tied to the orchard. The owner has not played either round yet. The owner said no to a **Summoner class** for this round ("All except 5").
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
 
@@ -1074,6 +1075,12 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 237 (build 237), the orchard's story, a class tune:** the owner took four of five suggestions and asked for the Bloodsmith to be polished and all classes tuned.
+  Bloodsmith: bleeds 20% (was less) and more on open foes, `RITE_MARK` lines, big pools, hot trails and long binds work for it, sparks, the Wound RUN THROUGH, two Sutures.
+  Orchard: `RARE.shed`, `SIDE.orch0` to `orch2`, the white tree beside the cathedral, the look WHITE PETALS, `music_warden_orchard`, `music_orchard` written again (it was one level from start to end and its tune was lost on a phone).
+  Last stands: they tire after 18 s (was 22); the Hollow Saint walks after the Saint and is hurt by the echo; the First Tree's roots and fruit come thicker.
+  Measured with `play.cjs` (45 s, two seeds): six pieces at XII 5.5 to 10 kills a second and 13 to 40 s a Warden, at XX 3.2 to 8 and 53 to 160 s; the Vesper's iron leads at XII and the Choir trails at XX.
+  Two seeds move a result by up to a third, so do not chase single numbers.
 - **Round 236 (build 236), the Red Orchard:** Stratum V, a walled orchard planted in what is left of the Saints before. It was begun in another session that ran out and was
   drawn again from build 235. (1) Its own ground and furniture (sheet `orchard`), nine kinds of room, red trees that drop their leaves, amber lamps. (2) Pickers, windfalls, red
   wasps, beekeepers and the Tied. (3) The Pruner (shear cuts you step into once they have landed) and the First Tree (roots that run at you under the floor), each with a room, an

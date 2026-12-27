@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '236';
+const BUILD = '237';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,12 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '237': ['THREE NEW QUESTS LEAD INTO THE RED ORCHARD AND TELL WHO PLANTED IT. THE FIRST STARTS WITH THE BARKEEP, THE OTHERS WITH SISTER ODILE. THEY END WITH A NEW LOOK.',
+    'NEW RARE ROOM IN THE RED ORCHARD: THE GRAFTING SHED. THREE TREES CARRY THREE PRIZES. CUT ONE AND THE OTHERS WITHER.',
+    'BLOODSMITH: BLEEDS HIT HARDER, RITES LEAVE EFFECTS BEHIND LIKE THE OTHER CLASSES, HITS THROW SPARKS, AND A NEW WOUND CUTS WHAT YOU DASH THROUGH.',
+    'CLASSES: THE VESPER TAKES LESS DAMAGE. THE DROWNED FONT, THE PENITENT\u2019S STRIDE AND THE THORNED CRUCIBLE KILL CROWDS FASTER. FOUR FRAGILE SETS PROTECT YOU BETTER AT DEEP STATIONS.',
+    'THE HOLLOW SAINT\u2019S LAST STAND IS SHORTER: LEAD YOUR OWN ECHO THROUGH IT TO HURT IT. THE FIRST TREE IS HARDER.',
+    'THE RED ORCHARD\u2019S WARDENS HAVE THEIR OWN MUSIC, AND THE ORCHARD\u2019S OWN PIECE HAS BEEN REWRITTEN.'],
   '236': ['A FIFTH STRATUM: THE RED ORCHARD. IT OPENS AT THE CATHEDRAL ONCE YOU KILL A WARDEN IN THE HOLLOW BELOW.',
     'FIVE NEW MONSTERS AND TWO NEW WARDENS: THE PRUNER AND THE FIRST TREE. EACH HAS ITS OWN ROOM, LAST STAND, HALO AND MUSIC.',
     'TWO NEW OMEN CARDS: THE GRAFTING KNIFE (MORE GRAFTS) AND THE RED LEAF (MORE RUBRICS). ONLY THE NEW WARDENS HOLD THEM.',
@@ -813,7 +819,7 @@ const AUDIO = (() => {
   A.tone = (hz) => { if (!A.ctx || A.hz === hz) return; A.hz = hz; A.musicLP.frequency.cancelScheduledValues(A.ctx.currentTime); A.musicLP.frequency.setTargetAtTime(hz, A.ctx.currentTime, 0.25); };
   // Looping streams: music and ambience. `set` fades the named ones in and the rest out.
   // Round 205: pieces that ring on past the end of the loop (tools/sound/music.py): the second player starts the loop again while the first still rings.
-  const LOOP_AT = { music_fen: 96, music_ossuary: 86.4, music_warden_ossuary: 87.273, music_town: 106.667, amb_choir: 106.667, music_undercroft: 113.684, music_dungeon: 104, music_nave: 106.667, music_moor: 104.348, music_ash: 107.586, music_salt: 98.182, music_warden: 89.6, music_warden_nave: 90.435, music_hollow: 102.857, music_orchard: 102.857, music_warden_hollow: 86.154 }; // round 207: all of it is our own now
+  const LOOP_AT = { music_fen: 96, music_ossuary: 86.4, music_warden_ossuary: 87.273, music_town: 106.667, amb_choir: 106.667, music_undercroft: 113.684, music_dungeon: 104, music_nave: 106.667, music_moor: 104.348, music_ash: 107.586, music_salt: 98.182, music_warden: 89.6, music_warden_nave: 90.435, music_hollow: 102.857, music_orchard: 102.857, music_warden_orchard: 81.818, music_warden_hollow: 86.154 }; // round 207: all of it is our own now
   A.handOver = () => { // the choir sings Vael's tune with Vael's music: keep the two in step
     const a = A.tracks.music_town, b = A.tracks.amb_choir; if (a && b && a.on && b.on && !b.el.paused && (A.stepT || 0) < A.ctx.currentTime) { A.stepT = A.ctx.currentTime + 4; const u = a.el.currentTime, d = b.el.currentTime - u; if (Math.abs(d) > 0.06 && u > 1 && u < LOOP_AT.music_town - 5) b.el.currentTime = u + 0.03; }
     for (const n in LOOP_AT) { const t = A.tracks[n]; if (!t || !t.on || !t.el2 || t.el.currentTime < LOOP_AT[n] - 0.02) continue; const o = t.el, q = t.el2; t.el = q; t.el2 = o; q.currentTime = 0; q.play().catch(() => { t.el = o; t.el2 = null; o.loop = true; o.currentTime = 0; o.play().catch(() => {}); }); /* a phone that refuses the second player loops the first */ setTimeout(() => { if (t.el2 === o) o.pause(); }, 6000); } };
@@ -824,8 +830,8 @@ const AUDIO = (() => {
     try { const src = A.ctx.createMediaElementSource(el); t.g = A.ctx.createGain(); t.g.gain.value = 0; src.connect(t.g); t.g.connect(name.startsWith('amb_') && name !== 'amb_choir' ? A.ambBus : A.musicBus); if (LOOP_AT[name]) { t.el2 = new Audio(el.src); t.el2.preload = 'auto'; t.el2.crossOrigin = 'anonymous'; A.ctx.createMediaElementSource(t.el2).connect(t.g); el.loop = false; el.onended = () => { if (t.on && t.el === el) { el.currentTime = 0; el.play().catch(() => {}); } }; } } catch { el.volume = 0; }
     return (A.tracks[name] = t);
   };
-  const MUSIC_V = { amb_rain: 2, amb_embers: 2, music_fen: 2, music_ossuary: 2, music_warden_ossuary: 2, music_town: 2, amb_choir: 2, music_undercroft: 2, music_dungeon: 2, music_nave: 2, music_moor: 2, music_ash: 2, music_salt: 2, music_warden: 2, music_warden_nave: 2, music_hollow: 2, music_orchard: 1, music_warden_hollow: 2 }; // raise when a file changes, so no phone keeps the old one
-  const LOOPS = { music_town: 0.8, music_dungeon: 0.75, music_warden: 0.85, music_warden_nave: 0.85, music_warden_ossuary: 0.85, music_warden_hollow: 0.85, music_undercroft: 0.8, music_nave: 0.8, music_ossuary: 0.8, music_hollow: 0.8, music_orchard: 0.8, amb_choir: 0.85, amb_town: 0.5, amb_crickets: 0.18, amb_fire: 0.7, music_moor: 0.7, music_fen: 0.75, music_ash: 0.75, music_salt: 0.7, amb_wind: 0.5, amb_swamp: 0.55, amb_waves: 0.6, amb_rain: 0.32, amb_embers: 0.42, amb_hum: 0.24 }; // round 182: rain about 10 dB under the music (it was 5) // round 174: the regions' own
+  const MUSIC_V = { amb_rain: 2, amb_embers: 2, music_fen: 2, music_ossuary: 2, music_warden_ossuary: 2, music_town: 2, amb_choir: 2, music_undercroft: 2, music_dungeon: 2, music_nave: 2, music_moor: 2, music_ash: 2, music_salt: 2, music_warden: 2, music_warden_nave: 2, music_hollow: 2, music_orchard: 2, music_warden_orchard: 1, music_warden_hollow: 2 }; // raise when a file changes, so no phone keeps the old one
+  const LOOPS = { music_town: 0.8, music_dungeon: 0.75, music_warden: 0.85, music_warden_nave: 0.85, music_warden_ossuary: 0.85, music_warden_hollow: 0.85, music_undercroft: 0.8, music_nave: 0.8, music_ossuary: 0.8, music_hollow: 0.8, music_orchard: 0.8, music_warden_orchard: 0.85, amb_choir: 0.85, amb_town: 0.5, amb_crickets: 0.18, amb_fire: 0.7, music_moor: 0.7, music_fen: 0.75, music_ash: 0.75, music_salt: 0.7, amb_wind: 0.5, amb_swamp: 0.55, amb_waves: 0.6, amb_rain: 0.32, amb_embers: 0.42, amb_hum: 0.24 }; // round 182: rain about 10 dB under the music (it was 5) // round 174: the regions' own
   // Loops whose level follows the Saint (A.level): their start level.
   const LEVELED = { music_town: 1, amb_choir: 0, amb_fire: 0, amb_rain: 0, amb_embers: 0, amb_hum: 0 }; // round 195: the hum by the Warden's room // round 179: rain and embers follow the weather
   // A loop whose level follows something (the fire near the altar and forge), 0-1.
@@ -3588,9 +3594,9 @@ const SETK = { crowdedShards: 0.5, splinterK: 0.6, choirHp: 3, choirHp6: 1.5, ch
   // Lantern and Nails through their own numbers, so no card shows a multiplier under 1), and the sets that
   // took the most damage given a damage-taken multiplier at six pieces (guard6), so no set is far safer or deadlier than another.
   // Round 233: `crowd6` (six pieces) counts against everything but Wardens, so a set that was slow in a crowd is not also twice as fast on them.
-  crowd6: { nails: 2.6, stride: 1.9, font: 1.9, thorn: 1.15, bell: 1.7, glass: 1.7, reliquary: 2.9, psalter: 1.8, lantern: 1.6, cinder: 1.3, anvil: 2.6, vein: 1.2, furnace: 1.4, redchain: 2.5 },
+  crowd6: { nails: 2.6, stride: 1.8, font: 1.9, thorn: 1.15, bell: 1.7, glass: 1.7, reliquary: 2.9, psalter: 1.8, lantern: 1.6, cinder: 1.3, anvil: 2.4, vein: 1.2, furnace: 1.4, redchain: 2.5 },
   six: { confessor: 1.2, iron: 1.2, road: 1.1, alms: 1.05, bell: 1.2, gaol: 1.05, glass: 2.1, thorn: 1.5, psalter: 1.79, lantern: 1.35, cinder: 2, anvil: 2.7, vein: 2.4, furnace: 1.75, redchain: 2.7 },
-  guard6: { vein: 0.5, reliquary: 0.8, furnace: 0.75, redchain: 0.75, font: 0.75, confessor: 0.85, choir: 0.5, iron: 0.6, alms: 0.85, glass: 0.4, psalter: 0.4, lantern: 0.62 },
+  guard6: { vein: 0.45, reliquary: 0.8, furnace: 0.75, redchain: 0.75, font: 0.75, confessor: 0.85, choir: 0.45, iron: 0.6, alms: 0.85, glass: 0.4, psalter: 0.4, lantern: 0.62 },
   // Round 105: the same at four pieces, so 4+2 mixes take about as much damage as each other (setbal.cjs at Station XII).
   guard4: { choir: 0.55, confessor: 0.75, font: 0.8, iron: 0.7, alms: 0.7, gaol: 0.88, bell: 0.7, reliquary: 0.72, glass: 0.6, psalter: 0.42, lantern: 0.45 } };
 const WARDEN = { hp: 2500, hpK: 1.8, dmgK: 1.6, enrage: 100, items: 2 };
@@ -19370,10 +19376,10 @@ function update(realDt) {
   if (game.lvUp && !game.lvUp.t && !game.news && game.state === 'play' && game.scene === 'town' && !tut.on && game.real - (game.cardAt || 0) > 1.4) { game.lvUp.t = game.real; game.state = 'saintlv'; sfx('learn', { vol: 0.55, gap: 0.2 }); } // round 169
   if (game.news && game.state === 'play' && game.scene === 'town' && !game.dialog && !tut.on && game.real > 1.2) { game.newsFor = game.news; game.news = null; game.state = 'news'; persist(); sfx('shrine', { rate: 1.4, vol: 0.5 }); }
   // Music and ambience follow the scene.
-  // While a Warden lives its battle loop plays: orchestral, or the organ in the Drowned Nave.
+  // While a Warden lives its battle loop plays: orchestral, the organ in the Drowned Nave, the harvest dance in the Red Orchard.
   soundTick(realDt);
   const mus = game.state === 'dead' ? 'dead' : ['title', 'chars', 'create', 'fetch'].includes(game.state) ? 'title' : game.scene === 'house' ? 'house' : game.scene === 'wound' && game.warden ? 'warden' : game.scene === 'wound' && room && REGION_MUSIC[room.region] ? `region_${room.region}` : game.scene;
-  if (mus !== game.music) { const was = game.music; game.music = mus; AUDIO.set(mus.startsWith('region_') ? REGION_MUSIC[mus.slice(7)] : mus === 'house' ? ['amb_wind'] : mus === 'town' || mus === 'title' ? ['music_town', 'amb_choir', 'amb_town', seasonNow().S.id === 'candles' ? 'amb_crickets' : 'amb_wind'] : mus === 'warden' ? [curDiff().vigil ? 'music_warden' : ['music_warden', 'music_warden', 'music_warden_nave', 'music_warden_ossuary', 'music_warden_hollow', 'music_warden_hollow'][stratum()]] : mus === 'wound' ? [curDiff().vigil ? 'music_dungeon' : ['music_undercroft', 'music_undercroft', 'music_nave', 'music_ossuary', 'music_hollow', 'music_orchard'][stratum()], ...(stratum() === 5 ? ['amb_wind'] : [])] : [], MUSIC_TURN(was, mus)); }
+  if (mus !== game.music) { const was = game.music; game.music = mus; AUDIO.set(mus.startsWith('region_') ? REGION_MUSIC[mus.slice(7)] : mus === 'house' ? ['amb_wind'] : mus === 'town' || mus === 'title' ? ['music_town', 'amb_choir', 'amb_town', seasonNow().S.id === 'candles' ? 'amb_crickets' : 'amb_wind'] : mus === 'warden' ? [curDiff().vigil ? 'music_warden' : ['music_warden', 'music_warden', 'music_warden_nave', 'music_warden_ossuary', 'music_warden_hollow', 'music_warden_orchard'][stratum()]] : mus === 'wound' ? [curDiff().vigil ? 'music_dungeon' : ['music_undercroft', 'music_undercroft', 'music_nave', 'music_ossuary', 'music_hollow', 'music_orchard'][stratum()], ...(stratum() === 5 ? ['amb_wind'] : [])] : [], MUSIC_TURN(was, mus)); }
   // The altar's and the forge's fires crackle as the Saint walks by.
   // Near the cathedral doors the chant is sung: the choir rises as the organ falls away.
   if (game.scene === 'town' && room && player && game.state !== 'title') { const D = room.interact && room.interact.find((q) => q.door); if (D) { const sung = game.state === 'dialog' && game.dialog && game.dialog.who && game.dialog.who[0] === 'narr' || game.home0 && game.real - game.home0 < 60, k = sung ? 1 : Math.max(0, Math.min(1, 1 - (Math.hypot(D.x - player.x, D.y - player.y) - 60) / 480)); AUDIO.level('amb_choir', k); AUDIO.level('music_town', 1 - k * 0.75); } }
@@ -22142,7 +22148,7 @@ function spriteBust(sheet, anim) {
 }
 const monBust = (id) => (MON[id] && MON[id].sheet ? spriteBust(MON[id].sheet, MON[id].walk) : null);
 // Round 157: a quiet wordless murmur as each townsperson's line opens (tools/sound/voices.py): register and pitch.
-const VOICE_OF = { corvin: ['mid', 1.05], bera: ['lo', 1.15], ilse: ['hi', 0.85], tack: ['hi', 1.05], seamstress: ['hi', 0.55], lodge0: ['mid', 0.9], lodge1: ['hi', 0.88], lodge2: ['lo', 0.95], lodge3: ['hi', 0.8], lodge4: ['mid', 1.02], lodge5: ['lo', 1.12], lodge6: ['hi', 0.96], lodge7: ['lo', 0.72], leechwife: ['hi', 0.62], berah: ['mid', 0.84], jorun: ['lo', 1.02], fed: ['mid', 0.6], odo: ['lo', 0.85], merrin: ['hi', 0.85], tamsin: ['mid', 0.85], ansel: ['lo', 0.9], hew: ['hi', 0.9], odile: ['hi', 1], plushseller: ['hi', 1.12], enchanter: ['hi', 0.9], vane: ['lo', 0.95], hollis: ['lo', 0.86], cinder: ['lo', 1.1], priest: ['lo', 1.1], guard: ['lo', 1], lamplighter: ['lo', 1.05], beggar: ['lo', 0.8], barkeep: ['mid', 0.9], crier: ['mid', 1.08], pell: ['mid', 1] };
+const VOICE_OF = { gardener: ['lo', 0.6], corvin: ['mid', 1.05], bera: ['lo', 1.15], ilse: ['hi', 0.85], tack: ['hi', 1.05], seamstress: ['hi', 0.55], lodge0: ['mid', 0.9], lodge1: ['hi', 0.88], lodge2: ['lo', 0.95], lodge3: ['hi', 0.8], lodge4: ['mid', 1.02], lodge5: ['lo', 1.12], lodge6: ['hi', 0.96], lodge7: ['lo', 0.72], leechwife: ['hi', 0.62], berah: ['mid', 0.84], jorun: ['lo', 1.02], fed: ['mid', 0.6], odo: ['lo', 0.85], merrin: ['hi', 0.85], tamsin: ['mid', 0.85], ansel: ['lo', 0.9], hew: ['hi', 0.9], odile: ['hi', 1], plushseller: ['hi', 1.12], enchanter: ['hi', 0.9], vane: ['lo', 0.95], hollis: ['lo', 0.86], cinder: ['lo', 1.1], priest: ['lo', 1.1], guard: ['lo', 1], lamplighter: ['lo', 1.05], beggar: ['lo', 0.8], barkeep: ['mid', 0.9], crier: ['mid', 1.08], pell: ['mid', 1] };
 function renderDialog() {
   const d = game.dialog, x = 70, w = W - 140, who = d.who ? d.who[d.i] : d.id, SP = SPEAKER[who];
   if (who === 'narr') { renderNarration(d); return; } // round 171: the opening's pictures; round 225: with their own band for the words

@@ -78,6 +78,12 @@ Boiling Blood, Piston Rhythm is Forge Rhythm.
   heavy one: an overhead blow that takes 1.15 times as long, does 1.6 times the damage, reaches 15% farther and splits the floor.
 - **Their story:** `docs/STORY.md`, "Who the Bloodsmith was".
 
+## Round 237
+
+Bleeds were too weak beside the other classes' burns and venom: `SMITH.bleed` is stronger, more so on a foe a rite has opened. What the other classes' rites leave behind
+(open, soaked, kindled) the Bloodsmith's leave now too, and the shared gifts that did nothing for it (big pools, hot trails, long binds, slower fading of the bar) work.
+New: the Wound RUN THROUGH (the dash cuts and bleeds what it passes) and two Sutures. Four sets were moved in `SETK`; the Vein keeps more health in a long fight.
+
 ## What a finished class needs
 
 - **Figure:** all sheets (standing, walking, swing in three weapon sizes, dash, flinch, throw, slam, channel, death), a bust, six set looks,

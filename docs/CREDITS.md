@@ -24,7 +24,7 @@ effects are left.
 
 `tools/sound/music.py` (the Sallow Fen, the Ossuary Spire and its Wardens) and `tools/sound/pieces.py` (Vael and its choir, the
 Undercroft, the Vigil, the Drowned Nave, the Hollow Moor, the Ashfields, the Saltreach, the Undercroft's and the Nave's
-Wardens, the Hollow Below and its Wardens). They are played on the instruments listed above by `tools/sound/players.py`; the
+Wardens, the Hollow Below and its Wardens, the Red Orchard and its Wardens). They are played on the instruments listed above by `tools/sound/players.py`; the
 choir is synthesised there. `music.py` also makes the rain (`amb_rain`) and the embers (`amb_embers`).
 Until round 206 most of the music came from CC0 tracks on OpenGameArt (christislord, HaelDB, CleytonKauffman, Juhani Junkala,
 eldritch-grim, yd, spring-spring); none of them is in the game now.
