@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-27, after round 235 (build 235 on `master`). Read
+Last updated 2026-12-27, after round 236 (build 236 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -16,7 +16,9 @@ its table is in. The owner has not played it yet: expect wishes about how it fee
 **Round 233** gave the Bloodsmith a story of three quests, levelled the full sets of all four classes and searched the best builds again, redrew the class with a greatsword and added a portal home on the pause screen. **The owner asked not to be
 asked about payments** (what the pet shop is waiting for) until they bring them up: never put them among the suggestions.
 **Round 234** drew the Saint, the Vesper and the Anchoress anew to the Bloodsmith's level (a `kit` for each class) and made the greatsword's swings bigger.
-**Round 235** polished the Bloodsmith (helm, furnace, all rites), gave the Vesper and the Anchoress finishing hits and redrew the people of Vael and the prisoners. The owner put off a **Summoner class** until the Bloodsmith is polished: it may be offered again. Round 236 is to add a fifth Stratum below the Hollow Below.
+**Round 235** polished the Bloodsmith (helm, furnace, all rites), gave the Vesper and the Anchoress finishing hits and redrew the people of Vael and the prisoners. The owner put off a **Summoner class** until the Bloodsmith is polished: it may be offered again.
+**Round 236** added the fifth Stratum, the Red Orchard, below the Hollow Below (five foes, two Wardens, its own ground, rooms, music, two omen cards). Open there: a rare room of
+its own (it uses the kneeling robes of Stratum IV), a story or quest that leads into it, Hallowed pieces or a set tied to it. The owner has not played it yet.
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
 
@@ -32,7 +34,7 @@ blank); `trackList` orders the tracker, a new quest first. Sheep, scarecrows, th
    the set and monster details.
 2. Serve the repo (`python3 -m http.server 8123`) and open `/?town` or
    `/?run`. Add `?dev` for the dev menu (sets, items, levels, Stations,
-   strata I to III, Wardens, Bloodrose Keys, Chrism, Censer upgrades).
+   strata I to V, Wardens, Bloodrose Keys, Chrism, Censer upgrades).
    The server dies between sessions: if a test prints nothing or
    `ERR_CONNECTION_REFUSED`, start it again.
 3. Work on a round branch (round 32 used `round32-ossuary`), then
@@ -1072,6 +1074,12 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 236 (build 236), the Red Orchard:** Stratum V, a walled orchard planted in what is left of the Saints before. It was begun in another session that ran out and was
+  drawn again from build 235. (1) Its own ground and furniture (sheet `orchard`), nine kinds of room, red trees that drop their leaves, amber lamps. (2) Pickers, windfalls, red
+  wasps, beekeepers and the Tied. (3) The Pruner (shear cuts you step into once they have landed) and the First Tree (roots that run at you under the floor), each with a room, an
+  entrance, an act at each phase, a body for each phase, a last stand, a death, a halo and a voice; music `music_orchard`. (4) Opens when a Warden falls in the Hollow Below; the
+  Crier calls it out. (5) Cards: the Grafting Knife and the Red Leaf. Measured at Station XXI: the Pruner costs about as much health as the Ossuarch, the First Tree less.
+  (6) Fixed on the way: iron scraps that read as eyes, the deck page and the Vigil Roll for more cards and halos.
 - **Round 235 (build 235), the Bloodsmith polished, heavier blows, the people of Vael:** (1) The Bloodsmith: a bigger helm with a crest of nails and a barred door, a forged
   mantle, a cloak like coals; all 18 rites drawn anew (thorns, gouts, rivers and pools of blood, plates, the effigy) and recoloured for premium skins. (2) The Vesper's cuts leave
   wide crescents and every third attack is a cross of both blades; the Anchoress's shards trail ice and every tenth is a great one. Measured with `play.cjs`: within 10% of build 234.

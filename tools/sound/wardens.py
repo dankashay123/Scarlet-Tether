@@ -70,7 +70,7 @@ def _(t, r): return big('hall', 0.4, (0, fallv('ey_rr1', r, 0.85, 0.4)), (0.45, 
 def _(t, r): return big('below', 0.35, (0, wide(S('kr/creak2', rate=0.3, fade=0.6)), 0), (0.2, S('wm/wood_cracking_02', rate=0.4), -2), (0.5, K(choir(r, [73.4, 87.3, 110, 116.5], 2.4, 'u', 'a', voices=4, breath=0.3), (0, 0), (0.35, 1), (1, 0)), -4), (0.6, ork('oh_rr1', r, 12, sub=1.0, hz=14, shake=0.5), 0), (0.6, boom(), -2), (0.3, wide(S('vsco/brick_scrape', rate=0.4, fade=0.8)), -10))
 @fall('firstTree', mix=-13)
 def _(t, r): return big('below', 0.4, (0, fallv('oh_rr1', r, 0.6, 0.28)), (0.1, wide(S('kr/creak1', rate=0.25, fade=0.9)), -1), (0.9, S('wm/wood_breaking_01', rate=0.35), 0), (0.2, wide(S('rpg/spell_fire_03', rate=0.5, fade=1)), -6), (2.0, S('wm/wood_falling_05', rate=0.45), -1), (2.0, boom(), 0), (1.0, K(choir(r, [110, 130.8, 164.8], 2.8, 'a', 'u', voices=4), (0, 0.9), (1, 0)), -8))
-@snd('break_wood', 3, -12, pr=2, vary=0.05, st=False, far=True, fade=0.2)  # a bough gives way
+@snd('break_wood', 3, -15, pr=2, vary=0.05, st=False, far=True, fade=0.2)  # a bough gives way
 def _(t, r): return at((0, S(['wm/wood_breaking_01', 'wm/wood_cracking_02', 'wm/wood_cracking_03'][t], rate=0.75)), (0.02, S('wm/wood_hit_05', rate=0.6), -5), (0.12, S('wm/wood_falling_05', rate=0.8, dur=0.7, fade=0.4), -8))
 @snd('bees', 3, -24, pr=1, vary=0.05, st=False, far=True, fade=0.25)  # a handful of bees let go
 def _(t, r):
