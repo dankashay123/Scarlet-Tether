@@ -26,5 +26,6 @@ const HERO = process.env.HERO || 'saint', ST = +(process.env.STATION || 12), SEC
       return { kps: (game.kills - k0) / t, lost: h() / P.maxHp / t * 60, dead, up: up / n, hpK: hpK / n, ir: ir / n, t, left: e && !e.dead ? e.hp / e.maxHp : 0, hp: P.maxHp, by: by.slice(0, 6).map(([k, v]) => `${k} ${Math.round(v / tot * 100)}`).join(' ') }; }).toString()})('${set}', ${seed}, ${ST}, ${wid ? `'${wid}'` : null}, ${SECS})`); (wid ? W : R).push(r); }
     const av = (L, k) => L.reduce((a, r) => a + r[k], 0) / Math.max(1, L.length);
     console.log(`${set.padEnd(10)} kps ${av(R, 'kps').toFixed(2)} lost/min ${av(R, 'lost').toFixed(1)} deaths ${av(R, 'dead').toFixed(1)} up ${Math.round(av(R, 'up') * 100)}% hp ${Math.round(av(R, 'hpK') * 100)}%${HERO === 'smith' ? ` iron ${Math.round(av(R, 'ir') * 100)}%` : ''} | warden ${W.length ? `${av(W.map((w) => ({ t: w.left > 0.02 ? w.t / Math.max(0.05, 1 - w.left) : w.t })), 't').toFixed(0)}s deaths ${av(W, 'dead').toFixed(1)}` : '-'} | ${R[0].by} | ${W[0] ? W[0].by : ''}`); }
+  if (process.env.SAY) console.log('say', JSON.stringify(await p.evaluate(process.env.SAY))); // round 238: anything JS= has counted
   const E = await p.evaluate(() => (HS.ERRS || []).map((e) => JSON.stringify(e).slice(0, 300)).slice(0, 5)); console.log('errors', errs.length, errs.slice(0, 2), E); await b.close();
 })();
