@@ -2160,7 +2160,8 @@ function bakeRings(rc, r) {
 // `fire`: 2 torches all round, 1 a few, 0 none), the shape (`cut`: how much is taken off the top, foot and sides where no
 // door is; `cross` closes the corners) and the furniture (`lay`; Q is the kit of `roomKit`: left tiles count from the middle).
 const FURN = { sarco: ['props', 'sarcophagus', 3, 'sarcophagus'], grave: ['props', 'gravestone', 1, 'gravestone'], pew: ['loot', 'pew', 3, 'pew'], cage: ['loot', 'cage', 1, 'cage'], maiden: ['loot', 'maiden', 1, 'maiden'], shelf: ['props', 'boneshelf', 2, 'boneshelf'], heap: ['props', 'skullheap', 2, 'skullheap'], cairn: ['props', 'cairn', 2, 'cairn'], statue: ['props', 'statue', 1, 'statue'], candelabra: ['props', 'candelabra', 1, 'candelabra'], altar: ['loot', 'altar', 3, 'altar'],
-  table: ['props', 'rm_table', 7], chair: ['props', 'rm_chair', 1], bench: ['props', 'rm_bench', 2], hearth: ['props', 'rm_hearth', 5], bed: ['props', 'rm_bed', 5], cupboard: ['props', 'rm_cupboard', 4], vat: ['props', 'rm_vat', 3], books: ['props', 'rm_books', 4], desk: ['props', 'rm_desk', 4], irons: ['props', 'rm_irons', 4], barrels: ['props', 'rm_barrels', 4], barrel: ['props', 'rm_barrels', 1], stack: ['props', 'rm_stack', 2], sacks: ['props', 'rm_sacks', 2], wood: ['props', 'rm_wood', 2], coffins: ['grave', 'stand', 2], well: ['props', 'drywell', 3, 'drywell'], };
+  table: ['props', 'rm_table', 7], chair: ['props', 'rm_chair', 1], bench: ['props', 'rm_bench', 2], hearth: ['props', 'rm_hearth', 5], bed: ['props', 'rm_bed', 5], cupboard: ['props', 'rm_cupboard', 4], vat: ['props', 'rm_vat', 3], books: ['props', 'rm_books', 4], desk: ['props', 'rm_desk', 4], irons: ['props', 'rm_irons', 4], barrels: ['props', 'rm_barrels', 4], barrel: ['props', 'rm_barrels', 1], stack: ['props', 'rm_stack', 2], sacks: ['props', 'rm_sacks', 2], wood: ['props', 'rm_wood', 2], coffins: ['grave', 'stand', 2], well: ['props', 'drywell', 3, 'drywell'],
+  otree: ['orchard', 'tree', 1, 'column'], ohive: ['orchard', 'hive', 4], opress: ['orchard', 'press', 4], ogoods: ['orchard', 'goods', 4], owhips: ['orchard', 'whips', 4], ostand: ['orchard', 'stand', 2] };
 const goods = (Q, y, k) => { let x = 6; const L = [['stack', 2], ['barrels', 4], ['sacks', 2], ['wood', 2], ['stack', 2], ['barrels', 4]]; for (let i = 0; i < 4 && x < Q.hw; i++) { const [id, n] = L[(i + k) % 6]; Q.two(id, x, y, { frame: id === 'barrels' ? (i + k) % 3 === 2 ? 2 : 0 : 0 }); x += n + 1; } };
 const USE = {
   chapel: { stone: null, wall: 0, fire: 1, cross: [6, 6], tone: 'gold', // pews, a carpet, glass, an altar where no door is
@@ -2202,6 +2203,19 @@ const USE = {
   strong: { stone: 'p_sett', wall: 1, fire: 1, cut: [3, 3, 5], tone: 'gold', lay(Q) { Q.two('stack', 11, -5); Q.two('barrels', 11, 5); }, bay(B) { B.type = 'bare'; } },
   story: { stone: null, wall: 0, fire: 1, tone: 'gold', lay() {}, bay() {} },
   start: { stone: null, wall: 0, fire: 2, tone: 'gold', lay() {} },
+  // Round 236: the Red Orchard (tools/models/orchard.mjs). `drift` leaves on the ground under what stands there.
+  grove: { stone: null, wall: 0, fire: 1, tone: 'gold', // trees in rows
+    lay(Q) { for (const y of [-5, 0, 6]) for (const x of [5, 11]) Q.two('otree', x, y, { frame: (x + y + 20) % 7 === 0 ? 2 : (x + y + 20) % 2 }); Q.flat('oroots', 8, 3); } },
+  hives: { stone: null, wall: 0, fire: 1, cut: [2, 2, 2], tone: 'gold', // straw hives on their benches
+    lay(Q) { for (const y of [-4, 1, 6]) Q.all(Q.hw > 11 ? [4, 9] : [4], (x) => ['ohive', x, y, { frame: (x + y + 20) % 3 === 0 ? 1 : 0 }]); Q.two('otree', 14, -5, { frame: 0 }); } },
+  pressroom: { stone: null, wall: 0, fire: 2, tone: 'ember', // the press, and what waits for it
+    lay(Q) { Q.put('opress', -1, -5); Q.two('ogoods', 5, -4, { frame: 0 }); Q.two('ogoods', 10, 0, { frame: 2 }); Q.two('ogoods', 6, 6, { frame: 1 }); Q.two('ogoods', 12, 5, { frame: 2 }); } },
+  nursery: { stone: 'soil', wall: 0, fire: 1, cut: [2, 2, 2], tone: 'gold', // young trees tied to stakes, cuttings under glass
+    lay(Q) { for (const y of [-5, -1, 3, 7]) Q.all(Q.hw > 11 ? [3, 8] : [3], (x) => ['owhips', x, y, { frame: y === -5 ? 2 : (x + y + 9) % 2 }]); Q.two('ostand', 13, 1, { frame: 2 }); } },
+  fruitstore: { stone: null, wall: 0, fire: 1, cut: [2, 2, 3], tone: 'ember', // crates, ladders, baskets
+    lay(Q) { for (const [x, y, f] of [[5, -5, 2], [10, -5, 0], [10, 6, 1], [5, 6, 2], [13, 0, 2]]) Q.two('ogoods', x, y, { frame: f }); Q.two('otree', 6, 1, { frame: 1 }); } },
+  staked: { stone: null, wall: 0, fire: 1, tone: 'violet', // robes of the Saints before, tied up to grow
+    lay(Q) { for (const y of [-5, 0, 6]) for (const x of [5, 9, 13]) Q.two('ostand', x, y, { frame: (x + y + 20) % 4 === 0 ? 1 : 0 }); Q.flat('oroots', 7, 3); } },
 };
 // Round 224: a chapter's last room is laid for what is found in it (one line a chapter). The middle, eight tiles either way,
 // belongs to the Warden's own things; `find` stands behind the message.
@@ -2217,7 +2231,7 @@ const STORY_USE = [
   { stone: 'p_sett', wall: 1, fire: 1, tone: 'gold', bay(B) { B.type = B.rank % 2 ? 'bare' : 'graves'; }, lay(Q) { for (const y of [-5, 0, 6]) Q.pillars(10, y); Q.band([10], [-5, 0, 6]); Q.two('candelabra', 13, 3); } },
   { stone: 'p_check', wall: 2, fire: 0, tone: 'violet', bay(B) { B.type = 'robe'; }, lay(Q) { for (const y of [-5, 6]) { Q.two('statue', 9, y); Q.two('candelabra', 12, y); } } },
 ];
-const USES = { 1: ['chapel', 'store', 'crypt', 'refectory', 'books', 'cells', 'gallery', 'cistern', 'dorter'], 2: ['chapel', 'store', 'crypt', 'books', 'gallery', 'cistern', 'cells'], 3: ['charnel', 'crypt', 'chapel', 'cells', 'gallery', 'books'], 4: ['robes', 'coffins', 'gallery', 'crypt', 'chapel', 'books'], 5: ['crypt', 'chapel', 'gallery'] };
+const USES = { 1: ['chapel', 'store', 'crypt', 'refectory', 'books', 'cells', 'gallery', 'cistern', 'dorter'], 2: ['chapel', 'store', 'crypt', 'books', 'gallery', 'cistern', 'cells'], 3: ['charnel', 'crypt', 'chapel', 'cells', 'gallery', 'books'], 4: ['robes', 'coffins', 'gallery', 'crypt', 'chapel', 'books'], 5: ['grove', 'hives', 'pressroom', 'nursery', 'fruitstore', 'staked'], u: ['crypt', 'chapel', 'gallery'] };
 const RARE_LOOK = { rare_chapel: { stone: null, wall: 0, fire: 1 }, rare_library: { stone: 'p_board', wall: 3, fire: 1, bay(B, D) { B.type = 'bare'; D.wall(B, 'books'); } }, rare_furnace: { stone: 'p_sett', wall: 1, fire: 1, bay(B) { B.type = B.rank % 2 ? 'graves' : 'skulls'; } }, rare_robes: { stone: 'p_check', wall: 2, fire: 0, bay(B) { B.type = 'robe'; } }, rare_grave: { stone: null, wall: 0, fire: 2 } };
 // Which use each room has: the special ones by their type, the rest from a shuffled list, so none comes twice before all came once.
 function useRooms(rooms, seed, st, far) {
@@ -2314,7 +2328,7 @@ function makeDungeon() {
   start.visited = start.known = true; start.state = 'clear';
   for (const id of start.links) rooms[id].known = true;
   // Round 224: what each room is for, and its shape. A chapter's last room is chosen here, so nothing else is put into it.
-  const STx = game.buildUnder ? 5 : game.buildStratum || 1, mid = (r) => open ? [r.cx, r.cy] : [Math.floor((r.x0 + r.x1) / 2), Math.floor((r.y0 + r.y1) / 2)]; let storyRoom = null;
+  const STx = game.buildUnder ? 'u' : game.buildStratum || 1, mid = (r) => open ? [r.cx, r.cy] : [Math.floor((r.x0 + r.x1) / 2), Math.floor((r.y0 + r.y1) / 2)]; let storyRoom = null;
   if (game.buildStory != null) { const [sx, sy] = mid(start), L = rooms.filter((q) => q !== start).sort((a, b) => Math.hypot(mid(b)[0] - sx, mid(b)[1] - sy) - Math.hypot(mid(a)[0] - sx, mid(a)[1] - sy)); storyRoom = L.find((q) => q.type !== 'treasury' && q.type !== 'shrine') || L[0] || null; if (storyRoom) storyRoom.type = 'combat'; }
   if (game.buildStory != null) USE.story = STORY_USE[game.buildStory] || STORY_USE[0];
   if (!game.buildHall) { useRooms(rooms, rareSeed, STx, storyRoom); for (const r of rooms) { if (r.use) r.theme = r.use === 'chapel' || r.use === 'start' ? 'chapel' : r.use === 'charnel' ? 'ossuary' : 'crypt'; if (!open && USE[r.use]) shapeRoom(r, USE[r.use], solid); } }
@@ -2334,7 +2348,7 @@ function makeDungeon() {
   };
   // Round 159: no prop is set where its picture would clip another: two on one row side by side, or two tall ones
   // (pillars, torch stands, statues) overlapping. Shrines and chests always go in (they find clear floor first).
-  const drawn = [], picRect = (kind, px, py, extra) => { const ug = UG && UNDER_PROP[kind], sh = ug ? 'grave' : extra.sheet || 'props', an = ug ? ug[0] : extra.anim || kind, A = SPR[sh] && SPR[sh].anims[an]; if (!A) return null; const f = A[extra.frame || 0] || A[0], ax = f.ax ?? SPR[sh].anchorX ?? Math.floor(f.w / 2), ay = f.ay ?? SPR[sh].anchorY ?? f.h - 1; return { x: px - ax, y: py - ay, w: f.w, h: f.h, foot: py }; };
+  const drawn = [], picRect = (kind, px, py, extra) => { const ug = SK && extra.sheet !== SKS && SK[kind], sh = ug ? SKS : extra.sheet || 'props', an = ug ? ug[0] : extra.anim || kind, A = SPR[sh] && SPR[sh].anims[an]; if (!A) return null; const f = A[extra.frame || 0] || A[0], ax = f.ax ?? SPR[sh].anchorX ?? Math.floor(f.w / 2), ay = f.ay ?? SPR[sh].anchorY ?? f.h - 1; return { x: px - ax, y: py - ay, w: f.w, h: f.h, foot: py }; };
   const clips = (a) => drawn.some((b) => { const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); if (ox <= 4 || oy <= 4) return false; if (Math.abs(a.foot - b.foot) < 10) return true; return a.h >= 40 && b.h >= 40 && ox * oy > 0.2 * Math.min(a.w * a.h, b.w * b.h); });
   const place = (r, kind, x, y, tw = 1, th = 1, extra = {}) => {
     const pic = picRect(kind, (x + tw / 2) * TILE, (y + th) * TILE - 1, extra);
@@ -2348,7 +2362,7 @@ function makeDungeon() {
   const candle = (x, y, a = 0.75) => { decals.push({ kind: 'candles', x, y }); lights.push({ x, y: y - 8, r: 42, c: 'flame', a, flick: rng() * 9 }); };
   const water = [], bands = [], mids = (r, xs, ys, level = true) => { const X = (x) => (x + 0.5) * TILE, Y = (y) => (y + 1) * TILE - 7; if (level) for (const y of ys) bands.push([X(xs[0]), Y(y), X(xs[xs.length - 1]), Y(y)]); for (const x of xs) bands.push([X(x), Y(ys[0]), X(x), Y(ys[ys.length - 1])]); }; // round 203: bands of cut stone from pillar to pillar
   // The Drowned Nave dresses its rooms with its own pieces.
-  const UG = !!game.buildUnder, drowned = (game.buildStratum || 1) === 2, ossuary = (game.buildStratum || 1) === 3, hollowS = (game.buildStratum || 1) === 4;
+  const UG = !!game.buildUnder, OR = !UG && game.buildStratum === 5, EA = UG || OR, SK = UG ? UNDER_PROP : OR ? ORCH_PROP : null, SKS = UG ? 'grave' : 'orchard', drowned = (game.buildStratum || 1) === 2, ossuary = (game.buildStratum || 1) === 3, hollowS = (game.buildStratum || 1) === 4;
   const PEW = () => drowned && rng() < 0.6 ? { sheet: 'props', anim: 'sunkpew' } : ossuary ? { sheet: 'props', anim: 'bonepew' } : { sheet: 'loot', anim: 'pew' };
   // Round 144: every straight back wall is planned once, the way a person would dress a hall (the owner found the old
   // placement random): equal bays between pilasters and, from the middle outward and mirrored, a window bay (stained
@@ -2366,7 +2380,7 @@ function makeDungeon() {
     const run = { r, y, py, x0, x1, pil, bays, urns: rng() < 0.5 }; wallRuns.push(run); return run;
   };
   const dressRun = (run, can, statues = true) => {
-    const { r, py } = run, U = USE[r.use] || RARE_LOOK[r.use] || USE.start, old = UG || !r.use, glass = old || /^(chapel|start|shrine)$/.test(r.use);
+    const { r, py } = run, U = USE[r.use] || RARE_LOOK[r.use] || USE.start, old = EA || !r.use, glass = old || /^(chapel|start|shrine)$/.test(r.use);
     // Round 224: the bays are dressed by what the room is for. `D.wall` sets a piece of furniture against the wall, in the middle of its bay.
     const D = { drowned, wall(B, id, o = {}) { const [sh, an, tw, kd] = FURN[id], x0 = B.c - ((tw - 1) >> 1), mx = ((B.a + B.b) / 2 + 0.5) * TILE; if (B.b - B.a < tw) return null; for (let x = x0; x < x0 + tw; x++) if (isSolid(x, run.y) || isSolid(x, run.y + 1) || nearGate(r, x, run.y, 3)) return null; const p = place(r, kd || an, x0, run.y, tw, 1, { sheet: sh, anim: an, ...(an === 'candelabra' ? { ph: B.c % 5 } : an === 'rm_hearth' ? { ph: 0 } : { frame: B.rank % (SPR[sh].anims[an].length || 1) }), ...o }); if (p) { const pic = drawn.pop(), dx = mx - p.x; pic.x += dx; if (clips(pic)) pic.x -= dx; else p.x = mx; drawn.push(pic); if (an === 'rm_hearth') lights.push({ x: mx, y: run.y * TILE + 4, gy: run.y * TILE + 20, r: 128, c: 'ember', a: 1, flick: 3 }); } return p; } };
     if (!old && U.bay) for (const B of run.bays) U.bay(B, D);
@@ -2395,15 +2409,15 @@ function makeDungeon() {
       all(xs, fn) { const L = xs.flatMap((x) => { const [id, dx, dy, o] = fn(x), tw = FURN[id][2]; return [[id, X + dx, Y + dy, o], [id, X - dx - tw + 1, Y + dy, { ...o, flip: true }]]; }); if (!L.every((q) => fits(...q))) return false; for (const q of L) set(...q); return true; },
       pillars(dx, dy) { const a = X + dx, b = X - dx, y = Y + dy, ok1 = (x) => can(x, y, 1, 1, 1) && !lane(x, y, 1); if (dx >= hw || !ok1(a) || !ok1(b)) return false; for (const x of [a, b]) { r.pil.push([x, y]); place(r, 'pillar', x, y, 1, 1, ossuary ? { sheet: 'props', anim: 'skullpillar' } : { sheet: 'hall', anim: 'pillar', frame: r.use === 'gallery' || r.use === 'hall' ? 0 : Math.floor(whash(x, y, 226) * 2) }); } return true; },
       band(xs, ys) { for (const s of [-1, 1]) mids(r, xs.map((x) => X + x * s).sort((a, b) => a - b), ys.map((y) => Y + y)); },
-      flat(id, dx, dy, one) { const f = SPR.floor.anims[id] ? ['floor', id] : ['props', `rm_${id}`]; for (const s of one ? [1] : [-1, 1]) { const x = (X + 0.5 + dx * s) * TILE, y = (Y + 0.5 + dy) * TILE, A = SPR[f[0]].anims[f[1]], v = Math.floor(whash(Math.round(x), Math.round(y), 227) * A.length), W1 = A[v].w / 2, H1 = A[v].h / 2; let good = true; for (let yy = y - H1; yy < y + H1 && good; yy += 8) for (let xx = x - W1; xx < x + W1; xx += 8) if (isSolid(Math.floor(xx / TILE), Math.floor(yy / TILE)) || (open && zone[Math.floor(yy / TILE) * w + Math.floor(xx / TILE)] !== r.id)) { good = false; break; } if (good) decals.push({ kind: 'flat', sheet: f[0], anim: f[1], f: v, x, y }); } },
+      flat(id, dx, dy, one) { const f = id === 'oroots' ? ['orchard', 'roots'] : SPR.floor.anims[id] ? ['floor', id] : ['props', `rm_${id}`]; for (const s of one ? [1] : [-1, 1]) { const x = (X + 0.5 + dx * s) * TILE, y = (Y + 0.5 + dy) * TILE, A = SPR[f[0]].anims[f[1]], v = Math.floor(whash(Math.round(x), Math.round(y), 227) * A.length), W1 = A[v].w / 2, H1 = A[v].h / 2; let good = true; for (let yy = y - H1; yy < y + H1 && good; yy += 8) for (let xx = x - W1; xx < x + W1; xx += 8) if (isSolid(Math.floor(xx / TILE), Math.floor(yy / TILE)) || (open && zone[Math.floor(yy / TILE) * w + Math.floor(xx / TILE)] !== r.id)) { good = false; break; } if (good) decals.push({ kind: 'flat', sheet: f[0], anim: f[1], f: v, x, y }); } },
       mark(dx, dy) { for (const s of [-1, 1]) { const tx = X + Math.round(dx) * s, ty = Y + dy; if (!isSolid(tx, ty) && (!open || zone[ty * w + tx] === r.id)) candle((X + 0.5 + dx * s) * TILE, (Y + dy + 0.6) * TILE, 0.8); } },
       altar() { if (r.gates.some((g) => g.side === 'n')) return; const p = place(r, 'altar', X - 1, r.y0 + 3, 3, 1, { sheet: 'loot', anim: 'altar' }); if (!p) return; for (let k = -2; k <= 2; k++) candle((X + 0.5 + k * 1.1) * TILE, (r.y0 + 5.2 - Math.abs(k) * 0.15) * TILE, 0.7); lights.push({ x: p.x, y: p.y - 10, r: 104, c: 'gold', a: 0.6 }); for (const dx of [-4, 4]) if (!isSolid(X + dx, r.y0 + 3)) place(r, 'candelabra', X + dx, r.y0 + 3, 1, 1, { sheet: 'props', anim: 'candelabra', ph: 1 + dx }); },
       tank() { const L = []; for (let y = -3; y <= 3; y++) for (let x = -5; x <= 5; x++) if (!(Math.abs(x) === 5 && Math.abs(y) === 3) && !isSolid(X + x, Y + y) && !isSolid(X + x, Y + y - 1) && !nearGate(r, X + x, Y + y, 3)) L.push([X + x, Y + y]); if (L.length > 40) water.push(...L); } };
     return Q;
   };
   // The light a use gives its room: four soft pools round the middle and one on it, stronger where there is no fire.
-  const toneLights = (r, X, Y, hw, hh) => { const U = USE[r.use]; if (!U || UG) return; const a = U.fire ? 0.2 : 0.42; for (const sx of [-1, 1]) { const x = X + sx * hw * 0.5; lights.push({ x: (x + 0.5) * TILE, y: (Y + 0.5) * TILE, r: Math.round(Math.min(210, Math.max(120, hw * 13))), c: U.tone, a, flick: sx + 4 }); } };
-  const smallOf = (r) => { const q = rng(); return ossuary && q < 0.5 ? 'coffin' : /^(store|strong|cells|refectory|dorter|books)$/.test(r.use) ? (q < 0.7 && !drowned ? 'crate' : 'urn') : /^(crypt|charnel|coffins)$/.test(r.use) ? (q < 0.45 ? 'coffin' : 'urn') : drowned || q < 0.7 ? 'urn' : 'crate'; };
+  const toneLights = (r, X, Y, hw, hh) => { const U = USE[r.use]; if (!U || UG) return; const a = OR ? 0.3 : U.fire ? 0.2 : 0.42; for (const sx of [-1, 1]) { const x = X + sx * hw * 0.5; lights.push({ x: (x + 0.5) * TILE, y: (Y + 0.5) * TILE, r: Math.round(Math.min(210, Math.max(120, hw * 13))), c: U.tone, a, flick: sx + 4 }); } };
+  const smallOf = (r) => { const q = rng(); return OR ? (q < 0.75 ? 'crate' : 'urn') : ossuary && q < 0.5 ? 'coffin' : /^(store|strong|cells|refectory|dorter|books)$/.test(r.use) ? (q < 0.7 && !drowned ? 'crate' : 'urn') : /^(crypt|charnel|coffins)$/.test(r.use) ? (q < 0.45 ? 'coffin' : 'urn') : drowned || q < 0.7 ? 'urn' : 'crate'; };
   // Round 204: a rare room, dressed first, so all else keeps clear of it. A fixed plan, mirrored about its middle.
   let rareAt = null;
   if (game.buildRare && SPR.rare) {
@@ -2466,7 +2480,7 @@ function makeDungeon() {
     if (northDoor) for (const x of [Math.min(...doorX) - 2, Math.max(...doorX) + 2]) if (!isSolid(x, r.y0 + 1) && !isSolid(x, r.y0 + 2)) place(r, 'statue_knight', x, r.y0 + 1, 1, 1, { sheet: 'hall' });
     // Torch stands in the two front corners and halfway down each side wall.
     // Round 144: the back corners belong to the wall plan; a long side wall gets two stands at its thirds.
-    for (const [x, y] of [[r.x0 + 1, r.y1 - 1], [r.x1 - 1, r.y1 - 1], ...(H0 >= 16 ? [fy(0.36), fy(0.68)] : [cy]).flatMap((y) => [[r.x0 + 1, y], [r.x1 - 1, y]])]) { const F0 = UG ? 2 : (USE[r.use] || RARE_LOOK[r.use] || USE.start).fire, front = y === r.y1 - 1; if (nearGate(r, x, y, 2) || (F0 === 1 && !front && y > cy)) continue; if (F0) stand(x, y); else if (front && roomFree(r, x, y, 1, 1, 0)) place(r, 'candelabra', x, y, 1, 1, { sheet: 'props', anim: 'candelabra', ph: x % 5 }); } // round 224: fewer fires, by use
+    for (const [x, y] of [[r.x0 + 1, r.y1 - 1], [r.x1 - 1, r.y1 - 1], ...(H0 >= 16 ? [fy(0.36), fy(0.68)] : [cy]).flatMap((y) => [[r.x0 + 1, y], [r.x1 - 1, y]])]) { const F0 = EA ? 2 : (USE[r.use] || RARE_LOOK[r.use] || USE.start).fire, front = y === r.y1 - 1; if (nearGate(r, x, y, 2) || (F0 === 1 && !front && y > cy)) continue; if (F0) stand(x, y); else if (front && roomFree(r, x, y, 1, 1, 0)) place(r, 'candelabra', x, y, 1, 1, { sheet: 'props', anim: 'candelabra', ph: x % 5 }); } // round 224: fewer fires, by use
     // Breakables: one to three in each corner, tucked against the walls.
     for (const [x, y, dx] of [[r.x0 + 1 + (r.cor ? r.cor[0] : 0), r.y0 + 3, 1], [r.x1 - 1 - (r.cor ? r.cor[0] : 0), r.y0 + 3, -1], [r.x0 + 2 + (r.corF ? r.corF[0] : 0), r.y1 - 1, 1], [r.x1 - 2 - (r.corF ? r.corF[0] : 0), r.y1 - 1, -1]]) {
       if (r.use === 'story' || rng() < 0.08) continue;
@@ -2600,9 +2614,9 @@ function makeDungeon() {
   // Round 224: furniture may not close off a corner of a room (clearWays, as in the regions): the crate or stool in the way goes.
   { const kept = []; for (const p of props) if (p.keep == null) { p.keep = /^(shrine|chest|r_|u_)/.test(p.kind) ? 2 : /^(pillar|column|statue|torch|altar)/.test(p.kind) ? 1 : 0; kept.push(p); } clearWays(w, h, baseSolid, solid, props, start.cx, start.cy); for (const p of kept) delete p.keep; }
   for (let i = decals.length - 1; i >= 0; i--) { const d = decals[i]; if (/^(bonestrew|bonepile|weedmat|robe|skullcandle)$/.test(d.kind) && props.some((p) => Math.abs(p.x - d.x) < 18 && d.y < p.y + 4 && d.y > p.y - 52)) decals.splice(i, 1); } // round 203: no litter half behind what stands there
-  if (UG) for (const p of props) { const u = UNDER_PROP[p.kind]; if (!u) continue; delete p.flip; Object.assign(p, { sheet: 'grave', anim: u[0] }, u[1] ? { frame: u[1][Math.floor(whash(p.x, p.y, 91) * u[1].length)] } : null); if (u[1] == null && u[0] !== 'lamp') p.frame = 0; } // round 201
-  for (const p of props) if (p.kind === 'candelabra') lights.push({ x: p.x, y: p.y - 38, gy: p.y, r: 72, c: 'flame', a: 0.95, flick: rng() * 9 });
-  for (const p of props) if (p.kind === 'torch') lights.push({ x: p.x, y: p.y - 58, gy: p.y, r: 110, c: 'ember', a: 1, flick: rng() * 9, torch: true });
+  if (SK) for (const p of props) { const u = p.sheet !== SKS && SK[p.kind]; if (!u) continue; delete p.flip; Object.assign(p, { sheet: SKS, anim: u[0] }, u[1] ? { frame: u[1][Math.floor(whash(p.x, p.y, 91) * u[1].length)] } : null); if (u[1] == null && u[0] !== 'lamp') p.frame = 0; } // round 201
+  for (const p of props) if (p.kind === 'candelabra') lights.push({ x: p.x + (OR ? 5 : 0), y: p.y - 38, gy: p.y, r: 72, c: 'flame', a: 0.95, flick: rng() * 9 });
+  for (const p of props) if (p.kind === 'torch') lights.push({ x: p.x + (OR ? 5 : 0), y: p.y - (OR ? 42 : 58), gy: p.y, r: 110, c: 'ember', a: 1, flick: rng() * 9, torch: true });
   for (const d of decals) if (d.kind === 'skullcandle') lights.push({ x: d.x, y: d.y - 14, r: 36, c: 'ember', a: 0.7, flick: rng() * 9 });
 
   // Bake floor, walls and flat decor.
@@ -2618,11 +2632,11 @@ function makeDungeon() {
   const isFloor = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (!solid[y][x] || propTiles.has(`${x},${y}`) || gateSet.has(`${x},${y}`));
   // Large flagstones in mixed sizes, packed per room (corridors get their own stone).
   const plain = (x, y) => { if (!isFloor(x, y) || waterSet.has(`${x},${y}`)) return false; const r = roomAt(x, y); return open || !(r && (r.type === 'start' || r.type === 'exit' || r.theme === 'chapel') && Math.abs(x - r.cx) <= 1); };
-  const slabs = [], taken = new Set(), FS = SPR.floor.anims, openTheme = open ? { 1: 'chapel', 2: 'flooded', 3: 'ossuary', 4: 'crypt' }[game.buildStratum || 1] : null; // open maps lay one stone throughout
+  const slabs = [], taken = new Set(), FS = SPR.floor.anims, openTheme = open ? { 1: 'chapel', 2: 'flooded', 3: 'ossuary', 4: 'crypt', 5: 'crypt' }[game.buildStratum || 1] : null; // open maps lay one stone throughout
   // Round 224: the paving under a tile: a slab theme or a pattern (p_...), by the room's use.
-  const PLAIN = { 1: 'chapel', 2: 'flooded', 3: 'ossuary', 4: 'crypt' }[game.buildStratum || 1], lookOf = (r) => (r && (r.type === 'hall' ? HALL[game.buildHall] : USE[r.use] || RARE_LOOK[r.use])) || null, inPave = (r, x, y) => r.pave && x >= r.pave[0] && y >= r.pave[1] && x <= r.pave[2] && y <= r.pave[3];
-  const stoneAt = (x, y, r = roomAt(x, y)) => { if (!r) return 'corridor'; if (UG) return PLAIN; if (open && !inPave(r, x, y)) return PLAIN; const L = lookOf(r); return (L && L.stone) || PLAIN; };
-  if (open) for (const r of rooms) if (r.pave && !UG && (lookOf(r) || {}).stone) { const [a, b, c, d] = r.pave.map((v, i) => (v + (i > 1 ? 1 : 0)) * TILE); bands.push([a, b, c, b], [a, d, c, d], [a, b, a, d], [c, b, c, d]); }
+  const PLAIN = { 1: 'chapel', 2: 'flooded', 3: 'ossuary', 4: 'crypt', 5: 'crypt' }[game.buildStratum || 1], lookOf = (r) => (r && (r.type === 'hall' ? HALL[game.buildHall] : USE[r.use] || RARE_LOOK[r.use])) || null, inPave = (r, x, y) => r.pave && x >= r.pave[0] && y >= r.pave[1] && x <= r.pave[2] && y <= r.pave[3];
+  const stoneAt = (x, y, r = roomAt(x, y)) => { if (!r) return 'corridor'; if (EA) return PLAIN; if (open && !inPave(r, x, y)) return PLAIN; const L = lookOf(r); return (L && L.stone) || PLAIN; };
+  if (open) for (const r of rooms) if (r.pave && !EA && (lookOf(r) || {}).stone) { const [a, b, c, d] = r.pave.map((v, i) => (v + (i > 1 ? 1 : 0)) * TILE); bands.push([a, b, c, b], [a, d, c, d], [a, b, a, d], [c, b, c, d]); }
   const SIZES = [[3, 3, 2], [3, 2, 3], [2, 3, 3], [2, 2, 6], [2, 1, 4], [1, 2, 4], [1, 1, 2]];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (taken.has(`${x},${y}`) || !plain(x, y)) continue;
@@ -2651,13 +2665,14 @@ function makeDungeon() {
     tile(f, x, y, IMG.hall);
   }
   if (game.buildHall && HALL[game.buildHall].stone === 'rings') bakeRings(rc, start); // round 224
+  if (OR) bakeOrchard(rc, w, h, isFloor, (x, y) => taken.has(`${x},${y}`) || waterSet.has(`${x},${y}`), (x, y) => { const r = roomAt(x, y); return !!(r && r.use === 'nursery' && (!open || inPave(r, x, y))); });
   if (UG) bakeGrave(rc, w, h, isFloor, (x, y) => taken.has(`${x},${y}`) || waterSet.has(`${x},${y}`)); // round 201
   // Round 203: no broken slabs where something heavy stands or a band runs.
-  const firm = new Set(); if (!UG) { for (const p of props) if (SET_IN[p.kind] || p.kind === 'gravestone') { const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE), k = SET_IN[p.kind] === 'set_s' ? 1 : 2; for (let j = -2; j <= (p.kind === 'gravestone' ? 3 : 1); j++) for (let i = -k; i <= k; i++) firm.add(`${tx + i},${ty + j}`); } for (const [ax, ay, bx, by] of bands) for (let q = 0; q <= 1; q += 0.01) { const x = Math.floor((ax + (bx - ax) * q) / TILE), y = Math.floor((ay + (by - ay) * q) / TILE); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) firm.add(`${x + i},${y + j}`); } for (const d of decals) if (d.kind === 'flat') for (let j = -2; j <= 2; j++) for (let i = -1; i <= 1; i++) firm.add(`${Math.floor(d.x / TILE) + i},${Math.floor(d.y / TILE) + j}`); }
+  const firm = new Set(); if (!EA) { for (const p of props) if (SET_IN[p.kind] || p.kind === 'gravestone') { const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE), k = SET_IN[p.kind] === 'set_s' ? 1 : 2; for (let j = -2; j <= (p.kind === 'gravestone' ? 3 : 1); j++) for (let i = -k; i <= k; i++) firm.add(`${tx + i},${ty + j}`); } for (const [ax, ay, bx, by] of bands) for (let q = 0; q <= 1; q += 0.01) { const x = Math.floor((ax + (bx - ax) * q) / TILE), y = Math.floor((ay + (by - ay) * q) / TILE); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) firm.add(`${x + i},${y + j}`); } for (const d of decals) if (d.kind === 'flat') for (let j = -2; j <= 2; j++) for (let i = -1; i <= 1; i++) firm.add(`${Math.floor(d.x / TILE) + i},${Math.floor(d.y / TILE) + j}`); }
   // Round 209: where people walked, and what for (nothing under the grave: earth keeps its own marks).
   const idMap = new Int16Array(w * h).fill(-1); for (const r of rooms) for (let y = Math.max(0, r.y0); y <= Math.min(h - 1, r.y1); y++) for (let x = Math.max(0, r.x0); x <= Math.min(w - 1, r.x1); x++) if (!open || zone[y * w + x] === r.id) idMap[y * w + x] = r.id;
   for (const r of rooms) r.goal = props.find((p) => /^(altar|shrine|chest|drywell|statue_saint)$/.test(p.kind) && idMap[Math.floor(p.y / TILE - 0.5) * w + Math.floor(p.x / TILE)] === r.id) || null;
-  const TR = UG ? null : treadOf(rooms, (x, y) => idMap[y * w + x], w, h, isFloor, propTiles, waterSet, start);
+  const TR = EA ? null : treadOf(rooms, (x, y) => idMap[y * w + x], w, h, isFloor, propTiles, waterSet, start);
   // Round 192: the floor has lived: broad worn shades, and patches where the slabs are gone and the ground shows, with
   // chipped edges, pebbles and growth. Its own hash, so the map's rng stays as it was. Never under a carpet or in water.
   { const hh = (x, y, k = 0) => { let v = (x * 374761393 + y * 668265263 + (k + (game.buildStratum || 1) * 7 + w) * 1442695041) | 0; v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
@@ -2670,7 +2685,7 @@ function makeDungeon() {
       const at = (x, y) => (x < 0 || y < 0 || x >= cw || y >= ch || !fl[y >> 3][x >> 3] ? 1 : M[y * cw + x]), hc = (n) => { const c = PAL[n]; return rgbCell([parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]); }, dk = hc('ink2'), lipc = hc('slate4'), deep = hc('sea3'), foam = hc('sea1h');
       for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const q = y * cw + x; if (!M[q]) continue; A0[q] = 0xffffffff; if (!at(x, y - 1)) L[q] = lipc; else if (!at(x, y - 2)) L[q] = dk; else if (!at(x, y - 3) || !at(x - 1, y)) L[q] = deep; else if ((!at(x, y + 1) || !at(x + 1, y)) && hh((x >> 2) + X0, (y >> 2) + Y0, 222) > 0.24) L[q] = foam; }
       // Round 203: under a dry roof a pool is a basin someone built: a kerb of cut stones runs round it.
-      if (!drowned && !UG) { const P2 = strataPal(), hp = (n) => { const c = P2[n]; return rgbCell([parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]); }, tone = ['stone2', 'stone2h', 'stone3', 'stone3h', 'stone1'].map(hp), dkj = hp('stone4'); for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const q = y * cw + x; if (M[q] || !fl[y >> 3][x >> 3]) continue; let d = 9, dx = 0, dy = 0; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= cw || Y >= ch || !M[Y * cw + X]) continue; const e = Math.sqrt(i * i + j * j); if (e < d) { d = e; dx = i; dy = j; } } if (d > 5) continue; const lvl = Math.abs(dy) >= Math.abs(dx), k = Math.floor((lvl ? x : y) / 7), jn = ((lvl ? x : y) % 7) === 0; L[q] = d > 4.2 || jn ? dkj : d <= 1 ? (dy > 0 || dx > 0 ? tone[4] : tone[2]) : tone[1 + Math.floor(hh(k, lvl ? (dy > 0 ? 1 : 2) : (dx > 0 ? 3 : 4), 223) * 2.6)]; } }
+      if (!drowned && !EA) { const P2 = strataPal(), hp = (n) => { const c = P2[n]; return rgbCell([parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]); }, tone = ['stone2', 'stone2h', 'stone3', 'stone3h', 'stone1'].map(hp), dkj = hp('stone4'); for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const q = y * cw + x; if (M[q] || !fl[y >> 3][x >> 3]) continue; let d = 9, dx = 0, dy = 0; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= cw || Y >= ch || !M[Y * cw + X]) continue; const e = Math.sqrt(i * i + j * j); if (e < d) { d = e; dx = i; dy = j; } } if (d > 5) continue; const lvl = Math.abs(dy) >= Math.abs(dx), k = Math.floor((lvl ? x : y) / 7), jn = ((lvl ? x : y) % 7) === 0; L[q] = d > 4.2 || jn ? dkj : d <= 1 ? (dy > 0 || dx > 0 ? tone[4] : tone[2]) : tone[1 + Math.floor(hh(k, lvl ? (dy > 0 ? 1 : 2) : (dx > 0 ? 3 : 4), 223) * 2.6)]; } }
       const c1 = document.createElement('canvas'), c2 = document.createElement('canvas'); c1.width = c2.width = cw * 2; c1.height = c2.height = ch * 2; const g1 = c1.getContext('2d'), g2 = c2.getContext('2d'); cellsToImage(g2, A0, cw, ch, 0);
       for (let ty = Y0; ty < Y1; ty++) for (let tx = X0; tx < X1; tx++) { const wf = frameOf('floor', 'water', (tx * 3 + ty) % 4); g1.drawImage(IMG.floor, wf.x, wf.y, 16, 16, (tx - X0) * 16, (ty - Y0) * 16, 16, 16); }
       g1.globalCompositeOperation = 'destination-in'; g1.drawImage(c2, 0, 0); rc.drawImage(c1, X0 * 16, Y0 * 16); cellsToImage(g2, L, cw, ch, 0); rc.drawImage(c2, X0 * 16, Y0 * 16); c1.width = c1.height = c2.width = c2.height = 0; }
@@ -2679,26 +2694,27 @@ function makeDungeon() {
     const firmAt = (x, y) => { const gx = (x - 3.5) / 8, gy = (y - 3.5) / 8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, g = (i, j) => (firm.has(`${i},${j}`) ? 1 : 0); return Math.min(1, (g(ix, iy) * (1 - fx) * (1 - fy) + g(ix + 1, iy) * fx * (1 - fy) + g(ix, iy + 1) * (1 - fx) * fy + g(ix + 1, iy + 1) * fx * fy) * 1.6) * 0.4; };
     const wallAt = (x, y) => { const gx = (x - 3.5) / 8, gy = (y - 3.5) / 8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, g = (i, j) => Math.min(5, TR.dI[Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))]); return g(ix, iy) * (1 - fx) * (1 - fy) + g(ix + 1, iy) * fx * (1 - fy) + g(ix, iy + 1) * (1 - fx) * fy + g(ix + 1, iy + 1) * fx * fy; };
     const CW = w * 8, CH = h * 8, cells = new Uint32Array(CW * CH), hole = new Uint8Array(CW * CH), wild = SPR.wild.anims;
-    for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) { if (!isFloor(tx, ty)) continue; const k = `${tx},${ty}`, dry = taken.has(k) && !waterSet.has(k) && !UG;
+    for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) { if (!isFloor(tx, ty)) continue; const k = `${tx},${ty}`, dry = taken.has(k) && !waterSet.has(k) && !EA;
       for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const x = tx * 8 + i, y = ty * 8 + j, q = y * CW + x, n = vn(x, y, 44, 201) * 0.8 + vn(x, y, 11, 202) * 0.15 + vn(x, y, 3, 204) * 0.05;
         if (!TR) { if (n < 0.36) cells[q] = n < 0.27 ? W2 : W1; continue; } const tr = TR.T[q], wl = 1 - wallAt(x, y) / 5, g = n - wl * 0.13 + Math.min(1, tr * 1.6) * 0.3;
         void dry; if (g + Math.max(0, 0.7 - wl) * 0.2 < 0.33) cells[q] = g < 0.22 && wl > 0.55 ? W2 : W1; else if (tr > 0.55 && !waterSet.has(k) && !taken.has(k) && vn(x, y * 3, 9, 206) > 0.62) cells[q] = W1; } } // a carpet goes dark and thin where it is crossed
     if (TR) { const HP = bakeBroken(rc, w, h, slabs, st, (tx, ty) => { const x = Math.max(0, Math.min(CW - 1, Math.round(tx * 8))), y = Math.max(0, Math.min(CH - 1, Math.round(ty * 8))); return vn(x, y, 46, 201) - (firm.size ? firmAt(x, y) : 0) * 1.4 - Math.min(1, TR.T[y * CW + x] * 1.6) * 0.3 + (1 - wallAt(x, y) / 5) * 0.09; }, (x, y) => isFloor(x, y) && taken.has(`${x},${y}`) && !waterSet.has(`${x},${y}`)); for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (HP[y * 2 * CW * 2 + x * 2]) hole[y * CW + x] = 1; }
     const wc = document.createElement('canvas'); wc.width = CW * 2; wc.height = CH * 2; cellsToImage(wc.getContext('2d'), cells, CW, CH, 0); rc.drawImage(wc, 0, 0); wc.width = wc.height = 0;
-    const put = (a, x, y, v) => { const f = wild[a][Math.floor(v * wild[a].length)]; rc.drawImage(IMG.wild, f.x, f.y, f.w, f.h, Math.round(x - f.w / 2), Math.round(y - f.h), f.w, f.h); }, green = UG ? null : st === 1 ? 'tuft' : st === 2 ? 'tuftS' : st === 3 ? 'tuftA' : null;
+    const put = (a, x, y, v) => { const f = wild[a][Math.floor(v * wild[a].length)]; rc.drawImage(IMG.wild, f.x, f.y, f.w, f.h, Math.round(x - f.w / 2), Math.round(y - f.h), f.w, f.h); }, green = UG ? null : OR ? 'tuft' : st === 1 ? 'tuft' : st === 2 ? 'tuftS' : st === 3 ? 'tuftA' : null;
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) { const k = `${tx},${ty}`; if (!isFloor(tx, ty) || !taken.has(k) || waterSet.has(k)) continue;
       const x = (tx + hh(tx, ty, 211)) * TILE, y = (ty + 0.4 + hh(tx, ty, 212) * 0.6) * TILE, q = (Math.min(CH - 1, y >> 1)) * CW + (x >> 1), r = hh(tx, ty, 213), v = hh(tx, ty, 214), byWall = !isFloor(tx, ty - 1) || !isFloor(tx - 1, ty) || !isFloor(tx + 1, ty);
       if (hole[q]) { if (r < 0.2 && green) put(green, x, y, v); }
       else if (byWall && r < 0.2) put(green && r < 0.12 ? green : 'pebbles', x, y, v); } }
+  if (OR) orchardLitter(rc, props, decals, wallRuns, (x, y) => isFloor(Math.floor(x / TILE), Math.floor(y / TILE)) && !waterSet.has(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`));
   if (!UG) for (const d of decals) if (d.kind === 'flat') { const f = frameOf(d.sheet, d.anim, d.f); if (waterSet.has(`${Math.floor(d.x / TILE)},${Math.floor(d.y / TILE)}`)) continue; rc.drawImage(IMG[d.sheet], f.x, f.y, f.w, f.h, Math.round(d.x - f.w / 2), Math.round(d.y - f.h / 2), f.w, f.h); } // round 224: graves under the floor, drains, straw
-  if (!UG) bakeSettings(rc, props, bands, (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), k = `${tx},${ty}`; return isFloor(tx, ty) && !waterSet.has(k) && taken.has(k); }, (x, y) => waterSet.has(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`));
+  if (!EA) bakeSettings(rc, props, bands, (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), k = `${tx},${ty}`; return isFloor(tx, ty) && !waterSet.has(k) && taken.has(k); }, (x, y) => waterSet.has(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`));
   if (TR) bakeUse(rc, w, h, TR, slabs, rooms, props, game.buildStratum || 1, (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), k = `${tx},${ty}`; return isFloor(tx, ty) && !waterSet.has(k) && taken.has(k); }, isFloor);
   const rockD = bakeRock(rc, w, h, isFloor);
   bakeWallEdges(rc, w, h, isFloor);
   // Back walls (round 144): pilasters and windows come from the same plan as the statues and torches in front of
   // them (wallRuns, planRun), so a window sits in the middle of its bay and never touches a pilaster.
   const PL = SPR.hall.anims.pilaster[0];
-  if (UG) graveWalls(rc, wallRuns, lights); else wallPosts(rc, wallRuns, PL);
+  if (OR) orchardWalls(rc, wallRuns, lights); else if (UG) graveWalls(rc, wallRuns, lights); else wallPosts(rc, wallRuns, PL);
   // An engraved seal in the middle of the floor of crypts, ossuaries and reliquaries.
   for (const r of rooms) {
     if (r.type === 'start' || r.type === 'exit' || r.theme === 'chapel' || r.type === 'treasury') continue;
@@ -2707,6 +2723,7 @@ function makeDungeon() {
     if (!(r.type === 'elite' || r.type === 'shrine' || r.type === 'treasury' || (UG && r.type === 'combat' && r.plan === 'gallery'))) continue;
     let sx = r.cx; if (open && r.plan === 'empty') { const run = wallRuns.filter((q) => q.r === r).sort((a, b) => (b.x1 - b.x0) - (a.x1 - a.x0))[0], m = run ? (run.x0 + run.x1) / 2 : sx; if (Math.abs(m - sx) <= 4) sx = m; }
     const ox = (sx + 0.5) * TILE, oy = (r.cy + 0.5) * TILE, R0 = r.type === 'elite' ? 46 : 36;
+    if (OR) { orchardRing(rc, ox, oy, R0, (x, y) => isSolid(Math.floor(x / TILE), Math.floor(y / TILE)) || waterSet.has(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`)); continue; }
     if (UG) { graveTally(rc, ox, oy, r.type === 'elite' ? 4 : 3, (x, y) => isSolid(Math.floor(x / TILE), Math.floor(y / TILE)) || waterSet.has(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`)); continue; }
     const groove = (x, y) => { x = Math.round(x); y = Math.round(y); if (isSolid(Math.floor(x / TILE), Math.floor(y / TILE)) || waterSet.has(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`)) return; rc.fillStyle = PAL.stone4; rc.fillRect(x, y, 1, 1); rc.fillStyle = PAL.stone2h; rc.fillRect(x + 1, y + 1, 1, 1); };
     const circle = (rr) => { for (let a = 0; a < Math.PI * 2; a += 0.5 / rr) groove(ox + Math.cos(a) * rr, oy + Math.sin(a) * rr * 0.62); };
@@ -2718,7 +2735,7 @@ function makeDungeon() {
     for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, x = ox + Math.cos(a) * (R0 - 2.5), y = oy + Math.sin(a) * (R0 - 2.5) * 0.62; groove(x - 1, y); groove(x + 1, y); groove(x, y - 1); }
   }
   for (const run of wallRuns) for (const B of run.bays) {
-    if (!/^(window|cell|robe|skulls)$/.test(B.type) || UG) continue;
+    if (!/^(window|cell|robe|skulls)$/.test(B.type) || EA) continue;
     const r = run.r, mx = ((B.a + B.b) / 2 + 0.5) * TILE, wy = (run.y - 3) * TILE;
     // Round 224: barred arches, robes on their nails, a wall of skulls.
     if (B.type === 'cell' || B.type === 'robe') { if (B.b - B.a < 5) continue; const v = whash(Math.round(mx), run.y, 228), put = (an, i, dy) => { const f = frameOf('props', an, i); rc.drawImage(IMG.props, f.x, f.y, f.w, f.h, Math.round(mx - f.w / 2), run.y * TILE - f.h + dy, f.w, f.h); liveAdd('props', f, mx - f.w / 2, run.y * TILE - f.h + dy); }; if (B.type === 'cell') { put('rm_cell', v < 0.4 ? 1 : 0, 3); if (v > 0.25) put('rm_grille', 0, -1); } else { put('rm_robe', Math.floor(v * 8), 3); lights.push({ x: mx, y: run.y * TILE - 12, r: 44, c: 'violet', a: 0.5, flick: v * 9 }); } continue; }
@@ -2728,10 +2745,10 @@ function makeDungeon() {
     if (!B.glass && B.b - B.a >= 6 && !wallStyle(run).let) { const cf = frameOf('loot', 'hangchain', 0), off = 30; for (const sd of [-1, 1]) liveAdd('loot', cf, mx + sd * off - cf.w / 2, wy + 2, false, ['hang', 1]); } // a chain hangs either side of a banner
     if (B.glass) lights.push({ x: mx, y: wy + 26, r: 38, c: drowned || r.use === 'shrine' ? 'holy' : ossuary ? 'ash' : 'violet', a: 0.55 });
   }
-  if (!UG) wallNiches(rc, wallRuns, lights, { ossuary, isFloor, w, h });
+  if (!EA) wallNiches(rc, wallRuns, lights, { ossuary, isFloor, w, h });
   for (const d of decals) {
     if (d.kind === 'bonepile') { if (isSolid(Math.floor(d.x / TILE), Math.floor(d.y / TILE))) continue; const f = frameOf('props', 'bonepile', 0); rc.drawImage(IMG.props, f.x, f.y, f.w, f.h, Math.round(d.x - f.w / 2), Math.round(d.y - f.h / 2), f.w, f.h); }
-    if (d.kind === 'web') { const f = frameOf('loot', 'web', 0); rc.save(); rc.translate(d.x, d.y); if (d.flip) rc.scale(-1, 1); rc.drawImage(IMG.loot, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); rc.restore(); }
+    if (d.kind === 'web' && !OR) { const f = frameOf('loot', 'web', 0); rc.save(); rc.translate(d.x, d.y); if (d.flip) rc.scale(-1, 1); rc.drawImage(IMG.loot, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); rc.restore(); }
     if (d.kind === 'bonestrew') { const tx = Math.floor(d.x / TILE), ty = Math.floor(d.y / TILE); if (isSolid(tx, ty) || [-1, 0, 1].some((k) => propTiles.has(`${tx + k},${ty}`) || propTiles.has(`${tx + k},${ty + 1}`))) continue; const f = frameOf('props', 'bonestrew', d.f); rc.drawImage(IMG.props, f.x, f.y, f.w, f.h, Math.round(d.x - f.w / 2), Math.round(d.y - f.h / 2), f.w, f.h); }
     if (d.kind === 'robe' && rareAt && Math.hypot(d.x / TILE - rareAt.x, d.y / TILE - rareAt.y) < 11) continue;
     if (d.kind === 'robe') { const tx = Math.floor(d.x / TILE), ty = Math.floor(d.y / TILE); if (isSolid(tx, ty) || propTiles.has(`${tx},${ty}`)) continue; const an = SPR.mon_common && SPR.mon_common.anims.husk_die; if (!an) continue; const f = an[an.length - 1]; rc.save(); rc.translate(Math.round(d.x), Math.round(d.y)); if (d.flip) rc.scale(-1, 1); rc.globalAlpha = 0.85; rc.drawImage(IMG.mon_common, f.x, f.y, f.w, f.h, -(f.ax ?? f.w >> 1), -(f.ay ?? f.h - 1), f.w, f.h); rc.restore(); }
@@ -2748,7 +2765,7 @@ function makeDungeon() {
   // A stratum can swap its warm torchlight for its own colour.
   for (const l of lights) { l.r *= WS; if (ST.light && (l.c === 'ember' || l.c === 'gold' || l.c === 'flame')) l.c = ST.light; }
   if (UG) for (const l of lights) if (l.torch || (l.c === 'flame' && l.r > 80) || l.c === 'violet') l.c = 'holy';
-  room = { live: liveDone(), kind: 'wound', storyRoom, rareAt, graveAt, name: ST.name, open, zone, rockD, seeps: rockD.seeps || [], veins: decals.filter((d) => d.kind === 'vein' && !(rareAt && r4in(d.pts, rareAt))).map((d) => d.pts), w, h, solid, isSolid, props, lights, decals: decals.filter((d) => d.kind === 'candles' || d.kind === 'kelp'), npcs: [], interact: [], pw: w * TILE, ph: h * TILE, top: 4, ambient: UG ? 'rgba(12,8,14,0.5)' : ST.ambient || T.ambient, torch: UG ? STRATA[2].torch : ST.torch, rooms, start, critters, water: waterSet, walls: [], baseSolid, seen: new Uint8Array(w * h) };
+  room = { live: liveDone(), kind: 'wound', orch: OR, storyRoom, rareAt, graveAt, name: ST.name, open, zone, rockD, seeps: rockD.seeps || [], veins: decals.filter((d) => d.kind === 'vein' && !(rareAt && r4in(d.pts, rareAt))).map((d) => d.pts), w, h, solid, isSolid, props, lights, decals: decals.filter((d) => d.kind === 'candles' || d.kind === 'kelp'), npcs: [], interact: [], pw: w * TILE, ph: h * TILE, top: 4, ambient: UG ? 'rgba(12,8,14,0.5)' : ST.ambient || T.ambient, torch: UG ? STRATA[2].torch : ST.torch, rooms, start, critters, water: waterSet, walls: [], baseSolid, seen: new Uint8Array(w * h) };
   room.fog = document.createElement('canvas'); room.fog.width = w; room.fog.height = h; room.fogCtx = room.fog.getContext('2d');
   room.cx = start.cx; room.cy = start.cy;
 }
@@ -2758,12 +2775,13 @@ function makeDungeon() {
 // shadows onto the floor (light comes from the top-left).
 // Stratum III paints its wall edges with the same ramp swaps as its sheets
 // (OSSUARY in tools/sprites.mjs: ramp -> [ramp, steps darker]).
+const ORCH_PAL = { teal: ['stone', 1], brick: ['stone', 0], slate: ['earth', 2] }; // round 236
 const GRAVE_PAL = { stone: ['earth', 2], teal: ['earth', 3], slate: ['shroud', 2], brick: ['earth', 2] }; // round 201
 const OSSUARY_PAL = { stone: ['cloth', 3], teal: ['shroud', 0], slate: ['shroud', 1], brick: ['ink', 1] };
 function strataPal() {
-  const st = game.buildUnder ? 5 : game.buildStratum || 1; if (st < 3) return PAL;
+  const st = game.buildUnder ? 'u' : game.buildStratum || 1; if (st < 3) return PAL;
   const P = Object.create(PAL);
-  for (const [from, [to, k]] of Object.entries(st === 5 ? GRAVE_PAL : st === 4 ? { teal: ['violet', 3], brick: ['violet', 1] } : OSSUARY_PAL)) { const a = rampOf(from), b = rampOf(to); a.forEach((n, i) => { P[n] = PAL[b[Math.max(0, Math.min(b.length - 1, i + k))]]; }); }
+  for (const [from, [to, k]] of Object.entries(st === 'u' ? GRAVE_PAL : st === 5 ? ORCH_PAL : st === 4 ? { teal: ['violet', 3], brick: ['violet', 1] } : OSSUARY_PAL)) { const a = rampOf(from), b = rampOf(to); a.forEach((n, i) => { P[n] = PAL[b[Math.max(0, Math.min(b.length - 1, i + k))]]; }); }
   return P;
 }
 // Round 145 (the owner: do something with the empty dark space): the solid ground round a map is rough bedrock, not
@@ -2781,7 +2799,7 @@ function rockPattern(P, lvl) {
     id[gy * N + gx] = bi;
   }
   const at = (gx, gy) => id[((gy + N) % N) * N + ((gx + N) % N)];
-  const [crack, lo, hi, lit] = game.buildUnder ? [[P.ink0, P.earth3h, P.earth3, P.earth2], [P.ink0, P.earth4, P.earth3h, P.earth3], [P.ink0, P.ink1, P.ink2, P.earth4]][lvl] : lvl === 0 ? [P.ink0, P.ink2, P.ink3, P.ink4 || P.stone4] : lvl === 1 ? [P.ink0, P.ink1, P.ink2, P.ink3] : [P.ink0, P.ink1, P.ink1, P.ink2];
+  const [crack, lo, hi, lit] = game.buildUnder || game.buildStratum === 5 ? [[P.ink0, P.earth3h, P.earth3, P.earth2], [P.ink0, P.earth4, P.earth3h, P.earth3], [P.ink0, P.ink1, P.ink2, P.earth4]][lvl] : lvl === 0 ? [P.ink0, P.ink2, P.ink3, P.ink4 || P.stone4] : lvl === 1 ? [P.ink0, P.ink1, P.ink2, P.ink3] : [P.ink0, P.ink1, P.ink1, P.ink2];
   for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
     const k = at(gx, gy), t = hh(k, 7, 3);
     x.fillStyle = at(gx + 1, gy) !== k || at(gx, gy + 1) !== k ? crack : (at(gx - 1, gy) !== k || at(gx, gy - 1) !== k) && t < (lvl === 2 ? 0.45 : 0.8) ? lit : t < 0.4 ? hi : lo;
@@ -2793,6 +2811,45 @@ function rockPattern(P, lvl) {
 // beds of earth with coffin ends sticking out of them, its pilasters timber shoring (sheet `grave`). UNDER_PROP says what
 // stands in for the chapel's furniture: the piece and, where it has several, its frames.
 const UNDER_PROP = { torch: ['lamp'], candelabra: ['lamp'], pew: ['lying', [0, 1, 2]], pillar: ['prop', [0, 1]], column: ['prop', [0, 1]], statue: ['stand', [0]], statue_angel: ['stand', [0]], statue_saint: ['stand', [1]], statue_knight: ['stand', [2]], sarcophagus: ['heap', [0]], drywell: ['heap', [0]], fallencol: ['lying', [1]], altar: ['desk', [0]], cairn: ['heap', [0]] };
+// Round 236: the Red Orchard (sheet `orchard`): dark soil and turf, a path of flat stones where the chapel has its carpet, a
+// garden wall of brick with trees trained along it, brick piers. ORCH_PROP is its UNDER_PROP.
+const ORCH_PROP = { torch: ['lamp'], candelabra: ['lamp'], pew: ['goods', [0, 1, 2]], pillar: ['tree', [0, 1, 0, 2]], column: ['tree', [0, 1, 3]], statue: ['stand', [0]], statue_angel: ['stand', [0]], statue_saint: ['stand', [1]], statue_knight: ['stand', [2]], sarcophagus: ['hive', [0]], drywell: ['press', [0]], fallencol: ['goods', [1]], altar: ['press', [0]], cairn: ['hive', [1]] };
+function bakeOrchard(rc, w, h, isFloor, ground, raked) {
+  const G0 = SPR.orchard.anims, W0 = G0.face[0], I = IMG.orchard, soil = (c, i, x, y) => { const F = G0.soil[i]; c.drawImage(I, F.x + x % 8 * 16, F.y + y % 8 * 16, 16, 16, x * TILE, y * TILE, TILE, TILE); };
+  // Trodden earth where the ground is open, turf toward the walls and in patches: one smooth edge between them.
+  const D = new Uint8Array(w * h).fill(9), q = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!isFloor(x, y)) { D[y * w + x] = 0; q.push(y * w + x); } for (let i = 0; i < q.length; i++) { const k = q[i], v = D[k]; if (v > 7) continue; for (const d of [1, -1, w, -w]) if (D[k + d] > v + 1 && k + d >= 0 && k + d < w * h) { D[k + d] = v + 1; q.push(k + d); } }
+  const vn = (x, y, sc, k) => { const gx = x / sc, gy = y / sc, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), g = (i, j) => whash(ix + i, iy + j, k); return (g(0, 0) * (1 - u) + g(1, 0) * u) * (1 - v) + (g(0, 1) * (1 - u) + g(1, 1) * u) * v; };
+  const CW = w * 8, CH = h * 8, cells = new Uint32Array(CW * CH), at = (i, j) => Math.min(7, D[Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))]);
+  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { if (!isFloor(x >> 3, y >> 3)) continue; const gx = (x - 3.5) / 8, gy = (y - 3.5) / 8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, d = at(ix, iy) * (1 - fx) * (1 - fy) + at(ix + 1, iy) * fx * (1 - fy) + at(ix, iy + 1) * (1 - fx) * fy + at(ix + 1, iy + 1) * fx * fy; if (vn(x, y, 58, 301) * 0.75 + vn(x, y, 15, 302) * 0.2 + vn(x, y, 4, 303) * 0.07 + Math.min(4, d) * 0.055 > 0.62) cells[y * CW + x] = 0xffffffff; }
+  const c1 = document.createElement('canvas'), g1 = c1.getContext('2d'); c1.width = w * TILE; c1.height = h * TILE; cellsToImage(g1, cells, CW, CH, 0);
+  rc.save(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (isFloor(x, y)) soil(rc, 0, x, y);
+  g1.globalCompositeOperation = 'source-in'; const c2 = document.createElement('canvas'), g2 = c2.getContext('2d'); c2.width = c1.width; c2.height = c1.height; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (isFloor(x, y)) soil(g2, 2, x, y); g1.drawImage(c2, 0, 0);
+  g2.globalCompositeOperation = 'source-in'; g2.clearRect(0, 0, c2.width, c2.height); g2.globalCompositeOperation = 'source-over'; g2.drawImage(c1, 0, 0); g2.globalCompositeOperation = 'source-in'; g2.fillStyle = PAL.grass4; g2.fillRect(0, 0, c2.width, c2.height); rc.drawImage(c2, 0, -1); rc.drawImage(c1, 0, 1); rc.restore(); c1.width = c1.height = c2.width = c2.height = 0; // the turf's lip along the far edge
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (isFloor(x, y)) { if (raked(x, y)) soil(rc, 1, x, y); if (!ground(x, y) && whash(x, y, 76) > 0.1) { const b = G0.flags[Math.floor(whash(x, y, 77) * 4)]; rc.drawImage(I, b.x, b.y, 16, 16, x * TILE, y * TILE, TILE, TILE); } continue; }
+    let k = 1; while (k <= 4 && !isFloor(x, y + k)) k++; if (k > 4) continue;
+    const base = y + k, sx = Math.floor(whash(base, 3, 78) * 12); rc.drawImage(I, W0.x + (x + sx) % 12 * 16, W0.y + (4 - k) * 16, 16, 16, x * TILE, y * TILE, TILE, TILE);
+  }
+}
+// Leaves blown together under the trees and along the foot of the walls, roots, windfalls: flat, under everything.
+function orchardLitter(rc, props, decals, runs, dry) {
+  const A = SPR.orchard.anims, I = IMG.orchard, lay = (an, i, x, y, flip) => { const f = A[an][i % A[an].length], X = Math.round(x - f.w / 2), Y = Math.round(y - f.h / 2); for (const [i1, j1] of [[4, 3], [f.w - 4, 3], [4, f.h - 3], [f.w - 4, f.h - 3], [f.w / 2, f.h / 2]]) if (!dry(X + i1, Y + j1)) return; rc.save(); rc.translate(X + (flip ? f.w : 0), Y); if (flip) rc.scale(-1, 1); rc.drawImage(I, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); rc.restore(); };
+  for (const p of props) if (p.sheet === 'orchard' && (p.anim === 'tree' || p.anim === 'stand')) { const v = whash(p.x | 0, p.y | 0, 81); if (p.anim === 'tree') { lay('roots', Math.floor(v * 3), p.x + (v < 0.5 ? 8 : -8), p.y + 5, v < 0.5); lay('drift', Math.floor(v * 30) % 3, p.x, p.y + 4, v > 0.5); lay('drift', Math.floor(v * 60) % 3, p.x + (v - 0.5) * 50, p.y + 16, v < 0.5); } else lay('drift', Math.floor(v * 30) % 3, p.x, p.y + 3, v > 0.5); }
+  for (const run of runs) for (let x = run.x0 + 2; x < run.x1 - 1; x += 5) { const v = whash(x, run.y, 82); if (v < 0.62) lay('drift', 3 + (v * 40 & 1), (x + v) * TILE, run.y * TILE + 10 + v * 8, v < 0.3); }
+  for (const d of decals) if (d.kind === 'bonestrew') { d.kind = 'done'; lay('bits', Math.floor(whash(d.x | 0, d.y | 0, 83) * 4), d.x, d.y, false); }
+}
+// The wall: piers for pilasters, a trained tree in each bay (the same one either side of the middle), bare brick behind what stands there.
+function orchardWalls(rc, runs, lights) {
+  const G0 = SPR.orchard.anims, I = IMG.orchard;
+  for (const run of runs) { const foot = run.y * TILE, mid = (run.x0 + run.x1 + 1) / 2, n = run.pil.length;
+    for (const B of run.bays) { const mx = ((B.a + B.b) / 2 + 0.5) * TILE, id = Math.round(Math.abs(mx / TILE - mid) * 2), v = whash(id * 7, run.y * 31 + run.x0, 79); if (B.b - B.a < 5 || B.type === 'statue') continue; const f = G0.espal[B.type === 'plain' ? 3 : B.glass ? 2 : v < 0.45 ? 0 : v < 0.86 ? 1 : 3]; liveAdd('orchard', f, mx - f.w / 2, foot - f.h - 1, false, ['leaf', 1]); if (B.glass) lights.push({ x: mx, y: foot - 20, r: 44, c: 'gold', a: 0.4 }); }
+    run.pil.forEach((x, i) => { const f = G0.pier[Math.min(i, n - 1 - i) % 2 ? 0 : 1], X = Math.round((x + 0.5) * TILE - f.w / 2), Y = foot - f.h; rc.fillStyle = 'rgba(8,4,14,0.4)'; rc.fillRect(X + f.w - 2, Y + 14, 4, f.h - 14); rc.drawImage(I, f.x, f.y, f.w, f.h, X, Y, f.w, f.h); }); }
+}
+// Where the chapel has its seal: a ring of pale stones set in the turf round bare earth.
+function orchardRing(rc, ox, oy, R, blocked) {
+  for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const d = Math.hypot(x, y / 0.62); if (d > R || blocked(ox + x, oy + y)) continue; if (d < R - 6 && whash(x >> 1, y, 84) < 0.9) { rc.fillStyle = d > R - 9 ? PAL.earth4 : whash(x >> 2, y >> 1, 85) > 0.86 ? PAL.earth3 : PAL.earth3h; rc.fillRect(Math.round(ox + x), Math.round(oy + y), 1, 1); } }
+  for (let k = 0, n = Math.round(R * 0.62); k < n; k++) { const a = k / n * Math.PI * 2, x = Math.round(ox + Math.cos(a) * (R - 3)), y = Math.round(oy + Math.sin(a) * (R - 3) * 0.62), w = 5 + Math.floor(whash(k, 1, 86) * 3); if (blocked(x, y)) continue; rc.fillStyle = PAL.ink1; rc.fillRect(x - (w >> 1) - 1, y - 2, w + 2, 6); rc.fillStyle = PAL.stone3; rc.fillRect(x - (w >> 1), y - 2, w, 5); rc.fillStyle = PAL.stone2; rc.fillRect(x - (w >> 1), y - 2, w - 1, 3); rc.fillStyle = PAL.stone1; rc.fillRect(x - (w >> 1) + 1, y - 2, w - 3, 1); }
+}
 function bakeGrave(rc, w, h, isFloor, ground) {
   const G0 = SPR.grave.anims, F = G0.floor[0], W0 = G0.face[0], I = IMG.grave;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -2863,7 +2920,7 @@ function bakeRock(rc, w, h, isFloor) {
   return d;
 }
 function bakeWallEdges(rc, w, h, isFloor) {
-  const P = strataPal(), solid = (x, y) => !isFloor(x, y), TT = !isUnder() && SPR.hall.anims.walltop && SPR.hall.anims.walltop[0], E = TT ? ['stone1', 'stone1h', 'stone2', 'stone2h', 'stone3', 'stone3h', 'stone4'].map((n) => P[n]) : ['brick0', 'brick1', 'brick1h', 'brick2', 'brick3', 'brick3h', 'brick4'].map((n) => P[n]);
+  const P = strataPal(), solid = (x, y) => !isFloor(x, y), TT = !isUnder() && game.buildStratum !== 5 && SPR.hall.anims.walltop && SPR.hall.anims.walltop[0], E = TT ? ['stone1', 'stone1h', 'stone2', 'stone2h', 'stone3', 'stone3h', 'stone4'].map((n) => P[n]) : ['brick0', 'brick1', 'brick1h', 'brick2', 'brick3', 'brick3h', 'brick4'].map((n) => P[n]);
   const face = (x, y) => solid(x, y) && [1, 2, 3, 4].some((k) => isFloor(x, y + k));
   const hh = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0) % 1000 / 1000;
   const px = (x, y, c, ww = 1, hgt = 1) => { rc.fillStyle = c; rc.fillRect(x, y, ww, hgt); };
@@ -2942,9 +2999,10 @@ const COMMON_POOL3 = [['gleaner', 0], ['cinderMoth', 0], ['risen', 0], ['acolyte
 const RARE_POOL3 = ['abbot', 'abbot', 'abbot', 'knight', 'collector', 'gravedigger', 'lantern', 'bishop'];
 const stratum = () => (game.run && game.run.stratum) || 1;
 // Round 185: the Hollow Below draws from every stratum.
+const COMMON_POOL5 = [['husk', 0]], RARE_POOL5 = ['abbot'];
 const COMMON_POOL4 = [['husk', 0], ['husk', 0], ['gleaner', 0], ['siltWretch', 0], ['cinderMoth', 0], ['husk', 1], ['naveEel', 1], ['acolyte', 2], ['husk', 2], ['mourner', 2]]; // round 186: the Husk is the stratum's own
 const RARE_POOL4 = ['lostSaint', 'lostSaint', 'lostSaint', 'abbot', 'knight', 'cantor', 'lantern', 'bishop'];
-const poolC = () => [COMMON_POOL, COMMON_POOL, COMMON_POOL2, COMMON_POOL3, COMMON_POOL4][stratum()], poolR = () => [RARE_POOL, RARE_POOL, RARE_POOL2, RARE_POOL3, RARE_POOL4][stratum()];
+const poolC = () => [COMMON_POOL, COMMON_POOL, COMMON_POOL2, COMMON_POOL3, COMMON_POOL4, COMMON_POOL5][stratum()], poolR = () => [RARE_POOL, RARE_POOL, RARE_POOL2, RARE_POOL3, RARE_POOL4, RARE_POOL5][stratum()];
 // Round 198: a region's own elite and what it hides in. It stands in the first of the region's elite places (then every other one).
 const REGION_ELITE = { moor: ['gibbeted', 'gibbet'], fen: ['eelkeeper', 'creel'], ash: ['fieldhand', 'scarecrow'], salt: ['saltbride', 'saltcairn'], isle: ['bookbinder', 'lectern'], port: ['dredger', 'netheap'] };
 const ELITE_POOL = ['colossus', 'seraph', 'golem', 'thrice', 'abbess', 'titan', 'manymouthed', 'leviathan', 'inquisitor', 'effigy'];
@@ -3539,7 +3597,7 @@ const wardenSkills = () => WARDEN_SKILLS || (WARDEN_SKILLS = [
   A('spiral', { streams: 4, dur: 2.4, rate: 0.13, range: 240, windup: 0.8, cd: 9, dmg: 8, speed: 95, shot: 'blood' }),
   A('summon', { monster: 'risen', n: 4, range: 300, windup: 0.8, cd: 12 }),
 ].map((a) => { for (const k of ['range', 'reach', 'min', 'len', 'rad', 'speed', 'max', 'spreadR']) if (a[k]) a[k] *= WS; return a; }));
-const wardenPool = () => Object.keys(MON).filter((k) => MON[k].warden && !MON[k].grave && (stratum() === 4 ? !MON[k].story || storyN() >= 10 : (!MON[k].story || (k === 'doorkeeper' && doorShut() && curDiff().n >= DOOR_FROM && !(game.run && game.run.story != null))) && (MON[k].stratum || 1) === stratum()));
+const wardenPool = () => Object.keys(MON).filter((k) => MON[k].warden && !MON[k].grave && (stratum() >= 4 ? !MON[k].story || storyN() >= 10 : (!MON[k].story || (k === 'doorkeeper' && doorShut() && curDiff().n >= DOOR_FROM && !(game.run && game.run.story != null))) && (MON[k].stratum || 1) === stratum()));
 // Round 194: each descent's Warden is known from its seed, and one room of the map holds its things (sheet `arena`:
 // <id>_tall, <id>_low, <id>_mark, drawn in tools/models/arena.mjs), so the room says who is coming. The Warden rises
 // there when the Saint is in that room; anywhere else its things come up round it. `rgb` is a light's colour (LIGHT_RGB).
@@ -4586,12 +4644,14 @@ function resetWorld() {
 const STRATA = { 1: { name: 'THE UNDERCROFT', ambient: null, themes: null }, 2: { name: 'THE DROWNED NAVE', ambient: 'rgba(4,14,20,0.55)', light: 'holy', torch: ['63,164,240', '138,224,255'], themes: ['flooded', 'flooded', 'flooded', 'crypt', 'chapel'] },
   3: { name: 'THE OSSUARY SPIRE', ambient: 'rgba(10,10,16,0.58)', light: 'ash', torch: ['96,180,110', '190,232,170'], themes: ['ossuary', 'ossuary', 'ossuary', 'crypt', 'chapel'] },
   // Round 185: past the door below the thirtieth Station. Opens when chapter 10 is done; every Warden can be met here.
-  4: { name: 'THE HOLLOW BELOW', ambient: 'rgba(14,9,36,0.36)', light: 'violet', torch: ['154,106,230', '255,209,85'], themes: ['crypt', 'chapel', 'ossuary', 'crypt', 'chapel'] } };
+  4: { name: 'THE HOLLOW BELOW', ambient: 'rgba(14,9,36,0.36)', light: 'violet', torch: ['154,106,230', '255,209,85'], themes: ['crypt', 'chapel', 'ossuary', 'crypt', 'chapel'] },
+  // Round 236: under the Hollow Below: a walled orchard planted in what is left of the Saints before.
+  5: { name: 'THE RED ORCHARD', ambient: 'rgba(24,8,16,0.4)', light: 'gold', torch: ['255,150,60', '255,209,110'], themes: ['crypt', 'crypt', 'crypt', 'crypt', 'chapel'] } };
 // Sheet suffix per stratum: its own ramp-swapped copies of the dungeon sheets.
 const STRATUM_SHEET = { 2: '_d', 3: '_o', 4: '_h' };
 // Each stratum opens when the Warden of a Station is killed: II after III, III after VI.
-const STRATA_OPEN = [1, 2, 3, 4], STRATA_NEED = { 1: -1, 2: 2, 3: 5, 4: 29 };
-const strataOpen = (k) => k === 4 ? storyN() >= 10 : (SAVE.cleared ?? -1) >= STRATA_NEED[k]; // round 185: the Hollow Below opens with chapter 10
+const STRATA_OPEN = [1, 2, 3, 4, 5], STRATA_NEED = { 1: -1, 2: 2, 3: 5, 4: 29, 5: 29 };
+const strataOpen = (k) => k === 5 ? storyN() >= 10 && !!SAVE.orchard /* round 236: the first Warden killed in the Hollow Below */ : k === 4 ? storyN() >= 10 : (SAVE.cleared ?? -1) >= STRATA_NEED[k]; // round 185: the Hollow Below opens with chapter 10
 function useStratum(k) {
   plainTown(); // round 211
   const sx = STRATUM_SHEET[k]; for (const n of ['hall', 'floor', 'props', 'tiles']) if (BASE[n]) IMG[n] = sx && BASE[n + sx] ? BASE[n + sx] : BASE[n];
@@ -19798,6 +19858,7 @@ const windAt = (x, y) => { const g = Math.sin(x * 0.0085 + y * 0.003 - WIND_T * 
 const tw0 = () => game.scene === 'town' || !!(room && room.region);
 // What sways by itself: [how, how far in pixels]. `lean` bends from the foot (plants), `bob` floats on water.
 const SWAY = {
+  orchard: { tree: ['lean', 1.6], whips: ['lean', 1], espal: ['leaf', 1] },
   season: { flotsam: ['bob', 1.4] },
   town2: { oak: ['lean', 3.4], tree: ['lean', 3.4], bush: ['lean', 1.3], hedge: ['lean', 0.8], flowers: ['lean', 1.4] }, street: { planter: ['leaf', 1.4], weeds: ['lean', 1.4] },
   city: { boat: ['bob', 1.2] }, moor: { thorn: ['lean', 2.8], gorse: ['lean', 1.2], heather: ['lean', 1] },
@@ -19849,7 +19910,7 @@ function drawLive(cx, cy) {
 }
 // Round 212: whatever tall thing of Vael or the regions stands between the Saint and the view turns to glass (p.fd 0 to 1).
 function veilTick() {
-  const R1 = room, P = player; if (R1.kind !== 'town' && !R1.region) return; if (!R1.tall) R1.tall = R1.props.filter((p) => { const S = SPR[p.sheet || 'props'], A = S && S.anims[p.anim || p.kind]; return A && !p.flat && A[0].h >= 78 && A[0].w >= 46; });
+  const R1 = room, P = player; if (R1.kind !== 'town' && !R1.region && !R1.orch) return; if (!R1.tall) R1.tall = R1.props.filter((p) => { const S = SPR[p.sheet || 'props'], A = S && S.anims[p.anim || p.kind]; return A && !p.flat && A[0].h >= 78 && A[0].w >= 46; });
   const now = game.real, dt = Math.min(0.1, now - (R1.tallT ?? now)); R1.tallT = now;
   for (const p of R1.tall) { const d0 = p.y - P.y; let on = false; if (d0 > 2 && d0 < 420 && P.hp > 0) { const f = frameOf(p.sheet || 'props', p.anim || p.kind, p.frame || 0), ax = f.ax ?? f.w / 2, x0 = p.x - (p.flip ? f.w - ax : ax); on = P.x > x0 + 2 && P.x < x0 + f.w - 2 && p.y - (f.ay ?? f.h - 1) < P.y - 12; }
     p.fd = on ? Math.min(1, (p.fd || 0) + dt * 5) : Math.max(0, (p.fd || 0) - dt * 4); }
