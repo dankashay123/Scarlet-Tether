@@ -26,7 +26,7 @@ const out = {};
   await p.evaluate(() => { const K = HS.looks(); K.own = K.own.filter((h) => h !== 'h:slate'); HS.persist(); Object.assign(HS.game, { nextDiff: 19, nextStratum: 3, nextOmens: [], nextVigil: 0, nextCell: null, nextStory: null, nextRegion: null }); HS.game.state = 'loading'; HS.game.loadT = 0; });
   await until(() => HS.game.scene === 'wound' && HS.game.state === 'play' && !HS.room.region);
   out.dk = await p.evaluate(async () => { HS.DEV.god = true; HS.game.run.level = 99; for (const e of HS.enemies) e.dead = true; HS.game.toll.v = HS.game.toll.max; HS.game.toll.done = true; HS.spawnWarden('doorkeeper'); await new Promise((r) => setTimeout(r, 2200));
-    const w = HS.game.warden; HS.game.dialog = null; HS.game.state = 'play'; const title = w && w.title; HS.hurtEnemy(w, w.hp + 10, false, 1, 0); await new Promise((r) => setTimeout(r, 2500)); return { title, halo: HS.looks().own.includes('h:slate') }; });
+    const w = HS.game.warden; HS.game.dialog = null; HS.game.state = 'play'; const title = w && w.title; for (let i = 0; i < 80 && !w.dead; i++) { HS.hurtEnemy(w, w.hp + 10, false, 1, 0); await new Promise((r) => setTimeout(r, 500)); } /* it stands up once more from Station XX */ await new Promise((r) => setTimeout(r, 2500)); return { title, halo: HS.looks().own.includes('h:slate') }; });
   // 4. Wax and gold: Candlemass and the Cardinal bleed, then fall.
   for (const id of ['candlemass', 'cardinal']) {
     await calm();
