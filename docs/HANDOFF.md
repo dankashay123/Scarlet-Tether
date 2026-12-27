@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-27, after round 232 (build 232 on `master`). Read
+Last updated 2026-12-27, after round 233 (build 233 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -13,6 +13,8 @@ see "The owner's preferences".) When the owner answers with numbers
 **The ten polish-only rounds (219 to 228) are over.** New things may be suggested again (a list waits under "Rounds 219 to 228" below).
 **Round 232 added the fourth class, the Bloodsmith** (id `smith`; design in `docs/BLOODSMITH.md`, code notes in `CLAUDE.md` under round 232). Everything in
 its table is in. The owner has not played it yet: expect wishes about how it feels, its cost of health, and its strength against the other classes.
+**Round 233** gave the Bloodsmith a story of three quests, levelled the full sets of all four classes and searched the best builds again. **The owner asked not to be
+asked about payments** (what the pet shop is waiting for) until they bring them up: never put them among the suggestions.
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
 
@@ -1068,6 +1070,11 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 233 (build 233), after the Bloodsmith:** (1) The class tuned by measuring: Surge fills more slowly, swings heal less, a grown hammer is felt
+  (shake, a short freeze, cracked floor). (2) Full sets levelled with `play.cjs`: new `SETK.crowd6` (all but Wardens), so a set that is slow in a crowd is
+  not twice as fast on Wardens; `docs/SETS.md` has the numbers before and after. (3) The best builds of all four classes searched again since pets, sets and
+  the class itself had changed (`docs/BUILDS.md`). (4) NAILS THAT WALK, PAID IN FULL, THE LAST CHAIN: who the Bloodsmith was (`docs/STORY.md`), sheet `maker`,
+  a corner by the forge, new lines in Vael, the look THE LAST ORDER. Test: `round233.cjs`.
 - **Round 232 (build 232), the Bloodsmith:** a melee class that pays for rites with health. 18 rites, 24 passives of its own, Surge in place of
   Zeal, Iron over the health bar, a hammer in three sizes, six sets with looks and arms, nine Hallowed pieces, two enchants, Wounds, Sutures,
   a Calling, two pets, its own sounds (`smith.pack`), what Vael says to it, a best build and an auto pilot. The character screen
