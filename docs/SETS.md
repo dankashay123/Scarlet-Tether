@@ -246,8 +246,8 @@ moved from 3.7-10 to 5-11 kills a second (no set: about 3.5; whole sets 8-15).
 | The Smith's Apron (`apron`) | The starter: less damage taken, cheaper rites |
 
 `setbal.cjs` does not suit this class (it stands still and holds the health), so the sets were set level with `play.cjs`, where the auto pilot
-plays them. At Station XII with matched gear: 4.5 to 6.9 kills a second and 31 to 40 s for a Warden (no set 2.9 and 180 s). The Vesper's sets
-in the same test: 5.4 to 9.5 and 21 to 35 s.
+plays them. At Station XII with matched gear: about 5.5 to 8 kills a second and 26 to 30 s for a Warden (no set about 2.8). In the same test
+the Vesper's sets do 5.7 to 10.5 and 16 to 32 s, the Saint's 5 to 9.5 and 11 to 25 s, the Anchoress's 5.4 to 7.6 kills a second.
 
 ## Round 41: the Font
 

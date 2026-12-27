@@ -54,6 +54,8 @@ Boiling Blood, Piston Rhythm is Hammer Rhythm.
 
 - **Surge:** 0.7 for each percent of health spent, at least 3 a rite, 0.3 for each percent lost to foes; it holds for 6 s, then falls by 5 a second.
   Each 25 Surge gives +10% damage. An ultimate comes about every 15 to 20 s in a crowd.
+- **The body:** 15% more health and 30% less damage taken than the two classes that fight from afar (the Vesper has 15% and 25%). Without it the auto
+  pilot died in 3 of 10 first descents; with it in none or one.
 - **The basic swing** hits for 140% with a reach of 60 px, up to six foes, every 0.8 s; missing health makes it up to 80% faster.
 - **The Iron Shrine** leaves at most half of maximum health as Iron when it ends.
 - **Rites** were levelled in `RITE_K` (a rite's strength on top of the document's percentages) after playing each set with the auto pilot.
