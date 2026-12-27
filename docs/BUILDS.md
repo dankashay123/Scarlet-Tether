@@ -124,6 +124,32 @@ Judgement of Relics does half the damage in a crowd and her shards the other hal
 
 Played by the auto pilot this build kills about 1.6 times as fast as the Glass Martyr with the Mother's Psalter, and more than twice as fast as the Psalter with the Shattered Reliquary.
 
+## The Bloodsmith (round 232)
+
+Held at a fifth of full health while it was measured, as the Last Ember wants it. Against a crowd Heart-Seeker does half the damage and Red Hunger a quarter; against one foe Heart-Seeker does nearly all of it.
+By the score it lies level with the Saint's best build (25.9 against 25.96; the Vesper 25.6, the Anchoress 25.4).
+
+| Slot | Piece | Enchant (tier II) |
+|---|---|---|
+| Hood | The Last Ember | Last Light |
+| Mantle | Mantle of the Ninth Wound (Hallowed) | Drawn Lots |
+| Gloves | The Last Ember | Phantom Volley |
+| Girdle | The Last Ember | Emberwake |
+| Pendant | The Last Ember | Second Breath |
+| Seal | The Last Ember | The Long Fuse |
+| Charm | The Gambler's Knucklebone (Hallowed) | Bone Ward |
+| Greaves | The Last Ember | Gilded Tithe |
+| Hammer | The Last Ember | The Deep Well |
+| Bellows | The Brazier Quiver (Hallowed) | Frostbite |
+
+- **Altar:** Hood of Ash-Choir, Cincture of Embers, The Furnace Seal
+- **Grafts:** Thorn Crown, Hanged Spine, Third Hand
+- **Rites and their Rubrics:** Boiling Stride: Might, Swiftness, Echo; Heart-Seeker: Might, Swiftness, Echo; Red Hunger: Swiftness, Zeal, Ward
+- **Passives:** Death's Doorstep, Glass Furnace, Gushing Wounds, Calcified Clots
+- **Pets (all at level 6):** Red Adder, Grave Hart, and for finding Tithe Cat, Ember Fox
+- **Window:** the Anchoress's, not searched anew for this class
+- **Runners-up:** the Last Ember with two pieces of the Choir's Anvil or the Cracked Furnace, within a few percent
+
 ## Doing it again
 
 Serve a frozen copy of the repo on another port (the search takes about an hour and a half a class), then for each class:
