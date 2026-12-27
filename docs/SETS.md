@@ -246,8 +246,38 @@ moved from 3.7-10 to 5-11 kills a second (no set: about 3.5; whole sets 8-15).
 | The Smith's Apron (`apron`) | The starter: less damage taken, cheaper rites |
 
 `setbal.cjs` does not suit this class (it stands still and holds the health), so the sets were set level with `play.cjs`, where the auto pilot
-plays them. At Station XII with matched gear: about 5.5 to 8 kills a second and 26 to 30 s for a Warden (no set about 2.8). In the same test
-the Vesper's sets do 5.7 to 10.5 and 16 to 32 s, the Saint's 5 to 9.5 and 11 to 25 s, the Anchoress's 5.4 to 7.6 kills a second.
+plays them. The numbers are in the next section.
+
+## Round 233: every full set against every other
+
+`play.cjs 45 1,2,3,4 cardinal,ladyOfNails` at Station XII, matched gear, six pieces and the set's own rites: kills a second in a crowd, and seconds a
+Warden takes. Differences under about 10% are noise.
+
+| Class | Set | Kills a second, before | after | Warden, before | after |
+|---|---|---|---|---|---|
+| Saint | The Hundred Nails | 6.0 | 8.1 | 26 | 26 |
+| | The Penitent's Stride | 5.9 | 6.5 | 23 | 21 |
+| | The Drowned Font | 5.5 | 6.6 | 19 | 19 |
+| | The Last Confessor | 9.6 | 7.8 | 13 | 22 |
+| | The Burning Choir | 9.6 | 7.0 | 21 | 28 |
+| Vesper | The Nightblade | 8.8 | 8.7 | 24 | 25 |
+| | The Dusk Walker | 10.4 | 8.2 | 30 | 32 |
+| | The Viper's Fang | 7.1 | 7.2 | 30 | 28 |
+| | The Bloodletter | 9.1 | 7.5 | 20 | 19 |
+| | The Whirling Veil | 6.4 | 7.5 | 35 | 27 |
+| Anchoress | The Shattered Reliquary | 6.0 | 8.6 | 47 | 30 |
+| | The Glass Martyr | 5.2 | 8.2 | 22 | 18 |
+| | The Mother's Psalter | 5.8 | 7.1 | 28 | 20 |
+| | The Veiled Lantern | 6.2 | 7.1 | 30 | 27 |
+| | The Thorned Crucible | 7.6 | 6.7 | 27 | 27 |
+| Bloodsmith | The Last Ember | 6.1 | 7.9 | 24 | 24 |
+| | The Choir's Anvil | 6.0 | 6.7 | 29 | 27 |
+| | The Open Vein | 7.8 | 6.9 | 27 | 28 |
+| | The Cracked Furnace | 7.6 | 8.3 | 26 | 24 |
+| | The Red Chain | 5.8 | 5.9 | 26 | 25 |
+
+What moved them: `SETK.crowd6` (six pieces, everything but Wardens) for the slow ones, lower numbers of their own for the Confessor (`bound6`, `crush`), the
+Choir (`choir`, `choirHp6`, `choirR`), the Dusk Walker (`momK6`) and the Bloodletter (`fetK6`, `veinK`), and `boss6` where a Warden then took too long.
 
 ## Round 41: the Font
 
