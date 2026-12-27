@@ -77,6 +77,8 @@ const INGR = [
   [['sea', 'lamp'], ['flame', 'coil'], ['iron', 'fork']], [['gold', 'coin'], ['iron', 'nail'], ['teal', 'coin']], [['slate', 'curb'], ['sea', 'bell'], ['holy', 'vial']], [['holy', 'fork'], ['slate', 'feather'], ['sea', 'nail']],
   [['violet', 'feather'], ['slate', 'knot'], ['wood', 'nail']], [['gold', 'hours'], ['bone', 'fork'], ['gold', 'bell']], [['slate', 'pebble'], ['sand', 'knot'], ['blood', 'lot']], [['sand', 'wheel'], ['wood', 'dust'], ['bone', 'bone']],
   [['violet', 'lot'], ['gold', 'knot'], ['gold', 'crown']], [['ember', 'coil'], ['ink', 'dust'], ['blood', 'bell']],
+  // Round 232, the Bloodsmith's: Blood Temper, Red Nails.
+  ['blood', 'stone', 'vial', 'thread'], [['iron', 'nail'], ['blood', 'coil'], ['roof', 'dust']],
 ];
 
 const turns = (fn) => () => Array.from({ length: 16 }, (_, i) => fn(i));
@@ -99,7 +101,7 @@ export default {
   },
   loot: {
     // Round 193: every gear icon, ingredient, shot and coin comes from icons.mjs.
-    item: () => IC.SLOTS.map(IC.plain), setitem: IC.setitem, marms: IC.marms,
+    item: () => IC.SLOTS.map(IC.plain), setitem: IC.setitem, marms: IC.marms, barms: IC.barms,
     legend: () => { let n = 0; return IC.LEGENDS.map((f) => (f ? f() : ARMS_A([4, 3][n])[n++])); }, // the two gaps are the Anchoress's arms
     mythic: () => IC.MYTHIC.map((f) => f()),
     // The Anchoress's arms (round 71): [reliquary, phylactery] plain, then per set (set * 2 + k).

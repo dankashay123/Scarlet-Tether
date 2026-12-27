@@ -6,6 +6,7 @@
 // (over the coat), head (over the hood), hand (over the front hand).
 import { Fig, chain, ell, poly, rect, ring, mat, glow, bands, pleats, C, leg, hand as handP, robe, cape as capeP, joint, wing, links, sag, candle, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { setModelK } from '../sdf.mjs';
+import { smithModel } from './smithbody.mjs';
 
 export const OX = 22, OY = 24; // room round the old 72 x 68 frame for capes, wings and blades
 const UP = 5; // how much longer the legs are than in the first model (round 193)
@@ -14,7 +15,7 @@ export const HM = {
   crimson: C.crimson, crimsonDark: C.crimsonD, cloth: C.white, shroud: C.brown, leather: C.leather, gold: C.gold, iron: C.iron, wood: C.wood, void: mat('ink', 6, 5, 3, 1), ink: C.inkD, inkRobe: mat('ink', 8, 7, 5, 3),
   slateDark: C.slateD, slateRobe: C.slate, stone: C.stoneD, flag: mat('flag', 0, 1, 3, 5), silver: C.steel, steel: C.iron, sandRobe: C.linen, cream: C.cream, creamDark: C.creamD, mossRobe: C.moss, mossDark: C.mossD,
   brickRobe: C.brick, roofDark: mat('roof', 2, 4, 5, 7), tealRobe: C.teal, tealDark: C.tealD, bronze: C.bronze, blueRobe: mat('holy', 5, 6, 7, 8), blueDark: mat('holy', 7, 7, 8, 8), glassRobe: mat('holy', 0, 2, 4, 6), violetRobe: C.violet, violetDark: C.violetD, violet: mat('violet', 0, 1, 2, 4),
-  rotRobe: C.rotD, smoulder: C.ember, vial: C.flame, shardGlow: C.spirit, rose: C.rose, roseGlow: glow('rose', 0, 2, 4), tealGlow: glow('teal', 0, 1, 3), white: mat('cloth', 0, 0, 1, 3), charred: C.char, molten: mat('ember', 1, 2, 4, 6), horn: C.boneD,
+  rotRobe: C.rotD, smoulder: C.ember, rust: C.rust, rustDark: mat('roof', 2, 4, 5, 7), char: C.char, potIron: mat('iron', 2, 3, 5, 7, 8, { shiny: 1 }), vial: C.flame, shardGlow: C.spirit, rose: C.rose, roseGlow: glow('rose', 0, 2, 4), tealGlow: glow('teal', 0, 1, 3), white: mat('cloth', 0, 0, 1, 3), charred: C.char, molten: mat('ember', 1, 2, 4, 6), horn: C.boneD,
   psyRed: mat('crimson', 0, 1, 2, 4), psyOrange: mat('ember', 0, 2, 3, 5), psyGold: mat('gold', 0, 1, 2, 4), lime: mat('flame', 0, 2, 3, 5), psyBlue: mat('holy', 0, 2, 3, 5), psyViolet: mat('violet', 0, 1, 2, 4), psyRose: mat('rose', 0, 1, 2, 4),
   skin: C.skin, duskRobe: mat('stone', 3, 5, 6, 8), duskScarf: mat('stone', 1, 3, 4, 6), duskFlap: mat('stone', 0, 2, 3, 5), husk: C.stone, huskDark: C.stoneD, huskTrim: C.creamD, lostRobe: C.brick, lostDark: mat('roof', 3, 5, 6, 8), lostTrim: C.goldD, sackRobe: C.creamD, sackDark: C.brownD, sackHood: C.sand, hoop: C.rust, oilskin: mat('sea', 4, 5, 6, 8), oilDark: mat('slate', 4, 5, 6, 8), oilCape: mat('sea', 5, 6, 7, 8), buoy: C.rust, netCord: C.rope, panes: mat('crimson', 3, 4, 6, 7), panesDark: mat('ink', 7, 6, 4, 2), lead: C.ironD, halo: mat('gold', 0, 0, 1, 3), ember: C.ember,
 };
@@ -43,6 +44,7 @@ const pickJoint = (a, b, l1, l2, out) => { const p = joint(a, b, l1, l2, 1), q =
 export function saintModel(pose = {}) {
   // reach: the front arm thrust forward (cast); haloAt: [dx, dy] knocks the halo loose; ph: the cape's ripple (0 to 4).
   const { bob = 0, legs = 0, lift = [0, 0], bend = [0, 0], cape = 0, lean = 0, aim = 0, blink = false, halo = 0, skin = null, reach = 0, haloAt = null, hero = null, swing = 0, swing2 = 2.2, fh = null, bh: bhT = null, ph = null, nod = [0, 0] } = pose; // nod: the head thrown ahead of (or behind) the shoulders, and dropped
+  if (hero === 'smith') return smithModel(pose); // round 232: the Bloodsmith has a body of his own
   const HR = hero ? HEROES[hero] : null, SK = skin ? SKINS[skin] : null, premium = !!(SK && SK.premium), bare = !(HR && HR.noSkin) && !premium;
   const K = { robe: 'crimson', robeDark: 'crimsonDark', tabard: 'cloth', hose: 'shroud', boot: 'leather', trim: 'gold', hood: 'crimson', cowl: 'crimson', cape: 'crimsonDark', capeHem: 'gold', cross: 'crimson', ...(HR ? HR.mats : {}), ...(SK ? SK.mats : {}) };
   const gown = !!(HR && HR.gown), slim = !!(HR && HR.slim), handM = bare ? C.skin : M(K.hand || K.boot), brace = M(K.brace || (bare ? 'leather' : K.trim));
@@ -126,7 +128,7 @@ export function saintModel(pose = {}) {
 }
 // A bust for the HUD and the character screens: the same figure at one and a half times the size, cut round the head.
 export function bust(skin, hero, w = 34, h = 34) {
-  setModelK(1.5); let f; try { f = saintModel({ skin, hero, bust: true, ...(hero === 'mendicant' ? { fh: [3, 14, 0], bh: [-3, 14, 0], swing: 1.5, swing2: 1.6 } : { aim: 12 }) }); } finally { setModelK(1); }
+  setModelK(1.5); let f; try { f = saintModel({ skin, hero, bust: true, ...(hero === 'mendicant' ? { fh: [3, 14, 0], bh: [-3, 14, 0], swing: 1.5, swing2: 1.6 } : hero === 'smith' ? { noWeapon: true, fh: [3, 14, 0], bh: [-3, 14, 0] } : { aim: 12 }) }); } finally { setModelK(1); }
   const x0 = Math.round(f.head[0] - w / 2 + 0.5), y0 = Math.round(f.head[1] - h / 2 - 1.5), px = new Int16Array(w * h).fill(-1);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = x + x0, Y = y + y0; if (X >= 0 && Y >= 0 && X < f.w && Y < f.h) px[y * w + x] = f.px[Y * f.w + X]; }
   return { w, h, px, ax: 0, ay: 0 };
@@ -286,6 +288,31 @@ export const SKINS = {
   // The Shattered Reliquary: deep violet under a silver mantle, three violet shards in the air round the head.
   reliquary: { hero: 'anchoress', mats: { robe: 'violetRobe', robeDark: 'violetDark', cowl: 'silver', cape: 'violetDark', trim: 'gold', capeHem: 'gold', cross: 'violet', hose: 'ink', tabard: 'slateDark' },
     head: ({ F, hx, hy }) => { for (const [dx, dy] of [[-12, -4], [12, -8], [-9, -14]]) F.piece(poly([[hx + dx, hy + dy - 4], [hx + dx + 2, hy + dy], [hx + dx, hy + dy + 3.6], [hx + dx - 2, hy + dy]]), C.spirit, { cast: 0 }); } },
+  // ---- The Bloodsmith's own (round 232; the body is in smithbody.mjs) ----
+  // The Smith's Apron, the starter set: a linen shirt, dull iron, a ladle at the belt.
+  apron: { hero: 'smith', mats: { robe: 'sandRobe', robeDark: 'shroud', cowl: 'potIron', cape: 'shroud', capeHem: 'leather', trim: 'leather', door: 'iron' },
+    body: ({ F, cx, X, B, sway }) => { F.piece(chain([[cx - 6 + X * 0.7, 43 + B, 1.2], [cx - 7.4 - sway * 0.5, 51 + B, 1.1]]), C.wood); F.piece(ell([cx - 7.8 - sway * 0.6, 53 + B], 2.6, 2.2), C.ironD); F.stamp(cx + 3 + X * 0.6, 48 + B, ['pppp', 'pqqp', 'pqqp', 'pppp'], { p: 'wood1', q: 'wood3' }); } },
+  // The Last Ember: burnt black, the heat still showing in the cracks.
+  cinder: { hero: 'smith', soles: true, mats: { apron: 'charred', robe: 'inkRobe', robeDark: 'void', hood: 'charred', cowl: 'charred', cape: 'void', capeHem: 'smoulder', trim: 'rust', brace: 'charred', door: 'potIron', boot: 'ink', lamp: C.ember, lampC: ['gold0', 'ember0', 'ember2'] }, eyes: ['ember0', 'ember1', 'ember3'],
+    body: ({ F, cx, X, B, sway }) => { for (const l of [[[-3, 46], [-1.6, 49], [-3.4, 52], [-2, 55]], [[4.6, 45.6], [3.6, 48], [5.4, 51]], [[1, 50], [2, 53], [0.6, 55.6]]]) { const p = l.map(([x, y]) => [cx + x + X * 0.7 - sway * (y - 43) / 12, y + B]); F.line(p, 'ember2'); F.dot(p[1][0], p[1][1], 'gold1'); } },
+    head: ({ F, hx, hy, cx, X, B }) => { F.line([[hx - 5, hy - 5.6], [hx - 3.4, hy - 6.8], [hx - 1, hy - 6]], 'ember2'); F.line([[hx + 3, hy - 6.8], [hx + 5, hy - 5.4]], 'ember1'); for (const [x, y, h] of [[hx - 4, hy - 6.6, 3], [hx + 0.6, hy - 7.4, 4.4], [hx + 4.4, hy - 6.2, 2.6]]) F.piece(poly([[x - 1.2, y], [x + 0.4, y - h], [x + 1.4, y]]), C.ember, { cast: 0 }); } },
+  // The Choir's Anvil: plate over plate, the horn and heel of an anvil across the helm.
+  anvil: { hero: 'smith', mats: { apron: 'slateDark', robe: 'slateRobe', robeDark: 'slateDark', hood: 'iron', cowl: 'silver', cape: 'slateDark', capeHem: 'silver', trim: 'iron', brace: 'silver', door: 'potIron', hose: 'slateDark', boot: 'iron' },
+    body: ({ F, cx, X, B, sway }) => { for (const [x, y, w] of [[-3.6, 45.4, 4.4], [4.6, 45.4, 4], [-4, 50, 4.4], [5, 50, 4]]) F.piece(poly([[cx + x - w + X * 0.6 - sway * (y - 43) / 14, y + B], [cx + x + w + X * 0.6 - sway * (y - 43) / 14, y + B], [cx + x + w * 0.8 + X * 0.6 - sway * (y - 40) / 14, y + 4.4 + B], [cx + x - w * 0.8 + X * 0.6 - sway * (y - 40) / 14, y + 4.4 + B]]), C.iron); },
+    head: ({ F, hx, hy }) => F.piece(poly([[hx - 9, hy - 8.8], [hx - 1, hy - 10.4], [hx + 4, hy - 10.2], [hx + 12.6, hy - 9.4], [hx + 6.6, hy - 6.6], [hx + 4.6, hy - 5], [hx - 5, hy - 5], [hx - 6, hy - 6.8], [hx - 9, hy - 6.8]]), C.steel, { bev: 2 }) },
+  // The Open Vein: bone plates and stained linen, with tubes of blood running out of the furnace.
+  vein: { hero: 'smith', mats: { apron: 'cream', robe: 'crimson', robeDark: 'crimsonDark', hood: 'horn', cowl: 'horn', cape: 'crimsonDark', capeHem: 'crimson', trim: 'horn', brace: 'cream', door: 'potIron', hose: 'crimsonDark' },
+    body: ({ F, cx, X, B, sway }) => { for (const [x, y, w, h] of [[-1, 49, 3, 5], [5, 47, 2, 6], [-3.6, 53, 1.6, 2]]) { const px = cx + x + X * 0.6 - sway * (y - 43) / 12; F.piece(poly([[px - w, y + B - 1], [px + w * 0.4, y + B - 2], [px + w, y + B], [px + w * 0.6, y + h * 0.6 + B], [px, y + h + B], [px - w * 0.7, y + h * 0.5 + B]]), C.crimson, { line: false, cast: 0 }); } },
+    head: ({ F, cx, X, B }) => { const f = [cx + 1.6 + X, 39.2 + B]; for (const [a, b, c] of [[[-5, -3], [-11, -4], [-13, 4]], [[5, -3], [10, -6], [13, -1]], [[-4, 4], [-9, 6], [-8, 12]]]) { F.piece(chain([[f[0] + a[0], f[1] + a[1], 1.1], [f[0] + b[0], f[1] + b[1], 1.1], [f[0] + c[0], f[1] + c[1], 1.1]]), C.crimson); F.line([[f[0] + a[0], f[1] + a[1] - 0.6], [f[0] + b[0], f[1] + b[1] - 0.6]], 'blood0'); } } },
+  // The Cracked Furnace: brass from helm to boots, a chimney on the helm, light through the seams.
+  furnace: { hero: 'smith', mats: { apron: 'leather', robe: 'brickRobe', robeDark: 'roofDark', hood: 'bronze', cowl: 'bronze', cape: 'roofDark', capeHem: 'gold', trim: 'gold', brace: 'bronze', door: 'iron', lamp: C.ember, lampC: ['gold0', 'ember0', 'ember2'] }, eyes: ['gold0', 'ember0', 'ember2'],
+    body: ({ F, cx, X, B, sway }) => { for (const [x, y] of [[-3.4, 47], [5.6, 47], [-3.6, 52], [5.8, 52]]) { const px = cx + x + X * 0.6 - sway * (y - 43) / 12; F.piece(rect(px - 1.8, y - 1.8 + B, 3.6, 3.6, 0.6), C.bronze); F.dot(px - 0.5, y - 0.5 + B, 'ember1'); } },
+    head: ({ F, hx, hy }) => { F.piece(chain([[hx - 2, hy - 6, 2.6], [hx - 2.4, hy - 12, 2.4]]), C.bronze); F.piece(chain([[hx - 5, hy - 12.4, 1.1], [hx + 0.4, hy - 12.4, 1.1]]), C.gold); F.dot(hx - 2.6, hy - 14, 'ember2'); F.dot(hx - 3.6, hy - 14, 'ember3'); F.line([[hx + 3, hy - 7], [hx + 4.4, hy - 5.4], [hx + 3.6, hy - 4]], 'ember1'); } },
+  // The Red Chain: dark iron wound in chains, hooks at the ends.
+  redchain: { hero: 'smith', mats: { apron: 'slateDark', robe: 'lostRobe', robeDark: 'lostDark', hood: 'potIron', cowl: 'potIron', cape: 'lostDark', capeHem: 'iron', trim: 'iron', brace: 'potIron', door: 'iron', hose: 'ink', boot: 'ink' },
+    back: ({ F, cx, X, B, sway }) => { links(F, sag([cx - 8 + X, 30 + B], [cx - 15 - sway * 3, 54 + B], -3, 9), C.iron, 1.8); },
+    body: ({ F, cx, X, B, sway }) => { links(F, sag([cx - 8 + X, 43 + B], [cx + 8 + X, 43 + B], 5, 8), C.iron, 1.8); links(F, [[cx + 6 + X * 0.6, 45 + B], [cx + 6.4 - sway * 0.6, 50 + B], [cx + 6 - sway, 54 + B]], C.iron, 1.6); F.piece(chain([[cx + 6 - sway, 55 + B, 1], [cx + 7.6 - sway, 58 + B, 1], [cx + 5 - sway, 59.4 + B, 1], [cx + 3.6 - sway, 57 + B, 0.5]]), C.steel); },
+    head: ({ F, cx, X, B }) => { links(F, sag([cx - 9 + X, 29 + B], [cx + 10 + X, 32.6 + B], 2.4, 8), mat('blood', 1, 2, 4, 6, 7, { shiny: 1, bright: 1 }), 1.8); } },
   // ---- The Saint's own ----
   // Odile's Habit, the starter set: brown homespun under a cream collar, a rope belt.
   habit: { hero: 'saint', mats: { robe: 'shroud', robeDark: 'shroud', hood: 'shroud', cowl: 'cream', cape: 'shroud', tabard: 'creamDark', trim: 'leather', capeHem: 'leather', cross: 'gold', hose: 'slateDark' },

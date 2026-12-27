@@ -49,11 +49,13 @@ function left() { const F = new Fig(W, H); lid(F); F.piece(poly([[CX + 10, G - 1
 // lying (against a wall, on its side over a slab, on its knees with its head down), each dry and then fed (the light in
 // the hood comes back, and the tube is full). A leech jar stands by each.
 import { torso, hood, arm, leg } from './kit.mjs';
-const LEFT = { saint: ['crimson', 'gold0', 'ember2'], mendicant: ['slate', 'moss0', 'moss3'], anchoress: ['violet', 'violet0', 'violet2'] };
+const LEFT = { saint: ['crimson', 'gold0', 'ember2'], mendicant: ['slate', 'moss0', 'moss3'], anchoress: ['violet', 'violet0', 'violet2'], smith: ['roof', 'blood0', 'blood2'] };
+const glowM = mat('blood', 0, 1, 2, 4);
 function fed(cls, pose, on) {
   const [ramp, eye, glow] = LEFT[cls], F = new Fig(84, 64).soft(), g = 58, M = mat(ramp, 4, 5, 7, 8), D = mat(ramp, 5, 6, 8, 8), sk = mat('cloth', 3, 4, 6, 7), dust = (pts) => { for (const [x, y] of pts) F.dot(x, y, 'stone2'); };
   const look = (x, y) => (on ? eyes(F, x, y, { eye, glow, shape: 'slash' }) : F.dot(x + 1, y, `${ramp}5`)), tube = (a, b, c) => { const P = Array.from({ length: 13 }, (_, i) => { const t = i / 12, u = 1 - t; return [a[0] * u * u + 2 * b[0] * t * u + c[0] * t * t, a[1] * u * u + 2 * b[1] * t * u + c[1] * t * t]; }); F.piece(chain(P.map((p) => [...p, 0.9])), on ? bloodM : C.linenD, { cast: 0 }); };
-  const head = (x, y) => { hood(F, x, y, M); const o = F.piece(poly([[x - 3, y + 5], [x - 3.4, y - 2], [x + 0.6, y - 5.4], [x + 5.4, y - 2.6], [x + 5.4, y + 4], [x + 1.6, y + 6.4]], { smooth: true }), dark, { bev: 2, cast: 0 }); look(x + 1.6, y + 0.4); return o; };
+  const head = (x, y) => { if (cls === 'smith') { // a squat helm with a barred door, the light in it out or back again
+    F.piece(ell([x + 0.6, y + 7], 7, 3), M); const h = F.piece(poly([[x - 7, y + 6], [x - 7.4, y - 3], [x - 3, y - 8], [x + 3, y - 8.4], [x + 7, y - 4], [x + 7.4, y + 6]]), C.ironD, { bev: 2.4 }); F.piece(poly([[x - 1.6, y - 3.4], [x + 7, y - 3.4], [x + 7, y + 4.4], [x - 1.6, y + 4.4]]), on ? glowM : dark, { cast: 0, bev: 1 }); for (const k of [0.4, 2.8, 5.2]) F.line([[x + k, y - 3], [x + k, y + 4]], 'ink0'); return h; } hood(F, x, y, M); const o = F.piece(poly([[x - 3, y + 5], [x - 3.4, y - 2], [x + 0.6, y - 5.4], [x + 5.4, y - 2.6], [x + 5.4, y + 4], [x + 1.6, y + 6.4]], { smooth: true }), dark, { bev: 2, cast: 0 }); look(x + 1.6, y + 0.4); return o; };
   if (pose === 0) { // sitting against a broken bit of wall, legs out, hands open
     F.piece(poly([[14, g], [13, g - 26], [17, g - 34], [24, g - 31], [28, g - 38], [36, g - 35], [38, g - 22], [42, g - 14], [42, g]]), C.stoneD, { bev: 3 }); for (const [a, b, c] of [[14, 40, 10], [15, 38, 20], [18, 36, 28]]) F.line([[a, g - c], [b, g - c]], 'stone8'); F.line([[24, g - 10], [24, g - 20]], 'stone8'); F.line([[31, g - 20], [31, g - 28]], 'stone8');
     jar(F, 68, g, 5, 13, on ? 1 : 0, 2, on); tube([66, g - 14], [54, g - 34], [43, g - 13]);
@@ -73,4 +75,4 @@ function fed(cls, pose, on) {
   if (!on) { for (const [x, y] of [[50, g - 1], [54, g - 1], [26, g - 1]]) F.dot(x, y, 'blood7'); } return F.frame(42, g);
 }
 const fedAll = (c) => () => [0, 1, 2].flatMap((p) => [fed(c, p, false), fed(c, p, true)]);
-export default { trade: { fed_saint: fedAll('saint'), fed_mendicant: fedAll('mendicant'), fed_anchoress: fedAll('anchoress'), wife: () => [0, 1, 2, 3].map(wife), left: () => [left()] } };
+export default { trade: { fed_saint: fedAll('saint'), fed_mendicant: fedAll('mendicant'), fed_anchoress: fedAll('anchoress'), fed_smith: fedAll('smith'), wife: () => [0, 1, 2, 3].map(wife), left: () => [left()] } };
