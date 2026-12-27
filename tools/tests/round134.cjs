@@ -10,7 +10,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   const b = await chromium.launch(); const errs = [], out = {};
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2 })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
   out.modes = await p.evaluate(async () => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.SAVE.hero = 'mendicant'; HS.newRun(); HS.tut.on = false; HS.game.state = 'play'; HS.DEV.god = true; HS.enemies.length = 0;
     HS.SAVE.petEq = { battle: ['lamb', 'bellcrow'], drop: [null, null], show: 'bellcrow' }; const P = HS.player; P.frenzyT = HS.game.time + 30; P.frenzyN = 4;
     const ids = () => HS.activeBuffs().map((q) => q.B.id).sort().join(',');

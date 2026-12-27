@@ -7,7 +7,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1000);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1000);
   // Density: monsters on a Station I map against a Station XV map.
   console.log('density', await p.evaluate(() => { HS.tut.on = false; const out = []; for (const d of [0, 7, 14]) { const n = []; for (let k = 0; k < 3; k++) { HS.game.nextDiff = d; HS.game.nextOmens = []; HS.newRun(); n.push(HS.enemies.length); } out.push(`${d + 1}:${Math.round(n.reduce((a, v) => a + v) / 3)}`); } return out.join(' '); }));
   // The Vigil panel, from the Descent panel's VIGIL button.

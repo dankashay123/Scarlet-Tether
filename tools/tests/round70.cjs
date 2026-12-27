@@ -14,21 +14,21 @@ const S = process.argv[2], [w, h] = (process.argv[3] || '844x390').split('x').ma
   const tapAt = (x, y) => p.evaluate(([x, y]) => HS.onTap(x, y), [x, y]);
   const out = {};
   // A fresh player: splash, then straight to making a character.
-  await p.goto('http://localhost:8123/'); await p.waitForTimeout(1200); await shot('splash');
+  await p.goto('http://localhost:8123/'); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(1200); await shot('splash');
   await tapAt(10, 10); await p.waitForTimeout(300); out.afterSplash = (await st()).state;
   await p.evaluate(() => { HS.game.create.name = 'TAMSIN'; const L = HS.createLayout(); HS.onTap(L.cards[1].x + 20, L.cards[1].y + 20); }); await p.waitForTimeout(300); await shot('create');
   out.createProblems = await p.evaluate(() => HS.textProblems());
-  await p.evaluate(() => { const L = HS.createLayout(); HS.onTap(L.create.x + 10, L.create.y + 10); }); await p.waitForTimeout(2500);
+  await p.evaluate(() => { const L = HS.createLayout(); HS.onTap(L.create.x + 10, L.create.y + 10); }); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);
   out.first = await st();
   // Earn something on her, then make a second character (a Saint).
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play'; HS.SAVE.lvl = 7; HS.SAVE.cleared = 2; HS.SAVE.gold = 777; HS.SAVE.tutorialDone = true; HS.persist(); });
   await p.evaluate(() => { HS.game.state = 'chars'; }); await p.waitForTimeout(300);
-  await p.evaluate(() => { const L = HS.charsLayout(); HS.onTap(L.plus.x + 10, L.plus.y + 10); HS.game.create.name = 'ALDRIC'; const C = HS.createLayout(); HS.onTap(C.create.x + 10, C.create.y + 10); }); await p.waitForTimeout(2500);
+  await p.evaluate(() => { const L = HS.charsLayout(); HS.onTap(L.plus.x + 10, L.plus.y + 10); HS.game.create.name = 'ALDRIC'; const C = HS.createLayout(); HS.onTap(C.create.x + 10, C.create.y + 10); }); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);
   out.second = await st(); out.secondGold = await p.evaluate(() => HS.SAVE.gold || 0);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'chars'; }); await p.waitForTimeout(300); await shot('chars');
   out.charsProblems = await p.evaluate(() => HS.textProblems());
   // Back to the first: her gold and level come back.
-  await p.evaluate(() => { const L = HS.charsLayout(), s0 = L.slots.find((q) => q.c.name === 'TAMSIN'); HS.onTap(s0.x + 40, s0.y + 10); const L2 = HS.charsLayout(); HS.onTap(L2.start.x + 10, L2.start.y + 10); }); await p.waitForTimeout(2500);
+  await p.evaluate(() => { const L = HS.charsLayout(), s0 = L.slots.find((q) => q.c.name === 'TAMSIN'); HS.onTap(s0.x + 40, s0.y + 10); const L2 = HS.charsLayout(); HS.onTap(L2.start.x + 10, L2.start.y + 10); }); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);
   out.back = { ...(await st()), gold: await p.evaluate(() => HS.SAVE.gold), lvl: await p.evaluate(() => HS.SAVE.lvl) };
   // No switching in town: no other saint in the close, no tile on the pause screen.
   out.noSwitch = await p.evaluate(() => ({ npc: HS.room.npcs.some((n) => n.hero), tile: (() => { HS.game.state = 'pause'; return pauseLayout().tiles.some((t) => t.id === 'hero'); })() }));

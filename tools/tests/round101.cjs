@@ -10,7 +10,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '932x430').split('x').
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r101-${n}-${VW}.png` });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 3).join('; ')}`); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1500);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   out.gone = await p.evaluate(() => ({ sound: HS.AUDIO && HS.AUDIO.has ? HS.AUDIO.has('execute') : 'n/a', uiDagger: !!HS.SPR.ui.anims.dagger, fxDagger: !!HS.SPR.fx.anims.dagger }));
   // The tutorial: alone, the first rite's step asks to walk up; with a foe beside the Saint it says tap.
   out.tut = await p.evaluate(async () => { HS.SAVE.hero = 'saint'; HS.SAVE.lvl = 1; HS.SAVE.rites = {}; HS.game.nextDiff = 1; HS.newRun(); HS.game.dialog = null; HS.game.news = null; HS.game.state = 'play';

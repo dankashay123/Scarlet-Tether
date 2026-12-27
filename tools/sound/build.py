@@ -2,7 +2,7 @@
 # Builds the game's sound effects: python3 tools/sound/build.py [names or parts ...]
 # SOUND_LIB is the folder with the CC0 libraries (tools/sound/README.md); BUILD_DIR keeps the finished
 # takes between runs, so naming a few sounds only rebuilds those. Writes assets/audio/near.pack,
-# far.pack, skin.pack (the premium skins' weapons) and sounds.json. The 48 kHz wav of each take stays in BUILD_DIR. --only skips the packs.
+# far.pack, core.pack (the first minutes, fetched first), skin.pack (the premium skins' weapons) and sounds.json. --pack only cuts the packs anew. The 48 kHz wav of each take stays in BUILD_DIR. --only skips the packs.
 import hashlib, json, os, subprocess, sys, time
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,6 +12,8 @@ from book import BOOK
 import combat, voices, rites, world, wardens, skins  # noqa: F401  each fills the book
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'audio')
 TMP = os.environ.get('BUILD_DIR', '/tmp/hollow-sound')
+# What the menus, Vael and the first fights need (round 228).
+CORE = set('tap open close page shoot slash stab shing chime glass dash hit_flesh hit_bone hit_spirit hit_vermin crit kill hurt gold pickup dose swing mswing mslam mcast eshot block thunk splat break cast knell step_stone step_dirt wade door_open door_shut stairs atk_flesh atk_bone growl levelup chain thurible flask'.split())
 
 def make(job):
     name, t = job; b = BOOK[name]; t0 = time.time()
@@ -28,7 +30,7 @@ def make(job):
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]; os.makedirs(TMP, exist_ok=True)
     names = [n for n in BOOK if not a or any(n == q or (q.endswith('*') and n.startswith(q[:-1])) for q in a)]
-    jobs = [(n, t) for n in names for t in range(BOOK[n]['n'])]; bad = 0
+    jobs = [(n, t) for n in names for t in range(BOOK[n]['n'])] if '--pack' not in sys.argv else []; bad = 0
     with ProcessPoolExecutor(int(os.environ.get('JOBS', os.cpu_count()))) as ex:
         for n, t, m in ex.map(make, jobs, chunksize=2):
             if 'Error' in m: bad += 1; print('FAIL', n, t, m)
@@ -36,10 +38,10 @@ def main():
     print(f'{len(jobs)} takes, {bad} failed')
     if bad or '--only' in sys.argv: sys.exit(1 if bad else 0)
     index = {'packs': {}, 'snd': {}}
-    for pack in ('near', 'far', 'skin'):
+    for pack in ('core', 'near', 'far', 'skin'):
         blob = bytearray()
         for n, b in BOOK.items():
-            if ({True: 'far', False: 'near'}.get(b['far'], b['far'])) != pack: continue
+            if ('core' if n in CORE else {True: 'far', False: 'near'}.get(b['far'], b['far'])) != pack: continue
             tk = []
             for t in range(b['n']):
                 f = os.path.join(TMP, f'{n}.{t}'); d = open(f + '.mp3', 'rb').read(); m = json.load(open(f + '.json'))

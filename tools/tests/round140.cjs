@@ -11,7 +11,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   const b = await chromium.launch(); const errs = [], out = {};
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2 })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto('http://localhost:8123/?town&dev'); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
+  await p.goto('http://localhost:8123/?town&dev'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; });
   const build = (hero, il, prof) => p.evaluate(([hero, il, prof]) => { const sl = ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver'];
     HS.SAVE.hero = hero; HS.SAVE.equip = {}; HS.SAVE.lvl = 60; HS.SAVE.passives = []; HS.SAVE.talents = {};

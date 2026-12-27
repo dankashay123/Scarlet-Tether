@@ -11,7 +11,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   const b = await chromium.launch(); const errs = [], out = {};
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2 })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.hero = 'saint'; HS.SAVE.lvl = 60; HS.SAVE.cleared = 8; });
   // The Descent panel with a run that died, then one that cleared.
   out.desc = [];

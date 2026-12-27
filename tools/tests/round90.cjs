@@ -9,7 +9,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const tap = async (x, y) => { const k = await p.evaluate(() => { const c = document.querySelector('canvas').getBoundingClientRect(); return { l: c.left, t: c.top, kx: c.width / HS.W, ky: c.height / HS.H }; }); await p.touchscreen.tap(k.l + x * k.kx, k.t + y * k.ky); await p.waitForTimeout(120); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1500);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.lvl = 20; HS.SAVE.cleared = -1; HS.SAVE.talents = {}; HS.openCanonry(); HS.game.talTab = 0; });
   await p.waitForTimeout(300);
   const L = await p.evaluate(() => { const L = HS.talLayout(); return { might: L.cell(HS.TAL_BY.might), execute: L.cell(HS.TAL_BY.execute), learn: L.learn, empty: { x: L.gx + L.cw * 2.5, y: L.top + L.rh * 0.5 } }; });

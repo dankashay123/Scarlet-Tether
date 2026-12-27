@@ -14,7 +14,7 @@ const out = {};
   const until = async (fn, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn)); i++) await p.waitForTimeout(100); };
   const closeDlg = async () => { for (let i = 0; i < 24 && await p.evaluate(() => HS.game.state === 'dialog' || HS.game.state === 'stig'); i++) { await p.evaluate(() => { if (HS.game.state === 'stig') HS.pickStigma(0); }); await p.mouse.click(400, 200); await p.waitForTimeout(150); } };
   const clear = () => p.evaluate(() => { for (const e of HS.enemies) if (Math.hypot(e.x - HS.player.x, e.y - HS.player.y) < 500) e.dead = true; HS.game.banner = null; });
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1500);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   // 1. After the main story: the Stations stay open, chapter 6 is offered, the West Gate opens.
   out.story = await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 5; HS.SAVE.cleared = 3; HS.SAVE.lvl = 40; HS.game.state = 'play'; HS.ensureQuests(); return { done: HS.storyDone(), n: HS.storyN(), ch6: HS.qOf('story5') && HS.qOf('story5').st, len: HS.STORY.length }; });
   out.westGate = await p.evaluate(() => { const g = HS.room.interact.find((q) => q.label === 'LEAVE VAEL' && q.x < 200); if (!g) return null; HS.player.x = g.x; HS.player.y = g.y; return { x: g.x, y: g.y }; });

@@ -10,7 +10,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n, clip) => p.screenshot({ path: `${S}/shots/r117-${n}-${VW}.png`, clip });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 3).join('; ')}`); };
-  await p.goto('http://localhost:8123/?run&dev'); await p.waitForTimeout(1800);
+  await p.goto('http://localhost:8123/?run&dev'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.pskins = []; HS.SAVE.pskin = null; HS.SAVE.indul = 0; });
   out.missing = await p.evaluate(() => { const m = []; for (const P of HS.PSKINS) { for (const h of ['saint', 'mendicant', 'anchoress']) if (!HS.SPR[`${h}_${P.id}`] || !HS.SPR[`${h}_${P.id}`].anims.idle) m.push(`${h}_${P.id}`);
     for (const [sh, a] of [['weapon', `xbow_${P.id}`], ['fx', `bolt_${P.id}`], ['fx', `crystal_${P.id}`], ['fx', `crystalbolt_${P.id}`]]) if (!HS.SPR[sh].anims[a]) m.push(a); } return m; });

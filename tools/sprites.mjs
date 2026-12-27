@@ -7,7 +7,8 @@
 // light ordered dither. Characters get a 1 px dark outline; tiles do not.
 // Every pixel is checked against the master palette on export.
 import { fall, FALLS } from './snow.mjs';
-import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -249,32 +250,29 @@ if (!isMainThread) process.exit(0);
 for (let i = sheets.length - 1; i >= 0; i--) if (sheets[i].skip) sheets.splice(i, 1);
 // Stratum II, the Drowned Nave: the dungeon sheets again with their ramps
 // swapped step for step, so every pixel stays on the palette.
-// Flames burn blue (ember to holy) everywhere but the loot sheet, so drops
-// and their fire still read the same.
+// Flames burn blue (ember to holy).
 const DROWN = { flag: 'teal', teal: 'slate', stone: 'slate', brick: 'moss', wood: 'shroud', sand: 'teal', ember: 'holy' };
 // Per sheet: the chapel runner turns sea blue with pale trim.
 // A target may be [ramp, shift] to move each step that many fine steps darker.
 const DROWN_SHEET = { tiles: { crimson: ['sea', 3], gold: ['holy', 2] }, floor: { earth: ['teal', 1] }, hall: { earth: ['teal', 2] }, props: { earth: ['slate', 1] } }; // round 224: bricks take the stratum's colour too
-const drownMap = (loot, over = {}) => { const m = new Map(); for (const [from, to0] of Object.entries({ ...DROWN, ...over })) { const [to, k] = Array.isArray(to0) ? to0 : [to0, 0]; if (!(loot && from === 'ember')) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]])); } return m; };
-for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
+const drownMap = (over = {}) => { const m = new Map(); for (const [from, to0] of Object.entries({ ...DROWN, ...over })) { const [to, k] = Array.isArray(to0) ? to0 : [to0, 0]; FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]])); } return m; };
+for (const name of ['hall', 'floor', 'props', 'tiles']) {
   const src = sheets.find((q) => q.name === name); if (!src) continue;
-  const f = new Frame(src.frame.w, src.frame.h), drownIdx = drownMap(name === 'loot', DROWN_SHEET[name]);
+  const f = new Frame(src.frame.w, src.frame.h), drownIdx = drownMap(DROWN_SHEET[name]);
   for (let i = 0; i < f.px.length; i++) { const v = src.frame.px[i]; f.px[i] = drownIdx.has(v) ? drownIdx.get(v) : v; }
   sheets.push({ name: `${name}_d`, frame: f, json: { ...src.json, image: `${name}_d.png` } });
 }
 // Stratum III, the Ossuary Spire: pale bone and ash stone, soot-dark brick
 // and timber, sickly green candle light. [to, shift] moves each step that
 // many fine steps darker (+) so the floors stay calm behind the actors.
-// Loot keeps its fire, gold, red and green so drops and shots read the same.
 const OSSUARY = { flag: ['bone', 1], sand: ['cloth', 2], pot: ['bone', 1], stone: ['cloth', 3], teal: ['shroud', 0], slate: ['shroud', 1], brick: ['ink', 1], wood: ['shroud', 2], ember: ['flame', 0], moss: ['rot', 0], crimson: ['roof', 1], gold: ['sand', 0] };
-const OSS_LOOT_KEEP = new Set(['ember', 'moss', 'crimson', 'gold']);
 // Per sheet: chapels get a cool grey floor and a bone runner in place of
 // the warm flagstones and red carpet (ash grey with bone trim).
 const OSS_SHEET = { floor: { flag: ['stone', 2], stone: ['stone', 3], earth: ['cloth', 2], wood: ['shroud', 1] }, hall: { flag: ['stone', 2], earth: ['shroud', 1] }, props: { earth: ['shroud', 1] }, tiles: { crimson: ['shroud', 2], gold: ['bone', 2] } };
-const ossIdx = (keep, over = {}) => { const m = new Map(); for (const [from, [to, k]] of Object.entries({ ...OSSUARY, ...over })) if (!keep.has(from)) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]])); return m; };
-for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
+const ossIdx = (over = {}) => { const m = new Map(); for (const [from, [to, k]] of Object.entries({ ...OSSUARY, ...over })) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]])); return m; };
+for (const name of ['hall', 'floor', 'props', 'tiles']) {
   const src = sheets.find((q) => q.name === name); if (!src) continue;
-  const map = ossIdx(name === 'loot' ? OSS_LOOT_KEEP : new Set(), OSS_SHEET[name]), f = new Frame(src.frame.w, src.frame.h);
+  const map = ossIdx(OSS_SHEET[name]), f = new Frame(src.frame.w, src.frame.h);
   for (let i = 0; i < f.px.length; i++) { const v = src.frame.px[i]; f.px[i] = map.has(v) ? map.get(v) : v; }
   sheets.push({ name: `${name}_o`, frame: f, json: { ...src.json, image: `${name}_o.png` } });
 }
@@ -282,9 +280,9 @@ for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
 // colours, as in the Ossuary.
 const HOLLOW = { flag: ['violet', 4], stone: ['slate', 2], sand: ['slate', 1], pot: ['violet', 3], teal: ['violet', 2], slate: ['ink', 1], brick: ['ink', 2], wood: ['ink', 1], ember: ['gold', 0], moss: ['violet', 3], crimson: ['violet', 3], gold: ['gold', 0], bone: ['cloth', 2] };
 const HOL_SHEET = { floor: { flag: ['slate', 2], earth: ['violet', 4] }, hall: { earth: ['violet', 3] }, props: { earth: ['violet', 3] }, tiles: { crimson: ['violet', 4], gold: ['gold', 2] } };
-for (const name of ['hall', 'floor', 'props', 'loot', 'tiles']) {
+for (const name of ['hall', 'floor', 'props', 'tiles']) {
   const src = sheets.find((q) => q.name === name); if (!src) continue;
-  const m = new Map(); for (const [from, [to, k]] of Object.entries({ ...HOLLOW, ...(HOL_SHEET[name] || {}) })) if (!(name === 'loot' && OSS_LOOT_KEEP.has(from))) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]]));
+  const m = new Map(); for (const [from, [to, k]] of Object.entries({ ...HOLLOW, ...(HOL_SHEET[name] || {}) })) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[FINE[to][Math.max(0, Math.min(8, i + k))]]));
   const f = new Frame(src.frame.w, src.frame.h);
   for (let i = 0; i < f.px.length; i++) { const v = src.frame.px[i]; f.px[i] = m.has(v) ? m.get(v) : v; }
   // Round 188: the Hollow Below's own touch on top of the recolour: the back wall's cap carries a violet trim. Round 193:
@@ -307,6 +305,8 @@ for (const s of sheets) {
   writeFileSync(join(OUT, `${s.name}.png`), png(s.frame));
   if (s.json) manifest[s.name] = s.json;
 }
+// Round 228: a number for each picture's content. The game puts it in the address, so a phone fetches only what has changed.
+manifest.ver = Object.fromEntries(readdirSync(OUT).filter((f) => f.endsWith('.png')).sort().map((f) => [f.slice(0, -4), createHash('sha1').update(readFileSync(join(OUT, f))).digest('hex').slice(0, 8)]));
 writeFileSync(join(OUT, 'sprites.json'), JSON.stringify(manifest));
 
 const pi = process.argv.indexOf('--preview');

@@ -7,7 +7,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1000);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1000);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.bag = []; HS.SAVE.gold = 5000; HS.SAVE.chrism = [2, 1, 1, 1]; HS.SAVE.altar = { known: [], sockets: {} };
     for (const id of ['stormHands', 'emberQuiver', 'saintTooth', 'veilFont', 'pallWard', 'chainHands', 'judgeSeal']) { const L = HS.LEGENDS.find((q) => q.id === id); const it = HS.makeItem(L.slot, 3, L.name, undefined, 1 + Math.floor(Math.random() * 6)); it.power = id; HS.SAVE.bag.push(it); }
     HS.openAltar(); });

@@ -11,7 +11,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const ctx = await b.newContext(WH[0] ? { ...dev, viewport: { width: WH[0], height: WH[1] } } : dev); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const tag = WH[0] ? `-${WH[0]}` : '', out = {};
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(2200);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2200);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.game.state = 'play'; Object.assign(HS.SAVE, { gold: 9000, deaths: 6, descents: 12, cleared: 5 }); });
   await p.mouse.click(300, 200); await p.waitForTimeout(800);
   // Settings: music, sounds, voices, monster cries.
@@ -41,7 +41,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.game.state = 'play'; const R = HS.SITES.find((q) => q.id === 'roll'); HS.player.x = R.x - 40; HS.player.y = HS.room.top * 16 + R.dy + 40; });
   await p.waitForTimeout(800); await p.screenshot({ path: `${S}/shots/r25-town-roll${tag}.png` });
   // A descent at Station V under the vow: the Warden's music, then the stratum's again.
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(800);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(800);
   out.run = await p.evaluate(async () => {
     window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play';
     const R = HS.game.run; R.diff = 4; R.martyr = true; HS.SAVE.wager = { diff: 4, mark: 1, stake: 500, k: 2.1 }; const g0 = HS.SAVE.gold || 0;
@@ -57,7 +57,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   await p.waitForTimeout(2000); await p.screenshot({ path: `${S}/shots/r25-tally${tag}.png` });
   // A martyr's fall with the Toll half rung: all is lost, the cracked halo is earned.
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(800);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(800);
   out.fall = await p.evaluate(async () => {
     window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play';
     const R = HS.game.run; R.martyr = true; R.gold = 400; HS.game.toll.v = HS.game.toll.max * 0.6;
@@ -67,7 +67,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   await p.waitForTimeout(2500); await p.screenshot({ path: `${S}/shots/r25-fall${tag}.png` });
   // The Saint wears the cracked halo.
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(2200);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2200);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.game.state = 'play'; HS.looks().halo = 'cracked'; HS.openPlush(); const G = HS.plushGeo(); HS.plushTap(G.tabs[1].x + 4, G.tabs[1].y + 4); const i = HS.PLUSH_TABS[1].list.findIndex((q) => q.id === 'cracked'); const r = HS.plushGeo().row(i); HS.plushTap(r.x + 4, r.y + 4); });
   await p.waitForTimeout(400); await p.screenshot({ path: `${S}/shots/r25-plush-cracked${tag}.png` });
   console.log(JSON.stringify(out));

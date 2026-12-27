@@ -10,7 +10,7 @@ const out = {};
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: vw, height: vh } })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r191-${n}-${vw}.png` });
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1800);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 10; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.SAVE.lvl = 60; HS.DEV.god = true; HS.SAVE.god = 1; });
   out.music = await p.evaluate(async () => { const buf = await (await fetch('assets/audio/music_warden_hollow.mp3')).arrayBuffer(); const d = await new OfflineAudioContext(1, 44100, 44100).decodeAudioData(buf); return Math.round(d.duration); });
   out.codex = await p.evaluate(() => { HS.SAVE.trophies = { hollowSaint: { n: 1, st: { 12: 61 } } }; HS.openCodex(1, 'play'); const K = HS.game.codex, L = HS.codexLayout(); K.sel = L.list.findIndex((q) => q.id === 'hollowSaint'); K.page = Math.floor(K.sel / L.per); return HS.codexList(1).find((q) => q.id === 'hollowSaint').lines.filter(Boolean).length; });

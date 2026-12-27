@@ -7,7 +7,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1000); await p.evaluate(() => { window.HS_AUTOSTIG = true; });
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1000); await p.evaluate(() => { window.HS_AUTOSTIG = true; });
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.cleared = 2; HS.startDescent(); HS.descent.stratum = 2; });
   await p.waitForTimeout(250); await p.screenshot({ path: `${S}/shots/n1-panel.png` });
   await p.evaluate(() => { HS.game.nextMap = 'rooms'; HS.game.nextStratum = 2; HS.game.nextDiff = 1; HS.game.nextOmens = []; HS.newRun(); HS.tut.on = false; HS.game.stigAt = 1e9; HS.player.hp = HS.player.maxHp = 1e7; });

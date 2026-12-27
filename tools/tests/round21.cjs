@@ -8,7 +8,7 @@ const S = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['iPhone 13 landscape'] }); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(2200);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2200);
   const fresh = await p.evaluate(() => HS.game.state);
   // A returning Saint on an older build.
   await p.evaluate(() => { localStorage.setItem('hollow-saint', JSON.stringify({ ...HS.SAVE, seenBuild: '1.0', descents: 4, tutDone: true })); });

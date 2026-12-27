@@ -10,7 +10,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '932x430').split('x').
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r94-${n}-${VW}.png` });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 3).join('; ')}`); };
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(1500);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   // Caps: every piece rolled to the top on every line.
   out.caps = await p.evaluate(() => { HS.tut.on = false; HS.SAVE.hero = 'anchoress'; HS.SAVE.lvl = 60; HS.SAVE.equip = {};
     for (const sl of ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver']) { const it = HS.makeItem(sl, 3, 'X', ['dmg', 'crit', 'speed'].filter((k) => k !== HS.SLOT_BASE[sl]), 12); it.power = null;

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-26, after round 227 (build 227 on `master`). Read
+Last updated 2026-12-27, after round 228 (build 228 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -10,8 +10,8 @@ things already built.** (The owner's standing request;
 see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
 
-**Rounds 219 to 228 are polish only: suggest nothing new until they are done.** The rule and the plan for
-all ten rounds are in "Rounds 219 to 228" below. The next round is 228, the last of the ten: its reply may suggest new things again.
+**The ten polish-only rounds (219 to 228) are over.** New things may be suggested again (a list waits under "Rounds 219 to 228" below). The next thing the owner has to choose is the pet revamp:
+round 228's reply holds ideas to pick from (see "The pet revamp" below). Build nothing of it before the owner has answered.
 
 **Build 206 (fixes the owner reported while round 207 was being made):** dry-stone walls and stones could close off parts of a region,
 with landmarks behind them: `clearWays` in `makeRegion` now takes away what blocks a way (`tools/tests/ways.cjs` and `marks.cjs`, keep both
@@ -465,7 +465,7 @@ Set balance stays closed (see the preferences).
 4. The older sounds from round 205 that are heard most: steps, doors, menus, pickups. Pets and the buff chime stay very light.
 5. Music: smoother changes between calm, fight, Warden and Vael.
 
-**Round 228: speed, loading and the last pass**
+**Round 228: speed, loading and the last pass** (done, build 228, with three things the owner asked for: scrolling, omens that are spent, ideas for pets)
 1. The first screen loads about 10 to 18 MB before one can play: load what the first minutes need, the rest behind them.
 2. An older iPhone: frame time in a crowd, memory after an hour, battery (`ab.cjs`, `perf.cjs`).
 3. Art, sounds, code and texts nothing uses any more.
@@ -477,7 +477,10 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## Next steps (older notes, round by round)
 
-Until round 228 is done the plan above decides; ideas for new things in these notes wait.
+- **The pet revamp (asked for in round 228: "research the pet system in torchlight as well, and let's brainstorm ideas"):** ideas only so far, nothing is built. Pets today: 20 (`PETS`), 10 battle (6 for one class) and 10 drop,
+  one flat effect each, two slots a kind, bought outright in the shop, no levels, no rarity. What the other game does: rarities, three slots a kind, copies raise a pet to level six, points spent in a small ring of nodes, some nodes can be swapped, a rare one has one strong effect of its own.
+  Ideas offered: (1) pets are found, not bought: cages, nests and tracks in descents and regions; (2) three rarities, the rarest with one effect that changes how you play; (3) a pet grows by copies and by going along, with a ring of small nodes to choose from; (4) pets that act in the fight by
+  themselves: fetch, guard, bite, warn; (5) pairs that do more together; (6) spare pets given away or let go for something. Whatever is built: the shop's packs stay free until the owner says otherwise, sounds stay very light, no names from the other game.
 
 - **After round 218:** (1) ask the owner how a brand new character's first hour feels: it was timed with the pilot and read, not played by hand; (2) ask whether the second count is fair (`TWO`: 35% more health, 12% more damage) and whether its calls can be read on a phone; (3) Tarmouth has no story chapter of its own (only its side quests and Bera's tenth robe); (4) quarrels come up in 6% of descents from IX: ask if that is too rare;
   (5) `AUTO_CUT` is still false at the owner's wish: reminded in round 217, remind again by round 220.
@@ -1068,6 +1071,11 @@ Until round 228 is done the plan above decides; ideas for new things in these no
 
 ## History by round
 
+- **Round 228:** the owner: "All" (the last of the ten polish rounds), then "fix scrolling in menus", "Omens shouldn't be infinitely useable" (with the numbers 50, 75 and 150% health) and "let's brainstorm ideas for a pet revamp".
+  (1) Loading: the title needs 4.3 MB instead of 13.1, Vael the pictures and sounds of Vael, the rest comes while playing and stays on the phone for the next visit (a new build only fetches files that changed). On a phone-speed line: title after 5.0 s (18.6 before), Vael after 10.6 s (22.8 before).
+  (2) Memory: canvases hold 33 MB on the title (373 before), 75 in Vael (415), 130 to 257 in descents (456 to 498). A crowd draws about 3% faster than build 227; menus nobody touches run at 30 frames a second. (3) White flashes: a foe under fire is pale 7 to 11% of the time (16 to 23% before).
+  (4) Chapters 6 to 10 and the people of the regions say less and say it better. (5) Unused art, texts and old notes are gone; every test in `tools/tests` was run once and the stale ones repaired. (6) Scrolling: a finger that moves never picks what is under it, lists glide on, pages turn by a swipe.
+  (7) Omen cards are spent when the descent begins; places open at Stations VIII and XVI; copies of one card laid together make it stronger; monsters gain health for every card. New tests: `round228.cjs`, `memory.cjs`.
 - **Round 227:** the owner: "Yes make those changes, as well as all 5", then four reports from play. First the round 226 prices, which the owner found too kind ("This should be a grindy game not just hand outs"):
   tempering keeps its old prices to Station XV and then grows by 19% a Station; all 45 Testaments take about 450 descents again; the dry find is a chance of 35% and no longer sure.
   (1) The crowd has its own bus and sinks under warnings (`FRONT`, `yieldTo`): half of all warnings used to lie 15 dB or more under the noise, now 7. (2) `WEIGHT` and `blowFeel`: freeze, shake and a push of the view per class, on crits and great blows only; paler flashes; a hit taken

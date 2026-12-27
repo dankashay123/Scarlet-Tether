@@ -9,7 +9,7 @@ const secs = +(process.argv[2] || 40);
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto('http://localhost:8123/?run'); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500); await p.evaluate(() => { window.HS_AUTOSTIG = true; });
   await p.evaluate(() => { HS.player.hp = HS.player.maxHp = 99999; HS.tut.on = false; });
-  const kinds = Object.keys((await p.evaluate(() => Object.fromEntries(Object.entries(HS.MON).filter(([, d]) => d.tier !== 'imp').map(([k]) => [k, 1])))));
+  const kinds = Object.keys((await p.evaluate(() => Object.fromEntries(Object.entries(HS.MON).filter(([, d]) => d.tier !== 'imp' && d.walk).map(([k]) => [k, 1])))));
   let stalls = 0;
   for (let s = 0; s < secs * 4 && !errs.length; s++) {
     const before = await p.evaluate(() => HS.game.real);

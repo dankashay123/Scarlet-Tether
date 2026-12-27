@@ -48,7 +48,7 @@ let bad = 0; const ok = (c, m) => { console.log(c ? 'ok  ' : 'BAD ', m); if (!c)
     ok(Object.keys(got).length >= 4 && Object.values(got).every(Boolean), 'heard while still hidden: ' + JSON.stringify(got));
   }
   if (PARTS.includes('fixes')) { // the forge's auto-roll (its step shared a name with the pilot's and never ran), long names and big numbers on a high save
-    await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1300);
+    await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1300);
     ok(await p.evaluate(async () => { const S = HS.SAVE; HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play'; S.embers = 300; S.gold = 1e6; S.lvl = 72; S.story = 9; S.ending = 1; S.bag = [HS.makeItem('hood', 3, 'X', undefined, 9), HS.rollItem(1, 28), HS.rollItem(1, 24)]; HS.openForge(); const F = HS.game.forge; F.tab = 0; F.sel = 0; F.stat = 1; F.autoQ = 2; const it = HS.SAVE.bag[0]; F.auto = { it, si: 1, n: 0, next: HS.game.real, key: null }; const A = F.auto; F.sel = HS.forgeItems ? HS.forgeItems().indexOf(it) : F.sel; await new Promise((r) => setTimeout(r, 2500)); return A.n; }) > 0, 'the auto-roll rolls');
     await shot('fix-forge'); for (const [n, f] of [['pause', () => { HS.game.state = 'pause'; }], ['bag', () => { HS.SAVE.equip.vest = HS.SAVE.bag[1]; HS.game.state = 'play'; HS.openInventory(); HS.game.inv.sel = 1; }]]) { await p.evaluate(f); await p.waitForTimeout(400); await shot(`fix-${n}`); const t = await p.evaluate(() => HS.textProblems()); ok(!t.length, `${n}: text problems ${JSON.stringify(t)}`); }
   }

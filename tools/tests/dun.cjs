@@ -6,7 +6,7 @@ const S = process.argv[2];
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   await p.addInitScript(() => { window.HS_AUTOSTIG = true; }); // level-up cards pick themselves
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?run&fps'); await p.waitForTimeout(800);
+  await p.goto('http://localhost:8123/?run&fps'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(800);
   await p.screenshot({ path: `${S}/shots/d1-start.png` });
   const info = await p.evaluate(() => { const R = HS.room; return { rooms: R.rooms.map((r) => [r.type, r.theme, r.depth, r.links.length]), start: R.start.id }; });
   console.log(JSON.stringify(info));

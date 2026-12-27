@@ -8,11 +8,11 @@ const S = process.argv[2];
   const st = () => p.evaluate(() => ({ state: HS.game.state, scene: HS.game.scene, step: HS.tut.step, on: HS.tut.on, hp: HS.player && Math.round(HS.player.hp) }));
   const tap = async (x, y) => { const pos = await p.evaluate(([x, y]) => { const r = document.getElementById('screen').getBoundingClientRect(); return [r.left + x / HS.W * r.width, r.top + y / HS.H * r.height]; }, [x, y]); await p.touchscreen.tap(pos[0], pos[1]); };
   const closeDialog = async () => { for (let i = 0; i < 60 && (await st()).state === 'dialog'; i++) { await p.evaluate(() => { if (HS.game.dialog) HS.game.dialog.t = 99; }); await tap(200, 150); await p.waitForTimeout(90); } };
-  await p.goto('http://localhost:8123/'); await p.waitForTimeout(900);
+  await p.goto('http://localhost:8123/'); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(500);
   const W = await p.evaluate(() => HS.W), H = await p.evaluate(() => HS.H);
   await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(500);
   // Round 70: a fresh player makes a character first (the CREATE button sits where START was); the page reloads into Vael.
-  await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(2500);
+  await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);
   await closeDialog(); console.log('after wake', JSON.stringify(await st()));
   await p.keyboard.down('KeyA'); await p.waitForTimeout(1200); await p.keyboard.up('KeyA');
   // Round 171: the walk through Vael (four people), then the night fight in the Quiet Acre, before Vane's chapter.
@@ -28,7 +28,8 @@ const S = process.argv[2];
   await p.screenshot({ path: `${S}/shots/e-vane.png` });
   await closeDialog(); console.log('after talk', JSON.stringify(await st()));
   await p.evaluate(() => { HS.player.x = HS.CATHEDRAL_X; HS.player.y = HS.room.top * 16 + 14; }); await p.waitForTimeout(200);
-  await p.keyboard.press('KeyE'); await p.waitForTimeout(300); await closeDialog(); await p.waitForTimeout(2600); // round 150: chapter 1's opening scene plays first
+  await p.keyboard.press('KeyE'); await p.waitForTimeout(300); await closeDialog(); // round 150: chapter 1's opening scene plays first
+  await p.waitForFunction(() => HS.game.scene === 'wound' && HS.game.state !== 'loading', null, { timeout: 60000 }); await p.waitForTimeout(600);
   console.log('dungeon', JSON.stringify(await st()));
   await p.screenshot({ path: `${S}/shots/e-dungeon.png` });
   // Walk into the first combat room for the next lesson.

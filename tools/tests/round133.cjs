@@ -10,7 +10,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   const b = await chromium.launch(); const errs = [], out = {};
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2 })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(2000);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2000);
   // The stall: a Drowned Font hood; its card ends in the tap line; a tap on the card opens the set.
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.hero = 'saint'; HS.openShop(); const it = HS.makeItem('hood', 4, "FONT-KEEPER'S HOOD", undefined, 8); it.set = 'font'; it.price = 100; HS.SAVE.shop.items[0] = it; HS.game.shop.sel = 0; });
   await p.waitForTimeout(250); await p.screenshot({ path: `${S}/shots/r133-stall-card.png` });
@@ -20,7 +20,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   out.setPop = await p.evaluate(() => !!HS.game.setPop && HS.game.setPop.set);
   await p.screenshot({ path: `${S}/shots/r133-stall-set.png` }); out.popText = await p.evaluate(() => HS.textProblems().length);
   // Pet clocks: the White Lamb equipped shows its icon with the time to its next heal.
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
   out.pet = await p.evaluate(async () => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.SAVE.lvl = 60; HS.SAVE.hero = 'saint'; HS.newRun(); HS.tut.on = false; HS.game.state = 'play'; HS.DEV.god = true; HS.enemies.length = 0;
     HS.SAVE.petEq = { battle: ['lamb', 'bellcrow'], drop: [null, null], show: 'lamb' }; await new Promise((r) => setTimeout(r, 1200)); const L = HS.activeBuffs(); const q = L.find((x) => x.B.id === 'pet_lamb');
     return { lamb: q ? +q.left.toFixed(1) : null, crow: L.some((x) => x.B.id === 'pet_bellcrow') }; });

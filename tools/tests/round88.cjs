@@ -10,7 +10,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r88-${n}-${VW}.png` });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 4).join('; ')}`); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1500);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.lvl = 40; HS.SAVE.cleared = 9; HS.SAVE.talents = {}; HS.SAVE.talPages = null; HS.SAVE.talPage = 0; HS.SAVE.looks = null; });
   out.limit = await p.evaluate(() => ({ max: HS.TAL_MAX_PTS, ranks: HS.TAL_RANKS, nodes: HS.TALENT_TREES.map((T0) => T0.nodes.length) }));
   // Two builds: learn on I, swap to II (empty), learn there, swap back; no swap in a descent.

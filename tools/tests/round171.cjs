@@ -20,10 +20,10 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
   const press = async () => { await p.keyboard.press('KeyE'); await p.waitForTimeout(150); };
   const npc = (id) => p.evaluate((id) => { const n = HS.room.npcs.find((m) => (m.talk || m.npc) === id); return n && { x: n.x, y: n.y }; }, id);
   // A new character: the narrated opening (photograph each picture), then the Vestry.
-  await p.goto('http://localhost:8123/'); await p.waitForTimeout(900);
+  await p.goto('http://localhost:8123/'); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(900);
   const W = await p.evaluate(() => HS.W), H = await p.evaluate(() => HS.H);
   await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(500);
-  await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(2500);
+  await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);
   out.narr = await p.evaluate(() => HS.game.dialog && HS.game.dialog.who && HS.game.dialog.who[0]);
   for (let i = 0; i < 9 && (await p.evaluate(() => HS.game.dialog && HS.game.dialog.who && HS.game.dialog.who[HS.game.dialog.i] === 'narr')); i++) { await p.waitForTimeout(1200); await p.evaluate(() => { HS.game.dialog.t = 99; }); await p.waitForTimeout(60); await scan('narr'); await shot(`narr${i}`); await tap(200, 150); await p.waitForTimeout(80); }
   out.vestry = await closeDialog('vestry');

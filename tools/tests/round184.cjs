@@ -13,7 +13,7 @@ const out = {};
   const shot = (n) => p.screenshot({ path: `${S}/shots/r184-${n}-${vw}.png` });
   const until = async (fn, a, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn, a)); i++) await p.waitForTimeout(100); };
   const calm = () => p.evaluate(() => { HS.game.dialog = null; if (HS.game.state !== 'play') HS.game.state = 'play'; HS.game.banner = null; });
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1800);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 9; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.SAVE.lvl = 60; HS.DEV.god = true; HS.SAVE.worldBossT = {}; });
   // 1. WORDS in the Codex.
   await p.evaluate(() => { HS.openCodex(7, 'play'); const K = HS.game.codex; K.sel = 8; }); await p.waitForTimeout(400); await shot('words'); out.wordsProblems = await p.evaluate(() => HS.textProblems().length);

@@ -9,7 +9,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   const p = await (await b.newContext(WH[0] ? { ...dev, viewport: { width: WH[0], height: WH[1] } } : dev)).newPage();
   const errs = [], out = { aim: {} }; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r51-${n}.png` });
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(2000); await p.mouse.click(300, 200); await p.waitForTimeout(600);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2000); await p.mouse.click(300, 200); await p.waitForTimeout(600);
   await p.evaluate(() => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.SAVE.lvl = 60; HS.SAVE.hero = 'mendicant'; HS.SAVE.mrites = {}; HS.game.nextStratum = 1; HS.game.nextDiff = 2; HS.game.nextOmens = []; HS.game.nextVigil = 0; HS.newRun(); HS.tut.on = false; HS.game.state = 'play'; HS.DEV.god = true; });
   await p.waitForTimeout(600);
   const hold = (k, dx, dy) => p.evaluate(([k, dx, dy]) => {

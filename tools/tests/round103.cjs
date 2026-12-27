@@ -10,7 +10,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '932x430').split('x').
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r103-${n}-${VW}.png` });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 3).join('; ')}`); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1500);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.indul = 0; HS.SAVE.pets = []; HS.SAVE.petEq = null; });
   out.data = await p.evaluate(() => ({ battle: HS.PETS.filter((P) => P.kind === 'battle').length, drop: HS.PETS.filter((P) => P.kind === 'drop').length, perClass: Object.fromEntries(['saint', 'mendicant', 'anchoress'].map((h) => [h, HS.PETS.filter((P) => P.hero === h).length])),
     sprites: HS.PETS.every((P) => HS.SPR.pets.anims[P.id] && HS.SPR.pets.anims[P.id].length === 4), tile: HS.pauseLayout().tiles.some((t) => t.id === 'shop') }));

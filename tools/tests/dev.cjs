@@ -8,7 +8,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
 (async () => {
   const b = await chromium.launch(); const dev = devices['iPhone 13 landscape'], p = await (await b.newContext(WH[0] ? { ...dev, viewport: { width: WH[0], height: WH[1] } } : dev)).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('http://localhost:8123/?town&dev'); await p.waitForTimeout(1000);
+  await p.goto('http://localhost:8123/?town&dev'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1000);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.bag = []; HS.SAVE.equip = {}; HS.applyGear(true); HS.game.state = 'pause'; });
   // Tap the DEV button on the pause screen.
   const vp = p.viewportSize();

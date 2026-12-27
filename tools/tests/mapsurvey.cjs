@@ -12,7 +12,7 @@ require('fs').mkdirSync(`${S}/shots`, { recursive: true });
   const shot = (n) => p.screenshot({ path: `${S}/shots/map-${n}.png` });
   const until = async (fn, a, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn, a)); i++) await p.waitForTimeout(100); };
   const clear = () => p.evaluate(() => { for (const e of HS.enemies) e.dead = true; HS.game.banner = null; HS.game.dialog = null; if (HS.game.state !== 'play') HS.game.state = 'play'; });
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1800);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 10; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.SAVE.lvl = 60; HS.DEV.god = true; HS.SAVE.god = 1; HS.SAVE.trackFold = true; });
   if (WHAT !== 'story') for (const id of (process.env.ONLY || 'moor,fen,ash,salt,isle').split(',')) {
     await p.evaluate((r) => { HS.game.state = 'play'; HS.travelRegion(r); }, id);

@@ -23,10 +23,10 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   const walkTo = async (x, y) => { await p.evaluate(([x, y]) => { HS.player.x = x; HS.player.y = y; HS.game.toast = null; }, [x, y]); await p.waitForTimeout(400); };
   const out = { chapter: CH };
   // A new character and the prologue.
-  await p.goto('http://localhost:8123/'); await p.waitForTimeout(900);
+  await p.goto('http://localhost:8123/'); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(900);
   const W = await p.evaluate(() => HS.W), H = await p.evaluate(() => HS.H);
   await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(500);
-  await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(2500);
+  await tap(W / 2, Math.round(H * 0.8)); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);
   out.prologue = await closeDialog('prologue');
   await p.evaluate((k) => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.game.news = null; HS.SAVE.walkDone = true; if (HS.STORY[k].ending || k > 6) HS.SAVE.homecoming = HS.SAVE.ending = true; if (k > 0) { HS.SAVE.story = k; HS.SAVE.lvl = Math.max(HS.SAVE.lvl || 1, 2 + k * 3); } HS.ensureQuests(); HS.game.state = 'play'; HS.persist(); }, CH);
   const C = await p.evaluate((k) => ({ giver: HS.STORY[k].giver, turn: HS.STORY[k].turn, goals: HS.STORY[k].goals, title: HS.STORY[k].title }), CH);

@@ -12,7 +12,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2 })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const scr = (x, y) => p.evaluate(([x, y]) => { const c = document.getElementById('screen').getBoundingClientRect(), k = c.width / HS.W; return { x: c.left + x * k, y: c.top + y * k }; }, [x, y]);
-  const start = async (hero) => { await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
+  const start = async (hero) => { await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
     await p.evaluate((hero) => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.hero = hero; HS.SAVE.autoW = { on: false, off: 2, def: 2, util: 0 }; HS.newRun(); HS.tut.on = false; HS.game.state = 'play'; HS.enemies.length = 0; }, hero); await p.waitForTimeout(400); };
   await start('saint');
   // Hold the Auto Wounds icon: its tip opens and the switch does not move. A quick tap switches it.

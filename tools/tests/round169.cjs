@@ -12,7 +12,7 @@ const out = {};
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const k = async () => p.evaluate(() => innerWidth / HS.W);
   const tap = async (x, y) => { const K = await k(); await p.mouse.click(x * K, y * K); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1500);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   for (let i = 0; i < 12 && await p.evaluate(() => HS.game.state === 'dialog' || HS.game.state === 'news'); i++) { await p.mouse.click(400, 200); await p.waitForTimeout(120); }
   // 1. The board's dailies on the minimap (one of three done) and on the town map.
   out.board = await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 5; HS.SAVE.eliteKills = 12; HS.SAVE.cleared = Math.max(HS.SAVE.cleared ?? -1, 4); HS.ensureDailies(); const ids = HS.dailyIds().sort(), q = HS.qOf(ids[0]); q.c[q.g[0]] = q.g[1]; HS.game.state = 'play'; HS.game.toast = null; return ids.length; });
@@ -50,7 +50,7 @@ const out = {};
   await p.mouse.move(J.x * K1, J.y * K1); await p.mouse.down(); await p.mouse.move((J.x + 30) * K1, (J.y - 12) * K1); await p.waitForTimeout(150);
   await p.screenshot({ path: `${S}/shots/stick-held.png`, clip: { x: 0, y: vh * 0.55, width: vw * 0.3, height: vh * 0.45 } }); await p.mouse.up();
   // 4. Three rare packs and an elite pack killed within two seconds: every rare and elite crumbles.
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(2500);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.god = 1; HS.SAVE.lvl = 30; HS.enemies.length = 0; const x = HS.player.x + 80, y = HS.player.y;
     HS.spawnPack('risen', 'rare', x, y - 30, 2); HS.spawnPack('knight', 'rare', x + 40, y, 2); HS.spawnPack('crawler', 'rare', x, y + 30, 2); HS.spawnPack('golem', 'elite', x + 60, y + 10, 2); });
   const keep = setInterval(() => p.evaluate(() => { if (HS.game.run) HS.game.run.pending = 0; if (HS.game.state !== 'play') HS.game.state = 'play'; HS.player.hp = HS.player.maxHp; HS.game.banner = null; if (HS.player) HS.player.fireCd = 9; }).catch(() => {}), 120);

@@ -10,7 +10,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r108-${n}-${VW}.png` });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 3).join('; ')}`); };
-  await p.goto('http://localhost:8123/?run&dev'); await p.waitForTimeout(1800);
+  await p.goto('http://localhost:8123/?run&dev'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.autoW = null; HS.SAVE.autoPlay = false; });
   // Wound kinds and weights.
   out.kinds = await p.evaluate(() => { const ids = new Set(HS.WOUNDS.map((w) => w.id)), bad = [...HS.WOUND_KIND.def, ...HS.WOUND_KIND.util].filter((id) => !ids.has(id));
@@ -25,7 +25,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   await p.evaluate(() => { HS.game.state = 'pause'; const t = HS.pauseLayout().tiles.find((q) => q.id === 'auto'); HS.pauseTap(t.x + 4, t.y + 4); }); await p.waitForTimeout(400); await check('autowin'); await shot('autowin');
   out.win = await p.evaluate(() => { const L = HS.autoWinLayout(), A = HS.autoW(), was = A.def; HS.autoWinTap(L.row(2).x + L.row(2).w - 6, L.row(2).y + 4); const up = A.def; HS.autoWinTap(L.row(0).x + 4, L.row(0).y + 4); const off = A.on; HS.autoWinTap(L.done.x + 4, L.done.y + 4); return { was, up, off, state: HS.game.state }; });
   // The Descent panel in town.
-  await p.goto('http://localhost:8123/?town&dev'); await p.waitForTimeout(1800);
+  await p.goto('http://localhost:8123/?town&dev'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   out.panel = await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.autoPlay = false; HS.SAVE.cleared = -1; HS.game.descent = { i: 0, t: 0 }; HS.game.state = 'descent';
     const L = HS.descentLayout(), tap = () => HS.descentTap(L.auto.x + 4, L.auto.y + 4); tap(); const locked = !HS.SAVE.autoPlay; HS.SAVE.cleared = 2; tap(); return { locked, on: HS.SAVE.autoPlay, w: [L.omen.w, L.auto.w] }; });
   await p.waitForTimeout(300); await check('descent'); await shot('descent');

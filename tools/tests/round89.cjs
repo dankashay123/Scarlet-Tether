@@ -11,7 +11,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   p.on('dialog', (d) => d.accept('Wardens')); // the name prompt
   const shot = (n) => p.screenshot({ path: `${S}/shots/r89-${n}-${VW}.png` });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 4).join('; ')}`); };
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1500);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.lvl = 100; HS.SAVE.cleared = 29; HS.SAVE.talents = {}; HS.SAVE.talPages = null; HS.SAVE.talPage = 0; HS.SAVE.talNames = null; });
   // Icons: one frame for every plain node, in the sheet's order.
   out.icons = await p.evaluate(() => { const plain = HS.TALENT_TREES.flatMap((T0) => T0.nodes).filter((t) => !t.legend); return { plain: plain.length, listed: HS.TAL_NODES.length, missing: plain.filter((t) => !HS.TAL_NODES.includes(t.id)).map((t) => t.id) }; });

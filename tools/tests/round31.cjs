@@ -12,11 +12,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const tag = WH[0] ? `-${WH[0]}` : '', out = {}, shot = (n) => p.screenshot({ path: `${S}/shots/r31-${n}${tag}.png` });
   // Low health and a streak.
-  await p.goto('http://localhost:8123/?run'); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(600);
+  await p.goto('http://localhost:8123/?run'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500); await p.mouse.click(300, 200); await p.waitForTimeout(600);
   await p.evaluate(() => { window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; HS.game.state = 'play'; HS.player.hp = HS.player.maxHp * 0.12; HS.game.massacre = { n: 7, last: HS.game.time }; });
   await p.waitForTimeout(150); await shot('lowhp-streak');
   // The Training Yard.
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(2200);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2200);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.game.state = 'play'; HS.SAVE.cleared = 6; const Y = HS.SITES.find((q) => q.id === 'yard'); HS.player.x = Y.x - 30; HS.player.y = HS.room.top * 16 + Y.dy + 30; });
   await p.mouse.click(300, 200); await p.waitForTimeout(700); await shot('town-yard');
   await p.evaluate(() => HS.openYard()); await p.waitForTimeout(3500);
@@ -47,7 +47,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await shot(`warden-${id}`);
   }
   // Ten halos on the Vigil Roll.
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(2200);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2200);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.game.state = 'play'; const K = HS.looks(); for (const H0 of HS.EARNED) K.own.push(`h:${H0.id}`); HS.openRoll(); });
   await p.waitForTimeout(300); await shot('roll');
   console.log(JSON.stringify(out));

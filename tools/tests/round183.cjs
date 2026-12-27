@@ -13,7 +13,7 @@ const out = {};
   const shot = (n) => p.screenshot({ path: `${S}/shots/r183-${n}-${vw}.png` });
   const until = async (fn, a, n = 200) => { for (let i = 0; i < n && !(await p.evaluate(fn, a)); i++) await p.waitForTimeout(100); };
   const calm = () => p.evaluate(() => { HS.game.dialog = null; if (HS.game.state !== 'play') HS.game.state = 'play'; HS.game.banner = null; });
-  await p.goto('http://localhost:8123/?town'); await p.waitForTimeout(1800);
+  await p.goto('http://localhost:8123/?town'); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   // 1. Vael after the door.
   out.vael = await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.SAVE.story = 9; HS.SAVE.homecoming = HS.SAVE.ending = 1; HS.SAVE.cleared = 29; HS.SAVE.crierSeen = { c: 29, v: 0, d: 0 };
     return { odile: HS.NPC_INFO.odile.lines()[0], vane: HS.NPC_INFO.vane.lines()[0], title: HS.saintTitle(), crier: HS.crierEvents(false), list: HS.doorList() }; });
