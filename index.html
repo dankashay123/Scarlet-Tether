@@ -15724,7 +15724,7 @@ const smHeavy = (e) => e.boss || e.tier === 'elite';
 const smRamp = () => { const r = shotRamp(); return r === 'gold' && !pskin() ? 'blood' : r; };
 const smCap = () => player.maxHp * (pas('vessel') ? 0.5 : 1);
 const smBusy = () => { const s = player.sm; return !!s && !!(s.air || s.drive); };
-// The free casts: Open Furnace and The Hunger, Blood Frenzy after an elite.
+// The free casts: Open Furnace and Red Hunger, Red Frenzy after an elite.
 const smFree = () => { const u = smUlt(); return u === 'openfurnace' || u === 'hunger'; };
 
 // ---- Surge
@@ -15758,7 +15758,7 @@ function smithSpent(cost, quiet = false) {
   if (sb('furnace', 4)) later(0.12, () => smithBurst(player.x, player.y, 74, sb('furnace', 6) ? SETK.vent6 : SETK.vent, { ramp: 'fire' }));
 }
 function smithSteam() { const p = player; vemit(p.x, p.y - 12, { n: LOWFX ? 6 : 18, ramp: 'bone', sp: 120, up: 24, life: 0.5, drag: 4, size: 3, glow: 0 }); addPfx({ kind: 'quake', x: p.x, y: p.y, r: 60, max: 0.35, ramp: 'bone', ground: true }); sfx('steam', { gap: 0.2 }); for (const e of smFoes(p.x, p.y, 60)) smithHurt(e, 65, 1); }
-// ---- healing: Endless Fuel, the Sealed Vessel's cap, Calcified Clots, The Hunger's frozen health
+// ---- healing: Endless Fuel, the Sealed Vessel's cap, Calcified Clots, Red Hunger's frozen health
 function smithHeal(v) {
   const p = player, s = SM(); if (!(v > 0) || p.hp <= 0) return; v *= (pas('endless') ? 1.5 : 1) * (sb('redchain', 2) ? 1.2 : 1); const cap = smCap(), frozen = smUlt() === 'hunger', room0 = frozen ? 0 : Math.max(0, cap - p.hp);
   p.hp += Math.min(v, room0); s.hp = p.hp; if (v > room0 && pas('clots')) addIron((v - room0) * 0.5);
@@ -15811,7 +15811,7 @@ function tickDrops(dt) {
   s.drops = s.drops.filter((q) => !q.done && q.t < SMITH.drop.t);
 }
 function dropTaken() { const p = player, two = G.powers.has('tongs') ? 2 : 1; smithHeal(p.maxHp * SMITH.drop.hp / 100 * two); gainSurge(SMITH.drop.surge * two); if (pas('siphon')) { p.m1cd = Math.max(0, p.m1cd - 0.5); p.m2cd = Math.max(0, p.m2cd - 0.5); } vemit(p.x, p.y - 18, { n: 6, ramp: 'blood', sp: 40, up: 40, life: 0.4, size: 2, glow: 4 }); sfx('blooddrop', { gap: 0.06, rate: 0.95 + Math.random() * 0.15 }); if (sbw('furnace')) smithBurst(p.x, p.y, 70, 80, { ramp: 'fire' }); }
-// ---- damage on its way in: the Leash's share, Tempered Blood, The Hunger's ward, Iron, the shrine; returns what health loses
+// ---- damage on its way in: the Leash's share, Tempered Blood, Red Hunger's ward, Iron, the shrine; returns what health loses
 function smithTake(dmg, src) {
   const p = player, s = SM(), u = smUlt(), foe = src && src.maxHp && !src.dead && enemies.includes(src) ? src : null; s.hitT = s.actT = game.time;
   const L = skillFx.find((f) => f.kind === 'smleash'), tied = L ? L.foes.filter(smAlive) : [];
@@ -15977,7 +15977,7 @@ function smithTick(dt) {
   if (!u && game.time - s.actT > SMITH.surge.wait && !weekRule('fever')) game.fervor = Math.max(0, game.fervor - SMITH.surge.decay * dt);
   p.penance = p.penSeen = u ? 0 : Math.min(T.penance.charge, T.penance.charge * game.fervor / 100);
   if (s.ult && !u) smithUltEnds(s.ult);
-  // Healing from anywhere else, the frozen health of The Hunger, the Sealed Vessel's cap.
+  // Healing from anywhere else, the frozen health of Red Hunger, the Sealed Vessel's cap.
   if (p.hp > s.hp + 0.001 && pas('endless')) p.hp += (p.hp - s.hp) * 0.5; if (u === 'hunger' && s.frozen) p.hp = s.frozen; p.hp = Math.min(p.hp, smCap()); s.hp = p.hp;
   if (s.iron > 0 && game.time > s.ironT && !G.powers.has('slagcoat') && !(pas('vessel') && s.iron <= p.maxHp * 0.5)) { s.iron -= s.iron * SMITH.iron.decay * dt; if (s.iron < 1) s.iron = 0; }
   if (pas('vessel') && game.time - s.hitT > 3 && s.iron < p.maxHp * 0.5) s.iron = Math.min(p.maxHp * 0.5, s.iron + p.maxHp * 0.08 * dt);
@@ -16002,7 +16002,7 @@ function smithKill(e) {
   if (n && pas('domino')) { const mx = gashMax(), o = nearestFoes(e.x, e.y, 8, 80).filter((q) => q !== e && smAlive(q) && (!gashOn(q) || q.gashN < mx)).sort((a, b) => (gashOn(a) ? 1 : 0) - (gashOn(b) ? 1 : 0))[0]; if (o) { gash(o, n, e.gashR); skillFx.push({ kind: 'smrope', x0: e.x, y0: e.y - 10, foe: o, t: 0, max: 0.25 }); } }
   if ((e.pulseT || 0) > game.time && s.pulseN !== undefined && s.pulseN < 5) { s.pulseN++; bloodDrop(e.x, e.y); }
   const st = !SM_BURST && n ? skillFx.find((f) => f.kind === 'smstorm') : null; if (st && Math.hypot(e.x - p.x, (e.y - p.y) / 0.8) < st.r) { const Q = game.smQ || (game.smQ = { t: 0, n: 0 }); if (game.time - Q.t > 0.25) { Q.t = game.time; Q.n = 0; } if (Q.n++ < 5) { const x = e.x, y = e.y; later(0.06, () => riteCast('monsoon', () => smithBurst(x, y, 50, 110, { kb: 0 }))); } }
-  if (smHeavy(e) && !e.minion && pas('redfrenzy')) { s.frenzyT = game.time + 5; smithNote('BLOOD FRENZY', PAL.blood0); sfx('furnace', { gap: 0.3 }); }
+  if (smHeavy(e) && !e.minion && pas('redfrenzy')) { s.frenzyT = game.time + 5; smithNote('RED FRENZY', PAL.blood0); sfx('furnace', { gap: 0.3 }); }
   if (smHeavy(e) && !e.minion) { bloodDrop(e.x, e.y); if (e.boss) bloodDrop(e.x + 14, e.y + 6); }
 }
 // The rites' lasting things (skillFx kinds that start with `sm`).
@@ -16448,10 +16448,10 @@ const SRITES = {
     { id: 'bleedout', name: 'BLEED OUT', set: 'apron', icon: 'bleedout', cd: 4, cost: 10, text: 'TEARS THE BLEEDS OUT OF FOES AROUND YOU: THEY TAKE 150% OF WHAT WAS LEFT AT ONCE. FOES IT KILLS LEAVE BLOOD DROPS, UP TO 5.' },
   ],
   pen: [
-    { id: 'hunger', name: 'THE HUNGER', set: 'cinder', icon: 'hunger', text: '8 S. YOUR HEALTH STAYS WHERE IT IS, RITES ARE FREE, YOU SWING TWICE AS FAST AND REACH FAR. A WARD TAKES THE DAMAGE, UP TO 150% OF YOUR HEALTH.' },
+    { id: 'hunger', name: 'RED HUNGER', set: 'cinder', icon: 'hunger', text: '8 S. YOUR HEALTH STAYS WHERE IT IS, RITES ARE FREE, YOU SWING TWICE AS FAST AND REACH FAR. A WARD TAKES THE DAMAGE, UP TO 150% OF YOUR HEALTH.' },
     { id: 'ironshrine', name: 'THE IRON SHRINE', set: 'anvil', icon: 'ironshrine', text: '10 S. IRON WORTH THREE TIMES YOUR HEALTH, AND YOU CANNOT DIE. BLOWS IT TAKES ANSWER WITH SHOCKWAVES THAT LAY 2 BLEEDS.' },
     { id: 'monsoon', name: 'RED MONSOON', set: 'vein', icon: 'monsoon', text: '6 S. RED RAIN FOLLOWS YOU. IT CUTS EVERY FOE NEAR YOU AND LAYS BLEEDS. BLEEDING FOES THAT DIE IN IT BURST.' },
-    { id: 'forgeheart', name: 'HEART OF THE FORGE', set: 'furnace', icon: 'forgeheart', text: 'VENTS YOU DOWN TO 15% HEALTH IN ONE GREAT BLAST. THE MORE IT VENTS, THE HARDER IT HITS. THEN HEALS 15% PER SECOND FOR 4 S.' },
+    { id: 'forgeheart', name: 'THE FORGE-HEART', set: 'furnace', icon: 'forgeheart', text: 'VENTS YOU DOWN TO 15% HEALTH IN ONE GREAT BLAST. THE MORE IT VENTS, THE HARDER IT HITS. THEN HEALS 15% PER SECOND FOR 4 S.' },
     { id: 'nailfield', name: 'FIELD OF NAILS', set: 'redchain', icon: 'nailfield', text: 'NAILS BURST UP UNDER 15 FOES, HOLD THEM FOR 4 S AND JOIN THEM FOR 6 S: PART OF WHAT ONE TAKES, THE OTHERS TAKE TOO.' },
     { id: 'openfurnace', name: 'OPEN FURNACE', set: 'apron', icon: 'openfurnace', text: '8 S. A BLAST HEALS 50% AND GIVES IRON FOR EACH FOE HIT. THEN EVERY SWING GOES ALL THE WAY ROUND, RITES ARE FREE AND YOU RUN 30% FASTER.' },
   ],
@@ -16510,7 +16510,7 @@ const PASSIVES = [
   { id: 'siphon', hero: 'smith', name: 'SIPHON', cat: 6, text: 'BLOOD DROPS COME TO YOU FROM TWICE AS FAR. EACH TAKES 0.5 S OFF BOTH RITES.' },
   { id: 'overpress', hero: 'smith', name: 'OVER-PRESSURED', cat: 6, text: 'YOU CAN HOLD 125 SURGE. AN ULTIMATE STILL COSTS 100.', stat: 'perfects', need: 200, deed: '200 PERFECT DODGES' },
   { id: 'steam', hero: 'smith', name: 'STEAM VENTING', cat: 6, text: 'EACH RITE YOU PAY FOR BLOWS SCALDING STEAM ON FOES AROUND YOU.' },
-  { id: 'redfrenzy', hero: 'smith', name: 'BLOOD FRENZY', cat: 6, text: 'KILLING AN ELITE OR WARDEN MAKES RITES FREE FOR 5 S.', stat: 'reliquary', need: 10, deed: 'OPEN 10 RELIQUARIES' },
+  { id: 'redfrenzy', hero: 'smith', name: 'RED FRENZY', cat: 6, text: 'KILLING AN ELITE OR WARDEN MAKES RITES FREE FOR 5 S.', stat: 'reliquary', need: 10, deed: 'OPEN 10 RELIQUARIES' },
   { id: 'endless', hero: 'smith', name: 'ENDLESS FUEL', cat: 6, text: 'ALL HEALING IS 50% STRONGER. HEALTH ORBS DO NOTHING FOR YOU.' },
 ];
 // A deed passive is open once its deed is done (the dev unlock opens all).
@@ -20956,7 +20956,7 @@ const BUFFS = [
   // Round 232: the Bloodsmith's.
   { id: 'smstride', name: 'BOILING STRIDE', text: () => RITE_BY.boilstride.text, held: () => isSmith() && !!SM().stride, rgb: '255,122,31', icon: riteBuff('boilstride') },
   { id: 'smcap', name: 'IRON CARAPACE', text: () => RITE_BY.carapace.text, end: () => (isSmith() ? SM().capT || 0 : 0), rgb: '178,188,203', icon: riteBuff('carapace') },
-  { id: 'smfrenzy', name: 'BLOOD FRENZY', text: 'RITES COST NO HEALTH.', end: () => (isSmith() ? SM().frenzyT || 0 : 0), rgb: '255,90,74', icon: (x, y, s) => fitIcon('ui', 'passive', PASSIVES.findIndex((q) => q.id === 'redfrenzy'), x, y, s) },
+  { id: 'smfrenzy', name: 'RED FRENZY', text: 'RITES COST NO HEALTH.', end: () => (isSmith() ? SM().frenzyT || 0 : 0), rgb: '255,90,74', icon: (x, y, s) => fitIcon('ui', 'passive', PASSIVES.findIndex((q) => q.id === 'redfrenzy'), x, y, s) },
   { id: 'smvalve', name: 'EMERGENCY VALVE', text: 'IT HAS JUST SAVED YOU. IT IS READY AGAIN WHEN THIS RUNS OUT.', end: () => (isSmith() && pas('valve') ? SM().valveT || 0 : 0), rgb: '150,140,130', icon: (x, y, s) => fitIcon('ui', 'passive', PASSIVES.findIndex((q) => q.id === 'valve'), x, y, s) },
   { id: 'hound', name: () => heroText('SHADOW HOUND'), text: 'YOU DEAL 40% MORE DAMAGE.', end: () => player.huntT || 0, rgb: '232,56,63', bg: true, icon: (x, y, s) => fitIcon('pets', 'almshound', 0, x, y + 1, s + 4) },
 ];
@@ -21922,10 +21922,10 @@ const WOUNDS = [
   { id: 'riteSpikenova', name: 'LONGER SPIKES', rite: 'spikenova', r: 0, max: 3, text: () => 'HEMATITE NOVA REACHES 15% FARTHER AND HITS 25% HARDER.' },
   { id: 'riteLeash', name: 'ANOTHER KNOT', rite: 'leash', r: 0, max: 3, text: () => 'BLOOD LEASH TIES 1 MORE FOE AND HITS 25% HARDER.' },
   { id: 'riteBleedout', name: 'EMPTIED VEINS', rite: 'bleedout', r: 0, max: 3, text: () => 'BLEED OUT HITS 40% HARDER.' },
-  { id: 'riteHunger', name: 'LONGER HUNGER', rite: 'hunger', r: 1, max: 3, text: () => 'THE HUNGER LASTS 1.5 S LONGER.' },
+  { id: 'riteHunger', name: 'LONGER HUNGER', rite: 'hunger', r: 1, max: 3, text: () => 'RED HUNGER LASTS 1.5 S LONGER.' },
   { id: 'riteIronshrine', name: 'LOUDER SHRINE', rite: 'ironshrine', r: 1, max: 3, text: () => "THE IRON SHRINE'S SHOCKWAVES HIT 40% HARDER." },
   { id: 'riteMonsoon', name: 'LONGER RAIN', rite: 'monsoon', r: 1, max: 3, text: () => 'RED MONSOON LASTS 1 S LONGER AND HITS 20% HARDER.' },
-  { id: 'riteForgeheart', name: 'HOTTER HEART', rite: 'forgeheart', r: 1, max: 3, text: () => 'HEART OF THE FORGE HITS 30% HARDER.' },
+  { id: 'riteForgeheart', name: 'HOTTER HEART', rite: 'forgeheart', r: 1, max: 3, text: () => 'THE FORGE-HEART HITS 30% HARDER.' },
   { id: 'riteNailfield', name: 'LONGER NAILS', rite: 'nailfield', r: 1, max: 3, text: () => 'FIELD OF NAILS HITS 30% HARDER AND JOINS FOES 1 S LONGER.' },
   { id: 'riteOpenfurnace', name: 'MORE COAL', rite: 'openfurnace', r: 1, max: 3, text: () => 'OPEN FURNACE LASTS 1.5 S LONGER.' },
   { id: 'choir', name: 'WRATH OF THE CHOIR', r: 2, max: 2, text: (n) => `EVERY ${14 - n * 3} KILLS, A SIGIL BURSTS AROUND YOU.` },

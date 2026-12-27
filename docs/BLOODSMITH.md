@@ -25,10 +25,10 @@ The eighteen rites divide evenly: each set has one in each slot, and the starter
 
 | Set | Plays | Slot 1 | Slot 2 | Slot 3 |
 |---|---|---|---|---|
-| The Last Ember | near death, big single hits | Falling Hammer (Meteoric Drop) | Heart-Seeker | The Hunger (Avatar of Hunger) |
+| The Last Ember | near death, big single hits | Falling Hammer (Meteoric Drop) | Heart-Seeker | Red Hunger (Avatar of Hunger) |
 | The Choir's Anvil | shields and thorns | Anvil Charge (Juggernaut Charge) | Iron Carapace | The Iron Shrine (Iron Maiden Monolith) |
 | The Open Vein | bleeding, never standing still | Boiling Stride | Sawblades | Red Monsoon (Crimson Monsoon) |
-| The Cracked Furnace | spend, heal, blow up | Crimson Rush | Hematite Nova | Heart of the Forge (Hearth-Heart Detonation) |
+| The Cracked Furnace | spend, heal, blow up | Crimson Rush | Hematite Nova | The Forge-Heart (Hearth-Heart Detonation) |
 | The Red Chain | chaining foes and drinking from them | Arterial Hook | Blood Leash (Parasitic Tether) | Field of Nails (Crucifixion Field) |
 | The Smith's Apron (starter) | a bit of everything | The Empty Shape (Sanguine Blink) | Bleed Out (Exsanguinate Pulse) | Open Furnace (Overdrive Furnace) |
 

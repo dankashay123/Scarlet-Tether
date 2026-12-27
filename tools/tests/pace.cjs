@@ -5,8 +5,8 @@
 // kills a second, the share of the time with no foe near, levels reached;
 // and where the pilot went 25 seconds without a kill.
 const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
-const ST = (process.argv[2] || '3,12,20,30').split(',').map(Number), CAP = +(process.argv[3] || 900), HERO = process.env.HERO || 'saint', SET = process.env.SET || { saint: 'nails', mendicant: 'iron', anchoress: 'reliquary' }[HERO], UP = +(process.env.GEARUP || 2), MAP = process.env.MAP || '', SEED = +(process.env.SEED || 7), PORT = process.env.PORT || 8123;
-const RT = { nails: ['storm', 'nailring', 'volley'], iron: ['nailburst', 'shards', 'hundredblows'], reliquary: ['svolley', 'sward', 'shattered'] };
+const ST = (process.argv[2] || '3,12,20,30').split(',').map(Number), CAP = +(process.argv[3] || 900), HERO = process.env.HERO || 'saint', SET = process.env.SET || { saint: 'nails', mendicant: 'iron', anchoress: 'reliquary', smith: 'cinder' }[HERO], UP = +(process.env.GEARUP || 2), MAP = process.env.MAP || '', SEED = +(process.env.SEED || 7), PORT = process.env.PORT || 8123;
+const RT = { nails: ['storm', 'nailring', 'volley'], iron: ['nailburst', 'shards', 'hundredblows'], reliquary: ['svolley', 'sward', 'shattered'], cinder: ['dropham', 'lance', 'hunger'] };
 (async () => {
   const b = await chromium.launch(), errs = []; const p = await (await b.newContext({ viewport: { width: 667, height: 375 } })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
   for (const n of ST) {
@@ -14,7 +14,7 @@ const RT = { nails: ['storm', 'nailring', 'volley'], iron: ['nailburst', 'shards
     await p.evaluate(([hero, st, set, up, map, seed, rt]) => { const il = st + up, S = HS.SAVE; HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; S.hero = hero; S.equip = {}; S.suspend = null; S.lvl = 60; S.autoW = { on: true, off: 2, def: 2, util: 0 };
       for (const sl of ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver']) S.equip[sl] = HS.makeItem(sl, 3, 'X', undefined, il);
       for (const sl of HS.VSETS[set].slots.slice(0, 6)) { const it = HS.makeItem(sl, 4, 'X', undefined, il); it.set = set; S.equip[sl] = it; } for (const sl of ['bow', 'quiver']) S.equip[sl] = HS.armsItem(set, sl, il);
-      if (rt) S[hero === 'mendicant' ? 'mrites' : hero === 'anchoress' ? 'arites' : 'rites'] = { m1: rt[0], m2: rt[1], pen: rt[2] };
+      if (rt) S[hero === 'mendicant' ? 'mrites' : hero === 'anchoress' ? 'arites' : hero === 'smith' ? 'srites' : 'rites'] = { m1: rt[0], m2: rt[1], pen: rt[2] };
       HS.applyGear(true); S.cleared = 29; S.autoPlay = true; HS.game.nextSeed = seed; if (map) HS.game.nextMap = map; HS.game.descent = { i: st - 1, t: 0, stratum: 1 }; HS.beginDescent(st - 1); }, [HERO, n, SET, UP, MAP, SEED, RT[SET]]);
     await p.waitForFunction(() => HS.game.scene === 'wound' && HS.game.state === 'play', null, { timeout: 20000 });
     const r = await p.evaluate(async (cap) => { HS.DEV.speed = 3; const P = HS.player, c = {}; for (const e of HS.enemies) c[e.room] = (c[e.room] || 0) + 1; const v = Object.values(c), foes = HS.enemies.length, T = HS.game.toll, w0 = performance.now(); const stalls = []; let kt = 0, kn = 0, lost = 0, was = P.hp, idle = 0, k = 0, half = 0;

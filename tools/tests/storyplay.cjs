@@ -1,5 +1,5 @@
 // Playwright check. Serve the repo on :8123 first (python3 -m http.server 8123).
-// Usage: node tools/tests/storyplay.cjs <outDir> [chapter] [WxH]
+// Usage: node tools/tests/storyplay.cjs <outDir> [chapter] [WxH]   (HERO=smith picks the class)
 // Round 169: one story chapter played through the way a player would, with the auto pilot fighting (god mode on):
 // a new character, the prologue, walking up to the giver and pressing E, the cathedral doors, the descent, the
 // message, the Warden's lines, the fight, the Waystone, the tally, the Saint level summary back in Vael, the ? and the
@@ -27,6 +27,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   await p.goto('http://localhost:8123/'); await p.waitForFunction(() => window.HS && HS.game.state === 'title', null, { timeout: 60000 }); await p.waitForTimeout(900);
   const W = await p.evaluate(() => HS.W), H = await p.evaluate(() => HS.H);
   await go(); await p.waitForTimeout(500);
+  if (process.env.HERO) await p.evaluate(`game.create.hero = '${process.env.HERO}'; 0`);
   await go(); await p.waitForTimeout(1200); await p.waitForFunction(() => window.HS && HS.room && HS.player && HS.game.scene === 'town', null, { timeout: 60000 }); await p.waitForTimeout(700);
   out.prologue = await closeDialog('prologue');
   await p.evaluate((k) => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.game.news = null; HS.SAVE.walkDone = true; if (HS.STORY[k].ending || k > 6) HS.SAVE.homecoming = HS.SAVE.ending = true; if (k > 0) { HS.SAVE.story = k; HS.SAVE.lvl = Math.max(HS.SAVE.lvl || 1, 2 + k * 3); } HS.ensureQuests(); HS.game.state = 'play'; HS.persist(); }, CH);
