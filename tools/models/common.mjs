@@ -1,7 +1,7 @@
 // The common monsters. Round 193: every one is drawn in separate inked pieces (tools/ink.mjs, kit.mjs): limbs, straps,
 // boots, claws and faces each with their own outline and hard tones. Everything faces right; frames carry ax/ay at the
 // ground contact point. t runs 0 to 4 over a walk; atk 0 is the wind-up, 1 the strike.
-import { Fig, chain, ell, poly, rect, join, rotS, mat, bands, pleats, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, skullAt, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
+import { Fig, chain, ell, poly, rect, join, rotS, mat, bands, pleats, links, C, leg, arm, hand, robe, cape, belt, joint, gait, wing, halo, skullAt, face, eyes, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { bobAt, HALF, reactions, rear, posedFrame, PV, blow } from './base.mjs';
 
 // ================================================================ risen ===
@@ -9,6 +9,11 @@ import { bobAt, HALF, reactions, rear, posedFrame, PV, blow } from './base.mjs';
 function risen(t = 0, atk = -1) {
   const F = new Fig(64, 66), cx = 28, gy = 60, G = gait(t, atk, 4.5), y = G.B, X = G.lean, s = G.s;
   const hip = 42 + y, sh = 27 + y, bx = cx + X * 0.6;
+  // Round 244: it still drags its grave along: the shroud torn open behind it, and a board of the coffin roped to its back, the nails bent in it
+  cape(F, [bx - 2.6, sh + 0.6], 24, 4.6, t, C.linenD, { q: PV(atk === 0, atk === 1, 0.2, 0.7, 0.4), rag: 4, floor: gy - 1.6 });
+  { const a = [bx - 7.6 - s * 0.3, sh + 14], b = [bx - 5.4 - s * 0.3, sh - 13], n = [0.996, 0.08], q = (p, u, v) => [p[0] + n[0] * u, p[1] + n[1] * u + v], w = 4.4;
+    const P = F.piece(poly([q(a, -w, 0), q(b, -w, 3.4), q(b, -w * 0.4, 0.4), q(b, 0, 2.6), q(b, w * 0.5, -1.6), q(b, w, 1.4), q(a, w, 0)]), C.wood, { bev: 1.6 }); for (const u of [-1.6, 1.5]) F.line([q(a, u, 0), q(b, u, 4)], 'wood5', P); F.line([q(b, -w + 1, 6), q(b, -w + 1, 14)], 'wood1', P);
+    for (const [u, v] of [[-2.8, 7], [2.8, 6]]) { F.dot(...q(b, u, v), 'iron1'); F.dot(...q(b, u, v + 1), 'wood6'); } F.piece(chain([[...q(b, w * 0.5, 0), 0.6], [...q(b, w * 0.7, -4), 0.5], [...q(b, w * 1.3, -5), 0.4]]), C.iron, { cast: 0 }); }
   // far arm: reaching ahead
   const fh = PV(atk === 0, atk === 1, [bx + 8, sh - 13], [bx + 20, sh + 5], [bx + 16.5, sh + 3 + s]);
   arm(F, [bx + 5.5, sh + 1], fh, { sleeve: C.rot, fore: C.linen, wrap: true, r: [2.4, 2, 1.6], hand: C.rot, kind: 'claw', nail: 'bone1', shift: 1, side: atk === 0 ? 1 : 1 });
@@ -17,21 +22,22 @@ function risen(t = 0, atk = -1) {
   leg(F, [cx - 2.4, hip], [cx - 2 + G.b.x, gy - 2.4 - G.b.up], { thigh: C.rot, shin: C.linen, wrap: true, foot: C.rot, r: [2.8, 2.3, 1.8], toe: 4.4 });
   // torso: a sunken chest with the ribs showing
   const T = F.piece(poly([[bx - 6.5, sh], [bx - 3, sh - 3], [bx + 4, sh - 2.6], [bx + 7, sh + 1], [bx + 6, sh + 8], [cx + 3.6, hip - 1], [cx - 4, hip - 1], [bx - 5.4, sh + 7]], { smooth: true }), C.rot, { bev: 4 });
-  for (let i = 0; i < 4; i++) { const yy = sh + 2.5 + i * 2.6; F.line([[bx + 1.4, yy], [bx + 3.4, yy + 0.4], [bx + 5.4 - i * 0.4, yy - 0.6]], 'rot4', T); F.line([[bx + 1.4, yy + 1], [bx + 4.6 - i * 0.4, yy + 1]], 'rot0h', T); }
+  F.piece(poly([[bx + 0.2, sh + 1.2], [bx + 5, sh + 0.6], [bx + 5.6, sh + 5], [bx + 4, sh + 10.4], [bx + 1.2, sh + 9.4]], { smooth: true }), C.inkD, { on: T, cast: 0, line: 'rot4' }); // the chest has fallen in: bare ribs over the dark
+  for (let i = 0; i < 4; i++) { const yy = sh + 2.2 + i * 2.3; F.line([[bx + 0.6, yy + 0.6], [bx + 2.8, yy], [bx + 5 - i * 0.35, yy + 0.4]], i % 2 ? 'bone2' : 'bone1', T); }
   F.line([[bx + 0.4, sh + 1], [bx + 0.2, hip - 3]], 'rot3h', T);
-  F.stamp(bx + 2, hip - 6, ['.gg.', 'gmmg', 'gog.'], { g: 'blood2', m: 'blood1', o: 'blood4' }, { on: T });
   // the shroud: a sash over one shoulder and a torn wrap round the hips
   const sash = F.piece(poly([[bx - 7, sh - 0.6], [bx - 3.6, sh - 3.4], [bx + 3.6, hip - 6], [cx + 5, hip - 1.6], [cx - 0.6, hip - 1.6], [bx - 5, sh + 6]]), C.linen, { tex: bands(3.1, -0.9, 1) });
   robe(F, cx, hip - 3, hip + 8.4, 5, 7.6, C.linen, { jag: 3, n: 6, sway: -s * 1.4 - X * 0.3, bow: 0.4 });
   F.piece(chain([[cx - 5.2, hip - 2.4, 1.3], [cx + 5.2, hip - 2.6, 1.3]]), C.rope); F.piece(ell([cx + 2.6, hip - 2], 1.7, 1.5), C.rope); F.piece(chain([[cx + 2.6, hip, 0.8], [cx + 3 - s, hip + 6, 0.8]]), C.rope);
+  F.piece(chain([[bx - 6.6, sh + 8.6, 0.9], [bx - 1, sh + 11, 0.9], [bx + 5.6, sh + 8.4, 0.9]]), C.rope); // the rope that holds the board
   // head: thrust forward, skin pulled back from the teeth, a few strands of hair
   const hx = bx + 6.5 + (PV(atk === 0, atk === 1, -2, 2, 0)), hy = sh - 8 + (PV(atk === 0, atk === 1, 0, 2, 0));
-  F.piece(chain([[bx + 2, sh - 1, 2.6], [hx - 1, hy + 4, 2.3]]), C.rot, { shift: 1 });
+  F.piece(chain([[bx + 2, sh - 1, 2.6], [hx - 1, hy + 4, 2.3]]), C.rot, { shift: 1 }); F.piece(chain([[bx + 0.6, sh - 1.4, 1.3], [bx + 3.4, sh + 0.2, 1.3], [bx + 6, sh - 1.6, 1.1]]), C.linen);
   face(F, 'ghoulS', hx - 5, hy - 7, C.rot, { eye: 'gold0', shape: 'odd', open: atk === 1 ? 2 : PV(atk === 0, atk === 1, 1, 0, 0) });
   F.line([[hx - 4, hy - 4], [hx - 7, hy - 1], [hx - 7.6, hy + 3 + s * 0.6]], 'outline', null); F.line([[hx - 2.6, hy - 6], [hx - 6.4, hy - 5], [hx - 8.6, hy + s]], 'outline', null); F.line([[hx + 1, hy - 6.4], [hx - 1, hy - 8.4], [hx - 4, hy - 8]], 'outline', null);
   // near arm: hangs, claws open; raised to strike
   const nh = PV(atk === 0, atk === 1, [bx - 9, sh - 12], [bx + 15, sh + 10], [bx - 10 - s * 1.6, sh + 17]);
-  arm(F, [bx - 4.0, sh + 1.8], nh, { sleeve: C.rot, fore: C.rot, r: [2.8, 2.2, 1.8], hand: C.rot, kind: 'claw', nail: 'bone1', side: PV(atk === 0, atk === 1, -1, 1, 1), cuff: atk < 0 ? C.linen : null });
+  arm(F, [bx - 4.0, sh + 1.8], nh, { sleeve: C.rot, fore: C.rot, r: [2.8, 2.2, 1.8], hand: C.rot, kind: 'claw', nail: 'bone1', side: PV(atk === 0, atk === 1, -1, 1, 1), mid: (e, w) => { const m = lerp(e, w, 0.62), h = [m[0] - 1.4 - s * 0.6, m[1] + 7.4]; links(F, [[m[0] - 1, m[1] + 1.6], [m[0] - 2 - s * 0.3, m[1] + 4.6], h], C.ironD, 1.2); F.piece(chain([[...lerp(e, w, 0.46), 2.3], [...lerp(e, w, 0.78), 2.2]]), C.iron); } });
   return F.frame(cx, gy);
 }
 
@@ -241,12 +247,16 @@ function votary(t = 0, atk = -1) {
   for (const [y, x] of [[-7.6, -3.4], [-3, -2.8], [1.4, -1], [6, 0]]) F.piece(chain([[m[0] + x - 3.6 - o * 0.5, m[1] + y - 0.8, 0.45], [m[0] + x + 3.6 + o * 0.5, m[1] + y + 0.8, 0.45]]), C.iron, { cast: 0 });
   for (const [dx, dy, r] of [[-10, 12.6, 1.9], [-7.6, 15.4, 1.3], [-9.4, 17.4, 1], [10.6, 17, 1.4]]) { F.piece(ell([bx + dx, sh + dy], r), C.rot, { line: 'rot4', cast: 0, shift: -1 }); F.dot(bx + dx - 0.4, sh + dy - 0.4, 'sand1'); }
   for (let i = 0; i < 7; i++) { const u = i / 6 * 2 - 1; F.piece(ell([bx + u * 12.4, hip - 0.6 + (1 - u * u) * 3], 1.7, 1.3), i % 2 ? C.iron : C.ironD, { cast: 0 }); }
+  const nh = PV(atk === 0, atk === 1, [bx - 18, sh - 1], [bx - 20, sh + 6], [bx - 17.6, sh + 17 + s]);
+  arm(F, [bx - 7.3, sh + 3.8], nh, { sleeve: C.rot, fore: C.rot, r: [4.4, 3.6, 2.6], brace: C.linen, hand: C.rot, kind: 'open', side: 1, hk: 1.15, ang: atk < 0 ? 1.8 : PI });
+  // Round 244: a mantle of sackcloth pinned across the shoulders, votive candles burning on it
+  { const M = F.piece(poly([[bx - 14.6, sh + 5.6], [bx - 11, sh - 1.6], [bx - 5, sh - 5], [bx + 8, sh - 5], [bx + 12, sh - 1], [bx + 13.6, sh + 5], [bx + 9.6, sh + 4.4], [bx + 7.4, sh + 8], [bx + 3.4, sh + 5.4], [bx - 0.4, sh + 9], [bx - 4.6, sh + 6], [bx - 8.4, sh + 9.4], [bx - 11, sh + 5.4]]), C.brown, { bev: 3 });
+    F.fold([[bx - 8, sh - 2], [bx - 9, sh + 5]], 1, M); F.fold([[bx - 2, sh - 1], [bx - 2, sh + 6]], 1, M); F.fold([[bx + 7, sh - 1], [bx + 8.4, sh + 4]], 1, M); F.piece(chain([[bx - 12, sh + 3.6, 0.7], [bx - 4, sh + 5.2, 0.7], [bx + 5, sh + 4.4, 0.7], [bx + 12, sh + 2.6, 0.7]]), C.rope, { cast: 0 });
+    for (const [dx, dy, h] of [[-12.4, -0.4, 5], [-9, -3, 3.4], [11.4, -0.8, 4.2]]) { F.piece(chain([[bx + dx, sh + dy, 1.35], [bx + dx, sh + dy - h, 1.2]]), C.wax); F.dot(bx + dx, sh + dy - h - 2, 'ember1'); F.dot(bx + dx, sh + dy - h - 3, 'ember0'); F.dot(bx + dx + s * 0.6, sh + dy - h - 4, 'ember2'); F.dot(bx + dx + 1, sh + dy - h + 2, 'bone0'); } }
   // the head: small, hooded
   const hx = bx + 3, hy = sh - 6;
   F.piece(poly([[hx - 9, hy + 7], [hx - 7.4, hy - 2], [hx - 4, hy - 6.4], [hx + 2, hy - 7], [hx + 6.4, hy - 2.4], [hx + 8.6, hy + 6], [hx + 4, hy + 9], [hx - 4, hy + 9]], { smooth: true }), C.brown, { bev: 4 });
   face(F, 'bruteS', hx - 5, hy - 5, C.rot, { eye: 'gold0', shade: 5, shape: 'bar', open: atk === 1 ? 2 : PV(atk === 0, atk === 1, 1, 0, 0) });
-  const nh = PV(atk === 0, atk === 1, [bx - 18, sh - 1], [bx - 20, sh + 6], [bx - 17.6, sh + 17 + s]);
-  arm(F, [bx - 7.3, sh + 3.8], nh, { sleeve: C.rot, fore: C.rot, r: [4.4, 3.6, 2.6], brace: C.linen, hand: C.rot, kind: 'open', side: 1, hk: 1.15, ang: atk < 0 ? 1.8 : PI });
   return F.frame(cx, gy);
 }
 
@@ -301,6 +311,10 @@ function wisp(t = 0, atk = -1) {
 function siltWretch(t = 0, atk = -1) {
   const F = new Fig(74, 66), cx = 32, gy = 60, G = gait(t, atk, 5, 2.4, 6), y = G.B + (PV(atk === 0, atk === 1, 0, 0, 1)), X = G.lean + 1, s = G.s, bx = cx + X, sh = 31 + y, hip = 44 + y;
   const fh = PV(atk === 0, atk === 1, [bx + 14, sh - 7], [bx + 20, sh + 6], [bx + 13, sh + 13 + s]);
+  // Round 244: a broken oar lashed across its back, weed trailing from it
+  { const a = [bx + 5, sh + 13 + s * 0.4], u = [-0.58, -0.815], n = [0.815, -0.58], q = (d, v) => [a[0] + u[0] * d + n[0] * v, a[1] + u[1] * d + n[1] * v];
+    F.piece(chain([[...q(-1, 0), 1.3], [...q(24, 0), 1.3]]), C.wood); const P = F.piece(poly([q(22, -1.6), q(25, -3.6), q(33, -3.8), q(35.4, -1.4), q(33.6, 0.4), q(36, 2.4), q(33, 3.8), q(25, 3.6), q(22, 1.6)]), C.wood); F.line([q(24, 0), q(33, 0)], 'wood5', P); F.piece(chain([[...q(26, -3), 1], [...q(26, 3), 1]]), C.rust, { on: P, cast: 0 });
+    F.piece(chain([[...q(-1, 0), 1.5], [q(-1, 0)[0] - 1, q(-1, 0)[1] + 5, 1], [q(-1, 0)[0] + s, q(-1, 0)[1] + 9, 0.5]]), C.moss, { cast: 0 }); }
   arm(F, [bx + 6, sh + 1], fh, { sleeve: C.drown, fore: C.drown, r: [2.8, 2.2, 2], hand: C.drown, kind: 'claw', nail: 'cloth0', hk: 1.2, shift: 1, side: PV(atk === 0, atk === 1, 1, -1, -1) });
   leg(F, [cx + 3, hip], [cx + 3 + G.f.x, gy - 2.4 - G.f.up], { thigh: C.brownD, shin: C.drown, r: [3.2, 2.6, 2], shift: 1, toe: 6 });
   leg(F, [cx - 3, hip], [cx - 3 + G.b.x, gy - 2.4 - G.b.up], { thigh: C.brownD, shin: C.drown, r: [3.3, 2.7, 2], toe: 6 });
@@ -309,8 +323,8 @@ function siltWretch(t = 0, atk = -1) {
   // the net: a mesh hung from one shoulder to the hip, with cork floats
   const N = F.piece(poly([[bx - 8.4, sh - 1], [bx - 3, sh - 4], [cx + 6.4, hip - 1], [cx + 5, hip + 8 + s], [cx - 3, hip + 11 - s], [bx - 8, hip + 4]], {}), C.brownD, { shift: 1 }); const q = (x, y) => ((x % 3) + 3) % 3;
   for (let yy = Math.floor(sh) - 4; yy < hip + 12; yy++) for (let xx = Math.floor(bx) - 10; xx < cx + 8; xx++) if (q(xx + yy) < 1 || q(xx - yy) < 1) F.dot(xx, yy, 'sand1', N); else F.dot(xx, yy, yy < hip ? 'teal3' : 'shroud4', N);
-  for (const [dx, dy] of [[-6, 13], [-1, 21], [4, 18]]) F.piece(ell([bx + dx, sh + dy + (dy > 15 ? s : 0)], 1.8, 1.5), C.tan);
-  belt(F, cx, hip - 0.4, 5.6, C.rope, {});
+  for (const [dx, dy] of [[-6, 13], [-1, 21], [4, 18]]) F.piece(ell([bx + dx, sh + dy + (dy > 15 ? s : 0)], 1.9, 1.6), dx === -1 ? C.crimson : C.tan);
+  belt(F, cx, hip - 0.4, 5.6, C.rope, {}); F.piece(chain([[bx + 7, sh - 0.6, 1], [bx + 1, sh + 5, 1], [cx - 5, hip - 3, 1]]), C.rope);
   // barnacles
   for (const [dx, dy, r] of [[-7.6, 0.4, 2.1], [-4.4, -2.6, 1.8], [-8.6, 4, 1.5]]) { F.piece(ell([bx + dx, sh + dy], r), C.bone); F.dot(bx + dx - 0.4, sh + dy - 0.4, 'ink2'); }
   // head: fish-eyed, gaping, weed hair

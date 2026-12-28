@@ -14,7 +14,7 @@ const set = (await import(pathToFileURL(resolve(file)).href)).default;
 const rows = []; if (process.env.INK) setInk(true); // INK=1: the shipped fine finish (round 192)
 const t0 = Date.now();
 for (const [sheetName, anims] of Object.entries(set)) for (const [anim, fn] of Object.entries(anims)) {
-  if (filter && !filter.split('|').some((s) => anim.includes(s))) continue;
+  if (filter && !filter.split('|').some((s) => `${sheetName}.${anim}`.includes(s))) continue;
   const frames = fn();
   rows.push({ name: `${sheetName}.${anim}`, frames });
 }

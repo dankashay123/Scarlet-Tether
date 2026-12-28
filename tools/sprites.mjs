@@ -153,6 +153,7 @@ function flamesIn(f) {
   for (let k = 0; k < w * h; k++) { if (seen[k] || !HOT.has(px[k])) continue; const st = [k], c = []; seen[k] = 1; while (st.length) { const q = st.pop(); c.push(q); for (const d of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) { const r = q + d; if (r >= 0 && r < w * h && !seen[r] && HOT.has(px[r])) { seen[r] = 1; st.push(r); } } } if (c.length < 5) continue; const yb = Math.max(...c.map((q) => Math.floor(q / w))), row = c.filter((q) => Math.floor(q / w) >= yb - 1).map((q) => q % w); out.push([Math.round(row.reduce((a, b) => a + b, 0) / row.length), yb]); }
   return out;
 }
+const TRIM = /^(saint|mendicant|anchoress|smithw?|smithfx|folk|captive|rival)(_|$)/, STRIPS = new Set([]); // STRIPS: sheets whose anims must lie in strips (none now)
 function drawSheet(name, anims, extra = {}) {
   setInk(!SOFT_SHEETS.has(name)); setForm(name.startsWith('mon_') || name === 'hunt'); // round 198: monsters are shaded as one rounded body
   if (OVR[name]) { anims = { ...anims }; for (const [a, fn] of Object.entries(OVR[name])) { const k = PROP_K[`${name}/${a}`] || MODEL_K[name.startsWith('mon_') ? a.split('_')[0] : name] || 1; setModelK(k); try { anims[a] = fn().map(upFrame); } finally { setModelK(1); } } }
@@ -166,6 +167,8 @@ function drawSheet(name, anims, extra = {}) {
   });
   // Monster frames are cropped to their pixels (on the 2x2 grid), keeping the feet anchor.
   if (name.startsWith('mon_')) for (const fs of Object.values(anims)) fs.forEach((f, i) => { if (f.ax !== undefined) fs[i] = trim(f); });
+  // Round 244: so are all figures that stand on an anchor (the classes in every skin, the people, what a figure carries): most of their frames were empty air, kept in a phone's memory.
+  else if (TRIM.test(name)) for (const [a, fs] of Object.entries(anims)) { if (fs.every((f) => f.ax !== undefined && !f.win)) anims[a] = fs.map((f) => { const q = trim(f), dx = f.ax - q.ax, dy = f.ay - q.ay; if (q === f || (!dx && !dy)) return q; if (f.mv) q.mv = f.mv.map(([n, x, y, ...r]) => [n, x - dx, y - dy, ...r]); if (f.wicks) q.wicks = f.wicks.map(([x, y, ...r]) => [x - dx, y - dy, ...r]); return q; }); }
   // Each animation is a strip of cells as wide as its widest frame; strips
   // are packed onto shelves so no sheet grows too tall for phone GPUs.
   const rows = Object.entries(anims);
@@ -175,7 +178,7 @@ function drawSheet(name, anims, extra = {}) {
   const area = stripW.reduce((a, w, r) => a + w * cellH[r], 0);
   // Round 220: monster frames are cropped, so each finds its own place (tallest first) instead of a cell as wide as its
   // anim's widest swing: the game keeps several copies of these sheets in memory.
-  const loose = name.startsWith('mon_') || name.startsWith('pets') || name === 'folk' ? rows.flatMap(([, fs], r) => fs.map((f, c) => ({ f, r, c }))).sort((a, b) => b.f.h - a.f.h || b.f.w - a.f.w || a.r - b.r || a.c - b.c) : null, spot = {};
+  const loose = !STRIPS.has(name) ? rows.flatMap(([, fs], r) => fs.map((f, c) => ({ f, r, c }))).sort((a, b) => b.f.h - a.f.h || b.f.w - a.f.w || a.r - b.r || a.c - b.c) : null, spot = {};
   const W = loose ? Math.max(...loose.map((q) => q.f.w), Math.ceil(Math.sqrt(loose.reduce((a, q) => a + q.f.w * q.f.h, 0)) * 1.04 / 2) * 2) : Math.max(...stripW, Math.ceil(Math.sqrt(area) * 1.15 / 2) * 2);
   const at = []; let sx = 0, sy = 0, shelfH = 0;
   if (loose) for (const { f, r, c } of loose) { if (sx + f.w > W) { sx = 0; sy += shelfH; shelfH = 0; } spot[`${r}.${c}`] = [sx, sy]; sx += f.w; shelfH = Math.max(shelfH, f.h); }
