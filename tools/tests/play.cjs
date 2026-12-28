@@ -8,13 +8,13 @@ const HERO = process.env.HERO || 'saint', ST = +(process.env.STATION || 12), SEC
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room && HS.room.props, null, { timeout: 30000 }); await p.waitForTimeout(300);
-  await p.evaluate(`SAVE.hero = '${HERO}'; persist = () => {}; tut.on = false; SAVE.story = 10; SAVE.opts = { ...(SAVE.opts || {}), gore: 'off' }; ${process.env.JS || ''}; 0`);
+  await p.evaluate(`SAVE.hero = '${HERO}'; persist = () => {}; tut.on = false; SAVE.story = 10; SAVE.opts = { ...(SAVE.opts || {}), gore: 'off' }; var NORITE = ${process.env.NORITE ? 1 : 0}; ${process.env.JS || ''}; 0`);
   const sets = process.env.SETS ? process.env.SETS.split(',') : [...await p.evaluate('mySets()'), 'none'];
   for (const set of sets) { const R = [], W = [];
     for (const seed of SEEDS) for (const wid of [null, ...WD]) { const r = await p.evaluate(`(${((set, seed, st, wid, secs) => {
       let z = 991 * seed + 7; Math.random = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 4294967296; };
       const own = (s) => (riteList(s).find((q) => q.set === (set === 'none' ? VSET_START() : set)) || riteList(s)[0]).id; function VSET_START() { return starterSet(); }
-      SAVE.cleared = st - 1; SAVE.lvl = 60; SAVE.talents = {}; SAVE.passives = []; for (const sl of SLOT_ORDER) SAVE.equip[sl] = makeItem(sl, 2, 'X', undefined, st);
+      SAVE.riteGot = NORITE ? {} : { blossom: 1, shearing: 1, swarm: 1, deeproots: 1 }; SAVE.cleared = st - 1; SAVE.lvl = 60; SAVE.talents = {}; SAVE.passives = []; for (const sl of SLOT_ORDER) SAVE.equip[sl] = makeItem(sl, 2, 'X', undefined, st);
       if (set !== 'none') { for (const sl of VSETS[set].slots.slice(0, 6)) { const it = makeItem(sl, 4, 'X', undefined, st); it.set = set; SAVE.equip[sl] = it; } for (const sl of ['bow', 'quiver']) SAVE.equip[sl] = armsItem(set, sl, st); }
       const R0 = { m1: own('m1'), m2: own('m2'), pen: own('pen') }; SAVE[{ saint: 'rites', mendicant: 'mrites', anchoress: 'arites', smith: 'srites' }[heroId()]] = R0;
       game.nextDiff = st - 1; game.nextStratum = 1; game.nextOmens = []; game.nextSeed = 40 + seed; game.nextMap = 'open'; if (wid) game.nextArena = wid; newRun(); tut.on = false; SAVE.autoW = { on: true, off: 2, def: 2, util: 0 }; game.run.auto = true; game.state = 'play';

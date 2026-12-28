@@ -109,7 +109,8 @@ const RITE_SET = { font: 'flask wave asperse font',
   glass: 'shrapnel splinter hundredshards',
   thorn: 'flight shardchain relicpyre',
   lantern: 'emberrelic shardknell relicjudge',
-  cinder: 'dropham lance hunger', anvil: 'anvilrush carapace ironshrine', vein: 'boilstride saws monsoon', furnace: 'redrush spikenova forgeheart', redchain: 'redhook leash nailfield', apron: 'effigy bleedout openfurnace' };
+  cinder: 'dropham lance hunger', anvil: 'anvilrush carapace ironshrine', vein: 'boilstride saws monsoon', furnace: 'redrush spikenova forgeheart', redchain: 'redhook leash nailfield', apron: 'effigy bleedout openfurnace',
+  bough: 'blossom', pruning: 'shearing', hive: 'swarm', heartwood: 'deeproots' }; // round 240: found in the Red Orchard
 
 // The joystick ring (round 201): a dark well in a thin iron hoop, a nail's point at each quarter and a stud between them.
 function ring() {

@@ -131,6 +131,26 @@ const orchfolk = {
   bee: small(15, 13, 4, (F, i, x, y) => { F.piece(poly(i % 2 ? [[x - 1, y - 1], [x - 5, y - 5], [x - 1, y - 5]] : [[x - 1, y - 1], [x - 2, y - 6], [x + 2, y - 5]], { smooth: true }), LEAF, { cast: 0 }); F.piece(ell([x, y + 0.5], 3.6, 2.4), mat('gold', 1, 2, 3, 5, 6), { bev: 2 }); for (const d of [-1, 1]) F.line([[x + d, y - 1], [x + d, y + 2]], 'shroud7'); F.dot(x + 4, y, 'ink1'); F.dot(x - 5, y + 1, 'iron1'); }),
   rleaf: small(17, 17, 4, (F, i, x, y) => { const a = i * PI / 4 + 0.3, p = (u, v) => [x + cos(a) * u - sin(a) * v, y + sin(a) * u + cos(a) * v], id = F.piece(poly([p(-6, 0), p(-1, -3.4), p(6, 0), p(-1, 3.2)], { smooth: true }), LEAF, { cast: 0, bev: 1.6 }); F.line([p(-5, 0), p(5, 0)], 'crimson0', id); }),
   fruit: small(13, 13, 2, (F, i, x, y) => { F.piece(ell([x, y + 0.5], 4.2, 4), mat('ember', 1, 2, 3, 5, 6), { bev: 3 }); F.piece(chain([[x, y - 3, 0.8], [x + (i ? 2 : -1), y - 5.4, 0.7]]), BARK, { cast: 0 }); }),
+  // Round 240: what the four orchard rites are made of. A blossom on a foe, seen from the side: bud, opening, open, petals
+  // gone, fruit, ripe and split. Then the rite itself as it is found: cut into a curl of bark (dark, lit).
+  bloom: () => [0, 1, 2, 3, 4, 5].map((i) => {
+    const F = new Fig(33, 33), x = 16, y = 25, P = mat('cloth', 0, 1, 2, 4, 6), R = mat('rose', 3, 4, 5, 6, 8); F.light = false;
+    F.piece(chain([[x, y + 4, 1.3], [x - 1, y, 1.1]]), BARK, { cast: 0 });
+    const petal = (a, l, w, M) => { const c = cos(a), q = sin(a), at = (u, v) => [x - 1 + c * u - q * v, y - 1 + q * u + c * v]; F.piece(poly([at(0, -1), at(l * 0.55, -w), at(l, -w * 0.35), at(l * 0.94, w * 0.4), at(l * 0.5, w), at(0, 1)], { smooth: true }), M, { cast: 0, bev: 2 }); };
+    if (i === 0) { petal(-PI / 2, 9, 3.4, R); petal(-PI / 2 + 0.24, 7.6, 2.4, P); }
+    if (i === 1) { petal(-PI / 2 - 0.62, 11, 3.6, R); petal(-PI / 2 + 0.62, 11, 3.6, R); petal(-PI / 2, 12, 4, P); }
+    if (i === 2) { petal(-PI / 2 - 1.15, 13, 4, R); petal(-PI / 2 + 1.15, 13, 4, R); for (const d of [-0.32, 0, 0.34]) { const e = [x - 1 + sin(d) * 13, y - 1 - cos(d) * 13]; F.piece(chain([[x - 1, y - 3, 0.6], [e[0], e[1], 0.6]]), mat('crimson', 1, 2, 3, 4, 6), { cast: 0 }); F.piece(ell(e, 1.3, 1.3), mat('gold', 1, 1, 2, 3, 4), { cast: 0 }); } petal(-PI / 2 - 0.62, 11, 4, P); petal(-PI / 2 + 0.6, 11.4, 4, P); }
+    if (i === 3) { F.piece(ell([x - 1, y - 4], 4.2, 4), mat('ember', 2, 3, 4, 6, 7), { bev: 3 }); petal(-PI / 2 - 1.5, 8, 2.6, R); petal(-PI / 2 + 1.6, 7, 2.4, P); }
+    if (i > 3) { const r = i === 4 ? 7 : 8.6; F.piece(ell([x - 1, y - r + 1], r, r * 0.95), mat('crimson', 1, 2, 3, 5, 7), { bev: r * 0.7 }); F.piece(poly([[x - 1, y - r * 2 + 3], [x + 3, y - r * 2 - 1], [x + 6, y - r * 2 + 2]], { smooth: true }), mat('moss', 2, 3, 4, 6, 7), { cast: 0 });
+      if (i === 5) { F.line([[x - 4, y - r * 1.75], [x - 2, y - r * 1.2], [x - 4, y - r * 0.8], [x - 1, y - r * 0.2]], 'gold1'); F.line([[x + 2, y - r * 1.5], [x + 1, y - r], [x + 4, y - r * 0.5]], 'ember1'); } }
+    return F.frame(x, y); }),
+  barkrite: () => [0, 1].map((i) => {
+    const F = new Fig(27, 31), x = 13, y = 27; F.light = false;
+    F.piece(poly([[x - 9, y - 21], [x + 7, y - 24], [x + 9, y - 13], [x + 8, y - 1], [x - 7, y + 1], [x - 10, y - 10]], { smooth: true }), BARK, { bev: 4, tex: (u, v) => ((Math.floor(u / 2) * 5 + Math.floor(v / 5)) % 4 === 0 ? 1 : 0) });
+    F.piece(poly([[x - 6, y - 18], [x + 5, y - 20], [x + 6, y - 11], [x + 5, y - 4], [x - 5, y - 3], [x - 7, y - 10]], { smooth: true }), STRAW, { cast: 0, bev: 2 });
+    F.piece(chain([[x + 8, y - 24, 2.4], [x + 10, y - 12, 2.8], [x + 9, y, 2.4]]), BARKD, {}); F.piece(chain([[x - 10, y - 21, 2], [x - 11, y - 9, 2.4], [x - 9, y + 1, 2]]), BARKD, {});
+    const c = i ? 'blood0' : 'blood2', d = i ? 'gold1' : 'blood3'; F.line([[x, y - 18], [x - 1, y - 5]], c); for (const k of [0, 1, 2]) { F.line([[x - 0.5, y - 15 + k * 4], [x - 4, y - 17 + k * 4]], k === 1 ? d : c); F.line([[x - 0.5, y - 14 + k * 4], [x + 3, y - 16 + k * 4]], k === 1 ? d : c); }
+    return F.frame(x, y); }),
 };
 export default { mon_common, mon_rare, orchfolk };
 void [ring, pleats, cape, links, sag, face, crack, bite, since, wardenSheets, worn];
