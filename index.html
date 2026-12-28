@@ -8263,7 +8263,7 @@ function renderRites() {
     if (sel && b.w > 66) { tinyCandle(b.x + 9, ny + nh - 3, 7, 1); tinyCandle(b.x + b.w - 10, ny + nh - 3, 7, 2); }
     if (!open) pill(`LEVEL ${RITE_LV[r.id]}`, cx, cy - 5, PAL.flame1); else if (rk > 1) pill(`RANK ${rk}`, cx, ny + nh - 14, PAL.gold1);
     { const Q = rubSocketsOf(r.id); if (Q.some(Boolean)) Q.forEach((q, j) => { const px = Math.round(cx - 11 + j * 9); ctx.fillStyle = PAL.outline; ctx.fillRect(px - 1, ny + 1, 6, 6); ctx.fillStyle = q ? RUB_KINDS[q.k].col : '#3a4056'; ctx.fillRect(px, ny + 2, 4, 4); }); } // Rubric studs over the arch
-    const nl0 = wrapW(r.name, b.w - 6, true), nl = (nl0.length > 2 ? wrapW(r.name.replace(/^THE /, ''), b.w - 6, true) : nl0).slice(0, 2), py = ny + nh + 5, ink = sel ? TAB_INK : open ? PAL.cloth0 : PAL.stone1;
+    const nl0 = wrapW(r.name, b.w - 6, true); if (WRAP_LOG && nl0.length > 2) WRAP_LOG.pop(); const nl = (nl0.length > 2 ? wrapW(r.name.replace(/^THE /, '').replace(' FROM ', ' '), b.w, true) : nl0).slice(0, 2), py = ny + nh + 5, ink = sel ? TAB_INK : open ? PAL.cloth0 : PAL.stone1;
     nl.forEach((l, j) => text(l, cx, py - 1 + j * 9, ink, { ...small, align: 'center', bold: sel }));
     if (nl.length < 2) text(fitText(VSETS[r.set].name.replace(/^THE /, ''), b.w - 8, SET_SHORT[r.set]), cx, py + 8, sel ? '#5a2f08' : `rgba(${rgb},${syn ? 1 : open ? 0.8 : 0.5})`, { ...small, align: 'center' }); // a two-line name drops the set line
   });
@@ -8288,9 +8288,10 @@ function renderRiteDetail(L, slot) {
   const cd = r.cd ? `${RITE_SLOTS.find((s) => s[0] === slot)[1]}, ${(r.cd * G.cdrK * (r.id === 'censer' && G.powers.has('censerPlus') ? 0.6 : 1)).toFixed(1)} S${r.cost ? r.toggle ? `. DRAINS ${r.cost}% HEALTH PER SECOND` : `. COSTS ${r.cost}% HEALTH` : ''}` : isSmith() ? 'COSTS 100 SURGE' : 'CHARGED BY ZEAL';
   text(fitText(wrapW(cd, D.w - 62, true).length > 1 ? cd.replace(/^[^,]*, /, '') : cd, D.w - 62), D.x + 53, D.y + 27, INK.soft, small); inkRule(D.x + 7, D.y + 47, D.w - 14);
   let y = D.y + 52;
-  const act = syn ? (arms && worn < 2 ? 'ACTIVE THROUGH ITS ARMS' : `ACTIVE, ${worn} OF 6 WORN`) : `NEEDS 2 PIECES OR ITS ARMS. ${worn} WORN.`, six = `6 PIECES: ${TWIST[r.id]}${RITE_OWN[r.id] ? ` IT HITS ${Math.round((RITE_OWN[r.id] - 1) * 100)}% HARDER.` : ''}`;
-  const rk = riteRank(r.id), xp = (SAVE.riteXp && SAVE.riteXp[r.id]) || 0, nx = RANK_AT[rk - 1], room0 = D.h - 44 - 52 - 30 - (playTip(r.id) ? 2 : 0) - 2, nL = [r.text, playTip(r.id), M.syn, act, six, 'RANK'].reduce((n, t) => n + (t ? wrapW(t, D.w - 16, true).length : 0), 0);
-  const st0 = Math.max(9, Math.min(11, Math.floor(room0 / Math.max(1, nL - 1)))); // round 247: a full page sets its lines closer, so that the last one is not lost
+  let act = syn ? (arms && worn < 2 ? 'ACTIVE THROUGH ITS ARMS' : `ACTIVE, ${worn} OF 6 WORN`) : `NEEDS 2 PIECES OR ITS ARMS. ${worn} WORN.`, six = `6 PIECES: ${TWIST[r.id]}${RITE_OWN[r.id] ? ` +${Math.round((RITE_OWN[r.id] - 1) * 100)}% DAMAGE.` : ''}`;
+  const rk = riteRank(r.id), xp = (SAVE.riteXp && SAVE.riteXp[r.id]) || 0, nx = RANK_AT[rk - 1], room0 = D.h - 41 - 52 - 26 - (playTip(r.id) ? 2 : 0), count = () => [r.text, playTip(r.id), M.syn, act, six, 'RANK'].reduce((n, t) => n + (t ? wrapW(t, D.w - 16, true).length : 0), 0); let nL = count();
+  if ((nL - 1) * 8 > room0 && !syn) { act = `2 PIECES OR ARMS: ${worn} WORN.`; nL = count(); } const noRank = (nL - 1) * 8 > room0;
+  const st0 = Math.max(8, Math.min(11, Math.floor(room0 / Math.max(1, nL - 1)))); // round 247: a full page sets its lines closer, so that the last one is not lost
   const para = (s, col, step = st0) => { for (const l of wrapW(s, D.w - 16, true)) { if (y > D.y + D.h - (st0 < 11 ? 41 : 44)) return; text(l, D.x + 8, y, col, small); y += step; } }; // stops above the Rubric sockets
   para(r.text, INK.line);
   if (playTip(r.id)) { y += 2; para(playTip(r.id), INK.blue); } // round 139
@@ -8301,7 +8302,7 @@ function renderRiteDetail(L, slot) {
   y += 1; para(act, syn ? INK.green : INK.soft);
   para(six, twist(r.id) ? INK.green : INK.soft);
   // Rank: casts so far and what the next rank needs.
-  para(`RANK ${rk} OF 5${rk > 1 ? (r.cd ? `: COOLDOWN -${(rk - 1) * 5}%` : `: +${((rk - 1) * 0.4).toFixed(1)} S`) : ''}${nx ? `. ${xp}/${nx} CASTS` : ''}`, rk > 1 ? INK.gold : INK.soft); y += 4;
+  if (!noRank) para(`RANK ${rk} OF 5${rk > 1 ? (r.cd ? `: COOLDOWN -${(rk - 1) * 5}%` : `: +${((rk - 1) * 0.4).toFixed(1)} S`) : ''}${nx ? `. ${xp}/${nx} CASTS` : ''}`, rk > 1 ? INK.gold : INK.soft); y += 4;
   const lg = LEGENDS.find((g) => g.key === M.pow), yb = (SAVE.yardBest || {})[yardKey()];
   // The build's best in the Training Yard, along the bottom.
   drawRubSockets(L, r.id); // round 94: three Rubric sockets along the bottom
@@ -8808,7 +8809,7 @@ function atkLines(d) {
 }
 // Round 191: what a monster does beyond its attack list.
 const ATK_EXTRA = { // round 196: what its room does at each phase (ACT)
-  bellwright: 'AT EACH PHASE ITS BELLS SEND OUT RINGS. DASH THROUGH THEM. FROM ITS SECOND PHASE A GREAT BELL SWINGS AT YOU.', candlemass: 'AT EACH PHASE ITS CANDLES GO OUT, THEN BURST INTO FLAME. STAY AWAY FROM THE CANDLES. FROM ITS SECOND PHASE WAX RUNS AFTER YOU, THEN BURNS.',
+  bellwright: 'AT EACH PHASE ITS BELLS SEND OUT RINGS. DASH THROUGH THEM. FROM ITS SECOND PHASE A GREAT BELL SWINGS AT YOU, AND A PEAL OF FOUR RINGS LEAVES ONE GAP.', candlemass: 'AT EACH PHASE ITS CANDLES GO OUT, THEN BURST INTO FLAME. STAY AWAY FROM THE CANDLES. FROM ITS SECOND PHASE WAX RUNS AFTER YOU, THEN BURNS.',
   cardinal: 'AT EACH PHASE THE SEATS FILL, AND EACH ONE AIMS A RED LINE AT YOU. STEP OFF THE LINE. FROM ITS SECOND PHASE RED WALLS CLOSE ROUND YOU, ONE AFTER ANOTHER.', charnelKing: 'AT EACH PHASE THE PYRES THROW BURNING BONES. KEEP MOVING. FROM ITS SECOND PHASE HANDS COME OUT OF THE FLOOR AND HOLD YOU.',
   ladyOfNails: 'AT EACH PHASE THE POSTS SHOOT NAILS IN A FAN. STAND BETWEEN THE LINES. FROM ITS SECOND PHASE NAILS CIRCLE HER.', tideBishop: 'EVERY WAVE HAS ONE GAP: WALK TO IT, OR DASH. AT EACH PHASE WATER FLOODS THE MIDDLE OF ITS ROOM AND SLOWS YOU. FIGHT AT THE EDGE. FROM ITS SECOND PHASE EELS LEAP ACROSS THE ROOM.',
   organist: 'AT EACH PHASE EACH ORGAN SENDS A ROW OF BLASTS TOWARD YOU. MOVE SIDEWAYS. FROM ITS SECOND PHASE NOTES ROLL ACROSS THE FLOOR.', ossuarch: 'AT EACH PHASE A RING OF BONE BURSTS AROUND YOU, THEN THE MIDDLE. WAIT INSIDE THE RING, THEN LEAVE IT. FROM ITS SECOND PHASE RIBS SHUT ROUND YOU.',
@@ -9196,7 +9197,7 @@ function renderAltarDetail(L, Gm, A, C, small) {
   const ci = C[game.altarChrism] > 0 ? game.altarChrism : -1, ch = burnChance(ci), cost = it ? burnCost(it) : 0, known = it && A.known.includes(it.power), pity = altarPity(); let y = D.y + 8;
   const put = (s0, col, o = {}, lim = foot - 9) => { for (const l of wrapW(s0, w, true)) { if (y > lim) return; text(l, x, y, col, { ...small, ...o }); y += 9; } };
   if (!it) {
-    put('TAP A HALLOWED PIECE TO HOLD IT OVER THE FIRE.', INK.line, { bold: true }); y += 3; put(`THE FIRE TAKES IT ${Math.round((ALTAR_WIN + pity) * 100)}% OF THE TIME. THEN YOU KNOW ITS POWER FOR GOOD.`, INK.soft); y += 3; put('CHRISM RAISES THE CHANCE.', INK.soft); y += 3; put(`GRIND ${GRIND_N} PIECES FOR ONE CHRISM.`, INK.soft);
+    put('TAP A HALLOWED PIECE TO HOLD IT OVER THE FIRE.', INK.line, { bold: true }); y += 3; put(`THE FIRE TAKES IT ${Math.round((ALTAR_WIN + pity) * 100)}% OF THE TIME. YOU THEN KNOW ITS POWER.`, INK.soft); y += 3; put('CHRISM RAISES THE CHANCE.', INK.soft); y += 3; put(`GRIND ${GRIND_N} PIECES FOR ONE CHRISM.`, INK.soft);
   } else {
     put(nm(it), '#a3400c', { bold: true }); y += 1; const box = foot - (known ? 12 : 34); put(P ? P.text : '', INK.line, {}, box - 9); inkRule(x - 2, box, w + 3);
     if (known) text(fitText('ALREADY LEARNED.', w), x, foot - 8, INK.green, { ...small, bold: true });
@@ -10280,7 +10281,7 @@ function renderKin() {
     text(fitText(s.n, b.w - (open ? 12 : 52)), b.x + 7, b.y + 4, on ? INK.red : open ? INK.line : INK.soft, { outline: null }); if (!open) text(`BOND ${KIN_AT[r]}`, b.x + b.w - 5, b.y + 5, INK.gold, { ...ink, align: 'right' }); fitLines(s.t, b.w - 13, Math.max(1, Math.floor((b.h - 15) / 9))).forEach((l, j) => text(l, b.x + 7, b.y + 15 + j * 9, INK.soft, ink)); HOLD_TIPS.push({ ...b, defer: true, title: s.n, text: open ? s.t : `${s.t} OPENS AT BOND ${KIN_AT[r]}.` }); }); });
   { const n = kinTold(id), q = [0, 1, 2].map((k) => qOf(`side_kin_${id}_${k}`)), at = q.findIndex((v) => v && v.st !== 'done'), fy = B.y + B.h - G0.sh; ctx.fillStyle = INK.faint; ctx.fillRect(G0.rx, fy - 2, G0.rw, 1); text('THEIR STORY', G0.rx, fy + 3, INK.line, { outline: null }); const tx = G0.rx + textW('THEIR STORY') + 8; for (let k = 0; k < 3; k++) { ctx.fillStyle = INK.line; ctx.fillRect(tx + k * 12, fy + 4, 8, 8); ctx.fillStyle = k < n ? INK.red : '#e6d6b0'; ctx.fillRect(tx + k * 12 + 1, fy + 5, 6, 6); }
     const s = n > 2 ? 'TOLD TO THE END.' : at >= 0 && q[at].st === 'active' ? (q[at].step === 1 ? named('XNAMEAX: TALK TO THEM IN VAEL.', SIDE[`kin_${id}_${at}`].title) : named('XNAMEAX: TAKE THEM ALONG AND LOOK FOR IT.', SIDE[`kin_${id}_${at}`].title)) : lv >= KIN_AT[n] ? 'THEY WANT TO TELL YOU SOMETHING. TALK TO THEM IN VAEL.' : `IT GOES ON AT BOND ${KIN_AT[n]}.`; text(fitText(s, G0.rw), G0.rx, fy + 16, INK.soft, ink); }
-  { const S = K.say[kinTold(id)], s = S[Math.floor(Q.t) % S.length], home = game.scene === 'town' || game.scene === 'house', w0 = L.back.x - 8 - (L.x0 + 12) + (home ? 0 : 0); wrapW(home ? s : 'YOU CAN ONLY CHOOSE WHO GOES WITH YOU IN VAEL.', w0, true).slice(0, 2).forEach((l, j, q) => text(l, L.x0 + 12, L.go.y + (q.length > 1 ? 2 : 7) + j * 9, PAL.stone1, { small: true }));
+  { const S = K.say[kinTold(id)], s = S[Math.floor(Q.t) % S.length], home = game.scene === 'town' || game.scene === 'house', w0 = L.back.x - 8 - (L.x0 + 12) + (home ? 0 : 0); wrapW(home ? s : 'YOU CAN ONLY CHOOSE WHO GOES WITH YOU IN VAEL.', w0, true).slice(0, 3).forEach((l, j, q) => text(l, L.x0 + 12, L.go.y + (q.length > 2 ? -2 : q.length > 1 ? 2 : 7) + j * (q.length > 2 ? 8 : 9), PAL.stone1, { small: true }));
     invButton(L.back, 'BACK', PAL.stone4); invButton(L.go, along ? 'LEAVE IN VAEL' : 'TAKE ALONG', along ? PAL.stone4 : PAL.gold3, home); }
 }
 function kinTap(x, y) {
@@ -12947,7 +12948,7 @@ const VOWS = [
   { id: 'haste', p: 1, name: 'I WILL BE QUICK', bar: 'THE WARDEN WITHIN 6 MINUTES', text: 'KILL THE WARDEN WITHIN 6 MINUTES.' },
   { id: 'cull', p: 2, name: 'I WILL LEAVE NO ELITE ALIVE', bar: 'EVERY ELITE BEFORE THE WARDEN', text: 'KILL ALL ELITES, THEN THE WARDEN.' },
   { id: 'bare', p: 3, name: 'I WILL CARRY NO WOUNDS', bar: 'NO WOUNDS', text: 'LEVELS GIVE YOU NO WOUNDS.' },
-  { id: 'blows', p: 2, name: 'IT WILL NOT TOUCH ME', bar: 'FIVE BLOWS FROM THE WARDEN', text: 'THE WARDEN HITS YOU AT MOST 5 TIMES.', more: ' ITS LAST STAND DOES NOT COUNT.' },
+  { id: 'blows', p: 2, name: 'IT WILL NOT TOUCH ME', bar: 'FIVE BLOWS FROM THE WARDEN', text: 'IT HITS YOU AT MOST 5 TIMES.', more: ' ITS LAST STAND DOES NOT COUNT.' },
 ];
 const VOW_BY = Object.fromEntries(VOWS.map((v, i) => [v.id, { ...v, i }])), VOW_MAX = 3, VOW_TIME = 360, VOW_HITS = 5, VOW_K = [0, 1.25, 1.6, 2]; // round 226: a single vow pays a quarter more, two a little
 const vowSel = () => (SAVE.vowSel = (SAVE.vowSel || []).filter((id) => VOW_BY[id]).slice(0, VOW_MAX)), vowKept = () => (SAVE.vowK = SAVE.vowK || {});
@@ -13451,7 +13452,7 @@ function wrapW(s, w, small = false) {
 }
 // Round 247: at most n lines; a text that needs more ends in dots. Only where the whole of it can be read some other way (a hold, a card of its own).
 function fitLines(s, w, n, small = true) {
-  const L = wrapW(s, w, small); if (L.length <= n) return L;
+  const L = wrapW(s, w, small); if (L.length <= n) return L; if (WRAP_LOG) WRAP_LOG.pop();
   let u = L[n - 1]; while (u.length > 3 && textW(u + '...', 1, small) > w) u = u.slice(0, -1); return [...L.slice(0, n - 1), u.replace(/[ ,.:]+$/, '') + '...'];
 }
 function wrap(s, n) {
@@ -13686,10 +13687,10 @@ const MON = {
     A('blight', { n: 6, spreadR: 70, range: 260, windup: 0.7, cd: 10, rad: 22, poolDps: 30, poolLife: 5, pool: 'frost' }), A('multidash', { n: 5, range: 260, min: 0, windup: 0.7, cd: 10, dmg: 16, speed: 320, time: 0.24 }), A('pattern', { shape: 'cross', at: 'player', n: 13, step: 24, rad: 16, delay: 0.8, range: 280, windup: 0.7, cd: 10, dmg: 17, style: 'thorn' })] },
   dummy: { name: 'TRAINING DUMMY', tier: 'common', hp: 1e9, speed: 0, r: 6, hy: 16, hr: 9, move: 'static', fervor: 0, attacks: [] },
   // The five Wardens (one comes when the Toll is full). Own sheet, own kits.
-  bellwright: { name: 'THE BELLWRIGHT', tier: 'elite', warden: true, sheet: 'mon_warden', hp: 2600, speed: 16, r: 16, hy: 36, hr: 24, move: 'chase', fervor: 40, phases: [[A('swingbell', { range: 320, windup: 0.8, cd: 10, dmg: 18, big: 2.5 }), A('peal', { range: 200, windup: 0.9, cd: 7, dmg: 16, speed: 115, max: 240, n: 4, gap: 0.42, root: 0.6 })], [A('pattern', { shape: 'ring', at: 'player', n: 10, radius: 80, rad: 22, delay: 0.85, range: 260, windup: 0.6, cd: 6, dmg: 18, style: 'bell', root: 0.5 }), A('slam', { range: 56, rad: 48, windup: 0.7, cd: 3.5, dmg: 26 })]], attacks: [
+  bellwright: { name: 'THE BELLWRIGHT', tier: 'elite', warden: true, sheet: 'mon_warden', hp: 2400, speed: 16, r: 16, hy: 36, hr: 24, move: 'chase', fervor: 40, phases: [[A('swingbell', { range: 320, windup: 0.8, cd: 10, dmg: 18, big: 2.5 }), A('peal', { range: 200, windup: 0.9, cd: 7, dmg: 16, speed: 115, max: 240, n: 4, gap: 0.42, root: 0.4, open: 0.42, big: 2.6 })], [A('pattern', { shape: 'ring', at: 'player', n: 10, radius: 80, rad: 22, delay: 0.85, range: 260, windup: 0.6, cd: 6, dmg: 15, style: 'bell', root: 0.3, big: 2.2 }), A('slam', { range: 56, rad: 48, windup: 0.8, cd: 5, dmg: 24 })]], attacks: [
     A('slam', { range: 48, rad: 34, windup: 0.8, cd: 2.6, dmg: 20 }),
-    A('peal', { range: 170, windup: 1, cd: 6, dmg: 14, speed: 105, max: 210, n: 3, gap: 0.45, root: 0.5 }),
-    A('pattern', { shape: 'ring', at: 'player', n: 6, radius: 58, rad: 22, delay: 1, range: 230, windup: 0.7, cd: 7, dmg: 16, style: 'bell', root: 0.4 }),
+    A('peal', { range: 170, windup: 1, cd: 6, dmg: 14, speed: 105, max: 210, n: 3, gap: 0.55, root: 0.35 }),
+    A('pattern', { shape: 'ring', at: 'player', n: 6, radius: 58, rad: 22, delay: 1, range: 230, windup: 0.7, cd: 7, dmg: 14, style: 'bell', root: 0.3, big: 2.2 }),
     A('summon', { monster: 'risen', n: 3, range: 300, windup: 0.6, cd: 11 })] },
   candlemass: { name: 'MOTHER CANDLEMASS', tier: 'elite', warden: true, sheet: 'mon_warden', hp: 1850, speed: 13, r: 16, hy: 38, hr: 22, move: 'kite', keep: 88, fervor: 40, phases: [[A('fuse', { range: 320, windup: 0.7, cd: 9, dmg: 14, big: 2.5 }), A('spiral', { streams: 6, dur: 3.5, rate: 0.1, range: 260, windup: 0.8, cd: 9, dmg: 8, speed: 95, shot: 'ember' })], [A('pattern', { shape: 'ring', at: 'self', n: 16, radius: 100, rad: 18, delay: 0.9, range: 260, windup: 0.7, cd: 8, dmg: 12, pool: 'fire' })]], attacks: [
     A('lob', { n: 4, spreadR: 50, rad: 20, range: 210, windup: 0.7, cd: 4, dmg: 12, pool: 'fire', poolLife: 4.5, poolDps: 20 }),
@@ -18251,7 +18252,7 @@ const TWIST = {
   dropham: 'A SECOND SHOCK FOLLOWS 0.4 S LATER.', anvilrush: 'IT ENDS IN A GREAT BLAST.', boilstride: 'THE BLOOD IS 60% WIDER.', redrush: 'A BLAST FOLLOWS WHERE YOU STOP.', redhook: 'THE HOOK BITES TWICE.', effigy: 'IT BURSTS TWICE.',
   lance: 'A SECOND LANCE FOLLOWS 0.2 S LATER.', carapace: 'IT BURSTS WHEN IT ENDS OR BREAKS.', saws: '2 MORE SAWS.', spikenova: 'A SECOND, WIDER RING FOLLOWS.', leash: 'EACH FOE STILL TIED AT THE END BURSTS.', bleedout: 'FOES THAT LIVE TAKE 3 NEW BLEEDS.',
   blossom: 'A SECOND BLOSSOMING FOLLOWS.', shearing: 'THE SHEARS CLOSE TWICE.', swarm: 'TWO SWARMS FLY OUT.', deeproots: 'THE ROOTS TEAR FOES AS THEY LET GO.',
-  hunger: 'THE WARD IS HALF AS STRONG AGAIN.', ironshrine: 'ITS SHOCKWAVES HIT 50% HARDER.', monsoon: 'THE RAIN HITS 50% HARDER.', forgeheart: 'A SECOND BLAST FOLLOWS 1 S LATER.', nailfield: 'NAILS UNDER 25 FOES.', openfurnace: 'SWINGS HIT 25% HARDER WHILE IT LASTS.',
+  hunger: 'THE WARD IS 50% STRONGER.', ironshrine: 'ITS SHOCKWAVES HIT 50% HARDER.', monsoon: 'THE RAIN HITS 50% HARDER.', forgeheart: 'A SECOND BLAST FOLLOWS 1 S LATER.', nailfield: 'NAILS UNDER 25 FOES.', openfurnace: 'SWINGS HIT 25% HARDER WHILE IT LASTS.',
 };
 const twist = (id) => sb(RITE_BY[id].set, 6);
 // Run something a little later in game time (a rite's second strike).
@@ -18923,7 +18924,7 @@ function winPictures(L) {
   const C = L.C, S0 = game.winP, small = { small: true, outline: null }, ids = Object.keys(WIN_PIC), sel = S0.ps ?? Math.max(0, ids.findIndex((id) => winPic(id) || picHave(id))); S0.ps = sel; text('PICTURES', C.x + 8, C.y + 6, INK.red, { ...small, bold: true });
   const n = ids.length, tw = Math.floor((C.w - 14) / n), th = Math.min(tw - 3, 34), y0 = C.y + 21; S0.pr = []; ids.forEach((id, i) => { const x = C.x + 7 + i * tw, w = tw - 3, f = frameOf('window', 'pic', i), have = picHave(id), k = Math.max(w, th), own = new Set(winPanes().filter((p) => p.m === id).map((p) => p.k)); ctx.fillStyle = i === sel ? INK.red : INK.line; ctx.fillRect(x - 1, y0 - 1, w + 2, th + 2); ctx.fillStyle = '#17131d'; ctx.fillRect(x, y0, w, th);
     const s = 92 / k, sx = f.x + 64 - w * s / 2, sy = f.y + 60 - th * s / 2; ctx.imageSmoothingEnabled = false; for (let q = 0; q < 4; q++) { const hw = w / 2, hh = th / 2, a = q % 2, b = q >> 1; ctx.globalAlpha = own.has(q) ? 1 : 0.13; ctx.drawImage(IMG.window, sx + a * hw * s, sy + b * hh * s, hw * s, hh * s, x + a * hw, y0 + b * hh, hw, hh); } ctx.globalAlpha = 1; if (winPic(id)) { ctx.fillStyle = PAL.gold1; ctx.fillRect(x, y0, w, 1); ctx.fillRect(x, y0 + th - 1, w, 1); ctx.fillRect(x, y0, 1, th); ctx.fillRect(x + w - 1, y0, 1, th); } void have; S0.pr.push({ x, y: y0, w, h: th }); });
-  const P = WIN_PIC[ids[sel]], h = picHave(ids[sel]), bot = C.y + C.h - 6; let y = y0 + th + 5; const rows = [[P.name, INK.red, true], [heroText(P.text), INK.line], [winPic(ids[sel]) ? 'IT IS WHOLE.' : h === 4 ? 'YOU HAVE ALL FOUR PIECES. LAY THEM SIDE BY SIDE.' : `YOU HAVE ${h} OF 4 PIECES. WARDENS OF STATION ${ROMAN[WIN_PIC_FROM - 1]}+ DROP THEM.`, winPic(ids[sel]) ? INK.green : INK.soft]].map(([t, c, b]) => [wrapW(t, C.w - 18, true), c, b]), m = rows.reduce((a, q) => a + q[0].length, 0), lh = Math.max(8, Math.min(11, Math.floor((bot - y) / m)));
+  const P = WIN_PIC[ids[sel]], h = picHave(ids[sel]), bot = C.y + C.h - 6; let y = y0 + th + 5; const rows = [[P.name, INK.red, true], [heroText(P.text), INK.line], [winPic(ids[sel]) ? 'IT IS WHOLE.' : h === 4 ? 'YOU HAVE ALL FOUR PIECES. LAY THEM SIDE BY SIDE.' : `${h} OF 4. FROM WARDENS, STATION ${ROMAN[WIN_PIC_FROM - 1]}+.`, winPic(ids[sel]) ? INK.green : INK.soft]].map(([t, c, b]) => [wrapW(t, C.w - 18, true), c, b]), m = rows.reduce((a, q) => a + q[0].length, 0), lh = Math.max(8, Math.min(11, Math.floor((bot - y) / m)));
   for (const [ls, c, b] of rows) for (const l of ls) { if (y < bot - 5) text(l, C.x + 9, y, c, { ...small, bold: !!b }); y += lh; }
 }
 // What the whole window gives: the four colours and their lights, then the sums.
@@ -19427,7 +19428,7 @@ function renderPast() {
   inset(C.x, C.y, C.w, C.h); const q = A[P.sel], F = G0.show, sh = SPR[q.b] ? q.b : HEROES[q.h] ? HEROES[q.h].sheet : 'saint', fx = F.x + (F.w >> 1), fy = F.y + F.h - 6; ctx.drawImage(woundNiche(F.w, F.h, '154,120,220', 2), F.x, F.y); glowRGB(fx, fy - 26 * G0.k, 34 * G0.k, '154,106,230', 0.22);
   ctx.save(); ctx.beginPath(); ctx.rect(F.x + 1, F.y - 3, F.w - 2, F.h + 2); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(fx - 13 * G0.k, fy - 1, 26 * G0.k, 2); if (IMG[sh]) drawLook(lookPic(sh, 'idle', game.real * 5, q.d || 'crimson', q.o || 'gold'), fx, fy, G0.k); ctx.restore();
   const rx = F.x + F.w + 4, rw = C.x + C.w - 4 - rx, mx = rx + (rw >> 1); spr('past', 'five', Math.min(5, S.c), mx, F.y + (G0.k === 2 ? 62 : 46)); let y = F.y + (G0.k === 2 ? 70 : 52); text(`${S.c} OF ${PAST.candles}`, mx, y, S.c ? PAL.gold1 : PAL.blood0, { align: 'center' }); text('CANDLES LIT', mx, y + 11, S.c ? PAL.gold1 : PAL.blood0, { ...small, align: 'center' });
-  y = F.y + F.h + 5; const pen = q.p && RITE_BY[q.p], hn = HEROES[q.h] ? HEROES[q.h].name : '', say = (...a) => a.filter(Boolean).map((s) => titleWords(s, true)).join(', '), full = say(hn, q.lv ? `LEVEL ${q.lv}` : '', pen ? pen.name : ''), about = textW(full, 1, true) <= C.w - 18 ? full : say(hn, pen ? pen.name : ''); text(fitText(titleWords(q.n, true), C.w - 16), C.x + 9, y, PAL.gold1); text(fitText(about, C.w - 18, null, true), C.x + 9, y + 12, PAL.stone1, small); y += 23; goldRule(C.x + 8, y, C.w - 16, '190,130,255', false); y += 4;
+  y = F.y + F.h + 5; const pen = q.p && RITE_BY[q.p], hn = HEROES[q.h] ? HEROES[q.h].name : '', say = (...a) => a.filter(Boolean).map((s) => titleWords(s, true)).join(', '), full = say(hn, q.lv ? `LEVEL ${q.lv}` : '', pen ? pen.name : ''), about = textW(full, 1, true) <= C.w - 18 ? full : textW(say(hn, pen ? pen.name : ''), 1, true) <= C.w - 18 ? say(hn, pen ? pen.name : '') : say(pen ? pen.name : hn); text(fitText(titleWords(q.n, true), C.w - 16), C.x + 9, y, PAL.gold1); text(fitText(about, C.w - 18, null, true), C.x + 9, y + 12, PAL.stone1, small); y += 23; goldRule(C.x + 8, y, C.w - 16, '190,130,255', false); y += 4;
   for (const [s, c] of [['THEY COME IN WAVES UNTIL YOU FALL. YOU LOSE NOTHING, AND MORE WAVES PAY MORE.', PAL.cloth1], ['EACH VISIT BURNS A CANDLE. A WARDEN KILLED LIGHTS ONE.', PAL.stone1]]) { const ls = wrapW(s, C.w - 18, true); if (y + ls.length * 9 > L.btnA.y) break; for (const l of ls) { text(l, C.x + 9, y, c, small); y += 9; } y += 2; }
   invButton({ x: L.btnA.x, y: L.btnA.y, w: C.w - 12, h: L.btnA.h }, S.c ? 'GO DOWN' : 'NO CANDLES', PAL.gold3, S.c > 0);
 }
