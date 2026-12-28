@@ -24436,7 +24436,7 @@ const STAT_TIP = {
   hp: ['MAX HP', 'ADDS TO YOUR MAXIMUM HEALTH.'], dash: ['DASH RECHARGE', 'YOUR DASHES COME BACK FASTER.'],
   fervor: ['ZEAL GAIN', 'YOU BUILD ZEAL FASTER. ZEAL RAISES YOUR DAMAGE AND CHARGES YOUR RECKONING.'], gold: ['GOLD BONUS', 'EVERY COIN YOU PICK UP IS WORTH MORE.'],
   speed: ['MOVE SPEED', 'YOU MOVE FASTER. GEAR GIVES UP TO 40%.'], cdr: ['COOLDOWN REDUCTION', 'YOUR RITES RECHARGE FASTER, UP TO 50% IN ALL.'],
-  armor: ['ARMOR', 'YOU TAKE LESS DAMAGE FROM EVERY HIT, UP TO 60%.'], lok: ['HEAL ON KILL', 'EVERY KILL HEALS YOU FOR THIS MUCH.'],
+  armor: ['ARMOR', 'YOU TAKE LESS DAMAGE FROM EVERY HIT, UP TO 60%.'], lok: ['HEAL ON KILL', 'EVERY KILL HEALS YOU FOR THIS MUCH, UP TO 3% OF YOUR MAXIMUM HEALTH PER SECOND.'],
   gives: ['DAMAGE AND MAX HP', 'WHAT THIS PIECE ADDS THROUGH ITS SANCTITY. DEEPER STATIONS DROP PIECES THAT GIVE FAR MORE.'],
   hpTotal: ['HEALTH', 'YOUR MAXIMUM HEALTH, WITH EVERYTHING YOU WEAR AND HAVE LEARNED.'],
   sanct: ['SANCTITY', 'HOW STRONG YOU ARE: YOUR GEAR SANCTITY TIMES YOUR MIGHT, WHICH COUNTS ROLLS, SETS, ENCHANTS, HALLOWED POWERS, TALENTS, PASSIVES, RUBRICS AND THE CALLING. DEEPER STATIONS NEED MORE.'],
@@ -24743,7 +24743,8 @@ function renderInventory() {
   // every stat as a label and value, then the sets.
   const tipR = (game.inv.tipR = TIPS); // round 96: tap a stat for what it does
   const SHORT = { dmg: 'DAMAGE', crit: 'CRIT', hp: 'MAX HP', dash: 'DASH CD', fervor: 'ZEAL', gold: 'GOLD', speed: 'SPEED', cdr: 'RITE CD', armor: 'ARMOR', lok: 'HEAL/KILL' };
-  const stats = Object.keys(STAT).filter((k) => G[k]).map((k) => [SHORT[k], `+${G[k]}${STAT[k].pct ? '%' : ''}`, k]);
+  const worth = (k) => Object.values(SAVE.equip || {}).reduce((a, it) => a + (it ? it.stats.reduce((b, st) => b + (st[0] === k ? st[1] * pieceK(it) : 0), 0) : 0), 0) + Math.max(0, G[k] - (k === 'hp' ? G.hpRoll : G.lokRoll)) * Math.pow(G.power, 0.85); // what the rolls come to, as on the cards
+  const stats = Object.keys(STAT).filter((k) => G[k]).map((k) => [SHORT[k], `+${GROWS[k] ? (worth(k) >= 10000 ? `${num1(worth(k) / 1000)}K` : plainN(worth(k))) : G[k]}${STAT[k].pct ? '%' : ''}`, k]);
   const setL = [...Object.entries(G.sets).filter(([, n]) => n >= 2).map(([id, n]) => `${VSETS[id].name.replace(/^THE /, '')} ${n}`), ...Object.entries(G.wsets).filter(([, n]) => n >= 2).map(([id]) => `ARMS: ${VSETS[id].name.replace(/^THE /, '')}`)];
   const sy = D.y + 150, bot = L.y0 + L.ph - 6, small = { small: true, outline: null }, cw = Math.floor((D.w - 6) / 2);
   parchment(D.x - 4, sy - 3, D.w + 8, bot - (sy - 4), { torn: 3, seed: 11, folds: false });
