@@ -10,7 +10,7 @@ things already built.** (The owner's standing request;
 see "The owner's preferences".) When the owner answers with numbers
 ("1, 2, 5" or "All"), they mean those suggestions from the last reply.
 
-**The ten polish-only rounds (219 to 228) are over.** New things may be suggested again (a list waits under "Rounds 219 to 228" below).
+**Polish only, from build 243 on.** The owner: nothing new until they say so; polish what is there and get the game's state perfect. All 5 suggestions of a reply revisit things already built.
 **Round 232 added the fourth class, the Bloodsmith** (id `smith`; design in `docs/BLOODSMITH.md`, code notes in `CLAUDE.md` under round 232). Everything in
 its table is in. The owner has not played it yet: expect wishes about how it feels, its cost of health, and its strength against the other classes.
 **Round 233** gave the Bloodsmith a story of three quests, levelled the full sets of all four classes and searched the best builds again, redrew the class with a greatsword and added a portal home on the pause screen. **The owner asked not to be
