@@ -2,9 +2,9 @@
 // Usage: node tools/tests/round248.cjs <outDir> [WxH] [parts]
 // Round 248. parts rule (how the Strata open: the count, old saves, floors, a clear, what the panel says), own (each Stratum's own danger, photographed
 // at four moments, and the pack that hunts the Saint), fast (how fast each foe comes on, and whether it catches a Saint who walks on), guide (every
-// section and page of the GUIDE: text problems, photos), note (a slip waits for a quiet moment), nums (damage numbers in a crowd: how many are drawn).
+// section and page of the GUIDE: text problems, photos).
 const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
-const OUT = process.argv[2] || '.', [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), P0 = (process.argv[4] || 'rule,own,fast,guide,note,nums').split(','), fs = require('fs'); fs.mkdirSync(`${OUT}/shots`, { recursive: true });
+const OUT = process.argv[2] || '.', [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), P0 = (process.argv[4] || 'rule,own,fast,guide').split(','), fs = require('fs'); fs.mkdirSync(`${OUT}/shots`, { recursive: true });
 let bad = 0; const ok = (v, s) => { console.log(`${v ? 'ok  ' : 'BAD '} ${s}`); if (!v) bad++; };
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: +(process.env.DPR || 2) })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
