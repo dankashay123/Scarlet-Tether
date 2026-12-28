@@ -3,6 +3,7 @@
 // The auto pilot plays each set (six pieces, arms, that set's rites, gear of the Station, level 60, nine Wounds drawn from the seed) for so many
 // game seconds on real maps, then stands alone with each Warden. Per set: kills a second, share of health lost to foes a minute, how
 // often it would have died, share of the time in a Reckoning, middle health, seconds a Warden takes (deaths), and what did the damage.
+// SETS=best (round 248): the strongest whole build of the class (BEST in index.html).
 // WALK=1 (round 248): it never dashes, as a player who does not see the blow coming.
 // STRATUM=2..5 (round 248): in that stratum, with its own rules; the toll's length and the floor's share of the health lost are shown.
 // TALK=1 (round 247): the Station's own Saint level with its talents spent at random and four passives; STORY=9 meets the Warden as that chapter does.
@@ -16,11 +17,11 @@ const HERO = process.env.HERO || 'saint', ST = +(process.env.STATION || 12), SEC
   for (const set of sets) { const R = [], W = [];
     for (const seed of SEEDS) for (const wid of [null, ...WD]) { const r = await p.evaluate(`(${((set, seed, st, wid, secs, gst) => {
       let z = 991 * seed + 7; Math.random = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 4294967296; };
-      const own = (s) => (riteList(s).find((q) => q.set === (set === 'none' ? VSET_START() : set)) || riteList(s)[0]).id; function VSET_START() { return starterSet(); }
+      const own = (s) => (riteList(s).find((q) => q.set === (VSETS[set] ? set : VSET_START())) || riteList(s)[0]).id; function VSET_START() { return starterSet(); }
       SAVE.riteGot = NORITE ? {} : { blossom: 1, shearing: 1, swarm: 1, deeproots: 1 }; SAVE.cleared = st - 1; SAVE.lvl = 60; SAVE.talents = {}; SAVE.passives = []; for (const sl of SLOT_ORDER) SAVE.equip[sl] = makeItem(sl, 2, 'X', undefined, gst);
-      if (set !== 'none') { for (const sl of VSETS[set].slots.slice(0, 6)) { const it = makeItem(sl, 4, 'X', undefined, gst); it.set = set; SAVE.equip[sl] = it; } for (const sl of ['bow', 'quiver']) SAVE.equip[sl] = armsItem(set, sl, gst); }
+      if (VSETS[set]) { for (const sl of VSETS[set].slots.slice(0, 6)) { const it = makeItem(sl, 4, 'X', undefined, gst); it.set = set; SAVE.equip[sl] = it; } for (const sl of ['bow', 'quiver']) SAVE.equip[sl] = armsItem(set, sl, gst); }
       if (window.TALK) { SAVE.lvl = Math.min(100, Math.round(st * 2.6)); const N = TALENT_TREES.flatMap((T) => T.nodes); for (let g = 0; talPts() > 0 && g < 900; g++) { const O = N.filter((n) => (SAVE.talents[n.id] || 0) < n.max && talOpen(n)); if (!O.length) break; const n = O[Math.floor(Math.random() * O.length)]; SAVE.talents[n.id] = (SAVE.talents[n.id] || 0) + 1; } SAVE.passives = myPass().filter((q) => !q.stat).slice(0, 4).map((q) => q.id); }
-      const R0 = { m1: own('m1'), m2: own('m2'), pen: own('pen') }; SAVE[{ saint: 'rites', mendicant: 'mrites', anchoress: 'arites', smith: 'srites' }[heroId()]] = R0;
+      const R0 = { m1: own('m1'), m2: own('m2'), pen: own('pen') }; SAVE[{ saint: 'rites', mendicant: 'mrites', anchoress: 'arites', smith: 'srites' }[heroId()]] = R0; if (set === 'best') { bestWear(BEST[heroId()]); SAVE.cleared = st - 1; }
       game.nextDiff = st - 1; game.nextStratum = window.STRK || 1; game.nextOmens = []; game.nextSeed = 40 + seed; game.nextMap = 'open'; if (wid) game.nextArena = wid; newRun(); tut.on = false; SAVE.autoW = { on: true, off: 2, def: 2, util: 0 }; game.run.auto = true; game.state = 'play';
       game.run.level = 10; game.run.xpBase = 1e15; for (let i = 0; i < 9; i++) { const L = WOUNDS.filter((w) => !w.mythic && !w.rite && (!w.hero || w.hero === heroId())), w = L[Math.floor(Math.random() * L.length)]; game.run.wounds[w.id] = Math.min(w.max, (game.run.wounds[w.id] || 0) + 1); } applyGear(true); const P = player; P.hp = P.maxHp; let e = null;
       if (wid && window.STORYK != null) game.run.story = STORYK;
