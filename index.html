@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '245';
+const BUILD = '246';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,13 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '246': ['FIGHTS ARE EASIER TO SEE. SPARKS AND GLOWS NO LONGER BURN A CROWD OUT TO WHITE, WITH OR WITHOUT A SKIN.',
+    'THE SAINT\'S BOLTS PUNCH THROUGH WHAT THEY HIT, AND THE CROSSBOW STAYS IN SIGHT WHEN IT FIRES.',
+    'EVERY WAVE OF THE TIDE-BISHOP HAS A GAP YOU CAN WALK THROUGH. A PEAL OF THE BELLWRIGHT HITS YOU ONCE, NOT SEVERAL TIMES.',
+    'A SAVED-UP ULTIMATE NO LONGER KILLS A WARDEN IN A SECOND OR TWO.',
+    'CHAPTERS 6 TO 10 ARE HARDER: THEY PLAY CLOSER TO YOUR DEEPEST STATION. THE LAST ONE IS JUST UNDER IT.',
+    'BLOODSMITH: A FULL SURGE STAYS UNTIL YOU USE IT. THE HEARTWOOD SET NO LONGER MAKES YOU IMMUNE TO THE BELLWRIGHT\'S RINGS.',
+    'LONG CARDS IN THE CODEX TURN OVER. THEY USED TO LOSE THEIR LAST LINES ON SMALL PHONES.'],
   '245': ["EVERY RITE OF THE VESPER HAS A SHAPE OF ITS OWN: CUTS, WIRES, KNIVES AROUND THE WAIST. THE ANCHORESS AND THE SAINT GOT THE SAME WORK WHERE A RITE WAS HARD TO SEE.",
     'CASTING NO LONGER COVERS YOU IN WHITE AND YELLOW LIGHT, ULTIMATES INCLUDED.',
     'BLADES LEAVE A CUT WHERE THEY HIT, NOT A GOLDEN STAR.',
@@ -3929,8 +3936,8 @@ function lastOk(e) { const R0 = game.run; if (!e.boss || e !== game.warden || e.
 // Round 246: an ultimate saved up in the crowd killed a Warden in two or three seconds, before its first attack. Of what goes past `burst` of its
 // health in a second it feels only `over`; a Saint well above what the Station asks for is held back less (the square of how far). Not in the yard.
 function wardenFeels(e, dmg) {
-  if (game.yard || tut.on || e.last || !(dmg > 0)) return dmg; if (e.burstK == null) e.burstK = game.run && game.run.region ? 1 : Math.max(1, (playerSanctity() / stationNeed(game.run ? game.run.diff : 0)) ** 2);
-  const max = e.maxHp * WARDEN.burst * e.burstK; e.feltV = Math.min(max, (e.feltV ?? max) + (game.time - (e.feltT ?? game.time)) * max); e.feltT = game.time; const d = Math.min(dmg, e.feltV); e.feltV -= d; return d + (dmg - d) * WARDEN.over;
+  if (game.yard || tut.on || e.last || !(dmg > 0)) return dmg; if (e.burstK == null) e.burstK = game.run && (game.run.region || game.run.story != null) ? 1 : Math.max(1, (playerSanctity() / stationNeed(game.run ? game.run.diff : 0)) ** 2);
+  const max = e.maxHp * WARDEN.burst * e.burstK; e.feltV = Math.min(max, (e.feltV ?? max) + (game.time - (e.feltT ?? game.time)) * max); e.feltT = game.time; const d = Math.min(dmg, e.feltV); e.feltV -= d; return d + (dmg - d) * (game.run && game.run.story != null ? 0.01 : WARDEN.over); // a chapter's Warden is met far stronger than it: it still gets to say its lines
 }
 function lastTake(e, dmg) {
   dmg = wardenFeels(e, dmg);
@@ -8889,8 +8896,12 @@ function renderCodex() {
   const lines = (q.seen ? q.lines : [q.hint || ['KILL ONE TO ADD IT TO THE CODEX.', 'KILL THIS WARDEN TO EARN ITS TROPHY.', 'FIND ANY PIECE OF THIS SET TO ADD IT.', 'FIND THIS PIECE TO ADD IT.', 'TAKE THIS WOUND ON A LEVEL-UP TO ADD IT.', 'FIND A RUBRIC FOR THIS RITE TO ADD IT. ELITES AND WARDENS RARELY DROP THEM.'][K.sec]]).filter(Boolean).map((ln) => wrapW(ln, C.w - 18, true)), room = foot - (K.goBtn ? 24 : 0), need = lines.reduce((a, l) => a + l.length * 10 + 3, 0), art = q.seen && q.art;
   // The plate: the thing itself in an arch over the words, where the leaf has room for it.
   const ph = Math.min(K.sec < 2 ? 96 : 62, room - ty - need - (art ? 60 : 0) - 8); if (known && ph >= 44 && K.sec !== 4 && K.sec !== 6 && K.sec !== 8 && !(art && K.sec > 1)) { codexPlate(K.sec, q, C.x + 8, ty, C.w - 18, ph); ty += ph + 7; }
-  for (const ln of lines) { for (const l of ln) { if (ty > room - 9) break; text(l, C.x + 8, ty, q.seen ? INK.line : INK.soft, small); ty += 10; } ty += 3; }
-  if (art && room - ty > 46) q.art(C.x + C.w / 2, room - 2, room - 2 - ty > 104 ? 2 : 1); // twice the size when the lines leave room
+  // Round 246: a card longer than its leaf turns over (a tap on it) where it used to lose its last lines.
+  const leaves = [[]]; K.leafR = null; if (need <= room - ty + 3) leaves[0] = lines; else { let y = ty; for (const ln of lines) { if (y > ty && y + ln.length * 10 > room - 14) { leaves.push([]); y = ty; } leaves[leaves.length - 1].push(ln); y += ln.length * 10 + 3; } }
+  if (K.leafOf !== q.id) { K.leafOf = q.id; K.leaf = 0; } const lf = K.leaf % leaves.length;
+  if (leaves.length > 1) { const w = `${lf + 1} / ${leaves.length}`; K.leafR = { x: C.x, y: C.y, w: C.w, h: room - C.y }; text(lf + 1 < leaves.length ? 'TURN OVER' : 'BACK', C.x + 8, room - 9, INK.red, small); text(w, C.x + C.w - 10 - textW(w, 1, true), room - 9, INK.soft, small); }
+  for (const ln of leaves[lf]) { for (const l of ln) { if (ty > room - 9) break; text(l, C.x + 8, ty, q.seen ? INK.line : INK.soft, small); ty += 10; } ty += 3; }
+  { const low = leaves.length > 1 ? room - 14 : room - 2; if (art && lf === leaves.length - 1 && low - ty > 44) q.art(C.x + C.w / 2, low, low - ty > 104 ? 2 : 1); } // twice the size when the lines leave room
 }
 // A picture's frame on the leaf: ink, a gilt or coloured line and the dark behind it; an empty one is only sketched.
 const bookCell = (n, rgb, on) => hudPic(`bc|${n}|${rgb}|${on}`, n + 2, n + 3, (R) => { const w = n + 2; if (on) { R(0, 0, w, w, INK.red); R(1, 1, w - 2, w - 2, '#ffd155'); } else if (rgb) R(1, 2, w - 1, w, 'rgba(43,26,28,0.3)');
@@ -8899,7 +8910,7 @@ const bookCell = (n, rgb, on) => hudPic(`bc|${n}|${rgb}|${on}`, n + 2, n + 3, (R
   for (let y = 5; y < w - 5; y++) for (let x = 5; x < w - 5; x++) if ((x + y) % 5 === 0) R(x, y, 1, 1, 'rgba(90,64,56,0.3)'); });
 // The mark at the foot of an unread leaf: the Choir's nailed ring in faint ink.
 const bookCross = () => hudPic('bookcross', 47, 76, (R) => { const c = 'rgba(90,64,56,0.42)', d = 'rgba(90,64,56,0.2)'; for (let y = 0; y < 76; y++) for (let x = 0; x < 47; x++) { const X = Math.abs(x - 23), r = Math.hypot(X, y - 30); if (Math.abs(r - 20) < 1 || Math.abs(r - 16) < 0.6) R(x, y, 1, 1, c); else if (r < 16 && (X + y) % 4 === 0) R(x, y, 1, 1, d); if (y >= 2 && y < 74 && X <= (y < 6 ? 4 : y < 9 ? 2 : Math.max(0, 1.6 - (y - 60) / 9))) R(x, y, 1, 1, c); } });
-const HEAD_AT = { risen: [0, 9], bogHound: [-14, 3, 2], crawler: [-13, 0, 1], gravewarden: [0, 14], naveEel: [-32, 0, 2], gleaner: [-16, 9, 2], colossus: [-16, 8, 2], seraph: [0, 14], golem: [-7, 2], thrice: [0, 14], abbess: [-6, 8], titan: [-4, 16], manymouthed: [4, 12, 3], leviathan: [-36, 8], inquisitor: [-3, 22, 2], effigy: [-4, 12], thirteenth: [-14, 12, 2], gibbeted: [0, 8], eelkeeper: [0, 16, 8], fieldhand: [-4, 12, 9], saltbride: [-8, 12], bookbinder: [-8, 9], dredger: [-26, 6], skater: [-8, 0], bargekeeper: [0, 16, 10], unnamed: [-6, 7], lastsweep: [-18, 6], seamstress: [0, 14], tideBishop: [-5, 32], organist: [-16, 46], ossuarch: [0, 26], ashWidow: [-6, 10], doorkeeper: [-8, 0], hollowSaint: [-3, 22], pruner: [0, 24], tallyman: [-6, 10], bellwright: [-16, 6], candlemass: [0, 18], cardinal: [-8, 28], charnelKing: [-8, 16], ladyOfNails: [0, 23], knight: [0, 0, 8], collector: [0, 0, 17], motherwax: [-4, 0, 14], bishop: [0, 0, 17], choirboy: [0, 0, 9], gravedigger: [0, 0, 9], cantor: [0, 0, 14], lostSaint: [0, 0, 9], abbot: [2, 0, 10], beekeeper: [0, 0, 7], tiedOne: [0, 0, 16], cherub: [0, 0, 8], barrowDead: [0, 0, 8], wisp: [0, 0, 2], flagellant: [2, 0, 7], bellringer: [-5, 0, 3], jailer: [0, 0, 2], cinderMoth: [0, 0, 2], windfall: [0, 0, 4], redwasp: [-3, 15, 0], mourner: [-1, 0, -2], siltWretch: [-4, 0, 6], husk: [0, 0, 4], picker: [0, 0, 8], acolyte: [-1, 0, 8], mourn_moor: [-2, 32, 0], mourn_fen: [-2, 32, 0], mourn_ash: [-2, 32, 0], mourn_salt: [-2, 32, 0], mourn_isle: [-2, 32, 0], mourn_port: [-2, 32, 0], firstTree: [0, 2] }; // round 245: how far a figure moves left and up in a small niche, so that its head shows
+const HEAD_AT = { risen: [0, 9], bogHound: [-14, 3, 2], crawler: [-13, 0, 1], gravewarden: [0, 14], naveEel: [-32, 0, 2], gleaner: [-16, 9, 2], colossus: [-16, 8, 2], seraph: [0, 14], golem: [-7, 2], thrice: [0, 14], abbess: [-6, 8], titan: [-4, 16], manymouthed: [4, 12, 3], leviathan: [-36, 8], inquisitor: [-3, 22, 2], effigy: [-4, 12], thirteenth: [-14, 12, 2], gibbeted: [0, 8], eelkeeper: [0, 16, 8], fieldhand: [-4, 12, 9], saltbride: [-8, 12], bookbinder: [-8, 9], dredger: [-26, 6], skater: [-8, 0], bargekeeper: [0, 16, 10], unnamed: [-6, 7], lastsweep: [-18, 6], seamstress: [0, 14], tideBishop: [-14, 40], organist: [-16, 46], ossuarch: [0, 26], ashWidow: [-6, 10], doorkeeper: [-8, 0], hollowSaint: [-3, 22], pruner: [0, 24], tallyman: [-6, 10], bellwright: [-16, 6], candlemass: [0, 18], cardinal: [-8, 28], charnelKing: [-8, 16], ladyOfNails: [0, 23], knight: [0, 0, 8], collector: [0, 0, 17], motherwax: [-4, 0, 14], bishop: [0, 0, 17], choirboy: [0, 0, 9], gravedigger: [0, 0, 9], cantor: [0, 0, 14], lostSaint: [0, 0, 9], abbot: [2, 0, 10], beekeeper: [0, 0, 7], tiedOne: [0, 0, 16], cherub: [0, 0, 8], barrowDead: [0, 0, 8], wisp: [0, 0, 2], flagellant: [2, 0, 7], bellringer: [-5, 0, 3], jailer: [0, 0, 2], cinderMoth: [0, 0, 2], windfall: [0, 0, 4], redwasp: [-3, 15, 0], mourner: [-1, 0, -2], siltWretch: [-4, 0, 6], husk: [0, 0, 4], picker: [0, 0, 8], acolyte: [-1, 0, 8], mourn_moor: [-2, 32, 0], mourn_fen: [-2, 32, 0], mourn_ash: [-2, 32, 0], mourn_salt: [-2, 32, 0], mourn_isle: [-2, 32, 0], mourn_port: [-2, 32, 0], firstTree: [0, 2] }; // round 245: how far a figure moves left and up in a small niche, so that its head shows
 // One foe in a small niche: whole if it fits, else from the head down.
 function nicheFoe(id, x, y, w, h, mid) {
   const d = MON[id], A = SPR[d.sheet] && SPR[d.sheet].anims[d.walk]; if (!A) return;
@@ -8921,6 +8932,7 @@ function codexTap(x, y) {
   if (K.goBtn && K.goBtn.read != null && inRect(K.goBtn, x, y)) { const C = STORY[K.goBtn.read]; sfx('tap'); playScene([...C.note.map((t) => ['note', t]), ...C.spawn.map((t) => [C.warden, t]), ...C.death.map((t) => [C.warden, t])], () => { game.state = 'codex'; }); if (game.dialog) game.dialog.noteName = C.find; return; } // round 184: WORDS
   if (K.goBtn && K.goBtn.mark && inRect(K.goBtn, x, y)) { wMarkNext(K.goBtn.mark); return; } // round 210
   if (K.goBtn && inRect(K.goBtn, x, y)) { const rg = K.goBtn.rg; codexClearPage(); game.state = 'play'; sfx('tap'); travelRegion(rg); return; } // round 174: TAKE ME THERE
+  if (K.leafR && K.sel >= 0 && inRect(K.leafR, x, y)) { K.leaf++; sfx('page', { vol: 0.5 }); return; }
   const n = Math.min(L.per, L.list.length - K.page * L.per);
   for (let j = 0; j < n; j++) if (inRect(L.cell(j), x, y)) { K.sel = K.page * L.per + j; sfx('tap', { vol: 0.5, rate: 1.2 }); return; }
 }
@@ -11171,9 +11183,9 @@ const STORY = [
 // Story runs never clear a Station, so a cleared Station (an older character, or the dev menu) means the story is done.
 function storyN() { if (SAVE.story == null || ((SAVE.cleared ?? -1) >= 0 && SAVE.story < STORY_MAIN)) { SAVE.story = (SAVE.cleared ?? -1) >= 0 || (SAVE.story == null && (SAVE.descents || 0) > 0) ? Math.max(SAVE.story || 0, STORY_MAIN) : SAVE.story || 0; persist(); } return SAVE.story; }
 const STORY_MAIN = 5; // round 174: the first five chapters are the story the Stations wait for; THE LANTERN CHAPEL comes after
-// Round 207: the first five chapters are fought at Station I. The later ones follow the Saint, ten Stations under the deepest one cleared, so the last Wardens are a fight.
+// The first five chapters play at CH_ST. The later ones follow the Saint, up to the last Warden just under the deepest Station cleared, so that each is a fight.
 const CH_ST = [0, 0, 1, 2, 2]; // round 244: the story's own Stations, so it keeps up with what the Saint wears by then (all five were at Station I)
-const chDiff = (k) => (k < STORY_MAIN ? CH_ST[k] : Math.max(2, Math.min(DIFF.length - 1, (SAVE.cleared ?? 0) - 9)));
+const chDiff = (k) => (k < STORY_MAIN ? CH_ST[k] : Math.max(2, Math.min(DIFF.length - 1, (SAVE.cleared ?? 0) - [4, 4, 3, 2, 1][Math.min(4, k - STORY_MAIN)]))); // round 246: 6 and 7 play five Stations under the next one, 10 just under it (nine under left the last Wardens no chance to speak)
 const storyDone = () => storyN() >= STORY_MAIN;
 const storyRun = () => game.scene === 'wound' && game.run && game.run.story != null;
 // A scene: lines of [speaker, text], played one after another; then() runs when the last one closes.
@@ -14321,7 +14333,7 @@ function updateHazards(dt) {
       if (h.wait > 0) { h.wait -= dt; continue; }
       h.R += h.speed * dt;
       const dd = Math.hypot(px - h.x, (py - h.y) / 0.6);
-      if (!h.hit && Math.abs(dd - h.R) < 7 && !inOpen(h, px, py)) { h.hit = true; if (h.root && (player.ringT || 0) > game.time) continue; /* round 243: whoever a ring holds fast is spared by the rest of the peal */ if (h.root && !(player.iframes > 0)) player.ringT = game.time + Math.max(1, h.root + 0.5); const was = player.hp; damagePlayer(h.src, h.dmg, [[px, py]], 'ring'); if (h.root && player.hp < was) player.rootT = h.root; if (h.slow && player.hp < was) player.slowT = h.slow; }
+      if (!h.hit && Math.abs(dd - h.R) < 7 && !inOpen(h, px, py)) { h.hit = true; if (h.root && (player.pealT || 0) > game.time) continue; /* round 243: whoever a ring holds fast is spared by the rest of the peal */ if (h.root && !(player.iframes > 0)) player.pealT = game.time + Math.max(1.5, h.root + 0.5); const was = player.hp; damagePlayer(h.src, h.dmg, [[px, py]], 'ring'); if (h.root && player.hp < was) player.rootT = h.root; if (h.slow && player.hp < was) player.slowT = h.slow; }
       if (h.R > h.max || h.R < (h.min || 0)) h.dead = true;
     } else if (h.kind === 'quill') { // it writes where the Saint has just been
       const u = Math.min(1, dt * 10), at = h.last || [px, py]; h.x += (at[0] - h.x) * u; h.y += (at[1] - h.y) * u; if (h.src.dead) h.dead = true;
@@ -15621,9 +15633,9 @@ function drawPfxGlow() {
   for (const f of pfx) { if (f.t < 0) continue;
     const k = f.t / f.max, R = dimR(f.ramp);
     if (f.kind === 'muzzle') glowRGB(f.x, f.y, 11 * (1 - k), R[2], 0.4); if (f.kind === 'punch' && f.big) glowRGB(f.x + Math.cos(f.a) * f.w * 0.5, f.y + Math.sin(f.a) * f.w * 0.5, 16 * (1 - k), R[2], 0.4);
-    if (f.kind === 'hit' && !f.small) glowRGB(f.x, f.y, (f.crit ? 24 : 12) * (1 - k), R[2], f.crit ? 0.55 : 0.35);
+    if (f.kind === 'hit' && !f.small) glowRGB(f.x, f.y, (f.crit ? 17 : 10) * (1 - k), R[2], f.crit ? 0.35 : 0.25);
     if (f.kind === 'blood' && k < 0.7) glowRGB(f.x + Math.cos(f.a) * f.r * 0.8, f.y + Math.sin(f.a) * f.r * 0.5, (18 + f.th * 0.6) * (1 - k), R[3], 0.35);
-    if (f.kind === 'smear' && k < 0.7) glowRGB(f.x + Math.cos(f.a) * f.r * 0.8, f.y + Math.sin(f.a) * f.r * 0.5, 22 * (1 - k), R[2], 0.45);
+    if (f.kind === 'smear' && k < 0.7) glowRGB(f.x + Math.cos(f.a) * f.r * 0.8, f.y + Math.sin(f.a) * f.r * 0.5, 16 * (1 - k), R[2], 0.28);
     if (f.kind === 'quake' && k < 0.5) glowRGB(f.x, f.y, 24 * (1 - k * 2), R[Math.min(3, R.length - 1)], 0.35);
     if (f.kind === 'rune') glowRGB(f.x, f.y - f.r * 0.1, f.r * 1.1 * (1 - k), R[2], 0.16);
     if (f.kind === 'beam') glowRGB(f.x, f.y - 40, 32 * (1 - k), R[1], 0.35);
@@ -17381,7 +17393,7 @@ function boltStrike(b, e) {
   if (b.crit && ench('stormlink')) for (const o of nearestFoes(e.x, e.y, 4, 90).filter((q) => q !== e && !q.dead).slice(0, E2('stormlink', 1, 2))) { hurtEnemy(o, raw * E2('stormlink', 0.5, 0.75), false, 0, 0, 20, { status: true, color: PAL.holy0 }); (game.zaps = game.zaps || []).push({ x0: e.x, y0: e.y - e.hy, x1: o.x, y1: o.y - o.hy, t: 0 }); }
   if (pas('kindling') && rng() < 0.1) e.burn = Math.max(e.burn || 0, T.thurible.burn.time);
   boltArms(b, e);
-  if (wskin()) sparks(b.x, b.y, PAL[boltFx().spark], 2);
+  if (wskin() && parts.length < 40) sparks(b.x, b.y, PAL[boltFx().spark], 1);
   if (!LOWFX && looks().bolt === 'pages' && Math.random() < 0.5) vemit(b.x, e.y - (e.hy || 10), { n: 2, ramp: 'bone', sp: 34, up: 40, life: 0.9, grav: 70, size: 2, spread: 5, glow: 0 }); // round 199
   if (sb('nails', 4)) { player.nails = Math.min(50, (player.nails || 0) + 1); player.nailT = game.time; }
   if (b.crit) { onWoundCrit(e); if (sb('choir', 2)) addFervor(1.5); }
@@ -17473,7 +17485,7 @@ function updateStatus(e, dt) {
   if (e.burn > 0) {
     // Round 92: the Veiled Lantern's fire burns for a share of the shard hit that lit it (e.lampDps).
     e.burn -= dt; { const was = HIT_RITE; HIT_RITE = e.burnRite || null; statusTick(e, 'burnAcc', (T.thurible.burn.dps + (e.lampDps || 0)) * (e.hotBurn ? 1.5 : 1), dt, PAL.ember1, 'burn'); HIT_RITE = was; } if (e.burn <= 0) { e.hotBurn = false; e.lampDps = 0; }
-    if (rng() < dt * 10) parts.push({ kind: 'spark', x: e.x + rand(-4, 4), y: e.y - rand(4, 20), z: 0, vx: 0, vy: -24, vz: 0, c: pick([PAL.ember0, PAL.ember1]), life: 0.35 });
+    if (rng() < dt * 10 && (parts.length < 60 || Math.random() < 0.35)) parts.push({ kind: 'spark', x: e.x + rand(-4, 4), y: e.y - rand(4, 20), z: 0, vx: 0, vy: -24, vz: 0, c: pick([PAL.ember0, PAL.ember1]), life: 0.35 });
   }
   if ((e.venT || 0) > game.time) { shareTick(e, 'venAcc', e.venK, dt, PAL.moss1 || '#7fd66a', 'venom'); if (!LOWFX && rng() < dt * 3) vemit(e.x + rand(-e.r, e.r), e.y - rand(4, e.hy * 2), { n: 1, ramp: 'life', sp: 6, up: 6, life: 0.5, grav: 120, size: 2, glow: 2 }); } // round 239, the Viper's Fang
   if (sb('gaol', 4) && (e.fetT || 0) > game.time && e.fet > 0 && !e.boss && player) { const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy); if (d > 26 && d < SETK.gaolR + 30) { e.kx = (e.kx || 0) + dx / d * 75 * dt * e.fet; e.ky = (e.ky || 0) + dy / d * 75 * dt * e.fet; } } // the Gaoler's Keys drag fettered foes in
@@ -17883,7 +17895,7 @@ function petFull(id, r = [0, 1, 2, 3, 4]) { SAVE.petD ||= {}; SAVE.petD[id] = { 
 const PETF = { x: 0, y: 0, face: 1, t: 0, on: false, moving: false };
 function updatePets(dt) {
   const id = petShown(), p = player; if (!p) return;
-  { const ps = pskin(); if (ps && p.hp > 0 && (p.auraT = (p.auraT || 0) - dt) <= 0) { p.auraT = LOWFX ? 0.5 : 0.16; const P = PSKIN_BY[ps]; // round 117: motes rise through a premium skin's aura
+  { const ps = pskin(); if (ps && p.hp > 0 && (p.auraT = (p.auraT || 0) - dt) <= 0) { p.auraT = LOWFX ? 0.5 : (p.auraK ?? 1) < 0.7 ? 0.6 : 0.16; const P = PSKIN_BY[ps]; // round 117: motes rise through a premium skin's aura
       vemit(p.x + rand(-13, 13), p.y - rand(0, 8), { n: 1, ramp: P.ramp === 'psy' ? PSY_RAMPS[Math.floor(Math.random() * 7)] : P.ramp, sp: 6, up: rand(24, 44), life: 0.8, size: 2, glow: 4 }); } }
   if (id) {
     const tx = p.x - p.face * 20, ty = p.y + 5; if (!PETF.on || Math.hypot(tx - PETF.x, ty - PETF.y) > 160) { PETF.x = tx; PETF.y = ty; PETF.on = true; }
@@ -20712,7 +20724,7 @@ function render() {
     } else glowRGB(l.x, l.y, l.r * 0.45 + fl, LIGHT_RGB[l.c], 0.22);
   }
   glow(player.x, player.y - 54, 20, 'rgba(255,209,85,0.25)');
-  if (game.scene === 'wound' && lanternLit()) { const fl = Math.sin(game.real * 7) * 3; glow(player.x + 10, player.y - 26, 70 + fl, 'rgba(255,209,85,0.16)'); glow(player.x + 10, player.y - 26, 14 + fl * 0.3, 'rgba(255,233,160,0.45)'); } // round 175: Osanne's lantern
+  if (game.scene === 'wound' && lanternLit()) { const fl = Math.sin(game.real * 7) * 3; glow(player.x + 10, player.y - 26, 70 + fl, 'rgba(255,209,85,0.16)'); glow(player.x + 10, player.y - 26, 11 + fl * 0.3, 'rgba(255,233,160,0.26)'); } // round 175: Osanne's lantern
   if (game.scene === 'wound' && room.lamp) { const a = game.real * 0.45, L0 = room.lamp; for (let k = 1; k <= 7; k++) glowRGB(L0.x + Math.cos(a) * k * 42, L0.y + Math.sin(a) * k * 22, 22 + k * 7, '255,233,160', 0.13 - k * 0.012); glow(L0.x, L0.y, 40, 'rgba(255,209,85,0.35)'); } // round 175: the chapel's lamp sweeping the cliff
   if (game.scene === 'wound') {
     drawDropGlow(); if (game.scene === 'wound' && room.region) drawShafts(cx, cy); drawAmbientGlow(cx, cy); drawLootBeams(cx, cy); // additive, over the darkness
@@ -20726,15 +20738,15 @@ function render() {
   drawFloatBowGlow(); drawSwingGlow(); drawVDaggerGlow(); drawPfxGlow(); if (game.scene === 'town') drawTapers(cx, cy, true); drawRelicGlow(); gemRing(false, true); candleRing(false, true); drawGraft('lit');
   if (game.scene === 'wound') { drawSkillsGlow(); drawGlassGlow(); if (isSmith()) safe('smithGlow', drawSmithGlow); }
   glowVparts();
-  const BF = boltFx();
+  const BF = boltFx(), shardGl = pskin() ? FXR[shardRamp()][2] : null;
   for (const b of bolts) {
-    if (b.shard) { glowRGB(b.x, b.y, b.crit ? 12 : 8, '150,215,255', b.crit ? 0.4 : 0.25); continue; } // round 77: no line behind a shard, only a soft ice glow
+    if (b.shard) { glowRGB(b.x, b.y, b.crit ? 11 : 8, pskin() ? shardGl : '150,215,255', b.crit ? 0.32 : 0.22); continue; } // round 77: no line behind a shard, only a soft ice glow
     const c = b.crit ? BF.crit : BF.trail;
     ctx.strokeStyle = `rgba(${c},${b.crit ? 0.8 : 0.55})`; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(b.x, b.y); for (const [x, y] of b.trail) ctx.lineTo(x, y); ctx.stroke();
     glowRGB(b.x, b.y, b.crit ? 14 : 9, c, b.crit ? 0.6 : 0.35);
   }
-  for (const p of parts) if (p.kind === 'spark' && onScreen(p.x, p.y, cx, cy, 6)) glow(p.x, p.y, 4, 'rgba(255,192,74,0.5)');
+  { let n = 0; for (const p of parts) if (p.kind === 'spark') n++; const a = Math.min(0.4, 5 / Math.max(1, n)); /* round 246: many sparks share one light, or a crowd burns out to white */ for (const p of parts) if (p.kind === 'spark' && onScreen(p.x, p.y, cx, cy, 6)) glowRGB(p.x, p.y, 4, '255,192,74', a); }
   for (const f of fxs) if (f.anim === 'impact' && !f.small) glow(f.x, f.y, 18 * (1 - f.t * f.fps / f.n), 'rgba(255,209,85,0.35)');
   if (game.aim && game.aim.on && game.state === 'play') renderAim();
   for (const r of rings) {
@@ -21046,9 +21058,10 @@ function drawShard(s, i) {
 // Round 117: a premium skin's aura: two pixel rings turning at the feet, in its colours.
 function drawSkinAura(p) {
   const ps = pskin(); if (!ps || p.hp <= 0) return; const P = PSKIN_BY[ps], t = game.real;
-  ctx.fillStyle = `rgba(${pskinRamp(P)[3]},0.16)`; ctx.beginPath(); ctx.ellipse(Math.round(p.x), Math.round(p.y + 1), 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+  const busy = enemies.length && nearestFoes(p.x, p.y, 5, 110).length >= 4 ? 0.45 : 1; p.auraK = (p.auraK ?? 1) + (busy - (p.auraK ?? 1)) * 0.06; /* round 246: the rings step back in a fight */ ctx.save(); ctx.globalAlpha *= p.auraK; ctx.fillStyle = `rgba(${pskinRamp(P)[3]},0.16)`; ctx.beginPath(); ctx.ellipse(Math.round(p.x), Math.round(p.y + 1), 16, 7, 0, 0, Math.PI * 2); ctx.fill();
   pxRing(p.x, p.y + 1, 16 + Math.sin(t * 2.2) * 1.5, pskinRamp(P), 3, 0.42, 2, 1);
   if (!LOWFX) pxRing(p.x, p.y + 1, 10 + Math.sin(t * 2.2 + 1.5) * 1.5, pskinRamp(P, 2), 2, 0.42, 2, 1);
+  ctx.restore();
 }
 // Round 210: with all four gems set, they circle the Saint at the waist, half of them behind the body. Four Beatified ones
 // are tied by threads of light.
@@ -21497,7 +21510,7 @@ function drawAbilitiesGlow() {
   for (const f of flasks) { const k = f.t / T.flask.flight; glowRGB(f.sx + (f.tx - f.sx) * k, f.sy + (f.ty - f.sy) * k - Math.sin(k * Math.PI) * 36, 10, RF.glow, 0.6); }
   for (const l of lashes) if (l.hit) glowRGB(l.x, l.y, 28, RF.rain, 0.8 * (1 - (l.t - 0.12) / 0.18));
   for (const f of skillFx) if (f.kind === 'flare') { const k = f.t / f.max; glowRGB(f.x, f.y, f.r * (0.5 + k), f.rgb, (f.soft ? 0.24 : 0.5) * (1 - k)); if (!f.soft) glowRGB(f.x, f.y, f.r * 0.3 * (1 - k) + 4, '255,244,176', 0.4 * (1 - k)); }
-  if (isAnch() && player.shards) { const em = (player.emberRelicT || 0) > game.time; for (const sh of player.shards) glow(sh.x, sh.y - sh.z, 10, em ? 'rgba(255,140,60,0.5)' : 'rgba(138,224,255,0.42)'); if ((player.swardT || 0) > game.time) glow(player.x, player.y - 16, 40, 'rgba(190,130,255,0.16)'); }
+  if (isAnch() && player.shards) { const em = (player.emberRelicT || 0) > game.time; const ps = pskin(), c = em ? '255,140,60' : ps ? pskinRamp(PSKIN_BY[ps])[2] : '138,224,255', a = Math.min(0.42, 2 / player.shards.length); /* round 246: a full ring shares its light */ for (const sh of player.shards) glowRGB(sh.x, sh.y - sh.z, 9, c, a); if ((player.swardT || 0) > game.time) glow(player.x, player.y - 16, 40, 'rgba(190,130,255,0.16)'); }
   if ((player.wardT || 0) > game.time) { const pu = 0.5 + Math.sin(game.real * 9) * 0.15; glowRGB(player.x, player.y - 16, 40, '255,209,85', pu * 0.4); }
   if (player.rainT > 0 && !isSmith()) { const rgb = SET_RGB[(RITE_BY[player.penKind] || {}).set] || '224,32,46'; glowRGB(player.x, player.y, 50 + Math.sin(game.real * 7) * 6, rgb, 0.2); } // round 245: at the feet and half as bright, the figure stays to be seen
   for (const f of skillFx) if (f.kind === 'hymn' && f.t < f.max) { const d = f.L * Math.min(1, f.t / f.max); glow(f.x + Math.cos(f.a) * d, f.y + Math.sin(f.a) * d * 0.8 - 6, 30, 'rgba(255,122,31,0.55)'); }
