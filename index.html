@@ -3662,7 +3662,7 @@ const SETK = { crowdedShards: 0.5, splinterK: 0.6, choirHp: 3, choirHp6: 1.5, ch
   guard6: { stride: 0.7, thorn: 0.5, gaol: 0.72, bell: 0.6, road: 0.8, vein: 0.45, reliquary: 0.8, furnace: 0.75, redchain: 0.75, font: 0.75, confessor: 0.85, choir: 0.45, iron: 0.6, alms: 0.85, glass: 0.4, psalter: 0.4, lantern: 0.62, bough: 0.7, pruning: 0.55, hive: 0.7, heartwood: 0.75 },
   // Round 105: the same at four pieces, so 4+2 mixes take about as much damage as each other (setbal.cjs at Station XII).
   guard4: { thorn: 0.85, choir: 0.55, confessor: 0.75, font: 0.8, iron: 0.7, alms: 0.7, gaol: 0.88, bell: 0.7, reliquary: 0.72, glass: 0.6, psalter: 0.42, lantern: 0.45 } };
-const WARDEN = { hp: 2500, hpK: 1.8, dmgK: 1.6, enrage: 100, items: 2 };
+const WARDEN = { hp: 2500, hpK: 1.8, dmgK: 1.6, enrage: 100, items: 2, burst: 0.08, over: 0.35 };
 // Gear per kill, before the Station's multiplier. Kept low: progress should take farming.
 const DROP = { kill: 0.003, rare: 0.1, elite: 0.5 }; // hp: the average MON Warden
 // Built on first use: A() and the monster table come later in the file.
@@ -3765,16 +3765,20 @@ function enterStart(id, x, y, rising) {
 // Round 196: at each of its phases a Warden uses its room again, on the same clock as its entrance (game.enter, act: true).
 // `on` as each tall piece's turn comes, `hold` seconds after the last, `pre` just before the end, `end`, `tick`. Every
 // blow is a hazard with its own telegraph (actHaz), so the pilot and the death recap know it. A new Warden needs a line.
+// Round 246: a ring with an opening (`open` its half width, `openA` where, both as angles on the floor, which lies flat: y / 0.6). It lies a few steps to one
+// side of the Saint, so it can be walked to; `warn`: a ring that starts somewhere in the room shows its place that long before it runs.
+const openWay = (x, y) => Math.atan2((player.y - y) / 0.6, player.x - x) + (rng() < 0.5 ? -1 : 1) * rand(0.55, 0.85);
+const inOpen = (h, x, y, more = 0) => h.open && Math.abs(Math.atan2(Math.sin(Math.atan2((y - h.y) / 0.6, x - h.x) - h.openA), Math.cos(Math.atan2((y - h.y) / 0.6, x - h.x) - h.openA))) < h.open + more;
 const actHaz = (E, o) => hazards.push({ t: 0, src: E.e, ...o, dmg: (o.dmg || 0) * MON_DMG * E.e.dmgK });
 const toSaint = (x, y) => Math.atan2(player.y - 14 - y, player.x - x);
 const ACT = {
-  bellwright: { gap: 0.6, hold: 0.4, on(p, i, E) { ENTER.bellwright.on(p, i, E); actHaz(E, { kind: 'ring', x: p.x, y: p.y, R: 8, speed: 105, max: 150, dmg: 8, slow: 0.6 }); }, tick: ENTER.bellwright.tick, after: 5 },
+  bellwright: { gap: 0.6, hold: 0.4, on(p, i, E) { ENTER.bellwright.on(p, i, E); actHaz(E, { kind: 'ring', x: p.x, y: p.y, R: 8, speed: 105, max: 150, dmg: 8, slow: 0.6, wait: 0.6, warn: 0.6 }); }, tick: ENTER.bellwright.tick, after: 5 },
   candlemass: { gap: 0.12, dark: 0.74, hold: 3.4, preT: 1, on: ENTER.candlemass.on, pre(E) { for (const p of [...E.tall, ...E.low]) { actHaz(E, { kind: 'circle', x: p.x, y: p.y, r: p.tall ? 40 : 28, delay: 1, dmg: 11 }); vemit(p.x, p.y - (p.tall ? 60 : 14), { n: 5, ramp: 'fire', sp: 8, up: 16, life: 0.9, grav: -8 }); } }, end: ENTER.candlemass.end },
   cardinal: { gap: 0.5, hold: 1.1, on(p, i, E) { ENTER.cardinal.on(p, i, E); const y = p.y - 44; actHaz(E, { kind: 'line', x: p.x, y, ang: toSaint(p.x, y), len: 300, w: 10, delay: 0.95, dur: 0.22, dmg: 10, style: 'red' }); }, end: ENTER.cardinal.end },
   charnelKing: { gap: 0.34, hold: 0.9, on(p, i, E) { p.frame = 1; if (p.light) p.light.a = 0.6; sfxAt('fire_up', p.x, p.y, { rate: 0.75 + i * 0.07, vol: 1.2, gap: 0 }); vemit(p.x, p.y - 54, { n: 16, ramp: 'fire', sp: 40, up: 90, life: 0.7, grav: -10 }); for (let k = 0; k < 2; k++) actHaz(E, { kind: 'circle', x: player.x + (k ? rand(-46, 46) : 0), y: player.y + (k ? rand(-32, 32) : 0), r: 20, delay: 0.95 + k * 0.15, dmg: 9, from: [p.x, p.y - 50], shot: 'bone', pool: 'fire', poolLife: 2.2, poolDps: 8 }); } },
   ladyOfNails: { gap: 0.46, hold: 0.9, on(p, i, E) { p.frame = 0; p.nailT = E.clock + 0.78; sfx('shing', { rate: 0.5 + i * 0.05, vol: 1.1, gap: 0 }); vemit(p.x, p.y - 42, { n: 8, ramp: 'blood', sp: 24, up: 10, life: 0.5, grav: 90, glow: 0, spread: 10 }); const y = p.y - 40, a = toSaint(p.x, y); for (const o of [-0.24, 0, 0.24]) actHaz(E, { kind: 'line', x: p.x, y, ang: a + o, len: 280, w: 6, delay: 0.78, dur: 0.14, dmg: 8, style: 'nail' }); },
     tick(E) { for (const p of E.tall) if (p.nailT && E.clock >= p.nailT) { p.nailT = 0; p.frame = 1; sfxAt('nail', p.x, p.y, { rate: 0.8, vol: 1.4, gap: 0.05 }); } }, keep: true },
-  tideBishop: { gap: 0.9, hold: 2.6, on(p, i, E) { if (!i) sfx('wave', { gap: 0 }); p.wet = 1; vemit(p.x, p.y - 40, { n: 14, ramp: 'water', sp: 40, up: 30, life: 0.7, grav: 160, spread: 12, glow: 0 }); actHaz(E, { kind: 'ring', x: p.x, y: p.y, R: 8, speed: 95, max: 140, dmg: 7, slow: 1.2, col: '138,224,255' }); },
+  tideBishop: { gap: 0.9, hold: 2.6, on(p, i, E) { if (!i) sfx('wave', { gap: 0 }); p.wet = 1; vemit(p.x, p.y - 40, { n: 14, ramp: 'water', sp: 40, up: 30, life: 0.7, grav: 160, spread: 12, glow: 0 }); actHaz(E, { kind: 'ring', x: p.x, y: p.y, R: 8, speed: 95, max: 140, dmg: 7, slow: 1.2, col: '138,224,255', wait: 0.6, warn: 0.6, open: 0.5, openA: openWay(p.x, p.y) }); },
     tick(E) { ENTER.tideBishop.tick(E); if (!E.done && E.clock > 1.3 && Math.hypot(player.x - E.x, (player.y - E.y) / 0.55) < 136) player.slowT = Math.max(player.slowT || 0, 0.2); }, after: 3 },
   organist: { gap: 0.8, hold: 1.4, on(p, i, E) { ENTER.organist.on(p, i, E); const a = Math.atan2(player.y - p.y, player.x - p.x); for (let k = 1; k <= 8; k++) { const x = p.x + Math.cos(a) * k * 30, y = p.y + Math.sin(a) * k * 24; if (!room.isSolid(Math.floor(x / TILE), Math.floor(y / TILE))) actHaz(E, { kind: 'circle', x, y, r: 17, delay: 0.7 + k * 0.12, dmg: 9, style: 'frost' }); } }, tick: ENTER.organist.tick, after: 3 },
   ossuarch: { gap: 0.12, hold: 1.1, on(p, i, E) { ENTER.ossuarch.on(p, i, E); if (i) return; const x = player.x, y = player.y; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; actHaz(E, { kind: 'circle', x: x + Math.cos(a) * 58, y: y + Math.sin(a) * 40, r: 17, delay: 0.95, dmg: 9, style: 'bone' }); } actHaz(E, { kind: 'circle', x, y, r: 34, delay: 1.75, dmg: 12, style: 'bone' }); },
@@ -3922,7 +3926,14 @@ const LAST = { from: 20, at: 0.25, hp: 0.33, hold: 2.6, least: 10, cd: 1.9, embe
 const lastOn = (id) => { const e = game.warden; return e && !e.dead && e.last && (!id || e.type === id) ? e.last : null; };
 function lastOk(e) { const R0 = game.run; if (!e.boss || e !== game.warden || e.world || e.hunter || !lastStandOf(e) || !R0 || R0.story != null || R0.region || R0.hall || tut.on) return false; return game.yard ? !!e.wantLast : e.two || curDiff().n >= LAST.from; }
 // How much of a blow a Warden feels: it stops at a quarter once, and in its last stand it loses no more than its share a second.
+// Round 246: an ultimate saved up in the crowd killed a Warden in two or three seconds, before its first attack. Of what goes past `burst` of its
+// health in a second it feels only `over`; a Saint well above what the Station asks for is held back less (the square of how far). Not in the yard.
+function wardenFeels(e, dmg) {
+  if (game.yard || tut.on || e.last || !(dmg > 0)) return dmg; if (e.burstK == null) e.burstK = game.run && game.run.region ? 1 : Math.max(1, (playerSanctity() / stationNeed(game.run ? game.run.diff : 0)) ** 2);
+  const max = e.maxHp * WARDEN.burst * e.burstK; e.feltV = Math.min(max, (e.feltV ?? max) + (game.time - (e.feltT ?? game.time)) * max); e.feltT = game.time; const d = Math.min(dmg, e.feltV); e.feltV -= d; return d + (dmg - d) * WARDEN.over;
+}
 function lastTake(e, dmg) {
+  dmg = wardenFeels(e, dmg);
   if (!e.last) { if (!lastOk(e) || e.hp - dmg > e.maxHp * LAST.at) return dmg; e.lastDue = true; e.ward = Math.max(e.ward || 0, 0.5); return Math.max(0, e.hp - e.maxHp * LAST.at); }
   const L = e.last, rest = e.tiredT > game.time ? 2 : 1, max = e.maxHp * LAST.hp / LAST.least * rest; dmg *= rest * (1 + lastTired(L)); if (L.pot == null) L.pot = max * 0.5; L.pot = Math.min(max * 0.5, L.pot + (game.time - (L.potT ?? game.time)) * max); L.potT = game.time; const d = Math.min(dmg, L.pot); L.pot -= d; return d;
 }
@@ -8783,7 +8794,7 @@ function atkLines(d) {
 const ATK_EXTRA = { // round 196: what its room does at each phase (ACT)
   bellwright: 'AT EACH PHASE ITS BELLS SEND OUT RINGS. DASH THROUGH THEM. FROM ITS SECOND PHASE A GREAT BELL SWINGS AT YOU.', candlemass: 'AT EACH PHASE ITS CANDLES GO OUT, THEN BURST INTO FLAME. STAY AWAY FROM THE CANDLES. FROM ITS SECOND PHASE WAX RUNS AFTER YOU, THEN BURNS.',
   cardinal: 'AT EACH PHASE THE SEATS FILL, AND EACH ONE AIMS A RED LINE AT YOU. STEP OFF THE LINE. FROM ITS SECOND PHASE RED WALLS CLOSE ROUND YOU, ONE AFTER ANOTHER.', charnelKing: 'AT EACH PHASE THE PYRES THROW BURNING BONES. KEEP MOVING. FROM ITS SECOND PHASE HANDS COME OUT OF THE FLOOR AND HOLD YOU.',
-  ladyOfNails: 'AT EACH PHASE THE POSTS SHOOT NAILS IN A FAN. STAND BETWEEN THE LINES. FROM ITS SECOND PHASE NAILS CIRCLE HER.', tideBishop: 'AT EACH PHASE WATER FLOODS THE MIDDLE OF ITS ROOM AND SLOWS YOU. FIGHT AT THE EDGE. FROM ITS SECOND PHASE EELS LEAP ACROSS THE ROOM.',
+  ladyOfNails: 'AT EACH PHASE THE POSTS SHOOT NAILS IN A FAN. STAND BETWEEN THE LINES. FROM ITS SECOND PHASE NAILS CIRCLE HER.', tideBishop: 'EVERY WAVE HAS ONE GAP: WALK TO IT, OR DASH. AT EACH PHASE WATER FLOODS THE MIDDLE OF ITS ROOM AND SLOWS YOU. FIGHT AT THE EDGE. FROM ITS SECOND PHASE EELS LEAP ACROSS THE ROOM.',
   organist: 'AT EACH PHASE EACH ORGAN SENDS A ROW OF BLASTS TOWARD YOU. MOVE SIDEWAYS. FROM ITS SECOND PHASE NOTES ROLL ACROSS THE FLOOR.', ossuarch: 'AT EACH PHASE A RING OF BONE BURSTS AROUND YOU, THEN THE MIDDLE. WAIT INSIDE THE RING, THEN LEAVE IT. FROM ITS SECOND PHASE RIBS SHUT ROUND YOU.',
   ashWidow: 'AT EACH PHASE ITS VEILS FALL AND LEAVE FIRE ON THE FLOOR. FROM ITS SECOND PHASE A GREAT VEIL FALLS ON YOU. IT HAS HOLES.', doorkeeper: 'AT EACH PHASE ITS DOORS OPEN. LIGHT SHOOTS OUT AND THE DEAD WALK THROUGH. FROM ITS SECOND PHASE DOORS STAND UP ROUND YOU.', tallyman: 'AT EACH PHASE IT CALLS THE FIVE YOU BURIED, AND USES WHAT THEY DO. ITS STROKES COME DOWN IN ORDER: STEP INTO THE FIRST ONE ONCE IT HAS LANDED. IN THE SECOND COUNT ITS STROKES STAY ON THE FLOOR AND FALL AGAIN.',
   pruner: 'AT EACH PHASE ITS TREES CUT ACROSS THE ROOM AT ONE HEIGHT AFTER ANOTHER. STAND BETWEEN THE CUTS. FROM ITS SECOND PHASE ITS SHEARS WALK AFTER YOU.', firstTree: 'AT EACH PHASE ROOTS RUN TOWARD YOU FROM ITS SAPLINGS. STEP ASIDE BEFORE THEY COME UP. FROM ITS SECOND PHASE ROOTS COME UP IN RINGS.',
@@ -13556,11 +13567,11 @@ const MON = {
   naveEel: { name: 'NAVE EEL', tier: 'common', stratum: 2, hp: 22, speed: 40, r: 6, hy: 6, hr: 11, move: 'chase', fervor: 3, attacks: [A('lunge', { range: 62, windup: 0.55, cd: 2.2, dmg: 10, speed: 210, time: 0.25 })] },
   cantor: { name: 'TIDE CANTOR', tier: 'rare', stratum: 2, hp: 170, speed: 16, r: 9, hy: 24, hr: 13, move: 'kite', keep: 110, fervor: 12, attacks: [A('ring', { n: 14, range: 170, windup: 0.6, cd: 3.5, dmg: 8, speed: 95, shot: 'tear' }), A('lob', { n: 3, spreadR: 40, rad: 20, range: 200, windup: 0.7, cd: 5, dmg: 8, pool: 'frost', poolLife: 4, poolDps: 6 })] },
   tideBishop: { name: 'THE TIDE-BISHOP', tier: 'elite', warden: true, stratum: 2, sheet: 'mon_warden', hp: 2700, speed: 15, r: 16, hy: 38, hr: 24, move: 'chase', fervor: 40, attacks: [
-    A('shockwave', { range: 170, windup: 0.9, cd: 5, dmg: 15, speed: 110, max: 220, slow: 1.2 }),
+    A('shockwave', { range: 170, windup: 0.9, cd: 5, dmg: 15, speed: 110, max: 220, slow: 1.2, open: 0.45, big: 1.8 }),
     A('pull', { len: 180, range: 180, windup: 0.6, cd: 6, dmg: 10 }),
     A('pattern', { shape: 'ring', at: 'player', n: 8, radius: 60, rad: 20, delay: 1, range: 250, windup: 0.7, cd: 8, dmg: 12, pool: 'frost' }),
     A('summon', { monster: 'naveEel', n: 3, range: 300, windup: 0.6, cd: 11 })],
-    phases: [[A('leaps', { range: 320, windup: 0.8, cd: 9.5, dmg: 15, big: 2.5 }), A('peal', { range: 210, windup: 0.9, cd: 7, dmg: 14, speed: 110, max: 240, n: 4, gap: 0.4, slow: 1.2 })], [A('pattern', { shape: 'cross', at: 'player', n: 13, step: 26, rad: 18, delay: 0.7, range: 260, windup: 0.6, cd: 6, dmg: 16, pool: 'frost' }), A('lob', { n: 6, spreadR: 60, rad: 20, range: 240, windup: 0.6, cd: 4, dmg: 12, pool: 'frost', poolLife: 5, poolDps: 10 })]] },
+    phases: [[A('leaps', { range: 320, windup: 0.8, cd: 9.5, dmg: 15, big: 2.5 }), A('peal', { range: 210, windup: 0.9, cd: 7, dmg: 14, speed: 110, max: 240, n: 4, gap: 0.4, slow: 1.2, open: 0.45, big: 2.6 })], [A('pattern', { shape: 'cross', at: 'player', n: 13, step: 26, rad: 18, delay: 0.7, range: 260, windup: 0.6, cd: 6, dmg: 16, pool: 'frost' }), A('lob', { n: 6, spreadR: 60, rad: 20, range: 240, windup: 0.6, cd: 4, dmg: 12, pool: 'frost', poolLife: 5, poolDps: 10 })]] },
   organist: { name: 'THE DROWNED ORGANIST', tier: 'elite', warden: true, stratum: 2, sheet: 'mon_warden', hp: 2500, speed: 14, r: 15, hy: 36, hr: 22, move: 'kite', keep: 120, fervor: 40, attacks: [
     A('sweep', { beams: 2, dur: 2.5, rate: 0.2, spin: 0.8, len: 230, range: 260, windup: 0.9, cd: 8, dmg: 12 }),
     A('volley', { n: 5, arc: 0.8, shots: 4, rate: 0.3, range: 230, windup: 0.6, cd: 5, dmg: 7, speed: 135, shot: 'violet' }),
@@ -13648,7 +13659,7 @@ const MON = {
     A('blight', { n: 6, spreadR: 70, range: 260, windup: 0.7, cd: 10, rad: 22, poolDps: 30, poolLife: 5, pool: 'frost' }), A('multidash', { n: 5, range: 260, min: 0, windup: 0.7, cd: 10, dmg: 16, speed: 320, time: 0.24 }), A('pattern', { shape: 'cross', at: 'player', n: 13, step: 24, rad: 16, delay: 0.8, range: 280, windup: 0.7, cd: 10, dmg: 17, style: 'thorn' })] },
   dummy: { name: 'TRAINING DUMMY', tier: 'common', hp: 1e9, speed: 0, r: 6, hy: 16, hr: 9, move: 'static', fervor: 0, attacks: [] },
   // The five Wardens (one comes when the Toll is full). Own sheet, own kits.
-  bellwright: { name: 'THE BELLWRIGHT', tier: 'elite', warden: true, sheet: 'mon_warden', hp: 2600, speed: 16, r: 16, hy: 36, hr: 24, move: 'chase', fervor: 40, phases: [[A('swingbell', { range: 320, windup: 0.8, cd: 10, dmg: 18, big: 2.5 }), A('peal', { range: 200, windup: 0.9, cd: 7, dmg: 16, speed: 115, max: 240, n: 5, gap: 0.35, root: 0.6 })], [A('pattern', { shape: 'ring', at: 'player', n: 10, radius: 80, rad: 22, delay: 0.85, range: 260, windup: 0.6, cd: 6, dmg: 18, style: 'bell', root: 0.5 }), A('slam', { range: 56, rad: 48, windup: 0.7, cd: 3.5, dmg: 26 })]], attacks: [
+  bellwright: { name: 'THE BELLWRIGHT', tier: 'elite', warden: true, sheet: 'mon_warden', hp: 2600, speed: 16, r: 16, hy: 36, hr: 24, move: 'chase', fervor: 40, phases: [[A('swingbell', { range: 320, windup: 0.8, cd: 10, dmg: 18, big: 2.5 }), A('peal', { range: 200, windup: 0.9, cd: 7, dmg: 16, speed: 115, max: 240, n: 4, gap: 0.42, root: 0.6 })], [A('pattern', { shape: 'ring', at: 'player', n: 10, radius: 80, rad: 22, delay: 0.85, range: 260, windup: 0.6, cd: 6, dmg: 18, style: 'bell', root: 0.5 }), A('slam', { range: 56, rad: 48, windup: 0.7, cd: 3.5, dmg: 26 })]], attacks: [
     A('slam', { range: 48, rad: 34, windup: 0.8, cd: 2.6, dmg: 20 }),
     A('peal', { range: 170, windup: 1, cd: 6, dmg: 14, speed: 105, max: 210, n: 3, gap: 0.45, root: 0.5 }),
     A('pattern', { shape: 'ring', at: 'player', n: 6, radius: 58, rad: 22, delay: 1, range: 230, windup: 0.7, cd: 7, dmg: 16, style: 'bell', root: 0.4 }),
@@ -13890,7 +13901,7 @@ function updateEnemy(e, dt) {
         const a = d.attacks[i];
         if (e.cds[i] > 0 || dist > a.range || dist < (a.min || 0)) continue;
         if (a.big) { if ((e.bigT || 0) > game.time) continue; e.bigT = game.time + a.big; } // round 200: marks that cover the room take turns
-        e.state = 'windup'; e.t = 0; e.atk = a; e.cds[i] = a.cd * rand(0.85, 1.2);
+        e.state = 'windup'; e.t = 0; e.atk = a; e.cds[i] = a.cd * rand(0.85, 1.2); if (a.open) e.openA = openWay(e.x, e.y);
         e.ang = Math.atan2(player.y - e.y, player.x - e.x); e.tx = player.x; e.ty = player.y; e.face = dx < 0 ? -1 : 1; e.hitDone = false; if (a.windup >= 0.3) { if (e.boss) { if (a.windup > 0.45) sfxAt('growl', e.x, e.y, { gap: 2.2, vol: 1.1, rate: 0.72 }); } else cryOut(e, 'atk'); }
         break;
       }
@@ -13985,7 +13996,7 @@ function performAttack(e) {
     case 'lob': for (let i = 0; i < (a.n || 1); i++) { const ox = i ? rand(-a.spreadR, a.spreadR) : 0, oy = i ? rand(-a.spreadR, a.spreadR) * 0.7 : 0; hazards.push({ kind: 'circle', x: e.tx + ox, y: e.ty + oy, r: a.rad, t: 0, delay: 0.62, dmg: a.dmg * k, pool: a.pool, poolLife: a.poolLife, poolDps: a.poolDps, from: [e.x, e.y - e.hy], shot: a.shot, src: e }); } break;
     case 'sew': { const S = seamStitch(e, a); for (const [x, y, w] of S) hazards.push({ kind: 'circle', x, y, r: a.rad, t: 0, delay: a.delay + w, dmg: a.dmg * k, mat: 'nail', src: e }); break; } // round 216
     case 'spikes': for (let i = 0; i < a.n; i++) hazards.push({ kind: 'circle', x: player.x + (i ? rand(-40, 40) : 0), y: player.y + (i ? rand(-28, 28) : 0), r: a.rad, t: 0, delay: a.delay, dmg: a.dmg * k, style: 'thorn', src: e }); break;
-    case 'shockwave': addPfx({ kind: 'quake', x: e.x, y: e.y, r: (a.max || 120) * 0.5, max: 0.45, ramp: e.boss ? 'gold' : 'blood', ground: true }); hazards.push({ kind: 'ring', x: e.x, y: e.y, R: 6, speed: a.speed, max: a.max, dmg: a.dmg * k, src: e, t: 0, slow: a.slow }); game.shake = Math.max(game.shake, 3); break;
+    case 'shockwave': if (a.open) e.openA ??= openWay(e.x, e.y); addPfx({ kind: 'quake', x: e.x, y: e.y, r: (a.max || 120) * 0.5, max: 0.45, ramp: e.boss ? 'gold' : 'blood', ground: true }); hazards.push({ kind: 'ring', x: e.x, y: e.y, R: 6, speed: a.speed, max: a.max, dmg: a.dmg * k, src: e, t: 0, slow: a.slow, open: a.open, openA: e.openA }); game.shake = Math.max(game.shake, 3); break;
     case 'beam': for (let i = 0; i < (a.n || 1); i++) hazards.push({ kind: 'line', x: e.x, y: e.y - e.hy, ang: ang + (i - ((a.n || 1) - 1) / 2) * (a.fan || 0), len: a.len, w: 10, t: 0, delay: 0, dur: 0.3, dmg: a.dmg * k, src: e, style: 'beam' }); break;
     case 'pull': hazards.push({ kind: 'line', x: e.x, y: e.y - e.hy, ang, len: a.len, w: 12, t: 0, delay: 0, dur: 0.12, dmg: a.dmg * k, pull: e, src: e, style: 'chain' }); break;
     case 'summon': {
@@ -14015,7 +14026,7 @@ function performAttack(e) {
     case 'crop': { const y0 = player.y - 12, q = player.x < e.x ? 1 : -1; for (const [i, o] of (rng() < 0.5 ? [-46, 0, 46, -23, 23] : [46, 0, -46, 23, -23]).entries()) { const d = 0.85 + (i > 2 ? 0.95 : i * 0.14), wait = i > 2 ? 0.75 : 0; hazards.push({ kind: 'line', x: player.x + q * 180, y: y0 + o, ang: q > 0 ? Math.PI : 0, len: 360, w: 14, t: 0, delay: d, wait, dur: 0.18, dmg: a.dmg * k, src: e, style: 'stroke', mat: 'nail', snd: i === 0 || i === 3 ? ['shing', 0.7, 1.1] : null }); } break; }
     case 'roots': { const m = a.fan || 1; for (let i = 0; i < m; i++) rootRun(e, e.x, e.y, ang + (i - (m - 1) / 2) * 0.5, a.n, a.dmg * k, a.at); sfxAt('grind', e.x, e.y, { rate: 1.2, vol: 0.9, gap: 0.1 }); break; }
     // Warden signatures.
-    case 'peal': for (let i = 0; i < a.n; i++) hazards.push({ kind: 'ring', x: e.x, y: e.y, R: 6, speed: a.speed, max: a.max, dmg: a.dmg * k, src: e, t: 0, wait: i * a.gap, root: a.root, slow: a.slow }); game.shake = Math.max(game.shake, 4); break;
+    case 'peal': for (let i = 0; i < a.n; i++) hazards.push({ kind: 'ring', x: e.x, y: e.y, R: 6, speed: a.speed, max: a.max, dmg: a.dmg * k, src: e, t: 0, wait: i * a.gap, root: a.root, slow: a.slow, open: a.open, openA: e.openA }); game.shake = Math.max(game.shake, 4); break;
     case 'pattern': {
       // Telegraphed blasts laid out as a ring, a line or a cross.
       const pts = [], cx = a.at === 'self' ? e.x : player.x, cy = a.at === 'self' ? e.y : player.y, aim = Math.atan2(player.y - e.y, player.x - e.x);
@@ -14310,7 +14321,7 @@ function updateHazards(dt) {
       if (h.wait > 0) { h.wait -= dt; continue; }
       h.R += h.speed * dt;
       const dd = Math.hypot(px - h.x, (py - h.y) / 0.6);
-      if (!h.hit && Math.abs(dd - h.R) < 7) { h.hit = true; if (h.root && (player.ringT || 0) > game.time) continue; /* round 243: whoever a ring holds fast is spared by the rest of the peal */ if (h.root && !(player.iframes > 0)) player.ringT = game.time + Math.max(1, h.root + 0.5); const was = player.hp; damagePlayer(h.src, h.dmg, [[px, py]], 'ring'); if (h.root && player.hp < was) player.rootT = h.root; if (h.slow && player.hp < was) player.slowT = h.slow; }
+      if (!h.hit && Math.abs(dd - h.R) < 7 && !inOpen(h, px, py)) { h.hit = true; if (h.root && (player.ringT || 0) > game.time) continue; /* round 243: whoever a ring holds fast is spared by the rest of the peal */ if (h.root && !(player.iframes > 0)) player.ringT = game.time + Math.max(1, h.root + 0.5); const was = player.hp; damagePlayer(h.src, h.dmg, [[px, py]], 'ring'); if (h.root && player.hp < was) player.rootT = h.root; if (h.slow && player.hp < was) player.slowT = h.slow; }
       if (h.R > h.max || h.R < (h.min || 0)) h.dead = true;
     } else if (h.kind === 'quill') { // it writes where the Saint has just been
       const u = Math.min(1, dt * 10), at = h.last || [px, py]; h.x += (at[0] - h.x) * u; h.y += (at[1] - h.y) * u; if (h.src.dead) h.dead = true;
@@ -14455,9 +14466,10 @@ function hzRuns(r, sq) {
   for (let k = 0; k < n; k++) { const a = k / n * 6.2832, X = Math.round(Math.cos(a) * r), Y = Math.round(Math.sin(a) * r * sq), q = Math.floor(k / 5); if (Y === ly && q === pc && X >= l - 1 && X <= h + 1) { if (X < l) l = X; if (X > h) h = X; continue; } put(); l = h = X; ly = Y; pc = q; }
   put(); HZ_RUNS.set(key, Q); return Q;
 }
+let HZ_OPEN = null; // round 246: the opening of the ring being drawn: hzRim leaves it out
 function hzRim(x, y, r, sq, R, i = 1, full = 1, al = 1) {
   if (r < 2) return; r = Math.round(r); x = Math.round(x); y = Math.round(y); const g0 = ctx.globalAlpha, Q = hzRuns(r, sq); ctx.fillStyle = rgbFill(R[i]); if (al < 1) ctx.globalAlpha = g0 * al; let pc = -1, on = true;
-  for (let k = 0; k < Q.length; k += 4) { if (full < 1 && Q[k + 3] !== pc) { pc = Q[k + 3]; on = hzN(pc, r) <= full; } if (on) ctx.fillRect(x + Q[k], y + Q[k + 1], Q[k + 2], 1); }
+  for (let k = 0; k < Q.length; k += 4) { if (full < 1 && Q[k + 3] !== pc) { pc = Q[k + 3]; on = hzN(pc, r) <= full; } if (HZ_OPEN && inOpen(HZ_OPEN, HZ_OPEN.x + Q[k] + Q[k + 2] / 2, HZ_OPEN.y + Q[k + 1])) continue; if (on) ctx.fillRect(x + Q[k], y + Q[k + 1], Q[k + 2], 1); }
   ctx.globalAlpha = g0;
 }
 // The three scores of a swipe or a cone of breath, cut from one side to the other as it winds up.
@@ -14529,11 +14541,20 @@ function hzPool(h) {
   ctx.globalAlpha = g0;
 }
 // A shockwave: the floor itself lifting in a ring, shards or a crest of its stuff on it.
+// Round 246: where a ring is about to start: it gathers on the floor, and the lane its opening leaves is marked out.
+function ringSoon(h, k) {
+  const R = HZ[hzMat(h)], g0 = ctx.globalAlpha; HZ_OPEN = h.open ? h : null; hzRim(h.x, h.y, 26 - 14 * k, 0.6, R, 1, 1, 0.5 + 0.5 * k); hzRim(h.x, h.y, 12, 0.6, R, k > 0.7 ? 0 : 2, 1, 0.9); HZ_OPEN = null; if (h.open) openLane(h, k, 24, 84); ctx.globalAlpha = g0;
+}
+function openLane(h, k, r0 = 24, r1 = 120) {
+  const R = HZ[hzMat(h)], g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * (0.45 + 0.55 * k); for (const q of [-1, 1]) { const a = h.openA + q * h.open; for (let r = r0; r < r0 + (r1 - r0) * Math.min(1, 0.3 + k); r += 11) { const x = Math.round(h.x + Math.cos(a) * r), y = Math.round(h.y + Math.sin(a) * r * 0.6); if (solidAt(x, y)) break; ctx.fillStyle = '#0a1420'; ctx.fillRect(x - 3, y - 2, 6, 5); ctx.fillStyle = 'rgb(240,252,255)'; ctx.fillRect(x - 2, y - 1, 4, 3); } } ctx.globalAlpha = g0;
+}
 function hzRing(h) {
   const mat = hzMat(h), R = HZ[mat], wet = mat === 'blood' || mat === 'tide' || mat === 'wax' || mat === 'venom', fade = 0.45 + 0.55 * (1 - h.R / h.max), n = Math.max(10, Math.round(h.R * 6.2832 / 4)), P = [];
-  for (let i = 0; i < n; i++) { const a = i / n * 6.2832, x = Math.round(h.x + Math.cos(a) * h.R), y = Math.round(h.y + Math.sin(a) * h.R * 0.6); if (!onScreen(x, y, cam.x, cam.y, 8) || solidAt(x, y)) continue; const v = hzN(i, h.R / 9); P.push([x, y, Math.max(2, Math.round((wet ? 5 + Math.sin(i * 0.9 + h.R * 0.2) * 2 : 3 + v * 8) * fade))]); }
-  ctx.fillStyle = rgbFill(R[3]); for (const [x, y, q] of P) ctx.fillRect(x - 2, y - q, 5, q + 2); ctx.fillStyle = rgbFill(R[2]); for (const [x, y, q] of P) ctx.fillRect(x - 1, y - q + 1, 4, q - 1); ctx.fillStyle = rgbFill(R[1]); for (const [x, y, q] of P) ctx.fillRect(x - 1, y - q, 2, q); ctx.fillStyle = rgbFill(R[0]); for (const [x, y, q] of P) ctx.fillRect(x - 1, y - q, wet ? 3 : 1, wet ? 1 : 2);
-  hzRim(h.x, h.y, h.R - 5, 0.6, R, 2, 0.5); if (h.R > 16) hzRim(h.x, h.y, h.R - 10, 0.6, R, 2, 0.25);
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832, x = Math.round(h.x + Math.cos(a) * h.R), y = Math.round(h.y + Math.sin(a) * h.R * 0.6); if (!onScreen(x, y, cam.x, cam.y, 8) || solidAt(x, y) || (h.open && inOpen(h, x, y))) continue; const v = hzN(i, h.R / 9); P.push([x, y, Math.max(2, Math.round((h.open ? 9 + Math.sin(i * 0.5 + h.R * 0.15) * 3 : wet ? 5 + Math.sin(i * 0.9 + h.R * 0.2) * 2 : 3 + v * 8) * fade))]); }
+  if (h.open) { ctx.fillStyle = 'rgba(6,14,26,0.6)'; for (const [x, y] of P) ctx.fillRect(x - 4, y - 1, 9, 5); } // it runs over water of its own colour
+  ctx.fillStyle = rgbFill(R[3]); for (const [x, y, q] of P) ctx.fillRect(x - 2, y - q, 5, q + 2); ctx.fillStyle = rgbFill(R[2]); for (const [x, y, q] of P) ctx.fillRect(x - 1, y - q + 1, 4, q - 1); ctx.fillStyle = rgbFill(R[1]); for (const [x, y, q] of P) ctx.fillRect(x - 1, y - q, 2, q); ctx.fillStyle = rgbFill(R[0]); for (const [x, y, q] of P) ctx.fillRect(x - 1, y - q, wet ? 3 : 1, wet && !h.open ? 1 : 2); if (h.open) { ctx.fillStyle = 'rgb(240,252,255)'; for (const [x, y, q] of P) if ((x + y) % 3) ctx.fillRect(x - 1, y - q - 1, 2, 1); }
+  HZ_OPEN = h.open ? h : null; hzRim(h.x, h.y, h.R - 5, 0.6, R, 2, 0.5); if (h.R > 16) hzRim(h.x, h.y, h.R - 10, 0.6, R, 2, 0.25); HZ_OPEN = null;
+  if (h.open && h.R > 12) for (const q of [-1, 1]) { const a = h.openA + q * h.open, x = Math.round(h.x + Math.cos(a) * h.R), y = Math.round(h.y + Math.sin(a) * h.R * 0.6); if (solidAt(x, y)) continue; ctx.fillStyle = rgbFill(R[3]); ctx.fillRect(x - 4, y - 16, 8, 18); ctx.fillStyle = rgbFill(R[1]); ctx.fillRect(x - 3, y - 15, 6, 14); ctx.fillStyle = rgbFill(R[0]); ctx.fillRect(x - 3, y - 15, 2, 12); ctx.fillStyle = 'rgb(240,252,255)'; ctx.fillRect(x - 3, y - 17, 6, 2); } // the two ends of the wave stand higher
 }
 // Round 200: a net drawn in on the Saint: corks along its rope, the mesh hanging outside it.
 function hzNet(h) {
@@ -14610,7 +14631,7 @@ function drawTelegraphs() {
       }
       if (h.style === 'bell' && h.t > h.delay - 0.12) for (let j = 0; j < 40; j++) px2(h.x - 1 + (hzN(j, 3) < 0.3 ? 1 : 0), h.y - j * 3, j % 3 ? '255,209,85' : '255,244,176', 1, 2 + (j & 1));
     } else if (h.kind === 'pool') hzPool(h);
-    else if (h.kind === 'ring') { if (h.net) hzNet(h); else if (!(h.wait > 0)) hzRing(h); }
+    else if (h.kind === 'ring') { if (h.net) hzNet(h); else if (!(h.wait > 0)) hzRing(h); else if (h.warn) ringSoon(h, 1 - h.wait / h.warn); }
     else if (h.kind === 'line') {
       if ((h.wait && h.t < h.wait) || h.style === 'none') continue; // round 200: the second rank's lines wait for it; 'none' is drawn by what sent it
       if (h.style === 'row' || h.style === 'wall') hzSwath(h);
@@ -14642,7 +14663,8 @@ function drawTelegraphs() {
     } else if (a.type === 'sweep') { const R = HZ[hzMat({ src: e })]; for (let b = 0; b < a.beams; b++) hardLine(e.x, e.y - e.hy, e.ang + a.spin * a.rate * 1.6 + b * Math.PI * 2 / a.beams, a.len * (0.35 + 0.65 * k), 2, R[k > 0.7 ? 0 : 1], k > 0.7 ? 4 : 6, Math.floor(game.real * 24), 0.8); // round 221: where its beams will start
     } else if (a.type === 'slam') hzMark(hzMat({ src: e }), e.x + Math.cos(e.ang) * 22, e.y + Math.sin(e.ang) * 14, a.rad, k);
     else if (a.type === 'explode' || a.type === 'shockwave') {
-      hzRim(e.x, e.y, (a.rad || 30) * (a.type === 'shockwave' ? k : 1), 0.7, HZ[hzMat({ src: e })], pulse > 0.5 ? 0 : 1, 0.8);
+      hzRim(e.x, e.y, (a.rad || 30) * (a.type === 'shockwave' ? k : 1), 0.7, HZ[hzMat({ src: e })], pulse > 0.5 ? 0 : 1, 0.8); if (a.open) openLane({ x: e.x, y: e.y, open: a.open, openA: e.openA, src: e }, k);
+    } else if (a.type === 'peal') { if (a.open) openLane({ x: e.x, y: e.y, open: a.open, openA: e.openA, src: e }, k);
     } else if (a.type === 'summon') {
       hzRim(e.x, e.y, 20 * k + 6, 0.6, HZ.seam, pulse > 0.5 ? 0 : 1, 0.7);
     }
@@ -14854,7 +14876,7 @@ function hurtEnemy(e, dmg, crit, dirx, diry, kb = 60, opts = {}) {
   else if (nums.length < 60 || crit) { const n = { x: e.x + rand(-5, 5), y: e.y - e.hy * 2 - 4, v: dmg, t: 0, color: blocked ? PAL.iron1 : crit ? CRIT_COL(heat) : opts.color || PAL.cloth0, crit, heat, small, ref: e, born: game.real }; nums.push(n); e.lastNum = n; }
   const hy = e.y - e.hy;
   if (blocked) { sparks(e.x + e.face * 10, hy, PAL.gold0, 5); sfxAt('block', e.x, e.y); playFx('fx', 'impact', e.x + e.face * 10, hy, 30); }
-  else if (dirx || diry) { bleed(e.x, hy, crit ? 5 : 2, dirx, e.boss ? WARDEN_MAT[e.type] || 'blood' : GORE_MAT[VOICE[e.type]] || 'blood'); if (!opts.status) { sfxAt(hitSound(e), e.x, e.y, { vol: crit ? 1.2 : 1, gap: 0.035 }); if (crit) sfxAt('crit', e.x, e.y, { gap: 0.07 }); if (dmg > 0 && e.hp > 0 && (e.boss || e.tier === 'elite' || e.tier === 'rare') && opt('cries') !== 'off') sfxAt('pain', e.x, e.y, { gap: e.boss ? 1.6 : 0.8, vol: crit ? 1 : 0.6, rate: e.boss ? 0.62 : e.tier === 'elite' ? 0.8 : 1 }); } if (!opts.status && !noBow()) playFx('fx', 'impact', e.x - dirx * 4, hy, 30, { small: !crit }); } // round 245: the golden star is the crossbow's; it lay over every cut, shard and rite of the others
+  else if (dirx || diry) { bleed(e.x, hy, crit ? 5 : 2, dirx, e.boss ? WARDEN_MAT[e.type] || 'blood' : GORE_MAT[VOICE[e.type]] || 'blood'); if (!opts.status) { sfxAt(hitSound(e), e.x, e.y, { vol: crit ? 1.2 : 1, gap: 0.035 }); if (crit) sfxAt('crit', e.x, e.y, { gap: 0.07 }); if (dmg > 0 && e.hp > 0 && (e.boss || e.tier === 'elite' || e.tier === 'rare') && opt('cries') !== 'off') sfxAt('pain', e.x, e.y, { gap: e.boss ? 1.6 : 0.8, vol: crit ? 1 : 0.6, rate: e.boss ? 0.62 : e.tier === 'elite' ? 0.8 : 1 }); } if (!opts.status && !noBow() && opts.kind !== 'bolt') playFx('fx', 'impact', e.x - dirx * 4, hy, 30, { small: true }); } // round 245: the golden star is the crossbow's; it lay over every cut, shard and rite of the others
   // REMORSEFUL: each hit stores 0.4% of the Saint's health, paid back every
   // half second, at most 5% of health a second (it used to scale with damage
   // dealt, which one-shot a strong Saint).
@@ -15528,6 +15550,12 @@ function drawPfx(ground) {
       if (k < 0.3) { px2(f.x - 1, f.y - 1, R[0]); px2(f.x + 1, f.y - 1, R[0]); px2(f.x - 1, f.y + 1, R[1]); px2(f.x + 1, f.y + 1, R[1]); }
       if (f.crit && k < 0.5) { const c = 26 * (1 - k * 2); for (let d = -c; d <= c; d++) { const m = Math.abs(d) / c, z = m < 0.35 ? 2 : 1; px2(f.x + d, f.y, R[m < 0.4 ? 0 : 2], 1, z); if (m < 0.6) px2(f.x, f.y + d, R[m < 0.3 ? 0 : 2], 1, z); } }
     }
+    if (f.kind === 'punch') {
+      const c = Math.cos(f.a), n = Math.sin(f.a), B = f.big ? 1.6 : 1, go = Math.min(1, k * 2.6), out = k < 0.4 ? 1 : 1 - (k - 0.4) / 0.6, ink = '14,10,20', at = (d, o, col, al, s = 1) => px2(f.x + c * d - n * o, f.y + n * d + c * o, col, al, s);
+      for (const bed of [1, 0]) { const H = (4 + 5 * go) * B; for (let o = -H; o <= H; o += 0.8) { const u = Math.abs(o) / H, d = -1 - u * u * 6 * B * go, t = u < 0.5 * out ? 2 : 1; if (bed) at(d - 0.5, o, ink, 0.6 * out, t + 2); else if (u < 0.35 + 0.65 * out) at(d, o, R[u < 0.45 ? 0 : 2], 1, t); } // the collar, bent back over the shaft
+        for (let i = 0, N = f.big ? 7 : 4; i < N; i++) { const q = (i / (N - 1) - 0.5) * (f.big ? 1.25 : 1.05) + hzN(i, f.sd) * 0.3 - 0.15, far = f.w * 0.7 + (7 + hzN(i + 9, f.sd) * 9) * B * go, L = (3 + hzN(i + 5, f.sd) * 4) * B * out; for (let d = far; d < far + L; d++) at(Math.cos(q) * d, Math.sin(q) * d, bed ? ink : R[d < far + L * 0.4 ? 2 : 0], bed ? 0.55 * out : 1, bed ? 3 : 1); } // splinters, out of the far side
+        if (f.big) { const L = f.w + 26, a0 = -8 + go * 14, a1 = a0 + L * out; for (let d = a0; d < a1; d++) { const t = d > a0 + (a1 - a0) * 0.25 && d < a1 - 6 ? 2 : 1; at(d, 0, bed ? ink : R[0], bed ? 0.6 : 1, bed ? t + 2 : t); } } }
+    }
     if (f.kind === 'slit') {
       const o = k < 0.25 ? 0.5 + k * 2 : 1 - (k - 0.25) / 0.75 * 0.35, L = f.r * o, w = f.th * (k < 0.35 ? 1 : 1 - (k - 0.35) / 0.65), c = Math.cos(f.a), n = Math.sin(f.a) * 0.8, up = Math.abs(n) > Math.abs(c);
       for (const bed of [1, 0]) for (let d = -L; d <= L; d++) { const t = Math.max(0, Math.round(w * (1 - Math.abs(d / L)) - 0.4)) + (bed ? 1 : 0), x = f.x + c * d, y = f.y + n * d; for (let j = -t; j <= t; j++) px2(x + (up ? j : 0), y + (up ? 0 : j), bed ? '14,10,20' : j === 0 ? R[0] : R[2], bed ? 0.55 : 1, 1); }
@@ -15592,7 +15620,7 @@ function drawPfxGlow() {
   { const L = lastOn(), e = game.warden; if (L && !e.under) { glowRGB(e.x, e.y - 6, 58, L.D.rgb, 0.3 + 0.1 * Math.sin(game.real * 3)); for (const p of L.props || []) if (p.anim === 'candlemass_low' && !p.frame) glowRGB(p.x, p.y - 14, 46, '255,192,74', 0.6 + 0.08 * Math.sin(game.real * 11 + p.x)); if (L.pulls) glowRGB(L.dx, L.dy - 30, 60, L.D.rgb, 0.5); } }
   for (const f of pfx) { if (f.t < 0) continue;
     const k = f.t / f.max, R = dimR(f.ramp);
-    if (f.kind === 'muzzle') glowRGB(f.x, f.y, 16 * (1 - k), R[2], 0.7);
+    if (f.kind === 'muzzle') glowRGB(f.x, f.y, 11 * (1 - k), R[2], 0.4); if (f.kind === 'punch' && f.big) glowRGB(f.x + Math.cos(f.a) * f.w * 0.5, f.y + Math.sin(f.a) * f.w * 0.5, 16 * (1 - k), R[2], 0.4);
     if (f.kind === 'hit' && !f.small) glowRGB(f.x, f.y, (f.crit ? 24 : 12) * (1 - k), R[2], f.crit ? 0.55 : 0.35);
     if (f.kind === 'blood' && k < 0.7) glowRGB(f.x + Math.cos(f.a) * f.r * 0.8, f.y + Math.sin(f.a) * f.r * 0.5, (18 + f.th * 0.6) * (1 - k), R[3], 0.35);
     if (f.kind === 'smear' && k < 0.7) glowRGB(f.x + Math.cos(f.a) * f.r * 0.8, f.y + Math.sin(f.a) * f.r * 0.5, 22 * (1 - k), R[2], 0.45);
@@ -15607,6 +15635,11 @@ function updatePfx(dt) { for (const f of pfx) f.t += dt; pfx = pfx.filter((f) =>
 // The effects themselves.
 const pfxMuzzle = (x, y, a) => addPfx({ kind: 'muzzle', x, y, a, max: 0.12, ramp: shotRamp() });
 // Round 245: where a blade went in: one thin cut across the body, slanted the way it was swung, that opens and closes again.
+// Round 246: a crossbow bolt goes in on one side and comes out on the other: a bent collar where it struck, splinters thrown on ahead of it. A crit goes right through.
+function pfxPunch(b, e, sp) {
+  const big = b.crit || b.great, c = b.vx / sp, n = b.vy / sp, y = e.y - (e.hy || 10), w = Math.min(9, (e.r || 8) * 0.6); addPfx({ kind: 'punch', x: e.x - c * w, y: y - n * w, a: Math.atan2(n, c), w: w * 2, big, sd: Math.floor(rng() * 97), max: big ? 0.26 : 0.17, ramp: shotRamp() });
+  if (big && !LOWFX) vemit(e.x + c * w, y + n * w, { n: 5, ramp: shotRamp(), ang: Math.atan2(n, c), arc: 0.5, sp: 150, life: 0.28, grav: 190, size: 1, glow: 0 });
+}
 function pfxSlit(b, e, sp) {
   const big = b.crit || b.great, ramp = b.smith ? smRamp() : shotRamp(), a = Math.atan2(b.vy / sp, b.vx / sp) + Math.PI / 2 + (b.second ? -0.7 : 0.7) + (rng() - 0.5) * 0.5, y = e.y - (e.hy || 10) + (rng() - 0.5) * 6;
   addPfx({ kind: 'slit', x: e.x - b.vx / sp * 2, y, a, r: (big ? 21 : 13) * (b.storm ? 0.75 : b.smith ? 1.5 : 1.1), th: big ? 3 : 2, max: big ? 0.24 : 0.16, ramp });
@@ -16576,7 +16609,7 @@ function drawFloatBowGlow() {
   const hx = player.x + player.face * 11, hy = player.y - 34;
   glow(hx, hy, 6 + Math.sin(game.real * 8), 'rgba(216,247,255,0.5)');
   for (let k = 1; k < 8; k++) { const f = k / 8, fl = Math.sin(game.real * 9 + k) * 0.5 + 0.5; ctx.fillStyle = `rgba(216,247,255,${0.18 + fl * 0.2})`; ctx.fillRect(Math.round(hx + (xb.x - hx) * f), Math.round(hy + (xb.y - hy) * f + Math.sin(f * Math.PI) * -4), 1, 1); }
-  if (xb.flash > 0) { const [tx, ty] = bowTip(); glowRGB(tx, ty, 10 + 18 * xb.flash, '255,244,176', 0.7 * xb.flash); }
+  if (xb.flash > 0) { const [tx, ty] = bowTip(); glowRGB(tx, ty, 8 + 7 * xb.flash, '255,226,150', 0.4 * xb.flash); /* round 246: the bow itself stays in sight */ }
 }
 // Seconds between shots (or mace swings): talents, powers, Wounds and the Hundredfold.
 function fireCdOf(base) {
@@ -17076,7 +17109,7 @@ function smithTick(dt) {
   const p = player, s = SM(), u = smUlt();
   // What fed the Reckoning's charge outside addFervor (gems, a Rubric of Echo) is Surge too; then the mirror.
   if (p.penance > (p.penSeen || 0) + 0.01 && !u) game.fervor = Math.min(surgeCap(), game.fervor + (p.penance - (p.penSeen || 0)) / T.penance.charge * 100);
-  if (!u && game.time - s.actT > SMITH.surge.wait && !weekRule('fever')) game.fervor = Math.max(0, game.fervor - SMITH.surge.decay * (gf('venom') ? 2 : 1) * (G.powers.has('decay') ? 0.5 : 1) * dt);
+  if (!u && game.fervor !== 100 && game.time - s.actT > SMITH.surge.wait && !weekRule('fever')) game.fervor = Math.max(game.fervor > 100 ? 100 : 0, game.fervor - /* round 246: a full Surge stays until it is used */ SMITH.surge.decay * (gf('venom') ? 2 : 1) * (G.powers.has('decay') ? 0.5 : 1) * dt);
   p.penance = p.penSeen = u ? 0 : Math.min(T.penance.charge, T.penance.charge * game.fervor / 100);
   if (s.ult && !u) smithUltEnds(s.ult);
   // Healing from anywhere else, the frozen health of Red Hunger, the Sealed Vessel's cap.
@@ -17343,7 +17376,7 @@ function boltStrike(b, e) {
   if (b.melee && !b.second && ench('weighted') && !e.boss && (player.wtN = (player.wtN || 0) + 1) % E2('weighted', 5, 4) === 0) { e.bound = Math.max(e.bound || 0, E2('weighted', 1, 1.5)); sparks(e.x, e.y - (e.hy || 10), PAL.iron0, 4); }
   if (b.melee && b.crit && tal('c_mcrush') && !e.boss) e.bound = Math.max(e.bound || 0, 0.5);
   procHit(b, e, raw); blowFeel(b, e);
-  wpnHit(e.x, e.y, b.crit || b.great); if (b.melee || b.smith) pfxSlit(b, e, sp); else pfxHit(e.x - b.vx / sp * 4, e.y - (e.hy || 10), b.crit || b.great, b.shard ? shardRamp() : b.smith && smRamp() === 'blood' ? 'fire' : shotRamp(), !!b.melee); if (b.big) greatShard(e.x, e.y, e.hy || 10); if (b.shard && b.crit) sfx('glass', { vol: 0.7, rate: 0.9 + Math.random() * 0.3, gap: 0.08 });
+  wpnHit(e.x, e.y, b.crit || b.great); if (b.melee || b.smith) pfxSlit(b, e, sp); else if (!b.shard) pfxPunch(b, e, sp); else pfxHit(e.x - b.vx / sp * 4, e.y - (e.hy || 10), b.crit || b.great, b.shard ? shardRamp() : b.smith && smRamp() === 'blood' ? 'fire' : shotRamp(), !!b.melee); if (b.big) greatShard(e.x, e.y, e.hy || 10); if (b.shard && b.crit) sfx('glass', { vol: 0.7, rate: 0.9 + Math.random() * 0.3, gap: 0.08 });
   if (ench('frostbite')) e.boltSlowT = game.time + E2('frostbite', 2, 4);
   if (b.crit && ench('stormlink')) for (const o of nearestFoes(e.x, e.y, 4, 90).filter((q) => q !== e && !q.dead).slice(0, E2('stormlink', 1, 2))) { hurtEnemy(o, raw * E2('stormlink', 0.5, 0.75), false, 0, 0, 20, { status: true, color: PAL.holy0 }); (game.zaps = game.zaps || []).push({ x0: e.x, y0: e.y - e.hy, x1: o.x, y1: o.y - o.hy, t: 0 }); }
   if (pas('kindling') && rng() < 0.1) e.burn = Math.max(e.burn || 0, T.thurible.burn.time);
@@ -22352,7 +22385,7 @@ function renderHud() {
     const ult = smUlt(), full = isSmith() && game.fervor >= 100;
     gauge(bx, 26, bw0, 5, ult ? p.rainT / Math.max(0.1, p.rainMax || p.rainT) : game.fervor / (isSmith() ? surgeCap() : 100), ult ? 'flame' : full ? 'gold' : framp, { marks: ult || (isSmith() && surgeCap() > 100) ? '' : 'quarters', flow: 10 + tier * 8 });
     if (isSmith() && surgeCap() > 100 && !ult) { ctx.fillStyle = PAL.outline; ctx.fillRect(bx + Math.round(bw0 * 100 / surgeCap()), 26, 1, 5); }
-    BUFF_TIPS.push(isSmith() ? { x: X, y: 22, w: zw, h: 20, defer: true, below: true, title: 'SURGE', text: 'PAYING HEALTH FOR RITES AND TAKING HITS FILLS SURGE. AT 100 YOUR ULTIMATE IS READY. EVERY 25 SURGE ALSO GIVES +10% DAMAGE. IT FADES 6 S AFTER YOU LAST FOUGHT. THE LOWER YOUR HEALTH, THE FASTER YOU SWING.' } : { x: X, y: 22, w: zw, h: 20, defer: true, below: true, title: 'ZEAL', text: 'KILLS AND HITS FILL ZEAL. EVERY 25 ZEAL IS A STEP (CHANT, RAPTURE, FRENZY), AND EACH STEP GIVES +10% DAMAGE. ZEAL STARTS TO FADE 2 S AFTER YOU LAST GAINED ANY.' }); // round 135: hold the Zeal bar for what it is
+    BUFF_TIPS.push(isSmith() ? { x: X, y: 22, w: zw, h: 20, defer: true, below: true, title: 'SURGE', text: 'PAYING HEALTH FOR RITES AND TAKING HITS FILLS SURGE. AT 100 YOUR ULTIMATE IS READY. EVERY 25 SURGE ALSO GIVES +10% DAMAGE. IT FADES 6 S AFTER YOU LAST FOUGHT, UNLESS IT IS FULL. THE LOWER YOUR HEALTH, THE FASTER YOU SWING.' } : { x: X, y: 22, w: zw, h: 20, defer: true, below: true, title: 'ZEAL', text: 'KILLS AND HITS FILL ZEAL. EVERY 25 ZEAL IS A STEP (CHANT, RAPTURE, FRENZY), AND EACH STEP GIVES +10% DAMAGE. ZEAL STARTS TO FADE 2 S AFTER YOU LAST GAINED ANY.' }); // round 135: hold the Zeal bar for what it is
     // Reaching a new step flashes the bar and rings a rising bell.
     if (tier > (game.zTier ?? 0)) { game.zFlashT = game.real; sfx('knell', { vol: 0.4, rate: 0.9 + tier * 0.15 }); }
     game.zTier = tier;
@@ -22653,7 +22686,7 @@ function autoPilot(dt) {
     const ax = Math.cos(e.ang), ay = Math.sin(e.ang), off = dx * -ay + dy * ax, sd = Math.abs(off) > 3 ? Math.sign(off) : AP.strafe || 1; mx = -ay * sd; my = ax * sd; if (e.subWind < 0.16 && Math.abs(off) < e.r + 14 && p.charges > 0 && p.dashT <= 0) { input.mx = mx; input.my = my; input.dash = true; AP.dashT = 0.3; } }
   // A ring spreading across the floor: dash through it as it arrives.
   for (const hz of hazards) { if (hz.kind !== 'ring' || !hz.net || hz.wait > 0) continue; const dx = p.x - hz.x, dy = p.y - hz.y, d = Math.hypot(dx, dy / 0.6); if (d < hz.R && hz.R - d < 34 && p.charges > 0 && p.dashT <= 0) { const L0 = T.dash.speed * T.dash.time; let a = d > 4 ? Math.atan2(dy, dx) : AP.ja; for (let k = 0; k < 8 && boxSolid(p.x + Math.cos(a) * L0, p.y + Math.sin(a) * L0, p.r + 2); k++) a += 0.8; input.mx = Math.cos(a); input.my = Math.sin(a); input.dash = true; AP.dashT = 0.5; } } // round 200: out through the closing net
-  for (const hz of hazards) { if (hz.kind !== 'ring' || hz.net || (hz.wait || 0) > 0) continue; const dx = hz.x - p.x, dy = hz.y - p.y, d = Math.hypot(dx, dy / 0.6), gap = d - hz.R; // round 243: a ring lies on the floor, so it is flat
+  for (const hz of hazards) { if (hz.kind !== 'ring' || hz.net || (hz.wait || 0) > 0) continue; const dx = hz.x - p.x, dy = hz.y - p.y, d = Math.hypot(dx, dy / 0.6), gap = d - hz.R; if (inOpen(hz, p.x, p.y, -0.04)) continue; // round 243: a ring lies on the floor, so it is flat
     if (gap > 0 && gap < 26 && d < (hz.max || 200) + 7 && p.charges > 0 && p.dashT <= 0 && p.iframes <= 0 && d > 1) { const D = Math.hypot(dx, dy) || 1; input.mx = dx / D; input.my = dy / D; input.dash = true; AP.dashT = 0.25; } }
   // Aimed lines and beams: step off the line.
   for (const hz of hazards) { if ((hz.kind !== 'line' && hz.kind !== 'aim') || (hz.style && hz.delay - hz.t > (hz.style === 'stroke' && hz.mat === 'nail' ? 0.45 : hz.style === 'wall' ? 0.55 : hz.style === 'row' || hz.mat === 'nail' ? 0.9 : 9)) || (hz.kind === 'line' && hz.t > hz.delay + hz.dur)) continue; const ox = hz.kind === 'aim' ? hz.src.x : hz.x, oy = hz.kind === 'aim' ? hz.src.y - 10 : hz.y, ax = Math.cos(hz.ang), ay = Math.sin(hz.ang);
@@ -22675,6 +22708,8 @@ function autoPilot(dt) {
     else if (h.kind === 'fuse' && h.end) { const k = h.fire; for (let i = Math.max(0, k - 34); i < Math.min(h.pts.length, k + 50); i++) { const dx = p.x - h.pts[i][0], dy = p.y - h.pts[i][1], d = Math.hypot(dx, dy) || 1; if (d < 24) { mx += dx / d; my += dy / d; } } }
   for (const h of hazards) if (h.kind === 'anchor' || h.kind === 'hook') { // round 218: off the path, and stay off it
     const c = Math.cos(h.ang), s = Math.sin(h.ang), dx = p.x - h.x, dy = p.y - 5 - h.y, along = dx * c + dy * s, off = -dx * s + dy * c, w = 24; if (h.kind === 'anchor' ? along < -6 || along > h.len + 26 : Math.abs(along) > h.A) continue; if (Math.abs(off) > w) continue; const q = Math.abs(off) > 1 ? Math.sign(off) : AP.strafe || 1, k = 1.5 * (1 - Math.abs(off) / w * 0.4); mx += -s * q * k; my += c * q * k; }
+  { const L = hazards.filter((h) => h.kind === 'ring' && h.open && !h.hit && !h.net), e = game.warden; if (e && !e.dead && e.state === 'windup' && e.atk && e.atk.open && e.openA != null) L.push({ x: e.x, y: e.y, R: 0, max: e.atk.max, open: e.atk.open, openA: e.openA }); // round 246: round to the opening
+    const at = (h) => Math.hypot(p.x - h.x, (p.y - h.y) / 0.6), N = L.filter((h) => at(h) > h.R - 6 && at(h) < h.max + 8).sort((a, b) => at(a) - a.R - at(b) + b.R)[0]; if (N && !inOpen(N, p.x, p.y, -0.14)) { const a = Math.atan2((p.y - N.y) / 0.6, p.x - N.x), q = Math.sign(Math.sin(N.openA - a)) || 1; mx = -Math.sin(a) * q; my = Math.cos(a) * 0.6 * q; } else if (N) { mx *= 0.4; my *= 0.4; } }
   for (const h of hazards) if (h.kind === 'wave' && !h.hit) { const dx = (p.x - h.x) * h.q; if (dx < -4 || dx > 190) continue; const oy = h.gap - p.y; if (Math.abs(oy) > h.gh - 9) { my = Math.sign(oy) * 1.4; mx *= 0.3; } if (dx < 26 && Math.abs(oy) > h.gh - 2 && p.charges > 0 && p.dashT <= 0) { input.mx = -h.q; input.my = 0; input.dash = true; AP.dashT = 0.5; } }
   { const L0 = lastOn(); if (L0) { for (const q of L0.echo || []) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1; if (d < 44) { mx += dx / d * 1.4 - dy / d * 0.8; my += dy / d * 1.4 + dx / d * 0.8; } } if (L0.pulls) { const dx = p.x - L0.dx, dy = p.y - L0.dy, d = Math.hypot(dx, dy) || 1; if (d < 110) { mx += dx / d * 2; my += dy / d * 2; } } } }
   // Telegraphed circles and pools: never walk into one, walk out of one, and dash if a circle is about to land.
