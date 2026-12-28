@@ -1077,7 +1077,7 @@ const hitBtn = (b, x, y, pad = 6) => b && Math.hypot(x - b.x, y - b.y) <= b.r + 
 // scrolls the list (which runs on a little when thrown and stops under the next touch) or, thrown sideways or up, turns the page.
 // Nothing is ever picked by a finger that moved. A new scrolling list needs a line in listAt, a new paged page its state in PAGED.
 let GRAB = null, FLING = null;
-const GRAB_MOVE = 6, PAGED = new Set(['codex', 'story', 'inv', 'gaol', 'wall', 'enchant']), PAGER = { prev: null, next: null, at: -1 }; // PAGER: the < and > buttons drawn in this frame (invButton)
+const GRAB_MOVE = 6, PAGED = new Set(['codex', 'guide', 'story', 'inv', 'gaol', 'wall', 'enchant']), PAGER = { prev: null, next: null, at: -1 }; // PAGER: the < and > buttons drawn in this frame (invButton)
 const popUp = () => !!(game.ask || game.where || game.statTip || game.itemPop || game.setPop || game.enchPop);
 // The scrolling list on the open page: { S (holds scroll), geo() (keeps it within its ends and gives its box) }.
 function listAt() {
@@ -1201,6 +1201,7 @@ addEventListener('keydown', (e) => {
   if (game.state === 'settings' || game.state === 'autow' || game.state === 'wounds') { if (e.code === 'Escape') game.state = 'pause'; return; }
   if (game.state === 'trade') { if (e.code === 'Escape') closeTrade(); return; } if (game.state === 'rival') { if (e.code === 'Escape') closeRival(); return; } if (game.state === 'duo') { if (e.code === 'Escape') closeDuo(); return; }
   if (game.state === 'codex') { if (e.code === 'Escape') game.state = game.codex.back; return; }
+  if (game.state === 'guide') { if (e.code === 'Escape') { guideSeen(); if (game.guide.sec >= 0) game.guide.sec = -1; else game.state = game.guide.back; } return; }
   if (game.state === 'rites' || game.state === 'censer' || game.state === 'canonry' || game.state === 'window') { if (e.code === 'Escape') hubClose(); return; }
   if (game.state === 'resume') { if (e.code === 'Escape') { SAVE.suspend = null; persist(); game.state = 'play'; } return; }
   if (game.state === 'saintlv') { if (e.code === 'Escape' || e.code === 'Enter') { game.lvUp = null; game.state = 'play'; } return; }
@@ -8838,7 +8839,7 @@ function rollTap(x, y) {
 // deepest Station and the fastest kill at each), sets and Hallowed pieces found, Wounds taken.
 // SAVE.codex = { m: {monster: kills}, h: {Hallowed id: found}, s: {set: pieces found}, w: {Wound: times taken} };
 // SAVE.trophies = { warden: { n: kills, st: { Station number: fastest seconds } } }.
-const CODEX_SECS = ['MONSTERS', 'WARDENS', 'SETS', 'HALLOWED', 'WOUNDS', 'RUBRICS', 'LORE', 'WORDS', 'GUIDE']; // round 184: WORDS, each chapter's message and its Warden's last words
+const CODEX_SECS = ['MONSTERS', 'WARDENS', 'SETS', 'HALLOWED', 'WOUNDS', 'RUBRICS', 'LORE', 'WORDS']; // round 184: WORDS, each chapter's message and its Warden's last words
 // Round 97: RUBRICS lists every rite of the hero; SAVE.codex.r counts Rubrics found per rite, .rk the best tier per 'rite:kind'.
 // A save from before the Codex starts with what it can prove: the pieces worn and in the bag.
 function codexData() {
@@ -8910,7 +8911,6 @@ function codexList(sec) {
     hint: 'LOOK FOR A FAINT GLINT NEAR A LANDMARK OUT IN THE WORLD, AND TAP LOOK.',
     icon: L.pic ? (x, y, sz) => fitIcon(L.pic[0], L.pic[1], L.pic[2], x, y + sz * 0.3, sz - 6) : (x, y, sz) => { const h0 = Math.round(sz * 0.6), w0 = Math.round(sz * 0.46); ctx.fillStyle = PAL.outline; ctx.fillRect(Math.round(x - w0 / 2) - 1, Math.round(y - h0 / 2) - 1, w0 + 2, h0 + 2); ctx.fillStyle = PAL.bone1 || PAL.cloth1; ctx.fillRect(Math.round(x - w0 / 2), Math.round(y - h0 / 2), w0, h0); ctx.fillStyle = PAL.stone3; for (let k = 0; k < 4; k++) ctx.fillRect(Math.round(x - w0 / 2) + 2, Math.round(y - h0 / 2) + 3 + k * 4, w0 - 4, 1); },
     lines: loreFound()[L.id] ? L.lines : ['NOT FOUND YET. LOOK FOR A FAINT GLINT NEAR A LANDMARK.'] })));
-  if (sec === 8) return Object.keys(GUIDE).map((id) => { const [name, txt, icon, ramp, tag] = GUIDE[id]; return { id, name, seen: told(id) || (tag === 'CURSE' && !!(SAVE.told || {}).foes), icon: (x, y, sz) => { const k = sz >= 32 ? 2 : 1; ctx.drawImage(iconPic(icon, ramp), 0, 0, 13, 13, Math.round(x - 6.5 * k), Math.round(y - 6.5 * k), 13 * k, 13 * k); }, tag, rgb: hexRgb(PAL[`${ramp}1`] || PAL.gold1), hint: 'YOU HAVE NOT MET THIS YET. IT IS EXPLAINED HERE ONCE YOU DO.', lines: [heroText(txt)] }; }); // round 211
   if (sec === 7) return STORY.map((C, k) => ({ id: `ch${k}`, story: k, name: C.title, seen: k < storyN(), icon: monIcon(C.warden), tag: `CHAPTER ${k + 1}`, rgb: '255,209,85', hint: 'FINISH THIS CHAPTER TO KEEP ITS WORDS HERE.',
     lines: [`THE MESSAGE: ${C.find}.`, `THE WARDEN: ${MON[C.warden].name}.`, 'TAP READ TO HEAR THE MESSAGE AND THE WARDEN\'S WORDS AGAIN.'] }));
   if (sec === 5) return RITE_SLOTS.flatMap(([sl]) => riteList(sl)).map((r) => { const n = (C.r || {})[r.id] || 0, got = RUB_IDS.filter((k) => (C.rk || {})[`${r.id}:${k}`]);
@@ -8977,7 +8977,7 @@ function renderCodex() {
   if (q.seen) { inkTag(q.tag, C.x + 8, ty + 1, inkRgb(q.rgb)); ty += 17; } else ty += 2; inkRule(C.x + 6, ty, C.w - 14); ty += 6;
   const lines = (q.seen ? q.lines : [q.hint || ['KILL ONE TO ADD IT TO THE CODEX.', 'KILL THIS WARDEN TO EARN ITS TROPHY.', 'FIND ANY PIECE OF THIS SET TO ADD IT.', 'FIND THIS PIECE TO ADD IT.', 'TAKE THIS WOUND ON A LEVEL-UP TO ADD IT.', 'FIND A RUBRIC FOR THIS RITE TO ADD IT. ELITES AND WARDENS RARELY DROP THEM.'][K.sec]]).filter(Boolean).map((ln) => wrapW(ln, C.w - 18, true)), room = foot - (K.goBtn ? 24 : 0), need = lines.reduce((a, l) => a + l.length * 10 + 3, 0), art = q.seen && q.art;
   // The plate: the thing itself in an arch over the words, where the leaf has room for it.
-  const ph = Math.min(K.sec < 2 ? 96 : 62, room - ty - need - (art ? 60 : 0) - 8); if (known && ph >= 44 && K.sec !== 4 && K.sec !== 6 && K.sec !== 8 && !(art && K.sec > 1)) { codexPlate(K.sec, q, C.x + 8, ty, C.w - 18, ph); ty += ph + 7; }
+  const ph = Math.min(K.sec < 2 ? 96 : 62, room - ty - need - (art ? 60 : 0) - 8); if (known && ph >= 44 && K.sec !== 4 && K.sec !== 6 && !(art && K.sec > 1)) { codexPlate(K.sec, q, C.x + 8, ty, C.w - 18, ph); ty += ph + 7; }
   // Round 246: a card longer than its leaf turns over (a tap on it) where it used to lose its last lines.
   const leaves = [[]]; K.leafR = null; if (need <= room - ty + 3) leaves[0] = lines; else { let y = ty; for (const ln of lines) { if (y > ty && y + ln.length * 10 > room - 14) { leaves.push([]); y = ty; } leaves[leaves.length - 1].push(ln); y += ln.length * 10 + 3; } }
   if (K.leafOf !== q.id) { K.leafOf = q.id; K.leaf = 0; } const lf = K.leaf % leaves.length;
@@ -20978,6 +20978,7 @@ function render() {
   if (game.state === 'pool') renderPool();
   if (game.state === 'roll') renderRoll();
   if (game.state === 'codex') renderCodex();
+  if (game.state === 'guide') renderGuide();
   if (game.state === 'resume') renderResume();
   if (game.state === 'saintlv') renderSaintLv();
   if (game.state === 'recap') renderChRecap();
@@ -22121,7 +22122,7 @@ function drawMapMarks(ox, oy, k, mx, my, mw, mh) {
 }
 // ---- what a thing is (round 211) ----------------------------------------------
 // Everything the game marks on a map, drops or throws at the player has one plain line here. `tell(id)` shows it once (a slip of paper low on the
-// screen, SAVE.told, kept for the whole account), the full map's legend shows it on a tap, and the Codex keeps them all under GUIDE.
+// screen, SAVE.told, kept for the whole account), the full map's legend shows it on a tap, and the GUIDE keeps them all.
 // A new map mark needs a line in MARK_TELL, a new kind of drop one in DROP_TELL, a new curse one in GUIDE (c_<id>) with its picture.
 const GUIDE_ICON = { // nine rows, the left half, as MAP_ICON
   graft: ['..a.a', 'a.a.a', 'a.a.a', 'aaaaa', '.aabb', '..abb', '..aaa', '..ddd', '...dd'],
@@ -22144,7 +22145,7 @@ const GUIDE = {
   own_roots: ['RUNNING ROOTS', 'IN THE RED ORCHARD THREE ROOTS RUN AT YOU, ONE AFTER ANOTHER. STEP OUT OF THEIR WAY.', 'g_curse', 'ember', 'THE DESCENT'],
   shrine: ['SHRINE', 'TOUCH IT FOR A BLESSING THAT LASTS 15 TO 25 S. IT GIVES DAMAGE, SPEED, WARDING, LIGHTNING OR GOLD, AND WORKS ONCE.', 'shrine', 'holy', 'THE DESCENT'],
   treasury: ['TREASURY', 'A CHEST WAITS HERE. OPEN IT FOR GOLD AND GEAR.', 'treasury', 'gold', 'THE DESCENT'],
-  rare: ['RARE ROOM', 'ONE DESCENT IN SEVEN HAS A ROOM LIKE THIS. SOMETHING CAN BE DONE HERE ONCE, AND IT PAYS WELL.', 'rare', 'violet', 'THE DESCENT'],
+  rare: ['RARE ROOM', 'ABOUT ONE DESCENT IN FIVE HAS A ROOM LIKE THIS. SOMETHING CAN BE DONE HERE ONCE, AND IT PAYS WELL.', 'rare', 'violet', 'THE DESCENT'],
   trade: ['LEECHWIFE', 'SHE TRADES FOR BLOOD, WOUND RANKS OR EMBERSTONES, NOT GOLD. BLOOD LOWERS YOUR MAXIMUM HEALTH UNTIL THE DESCENT ENDS.', 'trade', 'rose', 'THE DESCENT'],
   rival: ['ANOTHER SAINT', 'THE MARK ON THE TOLL BAR IS THEIRS. WHOEVER FILLS THE TOLL FIRST GETS THE BEST OF THE WARDEN. GO TOGETHER, ROB THEM OR FIGHT THEM. THEY REMEMBER IT.', 'r_hood', 'sand', 'THE DESCENT'],
   captive: ['PRISONER', 'FREE THEM AND THEY FIGHT BESIDE YOU UNTIL THE WARDEN COMES. THEN THEY LEAVE YOU A GIFT.', 'captive', 'iron', 'THE DESCENT'],
@@ -22992,7 +22993,7 @@ function autoWinTap(x, y) {
   if (autoRun() && inRect(L.row(7), x, y)) { game.run.autoOff = !game.run.autoOff; sfx('tap'); }
 }
 function pauseLayout() {
-  const tiles = [['bag', 'BAG'], ...(game.scene === 'wound' || game.scene === 'town' ? [['rites', 'RITES'], ['map', 'MAP']] : game.scene === 'house' ? [['rites', 'RITES']] : []), ...(game.scene === 'wound' && game.run && !game.run.yard ? [['wounds', 'WOUNDS']] : []), ...(portalOk() ? [['portal', 'PORTAL']] : []), ['story', 'QUESTS'], ['codex', 'CODEX'], ['shop', 'SHOP'], ...(kinFree().length ? [['kin', 'COMPANION']] : []), ['news', 'NEWS'], ['settings', 'SETTINGS'], ['auto', 'AUTO'], ['sound', AUDIO.muted ? 'SOUND OFF' : 'SOUND ON'], ...(devOn() ? [['dev', 'DEV'], ['layout', 'LAYOUT']] : []), ['resume', 'RESUME']];
+  const tiles = [['bag', 'BAG'], ...(game.scene === 'wound' || game.scene === 'town' ? [['rites', 'RITES'], ['map', 'MAP']] : game.scene === 'house' ? [['rites', 'RITES']] : []), ...(game.scene === 'wound' && game.run && !game.run.yard ? [['wounds', 'WOUNDS']] : []), ...(portalOk() ? [['portal', 'PORTAL']] : []), ['story', 'QUESTS'], ['codex', 'CODEX'], ['guide', 'GUIDE'], ['shop', 'SHOP'], ...(kinFree().length ? [['kin', 'COMPANION']] : []), ['news', 'NEWS'], ['settings', 'SETTINGS'], ['auto', 'AUTO'], ['sound', AUDIO.muted ? 'SOUND OFF' : 'SOUND ON'], ...(devOn() ? [['dev', 'DEV'], ['layout', 'LAYOUT']] : []), ['resume', 'RESUME']];
   const pw = Math.max(168, Math.min(232, Math.round(W * 0.4))), px = W - pw - SAFE.r, cols = 3, gap = 4, tw = Math.floor((pw - 16 - gap * (cols - 1)) / cols);
   const top = 46, rows = Math.ceil(tiles.length / cols), th = Math.max(36, Math.min(54, Math.floor((H - top - 10 - gap * (rows - 1)) / rows)));
   return { px, pw, tiles: tiles.map(([id, label], i) => { const c = i % cols, span = id === 'resume' ? cols - c : 1; return { id, label, x: px + 8 + c * (tw + gap), y: top + Math.floor(i / cols) * (th + gap), w: tw * span + gap * (span - 1), h: th }; }), back: { x: W - SAFE.r - 18, y: 17, r: 12 } };
@@ -23018,7 +23019,7 @@ function renderPause() {
   for (const t of P.tiles) {
     const pressed = UI_PRESS && game.real - UI_PRESS.t < 0.14 && inRect(t, UI_PRESS.x, UI_PRESS.y);
     plate(t.x, t.y, t.w, t.h, t.id === 'resume' ? ['#e0a94a', '#7a531b', '#5a3a12', '#321f0a'] : pressed ? ['#59647e', '#3a435a', '#323a50', '#1c2130'] : ['#59647e', '#2c3346', '#232939', '#151926'], pressed);
-    pauseIcon(t.id, t.x + t.w / 2, t.y + Math.round(t.h * 0.42)); if (t.id === 'codex' && Object.keys(codexNew()).length) newDot(t.x + t.w - 7, t.y + 6);
+    pauseIcon(t.id, t.x + t.w / 2, t.y + Math.round(t.h * 0.42)); if (t.id === 'codex' ? CODEX_SECS.some((_, i) => codexNewIn(i)) : t.id === 'guide' && guideNew()) newDot(t.x + t.w - 7, t.y + 6);
     text(fitText(t.label, t.w - 4, t.id === 'kin' ? 'ALLY' : null, true), t.x + t.w / 2, t.y + t.h - 11, t.id === 'resume' ? PAL.gold1 : '#d8dde6', { small: true, align: 'center' });
   }
   // Round 70: under the tiles, how the character has grown since the last descent began.
@@ -23057,6 +23058,7 @@ function pauseTap(x, y) {
     if (t.id === 'bag') return openInventory();
     if (t.id === 'rites') return openRites('pause');
     if (t.id === 'map') { game.state = 'map'; return; }
+    if (t.id === 'guide') return openGuide('pause');
     if (t.id === 'codex') { const nw = CODEX_SECS.findIndex((_, i) => codexNewIn(i)); return openCodex(nw >= 0 ? nw : game.codex ? game.codex.sec : 0, 'pause'); }
     if (t.id === 'settings') { game.state = 'settings'; return; }
     if (t.id === 'auto') { game.state = 'autow'; return; }
@@ -24842,6 +24844,7 @@ function onTap(x, y) {
     case 'pool': poolTap(x, y); return true;
     case 'roll': rollTap(x, y); return true;
     case 'codex': codexTap(x, y); return true;
+    case 'guide': guideTap(x, y); return true;
     case 'resume': resumeTap(x, y); return true;
     case 'saintlv': saintLvTap(x, y); return true;
     case 'recap': chRecapTap(x, y); return true;
@@ -24956,6 +24959,191 @@ function townOverlaps() {
     if (ox > 4 && oy > 4 && (Math.abs(a.p.y - b.p.y) < 8 || (ha >= 40 && hb >= 40 && ox * oy > 0.2 * Math.min((a.x1 - a.x0) * ha, (b.x1 - b.x0) * hb)))) out.push(`${a.p.kind}@${Math.round(a.p.x)},${Math.round(a.p.y)} clips ${b.p.kind}@${Math.round(b.p.x)},${Math.round(b.p.y)}`); }
   return [...new Set(out)];
 }
+// ------------------------------------------------------ the GUIDE (round 248) ---
+// The owner's wish: one place in the menu that explains everything, in plain words and with nothing about which build to play. GUIDE_SECS lists the
+// sections: [name, picture, its ramp, entries]. An entry is the name of a line in GUIDE (the same words the slips and the map use) or its own
+// [name, text, picture, ramp]; a text may be a function where it depends on the class. The first page lists the sections; a section is a spread of the
+// book, and the arrows leaf on into the next one. A new feature needs its line here. `SAVE.codexNew['8:id']` marks what a slip has just told (a dot).
+const GUIDE_SECS = [
+  ['CONTROLS', 'start', 'teal', [
+    ['MOVE', 'PUT A THUMB ON THE STICK AND PUSH. SETTINGS CAN MOVE IT TO THE RIGHT OR LET IT FOLLOW YOUR THUMB.', 'start', 'teal'],
+    ['ATTACK', () => (isSmith() ? 'YOU SWING BY YOURSELF AT ANY FOE IN REACH.' : isMelee() ? 'YOU CUT BY YOURSELF AT ANY FOE IN REACH.' : isAnch() ? 'YOUR SHARDS FLY BY THEMSELVES AT FOES IN REACH.' : 'THE CROSSBOW SHOOTS BY ITSELF AT FOES IN REACH.'), 'g_sleep', 'holy'],
+    ['DASH', `THE ARROW BUTTON. YOU HAVE ${T.dash.charges} DASHES, AND NOTHING HITS YOU DURING ONE. EACH COMES BACK AFTER A MOMENT.`, 'g_streak', 'holy'],
+    ['PERFECT DODGE', 'DASH JUST BEFORE A BLOW LANDS AND TIME SLOWS FOR A MOMENT.', 'g_still', 'gold'],
+    ['RITES', 'TAP A RITE TO USE IT, OR HOLD AND DRAG TO AIM IT. DRAG IT BACK TO THE BUTTON TO CANCEL.', 'g_page', 'rose'],
+    ['HOLD FOR MORE', 'HOLD A FINGER ON AN ICON, A BAR OR A LINE TO READ WHAT IT DOES.', 'bang', 'gold'],
+    ['MAPS', 'THE SMALL MAP SHOWS WHAT YOU HAVE WALKED. TAP IT FOR THE WHOLE ONE, AND TAP A MARK IN ITS LIST TO READ WHAT IT IS.', 'mark', 'stone'],
+    ['KEYBOARD', 'WASD moves, Space dashes, E uses, I opens the bag, M the map, and N turns the sound off.', 'letter', 'rose']]],
+  ['FIGHTING', 'g_streak', 'blood', [
+    ['RED ON THE FLOOR', 'A BLOW LANDS THERE IN A MOMENT. LEAVE IT OR DASH THROUGH.', 'g_curse', 'blood'],
+    ['FAST FOES', 'DOGS, RATS, WASPS AND THEIR LIKE RUN FASTER THAN YOU, THEN STOP FOR BREATH. BIG FOES THAT CHASE YOU FOR A WHILE BREAK INTO A RUN. A RING AND A GROWL COME FIRST.', 'g_swift', 'holy'],
+    ['CRITICAL HITS', 'A CRIT DEALS DOUBLE DAMAGE. ITS NUMBER IS LARGER.', 'g_streak', 'gold'],
+    'zeal', 'streak', 'orb', 'knell', 'foes', 'sleep', 'still']],
+  ['RITES', 'g_page', 'rose', [
+    ['TWO RITES', () => (isSmith() ? 'YOU CARRY TWO AT A TIME. EACH COSTS HEALTH AND RECHARGES AFTER USE.' : 'YOU CARRY TWO AT A TIME. EACH RECHARGES AFTER USE.'), 'g_page', 'rose'],
+    ['RECKONING', () => (isSmith() ? 'YOUR ULTIMATE. SURGE FILLS IT, AND THE BUTTON GLOWS WHEN IT IS READY.' : 'YOUR STRONGEST RITE. THE ZEAL YOU GAIN CHARGES IT, AND THE BUTTON GLOWS WHEN IT IS READY.'), 'g_zeal', 'gold'],
+    ['CHOOSING', 'SIX OF EACH OPEN WITH YOUR SAINT LEVEL. CHOOSE THEM ON THE RITES PAGE OF YOUR BAG, AT ANY TIME.', 'g_page', 'holy'],
+    ['RANKS', `USING A RITE RAISES ITS RANK, UP TO ${RANK_AT.length + 1}. A HIGHER RANK IS STRONGER.`, 'g_hale', 'gold'],
+    ['SETS AND RITES', 'EACH RITE BELONGS TO A VESTMENT SET. WEARING THAT SET CHANGES WHAT THE RITE DOES. ITS PAGE SAYS HOW.', 'gem', 'flame'],
+    'rubric', 'bark']],
+  ['A DESCENT', 'g_toll', 'gold', [
+    ['GOING DOWN', 'THE CATHEDRAL DOOR IN VAEL OPENS THE DESCENT PANEL. PICK A STATION AND DESCEND.', 'door', 'violet'],
+    'toll', 'warden', 'lair', 'waystone', 'portal',
+    ['IF YOU DIE', 'YOU WAKE IN VAEL AND KEEP HALF OF THE GOLD AND GEAR FROM THAT DESCENT. WHAT YOU WEAR IS NEVER LOST.', 'g_curse', 'blood'],
+    'shrine', 'treasury', 'reliquary', 'imp', 'bang', 'letter']],
+  ['STATIONS', 'warden', 'gold', [
+    ['STATIONS', `THERE ARE ${MAX_STATION}. EACH HAS STRONGER FOES, BETTER GEAR AND MORE GOLD THAN THE ONE BEFORE. KILLING A STATION'S WARDEN OPENS THE NEXT.`, 'warden', 'gold'],
+    ['SANCTITY NEEDED', 'THE DESCENT PANEL SHOWS YOUR SANCTITY BESIDE WHAT THE STATION ASKS FOR. YOU MAY GO WITH LESS, BUT IT IS HARDER.', 'g_hale', 'holy'],
+    ['DEEP STATIONS', `FROM STATION ${ROMAN[LAST.from - 1]} ON A WARDEN STANDS UP ONCE MORE WHEN IT IS NEARLY DEAD, WITH AN ATTACK IT DID NOT USE BEFORE.`, 'warden', 'blood'], 'hunter']],
+  ['STRATA', 'door', 'violet', [
+    ['FIVE STRATA', () => `THE UNDERCROFT IS OPEN FROM THE START. CLEAR ${STRAT_N} STATIONS IN ONE STRATUM TO OPEN THE NEXT.`, 'door', 'gold'],
+    ['WHAT CHANGES', 'EACH HAS ITS OWN FOES AND WARDENS. A DEEPER ONE HAS MORE FOES, A LONGER TOLL AND TOUGHER FIGHTS. IT PAYS MORE GOLD AND EXPERIENCE, AND ITS GEAR IS OF A HIGHER LEVEL.', 'g_horde', 'blood'],
+    ['WHERE THEY BEGIN', () => STRATA_OPEN.slice(1).map((k) => `${STRATA[k].name} BEGINS AT STATION ${ROMAN[STRAT[k].from - 1]}.`).join(' '), 'start', 'teal'],
+    'own_tide', 'own_bones', 'own_seams', 'own_roots',
+    ['HUNTED', 'IN THE HOLLOW BELOW AND THE RED ORCHARD AN ELITE PACK COMES LOOKING FOR YOU WHEN THE TOLL IS HALF FULL.', 'g_horde', 'ember']]],
+  ['WOUNDS', 'g_orb', 'blood', [
+    ['LEVELS IN A DESCENT', `KILLS RAISE YOUR LEVEL, UP TO ${MAX_LEVEL}. EACH LEVEL OFFERS THREE CARDS. TAKE ONE. THEY LAST UNTIL THE DESCENT ENDS.`, 'g_orb', 'blood'],
+    ['RANKS', 'TAKING THE SAME WOUND AGAIN MAKES IT STRONGER.', 'g_hale', 'gold'],
+    ['REROLL', 'PAY GOLD FOUND IN THIS DESCENT FOR NEW CARDS. EACH TIME WITHIN A LEVEL COSTS MORE.', 'g_coin', 'gold'],
+    ['SACRIFICE', `GIVE UP ${SACRIFICE_N} RANKS AND TAKE A MYTHIC WOUND. THERE IS NO OTHER WAY TO GET ONE. THE WOUNDS PAGE DOES IT FOR ${SAC_PAGE_N}.`, 'g_curse', 'violet'],
+    ['SUTURES', 'SOME WOUNDS BELONG TOGETHER. HOLD BOTH AND YOU GET A BONUS ON TOP.', 'seam', 'violet'],
+    ['AUTO WOUNDS', 'THE LOWER ICON BESIDE THE SMALL MAP PICKS CARDS FOR YOU. MARK A WOUND ALWAYS OR NEVER TO STEER IT.', 'mark', 'teal']]],
+  ['CURSES', 'g_curse', 'ember', [['WHO HAS THEM', 'RARE AND ELITE FOES CARRY CURSES, MORE OF THEM AT DEEPER STATIONS. HOLD THE NAME AT THE TOP TO READ THEM IN A FIGHT.', 'g_curse', 'holy'], ...Object.keys(AFFIX).map((a) => `c_${a}`)]],
+  ['GEAR', 'gem', 'gold', [
+    ['TEN PLACES', 'EIGHT VESTMENTS, A WEAPON AND WHAT GOES WITH IT. THE BAG SHOWS WHETHER A PIECE MAKES YOU STRONGER BEFORE YOU WEAR IT.', 'gem', 'gold'],
+    ['RARITY', 'COMMON, BLESSED, CONSECRATED, HALLOWED AND VESTMENT SET. A RARER PIECE HAS MORE STATS.', 'gem', 'holy'],
+    ['ITEM LEVEL', 'THE STATION A PIECE DROPPED AT. A HIGHER LEVEL HAS BETTER NUMBERS.', 'g_hale', 'gold'],
+    ['SANCTITY', 'ONE NUMBER FOR HOW STRONG YOU ARE. IT COUNTS YOUR GEAR AND EVERYTHING YOU HAVE LEARNED. TAP IT IN THE BAG TO SEE WHAT IT IS MADE OF.', 'shrine', 'holy'],
+    'power', 'setp',
+    ['GRAVEN AND BEATIFIED', 'TWO KINDS OF EXTRA LINES ON GEAR. GRAVEN LINES CAN DROP ON A PIECE. BEATIFIED LINES CAN ONLY BE CUT AT THE FORGE.', 'g_tear', 'violet'],
+    ['AUTO EQUIP AND SELL', `THE BAG HOLDS ${BAG_SIZE} PIECES. AUTO EQUIP WEARS THE BEST ONES, AND SELL CLEARS OUT WHAT YOU DO NOT NEED.`, 'g_coin', 'gold']]],
+  ['FORGE', 'g_stone', 'ember', [
+    'ember', ['REFORGE', 'SPEND AN EMBERSTONE TO ROLL ONE STAT AGAIN. A STAT HAS FIVE QUALITIES, FROM COMMON TO MYTHIC.', 'g_stone', 'ember'],
+    ['TEMPER', 'PAY GOLD TO RAISE AN OLD PIECE TO THE LEVEL OF YOUR BEST STATION.', 'g_hale', 'gold'],
+    ['AUTO ROLL', 'CHOOSE A QUALITY AND A STAT, AND IT ROLLS UNTIL IT GETS THERE OR YOU STOP IT.', 'mark', 'teal'],
+    ['AFFIXES', 'CUTS GRAVEN AND BEATIFIED LINES INTO A PIECE.', 'g_tear', 'holy'], 'tear']],
+  ['THE ALTAR', 'gem', 'ember', [
+    ['BURN A PIECE', 'BURN A HALLOWED PIECE TO LEARN ITS POWER FOR GOOD. IT CAN FAIL, AND THE PIECE IS GONE EITHER WAY. EACH FAILURE RAISES THE NEXT CHANCE.', 'gem', 'ember'],
+    ['THREE SOCKETS', 'ONE POWER FOR VESTMENTS, ONE FOR ARMS AND ONE FOR RELICS WORK WITHOUT WEARING THE PIECE.', 'gem', 'gold'],
+    'chrism', ['GRIND', `MILL ${GRIND_N} HALLOWED PIECES YOU DO NOT NEED INTO ONE CHRISM.`, 'g_jar', 'gold']]],
+  ['ENCHANTS', 'g_jar', 'moss', [
+    ['ENCHANTING', 'THE ENCHANTER PUTS ONE POWER ON A PIECE OF GEAR. EACH NEEDS THREE INGREDIENTS OF ITS OWN, AND SOME BELONG TO ONE CLASS.', 'g_jar', 'moss'],
+    'ingr', ['TWO TIERS', 'MAKE THE SAME ENCHANT AGAIN ON THE PIECE TO RAISE IT TO TIER II.', 'g_hale', 'gold'],
+    ['SPARES', 'SPARE INGREDIENTS CAN BE TRADED FOR ONE YOU ARE MISSING.', 'trade', 'rose'],
+    ['RARE ENCHANTS', `THEIR INGREDIENTS COME FROM WARDENS OF STATION ${ROMAN[RELIC_FROM - 1]} AND DEEPER, WORLD BOSSES, RARE ROOMS AND REGION ELITES.`, 'g_jar', 'violet']]],
+  ['GEMS', 'g_stone', 'blood', [
+    'socket', ['FOUR STONES', 'BLOODSTONE GIVES DAMAGE, TEARSTONE RITES, GRAVEGLASS KEEPS YOU ALIVE, AND AMBER HELPS YOU MOVE AND FIND THINGS.', 'g_stone', 'violet'],
+    ['FUSE AND RECUT', 'THREE OF ONE STONE AND RARITY FUSE INTO ONE BETTER GEM. EMBERSTONES RECUT A STAT YOU DO NOT WANT.', 'g_stone', 'ember'],
+    ['GEMS AROUND YOU', 'THE GEMS YOU HAVE SET CIRCLE YOUR WAIST. SETTINGS CAN HIDE THEM.', 'g_stone', 'holy']]],
+  ['THE WINDOW', 'g_glass', 'holy', [
+    'glass', ['SHARDS', 'A SHARD COVERS TWO TO FIVE PARTS OF THE WINDOW. TURN IT TO MAKE IT FIT. MORE OF THE WINDOW OPENS AT DEEPER STATIONS.', 'g_glass', 'violet'],
+    ['LIGHT', 'MUCH GLASS OF ONE COLOUR GIVES THAT COLOUR\'S LIGHT, A BONUS ON TOP.', 'shrine', 'gold'],
+    ['BROKEN PICTURES', `WARDENS OF STATION ${ROMAN[WIN_PIC_FROM - 1]} AND DEEPER DROP PARTS OF SIX PICTURES. LAY ALL FOUR PARTS OF ONE SIDE BY SIDE TO WAKE ITS POWER.`, 'g_glass', 'rose']]],
+  ['GRAFTS', 'g_graft', 'blood', ['graft', ['GRADES', 'RAW, CURED AND BLACK. A BETTER GRADE HAS A STRONGER POWER. THE COST STAYS THE SAME.', 'g_graft', 'violet'],
+    ['TAKING ONE OFF', 'THE NEEDLE TABLE CAN CUT A GRAFT LOOSE AGAIN. IT IS SHOWN ON YOUR BODY UNLESS SETTINGS HIDE IT.', 'g_graft', 'stone']]],
+  ['SAINT LEVEL', 'shrine', 'holy', [
+    ['SAINT LEVEL', `EVERY KILL ADDS TO IT AND IT IS NEVER LOST. IT RUNS TO ${MAX_SAINT} AND OPENS RITES, PASSIVES AND TALENTS.`, 'shrine', 'holy'],
+    ['TALENTS', `ONE POINT A SAINT LEVEL, AND ONE FOR EACH OF THE FIRST ${TAL_STATIONS} STATIONS. SPEND THEM IN THREE TREES. YOU CANNOT TAKE EVERYTHING.`, 'g_page', 'gold'],
+    ['TWO PAGES', 'YOU CAN KEEP TWO LAYOUTS OF TALENTS AND SWAP THEM IN VAEL. A RESET COSTS GOLD.', 'letter', 'rose'],
+    ['THE CALLING', 'A FOURTH TREE THAT ONLY YOUR CLASS HAS. TESTAMENTS ARE ITS POINTS.', 'g_page', 'rose'], 'testament',
+    ['PASSIVES', `FOUR SLOTS, OPENED AT SAINT LEVEL ${PASSIVE_AT.slice(0, 3).join(', ')} AND ${PASSIVE_AT[3]}. SOME PASSIVES MUST BE EARNED FIRST.`, 'g_hale', 'teal'],
+    ['THE CENSER', `IT CIRCLES YOU AND BURNS WHAT IT TOUCHES. ITS ${CENSER_UP.length} UPGRADES COME FROM DEEDS LISTED ON ITS PAGE.`, 'g_smoldering', 'ember']]],
+  ['VAEL', 'mark', 'gold', SITES.filter((s) => !['road', 'gaol', 'past', 'muster', 'cells', 'martyr', 'yard'].includes(s.id)).map((s) => [s.name, s.what, { stall: 'g_coin', plush: 'gem', board: 'letter', pool: 'g_still', forge: 'g_stone', altar: 'gem', wall: 'g_hale', graft: 'g_graft', roll: 'shrine', ench: 'g_jar', canonry: 'g_page' }[s.id] || 'mark', { stall: 'gold', plush: 'rose', board: 'sand', pool: 'holy', forge: 'ember', altar: 'flame', wall: 'gold', graft: 'blood', roll: 'gold', ench: 'moss', canonry: 'rose' }[s.id] || 'gold']).concat([
+    ['PLACES OPEN BY DEEDS', 'A LOCKED PLACE SAYS WHAT IT NEEDS WHEN YOU STAND IN FRONT OF IT.', 'g_key', 'gold'],
+    ['HOUSES', 'SOME EMPTY HOUSES CAN BE ENTERED ONCE YOU HAVE HELPED THE LAMPLIGHTER. A FEW CHANGE AS THE STORY GOES ON.', 'door', 'sand']])],
+  ['QUESTS', 'bang', 'gold', [
+    ['THE STORY', 'FIVE CHAPTERS LEAD TO THE OPEN STATIONS. MORE FOLLOW LATER.', 'letter', 'rose'],
+    ['MARKS', 'A GOLD MARK OVER A HEAD IS A NEW QUEST. A TICK MEANS THAT PERSON IS WAITING TO PAY YOU. PINS ON THE MAP SHOW WHERE TO GO.', 'bang', 'gold'],
+    ['THE LIST', 'QUESTS ON THE PAUSE SCREEN SHOWS EVERYTHING YOU HOLD, BY PLACE, WITH WHAT EACH PAYS.', 'mark', 'stone'],
+    ['EVERY DAY', `THREE SMALL QUESTS A DAY PAY ${DAILY_PAY.gold} GOLD AND ${DAILY_PAY.embers} EMBERSTONES EACH.`, 'year', 'holy'],
+    ['EVERY WEEK', `ONE LARGE ONE PAYS ${WEEKLY_PAY.gold.toLocaleString('en-US')} GOLD AND ${WEEKLY_PAY.tears} RELIQUARY TEARS.`, 'year', 'gold'],
+    ['BOUNTIES', 'THE BOARD IN VAEL HAS THREE AT A TIME. CLAIM ALL THREE FOR A HALLOWED PIECE.', 'letter', 'sand']]],
+  ['OUTSIDE VAEL', 'mark', 'moss', [
+    ['THE REGIONS', 'THE GATES OF VAEL LEAD TO THE MOOR, THE FEN, THE ASHFIELDS AND THE COAST, AND LATER FURTHER. THEY OPEN WITH THE STORY.', 'door', 'gold'],
+    'camp', 'mark', 'lost', 'door',
+    ['HARD TRIPS', 'A SECOND CHOICE ON THE TRAVEL MAP. STRONGER FOES AND MORE GEAR.', 'g_horde', 'blood'],
+    ['HUNTS', 'EACH REGION HAS AN ELITE THAT MUST BE TRACKED DOWN: FOLLOW ITS SIGNS, LAY THE BAIT, FIGHT IT.', 'pet', 'ember'],
+    ['WORLD BOSSES', `A WARDEN STANDS AT ONE LANDMARK OF SOME REGIONS. IT ALWAYS DROPS A HALLOWED PIECE AND COMES BACK AFTER ${Math.round(WORLD_BOSS_WAIT / 60)} MINUTES.`, 'warden', 'blood'],
+    ['THE DAY\'S CACHE', 'ONE CHEST A DAY IS HIDDEN IN EACH REGION.', 'treasury', 'gold'],
+    'walk', 'odd', 'storm', 'bell']],
+  ['MET BELOW', 'captive', 'iron', [
+    ['ONE TO THREE', 'FROM STATION IV ON EACH DESCENT HOLDS ONE TO THREE OF THESE, AND NOT THE SAME ONE TWICE IN A ROW.', 'bang', 'gold'],
+    'rare', 'captive', 'trade', 'rival', 'duo', 'seam']],
+  ['OMENS', 'g_omen', 'violet', ['omen', 'card',
+    ['TOUGHER FOES', `ONE CARD GIVES FOES ${CARD_HP[1] * 100}% MORE HEALTH, TWO ${CARD_HP[2] * 100}% AND THREE ${CARD_HP[3] * 100}%. LAYING COPIES OF A CARD MAKES IT STRONGER AND ADDS MORE.`, 'g_hale', 'blood'],
+    ['THREE PLACES', `THE SECOND OPENS AFTER STATION ${ROMAN[OMEN_SLOT[1] - 1]}, THE THIRD AFTER ${ROMAN[OMEN_SLOT[2] - 1]}.`, 'g_omen', 'gold'],
+    ['READINGS', 'THREE CARDS WITH THE SAME SIGN GIVE ONE MORE EFFECT.', 'g_omen', 'holy'], 'hidcard', 'house']],
+  ['VOWS AND BETS', 'g_zeal', 'violet', [
+    ['VOWS', `PROMISE UP TO ${VOW_MAX} THINGS BEFORE A DESCENT, SUCH AS NOT TO DASH. KEEP THEM AND THE DESCENT PAYS MORE. THE FIRST PRESS THAT WOULD BREAK ONE ONLY WARNS YOU.`, 'g_zeal', 'violet'],
+    ['THE GREAT VOW', 'ONE LIFE FOR ONE DESCENT WITH DOUBLE GOLD AND GEAR. IF YOU DIE YOU LOSE EVERYTHING YOU FOUND IN IT.', 'g_curse', 'blood'],
+    ['BETS', 'AT THE SCRYING POOL YOU BET GOLD ON HOW FAR YOUR NEXT DESCENT GOES.', 'g_coin', 'gold']]],
+  ['TRIALS', 'g_key', 'rose', [
+    ['BLEEDING VIGIL', `${VIGIL_TIME / 60} MINUTES AGAINST A CLOCK, AT A LEVEL FROM 1 TO ${VIGIL_MAX}. EACH ONE COSTS A BLOODROSE KEY.`, 'g_key', 'rose'], 'vkey',
+    ['THE WEEK\'S DESCENT', 'ONE MAP AND ONE RULE FOR A WEEK, WITH THREE REWARDS: FOR THE KILL, FOR UNDER 6 MINUTES AND FOR UNDER 4.', 'year', 'gold'],
+    ['PENITENT CELLS', `A ${CELL_TIME} SECOND TRIAL FOR EACH VESTMENT SET YOU OWN IN FULL.`, 'g_chained', 'iron'],
+    ['THE GAOL', `ELITES YOU KILLED WAIT THERE WITH WHAT THEY GUARD. FIGHT UP TO ${GAOL.most} AT ONCE.`, 'captive', 'iron'],
+    ['THOSE BEFORE YOU', 'YOUR OWN EARLIER BUILDS COME AT YOU IN WAVES. A VISIT BURNS ONE OF FIVE CANDLES, AND A WARDEN KILLED LIGHTS ONE AGAIN. DYING THERE COSTS NOTHING.', 'r_hood', 'violet'],
+    ['THE MUSTER', 'EVERY WARDEN YOU HAVE KILLED, ONE AFTER ANOTHER. THE FIRST VISIT OF A DAY PAYS.', 'bell', 'gold'],
+    ['THE SIXTH GRAVE', 'FINISH THE HUNTS OF FIVE REGIONS AND A GRAVE IN VAEL CAN BE OPENED.', 'g_curse', 'stone'],
+    ['TRAINING YARD', 'PRACTISE ON A DUMMY OR ANY FOE YOU LIKE. NOTHING IS WON OR LOST.', 'g_still', 'sand']]],
+  ['PETS', 'pet', 'gold', [
+    ['WHAT THEY DO', `PETS DO NOT FIGHT. ${PET_SLOTS} POWER PETS AND ${PET_SLOTS} FINDER PETS GIVE BONUSES WHILE EQUIPPED, AND ONE OF THEM WALKS WITH YOU.`, 'pet', 'gold'],
+    ['LEVELS', `SIX EACH. ANOTHER COPY OF THE SAME PET IS A LEVEL, AND SO ARE MANY KILLS WITH IT EQUIPPED. IT LOOKS DIFFERENT AT LEVEL 3 AND 6.`, 'g_hale', 'gold'],
+    ['RINGS AND PAIRS', 'A LEVEL ALSO GIVES A STEP ON THE PET\'S RING. SOME PETS GIVE MORE WHEN BOTH OF A PAIR ARE EQUIPPED.', 'g_still', 'holy'],
+    ['FINDING ONE', 'VERY RARE. THE SHOP HAS THEM TOO.', 'g_sleep', 'stone'], 'cage', 'nest', 'den']],
+  ['COMPANIONS', 'captive', 'gold', ['kin', 'ally',
+    ['THE BOND', `IT GROWS WITH KILLS MADE TOGETHER. AT BOND ${KIN_AT.join(', ').replace(/, (\d+)$/, ' AND $1')} YOU CHOOSE ONE OF TWO SKILLS FOR THEM.`, 'captive', 'gold']]],
+  ['THE WHITE TREE', 'gem', 'rose', [
+    ['THE TREE', 'IT GROWS IN VAEL ONCE THE FIRST THREE QUESTS OF THE RED ORCHARD ARE DONE, AND GETS TALLER WITH EVERY WARDEN KILLED THERE.', 'gem', 'rose'],
+    ['ITS APPLES', 'ONE FALLS AFTER A DESCENT. EAT IT AND YOUR NEXT DESCENT CHANGES.', 'g_orb', 'blood']]],
+  ['LOOKS', 'g_coin', 'violet', [
+    ['THE PLUSH STALL', 'ROBE COLOURS, HALOS AND TRAILS. THEY CHANGE NOTHING BUT HOW YOU LOOK. SOME MUST BE EARNED.', 'gem', 'rose'],
+    ['HALOS', `EACH WARDEN LEAVES ITS HALO WHEN YOU KILL IT AT STATION ${ROMAN[EARN_FROM - 1]} OR DEEPER.`, 'shrine', 'gold'], 'indul', 'season']],
+  ['AUTO PLAY', 'mark', 'teal', [
+    ['AUTO PLAY', 'THE UPPER ICON BESIDE THE SMALL MAP. IT WALKS, FIGHTS AND DODGES FOR YOU. TAKE OVER AT ANY TIME.', 'start', 'teal'],
+    ['WHERE IT CAN GO', 'IT DOES BEST A LITTLE BELOW THE DEEPEST STATION YOU CAN CLEAR YOURSELF.', 'warden', 'gold'],
+    ['AUTO SELL', 'IN AN AUTO DESCENT IT CAN SELL PIECES UP TO A RARITY YOU CHOOSE. IT NEVER SELLS HALLOWED OR SET PIECES.', 'g_coin', 'gold']]],
+  ['SAVING', 'letter', 'sand', [
+    ['BY ITSELF', 'THE GAME SAVES AS YOU PLAY. A DESCENT YOU LEFT CAN BE TAKEN UP AGAIN FROM VAEL.', 'portal', 'holy'],
+    ['CHARACTERS', `UP TO ${MAX_CHARS}, EACH WITH ITS OWN GEAR AND STORY. PETS, INDULGENCES AND THE OFFERING WALL ARE SHARED.`, 'r_hood', 'sand'],
+    ['ON THIS DEVICE', 'YOUR SAVE LIES IN THIS BROWSER. CLEARING ITS DATA DELETES IT.', 'g_curse', 'blood']]],
+];
+const guideSecs = () => GUIDE_SECS.map(([name, icon, ramp, list]) => ({ name, icon, ramp, list }));
+const guideEntry = (q) => { const G0 = typeof q === 'string' ? GUIDE[q] : q; return { id: typeof q === 'string' ? q : null, name: heroText(G0[0]), text: heroText(typeof G0[1] === 'function' ? G0[1]() : G0[1]), icon: G0[2], ramp: G0[3] }; };
+const guideNew = (i) => (i == null ? Object.keys(codexNew()).some((k) => k.startsWith('8:')) : GUIDE_SECS[i][3].some((q) => typeof q === 'string' && codexNew()[`8:${q}`]));
+function openGuide(back = 'pause', sec = -1) { game.state = 'guide'; game.guide = { sec, page: 0, back }; sfx('tap'); }
+function guideLayout() {
+  const pw = Math.min(660, W - 12), ph = Math.min(H - 12, 300), x0 = Math.round(W / 2 - pw / 2), y0 = Math.round(H / 2 - ph / 2), bx = x0 + 5, by = y0 + 29, bw = pw - 10, bh = ph - 31, mid = bx + Math.round(bw / 2), lw = Math.round(bw / 2) - 24;
+  const top = y0 + 40, bot = y0 + ph - 13, n = GUIDE_SECS.length, rows = Math.ceil(n / 4), rh = Math.floor((bot - top + 1) / rows), cw = Math.floor((lw - 4) / 2);
+  return { pw, ph, x0, y0, bx, by, bw, bh, mid, lw, top, bot, rh, cw, col: [bx + 15, mid + 10], close: { x: x0 + pw - 14, y: y0 + 13, r: 10 },
+    cell: (i) => { const c = Math.floor(i / rows); return { x: (c < 2 ? bx + 15 : mid + 10) + (c % 2) * (cw + 4), y: top + (i % rows) * rh, w: cw, h: rh - 2 }; },
+    prev: { x: bx + 15, y: bot - 17, w: 44, h: 18 }, next: { x: mid + 10 + lw - 44, y: bot - 17, w: 44, h: 18 } };
+}
+// A section laid out: its entries run down the left leaf, then the right one, then over the page. [[{ q, lines, y }...] left, [...] right] a page.
+function guidePages(i = game.guide.sec) {
+  const L = guideLayout(), out = [], hi = L.bot - 21, y1 = L.top + 18; let col = 2, y = 0;
+  for (const it of GUIDE_SECS[i][3]) { const q = guideEntry(it), lines = wrapW(q.text, L.lw - 4, true), h = 14 + lines.length * 10 + 7; if (col > 1 || y + h - 7 > hi) { col++; if (col > 1) { out.push([[], []]); col = 0; } y = y1; } out[out.length - 1][col].push({ q, lines, y }); y += h; }
+  { const P = out[out.length - 1], all = P.flat(), hs = all.map((e) => 21 + e.lines.length * 10), sum = hs.reduce((a, b) => a + b, 0); if (all.length > 2) { let m = 0, a = 0; while (m < all.length && a < sum / 2) a += hs[m++]; if (y1 + a - 7 <= hi) { let q = y1; all.forEach((e, k) => { if (k === m) q = y1; e.y = q; q += hs[k]; }); P[0] = all.slice(0, m); P[1] = all.slice(m); } } } // the last page is shared out evenly over both leaves
+  return out;
+}
+function renderGuide() {
+  const L = guideLayout(), K = game.guide, small = { small: true, outline: null }, S = GUIDE_SECS[K.sec];
+  panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26); text('GUIDE', L.x0 + 12, L.y0 + 9, PAL.gold1, { bold: true }); sprC('ui', 'close', 0, L.close.x, L.close.y);
+  bookLeaves(L.bx, L.by, L.bw, L.bh, L.mid);
+  if (!S) { GUIDE_SECS.forEach(([name, icon, ramp], i) => { const c = L.cell(i), k = c.h >= 26 ? 2 : 1, s = 13 * k; ctx.fillStyle = 'rgba(90,64,56,0.38)'; ctx.fillRect(c.x, c.y + c.h, c.w, 1); ctx.drawImage(iconPic(icon, ramp), c.x + 1, Math.round(c.y + c.h / 2 - s / 2), s, s); text(name, c.x + s + 6, Math.round(c.y + c.h / 2) - 4, INK.line, { bold: true, small: true, outline: null }); if (guideNew(i)) newDot(c.x + c.w - 5, c.y + 6); }); return; }
+  const P = guidePages(); K.page = Math.max(0, Math.min(K.page, P.length - 1)); text(S[0], L.col[0], L.top - 1, INK.red, { outline: null, title: true, sc: 1 }); inkRule(L.col[0] - 2, L.top + 12, L.lw + 2);
+  if (P.length > 1) text(`${K.page + 1} / ${P.length}`, L.col[1] + L.lw - 2, L.top + 1, INK.soft, { ...small, align: 'right' }); inkRule(L.col[1] - 2, L.top + 12, L.lw + 2);
+  P[K.page].forEach((C, c) => C.forEach(({ q, lines, y }) => { const x = L.col[c]; ctx.drawImage(iconPic(q.icon, q.ramp), x, y - 3); text(q.name, x + 17, y, INK.red, { small: true, bold: true, outline: null }); if (q.id && codexNew()[`8:${q.id}`]) newDot(x + 22 + textW(q.name, 1, true), y + 4); lines.forEach((l, k) => text(l, x, y + 14 + k * 10, INK.line, small)); }));
+  invButton(L.prev, '<', PAL.stone4, K.page > 0 || K.sec > 0); invButton(L.next, '>', PAL.stone4, K.page < P.length - 1 || K.sec < GUIDE_SECS.length - 1);
+}
+function guideSeen() { const K = game.guide; if (K.sec < 0) return; for (const C of guidePages()[K.page] || []) for (const e of C) if (e.q.id) delete codexNew()[`8:${e.q.id}`]; persist(); } // what was on the page that is left
+function guideTap(x, y) {
+  const L = guideLayout(), K = game.guide, S = K.sec >= 0;
+  if (Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6) { guideSeen(); if (S) { K.sec = -1; K.page = 0; sfx('page', { vol: 0.5 }); } else game.state = K.back; return; }
+  if (!S) { const i = GUIDE_SECS.findIndex((_, k) => inRect(L.cell(k), x, y)); if (i >= 0) { K.sec = i; K.page = 0; sfx('page', { vol: 0.5 }); } return; }
+  const n = guidePages().length; if (inRect(L.next, x, y)) { guideSeen(); if (K.page < n - 1) K.page++; else if (K.sec < GUIDE_SECS.length - 1) { K.sec++; K.page = 0; } sfx('page', { vol: 0.5 }); }
+  else if (inRect(L.prev, x, y)) { guideSeen(); if (K.page > 0) K.page--; else if (K.sec > 0) { K.sec--; K.page = guidePages().length - 1; } sfx('page', { vol: 0.5 }); }
+}
 // Round 159: props that clip on the current map: standing on a wall tile, two props on one tile, or a shrine or
 // chest pressed against a wall. tools/tests/clip.cjs runs it over many maps.
 function propClash() {
@@ -24984,7 +25172,7 @@ function onRoads(least = 1) {
   for (const p of room.props) { const sh = p.sheet || 'props', an = p.anim || p.kind; if (p.gone || p.bldg || ROAD_OK.test(p.kind) || ROAD_OK.test(an) || (an === 'barrow' && p.keep === 2 && room.marks && room.marks.some((m) => m.kind === 'door' && Math.hypot(m.x - p.x, m.y - p.y) < 60)) || !SPR[sh] || !SPR[sh].anims[an]) continue; const d = roadDepth(p); if (d < -least) out.push([an, Math.round(p.x), Math.round(p.y), Math.round(-d)]); }
   return out.sort((a, b) => b[3] - a[3]);
 }
-window.HS = { MUSTER, musterList, musterS, musterGeo, openMuster, musterTap, musterEnd, musterSlain, ORCH_RITE, riteGot, orchRiteDrop, BLOOM, GSHEAR, SWARM, ROOTS, ORITE, SRITES, SM, SMITH, SM_ULT_T, isSmith, smithPay, smithTake, smithSaves, smithHeal, addIron, gash, gashOn, gashMax, gainSurge, surgeCap, smithReach, smithSwingCd, smUlt, myPass, pas, armSheet, PET_PAIRS, PET_STEP, PET_PRICE, PET_MAX, PET_KILLS, petBag, petBagList, petLv, petD, petSteps, petFree, petStepOpen, petRing, petGain, petBuy, petPrice, petFull, petBuild, petKill, petRoll, petReset, petNewGeo, petFoeK, petLook, petGives, petLine, petRule, ruleAt, ruleV, pv, petsOn, denOpen, denTick, denStartle, onRoads, DEV_HELP, BEST, bestWear, bestPart, bestDress, bestBareTap, BEST_PART, bestBack, bestTake, bestGo, bestGear, HEARSAY, newsNote, newsLine, newsBark, newsFill, weekOf, weekS, openWeek, beginWeek, weekDone, weekPay, WEEK_RULES, WEEK_T, setSeason: (i) => { game.forceSeason = i == null ? null : +i; }, regionSeason, SEASONS, SEASON_BY, SEASON_DOORS, SEASON_SQ, seasonNow, seasonQ, seasonDone, seasonTurn, seasonArt, seasonMend, seasonLeft, guestBuild, GAOL, GAOL_PAY, gaolNames, gaolAdd, openGaol, gaolGeo, PAST, pastS, pastAll, openPast, openHall, inHall, hallLeave, WIN_STAT, WIN_SHAPE, WIN_TURN, WIN_RULE, WIN_COL, WIN_PART, WIN_OPEN, WIN_PIC, WIN_MOVES, picPiece, winFill, winAbs, winMid, winPoly, WIN_DROP, winPanes, winLaid, winRack, winCalc, winLay, winOut, winTurn, winCut, winBreak, winFit, paneMake, pickPane, maybePane, winLayout, winCells, openWindow, get WIN() { return WIN; }, openWhere, WHERE, WHERE_ALL, WHERE_BTNS, whereGeo, wherePages, swapGeo, swapFill, swapPaid, enchChip, gems, gsock, gemMake, gemSet, gemDrop, gemBuild, gemLine, gemFuse, gemRecut, gemRarity, maybeGem, pickGem, gemMight, GEM_STATS, GEM_STONES, GEM_RAR, GEM_DROP, GEM_MAX, get GEM_ON() { return GEM_ON; }, gemTick, gemFoeK, homePainting, homeSt, homeFresh, perfectDodge, enchOrder, enchOn, relicIngr, updateRelics, get relics() { return relics; }, set relics(v) { relics = v; }, openDescent, pitStep, HOMES, HOME_DOOR, enterHome, leaveHome, homesFound, trackList, questIds: () => ['walk_vael', ...Object.keys(RSIDE).map((k) => `rside_${k}`), ...Object.keys(SIDE).map((k) => `side_${k}`), ...Object.keys(QSITE).map((k) => `site_${k}`)], questInfo, sfx, soundTick, LAMP_ROUND, townNight, castPic, useStratum, captiveFree, captiveBuild, fedBuild, allyLeave, CAPTIVE, FREED_TOWN, leechCalls, revealAround, mapMarks, inkPaint, stampIcon, MAP_ICON, townInk, get fxs() { return fxs; }, TRADE, tradeBuild, tradeRoll, openTrade, closeTrade, tradeDo, tradeTap, tradeLayout, tradeStop, graveDrop, graveLegend, legDrops, tallyHit, tallyCut, deadHands, takeRanks, UNDER_MIX, graveKills, gravePay, underMix, huntState, huntsDone, sixthOpen, goUnder, GRAVES, UNDER, renderTravel, drawDropLabels, hudZones, HUNT_ATK, huntAttack, HUNT, huntShow, huntPart, rsideStart, rsideOffer, nightWakes, sutK, AFX, autoFx, GA, nightBuild, nightAttack, NIGHT, NIGHT_KIND, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openVows, vowsLayout, rollGeo, greatTap, earnNote, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, boardGeo, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
+window.HS = { GUIDE_SECS, guideSecs, guidePages, guideLayout, openGuide, guideTap, MUSTER, musterList, musterS, musterGeo, openMuster, musterTap, musterEnd, musterSlain, ORCH_RITE, riteGot, orchRiteDrop, BLOOM, GSHEAR, SWARM, ROOTS, ORITE, SRITES, SM, SMITH, SM_ULT_T, isSmith, smithPay, smithTake, smithSaves, smithHeal, addIron, gash, gashOn, gashMax, gainSurge, surgeCap, smithReach, smithSwingCd, smUlt, myPass, pas, armSheet, PET_PAIRS, PET_STEP, PET_PRICE, PET_MAX, PET_KILLS, petBag, petBagList, petLv, petD, petSteps, petFree, petStepOpen, petRing, petGain, petBuy, petPrice, petFull, petBuild, petKill, petRoll, petReset, petNewGeo, petFoeK, petLook, petGives, petLine, petRule, ruleAt, ruleV, pv, petsOn, denOpen, denTick, denStartle, onRoads, DEV_HELP, BEST, bestWear, bestPart, bestDress, bestBareTap, BEST_PART, bestBack, bestTake, bestGo, bestGear, HEARSAY, newsNote, newsLine, newsBark, newsFill, weekOf, weekS, openWeek, beginWeek, weekDone, weekPay, WEEK_RULES, WEEK_T, setSeason: (i) => { game.forceSeason = i == null ? null : +i; }, regionSeason, SEASONS, SEASON_BY, SEASON_DOORS, SEASON_SQ, seasonNow, seasonQ, seasonDone, seasonTurn, seasonArt, seasonMend, seasonLeft, guestBuild, GAOL, GAOL_PAY, gaolNames, gaolAdd, openGaol, gaolGeo, PAST, pastS, pastAll, openPast, openHall, inHall, hallLeave, WIN_STAT, WIN_SHAPE, WIN_TURN, WIN_RULE, WIN_COL, WIN_PART, WIN_OPEN, WIN_PIC, WIN_MOVES, picPiece, winFill, winAbs, winMid, winPoly, WIN_DROP, winPanes, winLaid, winRack, winCalc, winLay, winOut, winTurn, winCut, winBreak, winFit, paneMake, pickPane, maybePane, winLayout, winCells, openWindow, get WIN() { return WIN; }, openWhere, WHERE, WHERE_ALL, WHERE_BTNS, whereGeo, wherePages, swapGeo, swapFill, swapPaid, enchChip, gems, gsock, gemMake, gemSet, gemDrop, gemBuild, gemLine, gemFuse, gemRecut, gemRarity, maybeGem, pickGem, gemMight, GEM_STATS, GEM_STONES, GEM_RAR, GEM_DROP, GEM_MAX, get GEM_ON() { return GEM_ON; }, gemTick, gemFoeK, homePainting, homeSt, homeFresh, perfectDodge, enchOrder, enchOn, relicIngr, updateRelics, get relics() { return relics; }, set relics(v) { relics = v; }, openDescent, pitStep, HOMES, HOME_DOOR, enterHome, leaveHome, homesFound, trackList, questIds: () => ['walk_vael', ...Object.keys(RSIDE).map((k) => `rside_${k}`), ...Object.keys(SIDE).map((k) => `side_${k}`), ...Object.keys(QSITE).map((k) => `site_${k}`)], questInfo, sfx, soundTick, LAMP_ROUND, townNight, castPic, useStratum, captiveFree, captiveBuild, fedBuild, allyLeave, CAPTIVE, FREED_TOWN, leechCalls, revealAround, mapMarks, inkPaint, stampIcon, MAP_ICON, townInk, get fxs() { return fxs; }, TRADE, tradeBuild, tradeRoll, openTrade, closeTrade, tradeDo, tradeTap, tradeLayout, tradeStop, graveDrop, graveLegend, legDrops, tallyHit, tallyCut, deadHands, takeRanks, UNDER_MIX, graveKills, gravePay, underMix, huntState, huntsDone, sixthOpen, goUnder, GRAVES, UNDER, renderTravel, drawDropLabels, hudZones, HUNT_ATK, huntAttack, HUNT, huntShow, huntPart, rsideStart, rsideOffer, nightWakes, sutK, AFX, autoFx, GA, nightBuild, nightAttack, NIGHT, NIGHT_KIND, REGION_ELITE, WEND, sutures, SUTURES, sutOn, sutMakes, sutText, woundAnim, talUnlearn, talTotals, HIDE, REGION_HIDE, HZ, HZ_BY, HZ_PIC, hzMat, ARRIVE, wake, ACT, actStart, ENTER, updateEnter, lairPay, inLair, lairShown, ARENA, loreStepSpots, LORE_STEP, NPC_INFO, die, doorShut, DOOR_FROM, doorList: () => Object.keys(MON).filter((k) => MON[k].warden && (!MON[k].story || (doorShut() && 20 >= DOOR_FROM)) && (MON[k].stratum || 1) === 3), get gores() { return gores; }, get parts() { return parts; }, get gibs() { return gibs; }, set GORE_FORCE(v) { GORE_FORCE = v; }, GORE_KINDS, goreKind, storyOpenN, autoRegionGoal, loreRegions, readLore, regionTalk, stormOf, stormNow, STORM, cacheKind, cacheDone, openCache, sailIsle, weatherGlyph, WEATHER, weatherK, worldCall, WORLD_CALL, REGION_DAILY, REGION_SHORT, tideFull, hardOpen, REGION_HARD, EPILOGUE_BARKS, openTravel, travelTap, travelLayout, ENDING, lanternLit, tideK, codexTap, STORY_MAIN, TK, STALL_Y, TOWN_SQ, TOWN_YARD, TOWN_ROLL, TOWN_ALTAR, TOWN_CELLS, skipOpening, narrSkipAll, NARRATION, WALK_GOALS, REGION_NPC, REGION_LORE, RSIDE, gateOpen, travelRegion, openAcre, REGIONS, regionRun, regionTick, dailyDone, named, chRecapLayout, saintLvRows, questTalk, storyTurnIn, stick, wrapW, caseOf, STORY_HINT, get interact() { return game.interact; }, crierEvents, crierNews, wardenSettle, SIDE, propClash, get falls() { return falls; }, WDIE, weeklyId, spriteBust, monBust, drawBoardDailies, questTargets, ensureDailies, dailyIds, DAILY_POOL, get bossIntro() { return game.bossIntro; }, get camOff() { return game.camOff; }, talk, questBump, qOf, ensureQuests, QSITE, get bossSay() { return game.bossSay; }, STORY, storyN, storyDone, beginStory, openStory, storyRead, playScene, storyLayout, get storyFind() { return game.storyFind; }, sanctIfWorn, stationNeed, NEED_R, mightParts, gearSanctity, MIGHT, lastRunLine, newsLayout, newsBuilds, autoFontPool, BUFF_SND, activeBuffs, BUFFS, setFoeK, LOW_SETS, thAnim, bustAnim, riteFx, riteRamp, RITE_FX_P, get pfx() { return pfx; }, get cam() { return cam; }, nm, vdAnim, VDAG, vdEvery, vdTime, legendMine, startDash, ALTAR_SOCKETS, PSKINS, pskin, pskinsOwned, autoIcons, autoPlayTap, playerSanctity, stationSanctity, autoHudBtn, autoSellFor, autoSellPick, AUTO_SELL, woundsLayout, woundsTap, woundsHeld, get SAC_PAGE_N() { return SAC_PAGE_N; }, beginDescent, dropLoot, pauseTap, stigTap, autoW, autoWoundPick, autoWoundScore, woundKind, WOUND_KIND, AP, autoRun, AUTO_PAY, autoWinLayout, autoWinTap, autoPilot, yardSets, YARD_SETS, hubTabs, petBagGeo, bagPetsTap, petEquip, PETS, PET_BY, PETF, pet, petEq, petsOwned, petShown, myPets, indul, openStore, storeTap, storeTabs, storeList, storePackRow, updatePets, maybeIndul, INDUL_DROP, PET_PACKS, CALLING, TEST_MAX, myEnch, testPts, riteCd, censers, maybeTestament, testaments, talTrees, get SPR() { return SPR; }, fourOf, get lashes() { return lashes; }, noFoe, HOLD_TIPS, atkLines, TIPS, tutRect, tutStep, tipAt, burnHook, enchPick, gearGeo, enchPickToggle, tutText, TUT, codexRubric, codexData, rerollWounds, sacrificeWounds, askSacrifice, stigButtons, woundRanks, mythicPool, rerollCost, heldTiles, REROLL_UP, openCodex, codexList, codexLayout, codexSee, wardenTrophy, CODEX_SECS, rollTrophyBtn, pauseLayout, codexNew, codexNewIn, codexClearPage, SACRIFICE_N, WOUND_RARITY, riteSave, HERO_SETS, mySets, starterSet, ALL_SETS, migrateSets, SET_ICONS, AFF_TIER, GRAVEN, BEATIFIED, affixGeo, affixTap, affixCost, tears, rollGraven, shardCount, get shards() { return player && player.shards; }, ARITES, heroSets, shotRamp, onTap, persist, charsLayout, createLayout, roster, mapShot: (k = 0.25) => { const c = document.createElement('canvas'); c.width = Math.round(roomCanvas.width * k); c.height = Math.round(roomCanvas.height * k); const g = c.getContext('2d'); g.drawImage(roomCanvas, 0, 0, c.width, c.height); g.fillStyle = '#ffd155'; for (const p of room.props) g.fillRect(p.x * k - 1, p.y * k - 2, 2, 2); return c.toDataURL(); }, townOverlaps, openDesigner, desCode, desLoad, desPlace, desPaint, desPick, desPicture, desMenuDo, desTop, desPalette, desSelBar, get DES() { return DES; }, DES_CATS, itemSanctity, enchT, ingrChance, enchPop, renderEnchPop, forgeBuyTap, emberBuyRow, EMBER_PRICE, autoOdds, autoKeys, reforgeKeys, bagItemRows, bagItemRect, openFromBag, invTabs, vigilJumps, ask, askTap, askLayout, reforgeOnce, autoRow, autoStep, enchRemoveBtn, VIGIL_MAX, vigilDiff, textAudit, textProblems, QUALITY, qualRange, rollQuality, ENCHANTS, ENCH_BY, ingrs, embers, openEnchant, enchantTap, renderEnchant, wardenMats, forgeTabs, ench, yardKey, openYard, yardGeo, yardTap, yardRecords, yardForget, YARD_TEST, YARD_TESTS, yardSummon, yardDps, get yard() { return game.yard; }, STRATA, strataOpen, hurtEnemy, get TEXT_K() { return TEXT_K; }, rarityOdds, SET_FROM, PASSIVES, pas, passGeo, passTap, riteFlare, RELIC, DROP, SETK, startReliquary: (p) => startReliquary(p), devSet, RITE_BY, riteRank, bumpRite, twist, TWIST, RANK_AT, deathRecap, noteHurt, renderReceipt, pointerDown, pointerMove, pointerUp, AIMABLE, get flasks() { return flasks; }, openPool, poolTap, poolGeo, wagerOdds, settleWager, WAGER_MARKS, openVows, vowsLayout, rollGeo, greatTap, earnNote, openRoll, rollVigil, EARNED, earnLook, finishDescent, bankRun, renderSettings, setOptRows: OPT_ROWS, TRAILS, DASHES, earnHalo, boltFx, PLUSH_TABS, openPlush, plushTap, plushGeo, looks, lookSheet, DYES, HALOS, AUDIO, CHANGES, BUILD, get NEWS() { return NEWS; }, toLocal, get PORTRAIT() { return PORTRAIT; }, descentTap, descentLayout, openVigil, vigilTap, dropVkey, DIFF, curDiff, WARDEN, openAltar, altarTap, altarSock, altarGeo, burnAtAltar, burnCost, burnChance, openAltarPick, altarPickGeo, altarPickTap, altarPickLegends, grindAtAltar, vigilPayout, VIGIL_PAY, makeSetPiece, CHRISM, chrisms, maybeChrism, xpNeed, MAX_LEVEL, LEGENDS, snapRun, resumeTap, resumeBtns, get askedResume() { return askedResume; }, set askedResume(v) { askedResume = v; }, openBoard, boardTap, boardGeo, bounties, bumpBounty, openRites, ritesTap, riteLayout, textW, rollStigmata, WOUNDS, openCenser, censerTap, censerLayout, CENSER_UP, censerUp, censerStats, lifeOf, RITES, riteOf, openCells, cellsTap, cellRow, get cell() { return game.cell; }, CELLS, setOpt, opt, settingsTap, setLayout, armsItem, ARMS, DEV, openDev, closeDev, devTap, devLayout, devCells, renderDev, TEXT_CACHE, hurtPlayerRaw, game, T, hud: HUD, VSETS, MAIN_SETS, openGift, giftTap, giftRow, setGuard, sb, saintSheet, applyGear, gearStats, gainXp, pickStigma, openStigmata, stigLayout, get skillFx() { return skillFx; }, rollItem, makeItem, bagAdd, equip, openInventory, invLayout, get G() { return G; }, get W() { return W; }, get H() { return H; }, get player() { return player; }, get bolts() { return bolts; }, get enemies() { return enemies; }, get pools() { return pools; }, get chains() { return chains; }, input, newRun, spawnMonster, spawnPack, killEnemy, enterTown, MON, get drops() { return drops; }, get hazards() { return hazards; }, get shots() { return shots; }, tut, SAVE, get room() { return room; }, ERRS, logError, PROF, SITES, openSite, CATHEDRAL_X, TOWN_TOP, STALLS, DISTRICTS, districtAt, spawnWarden, beginVigil, startDescent, useShrine, openShop, openForge, openCanonry, shopTap, forgeTap, canonryTap, featLayout, shopRow, talLayout, talTabs, TALENT_TREES, TAL_BY, TAL_NEED, TAL_LEGENDS, TAL_NODES, talNamed, fireCdOf, shardDmgK, setLines, reliqNow, enchGeo, enchWorn, forgeGeo, STAT_TIP, rubBagGeo, bagRubricsTap, salvageRubrics, rubSpares, invTap, forgeCell, forgeItems, SLOT_BASE, STAT, AFF_CAP, GEAR_CAP, affCapped, RUB_KINDS, RUB_DROP, rubrics, rsock, rubSocket, rubV, rubK, rubBuild, pickRubric, maybeRubric, rubGeo, rubPickGeo, rubPickTap, riteCast, rubricCast, riteCdOf: (sl) => riteCd(sl), rubSocketsOf, TAL_MAX_PTS, TAL_RANKS, talPage, talPageNo, talName, talSummary, titleOf, levelLooks, saintTitle, PASSIVE_AT, talOpen, ts, stationPts, tal, talPts, talSpent, gainSaintXp, saintLv, lvNeed, MAX_SAINT, RITE_LV, riteOpen, nextRite, castM1, heroText, setPopLayout, get dustCols() { return dustCols; }, draftK, riteList, MRITES, PEN_BASE, WARDEN_BLOW, HEROES, heroId, isMelee, MELEE, get swingT() { return player && player.swingT; }, damagePlayer, get drips() { return drips; }, get ripples() { return ripples; }, passOrder, migrateDevotion, get descent() { return game.descent; }, get hazardsN() { return hazards.length; } };
 </script>
 </body>
 </html>
