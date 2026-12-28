@@ -20651,7 +20651,8 @@ function render() {
   for (const f of pfx) if ((f.kind === 'rise' || f.kind === 'wcage' || f.kind === 'wshade') && onScreen(f.x, f.y, cx, cy, 80)) actors.push({ hzr: f, y: f.y }); // round 197
   for (const h of hazards) if (HZ_STEP[h.kind]) hzUp(h, (y, f) => actors.push({ hzU: f, y })); else if (h.kind === 'quill') actors.push({ quill: h, y: h.y + 2 }); else if (h.kind === 'wave') actors.push({ waveA: h, y: h.gap - h.gh }); else if (h.kind === 'anchor') actors.push({ hzA: drawAnchorHaz, h, y: h.ay + 14 }); else if (h.kind === 'hook') actors.push({ hzA: drawHookHaz, h, y: (h.hy ?? h.y) + 4 }); if (room.odd && room.odd.id === 'port') actors.push({ hzA: drawOddRope, h: room.odd, y: room.odd.slip.y + 31 }); { const L0 = lastOn('hollowSaint'); if (L0) for (const q of L0.echo || []) actors.push({ echoA: q, y: q.y - 0.5 }); } if (inSeam()) { for (const P of room.hall.prizes) if (P.p) actors.push({ prize: P, y: P.y + 0.5 }); for (const V of room.hall.ways) actors.push({ way: V, y: V.y - 6 }); } // round 216
   for (const r of relics) if (r.kind === 'mill' || r.kind === 'shade' || r.kind === 'risen' || r.kind === 'wheat' || r.kind === 'sapling' || r.kind === 'felled') actors.push({ relicA: r, y: r.y - (r.kind === 'shade' ? 1 : r.kind === 'felled' ? -3 - Math.max(0, Math.sin(r.a)) * 96 * Math.min(1, r.t / FELL) : 0) }); // round 208
-  actors.sort((a, b) => a.y - b.y);
+  const stand = (a) => (a.def && a.elite && !a.boss ? a.y + (a.tier === 'elite' ? 12 : 8) : a.y); // round 247: a rare or elite stands in front of the crowd it is level with
+  actors.sort((a, b) => stand(a) - stand(b));
   for (const a of actors) {
     // One actor that fails to draw is skipped; the canvas state is put back.
     ctx.save();
@@ -20678,6 +20679,7 @@ function render() {
     } catch (err) { logError('draw', err); }
     ctx.restore();
   }
+  for (const b of FOE_BARS) foeBar(...b); FOE_BARS.length = 0;
   // Round 163: the crossbow shows through as a faint ghost when a tall prop or a big foe in front of it covers it.
   if (player.xb && player.hp > 0 && !noBow() && !sceneUp()) { const xb = player.xb, by = player.y + (Math.sin(xb.ang) > 0.35 ? 3 : -3), covers = (sh, an, fr, x, y, k = 1) => { const A = SPR[sh] && SPR[sh].anims[an]; if (!A) return false; const f = A[(fr || 0) % A.length], ax = f.ax ?? SPR[sh].anchorX ?? f.w / 2, ay = f.ay ?? SPR[sh].anchorY ?? f.h - 1; return f.h * k >= 34 && xb.x > x - ax * k + 3 && xb.x < x + (f.w - ax) * k - 3 && xb.y > y - ay * k + 3 && xb.y < y - 2; };
     const hid = room.props.some((q) => q.y > by && Math.abs(q.x - xb.x) < 60 && covers(q.sheet || 'props', q.anim || q.kind, q.frame, q.x, q.y)) || enemies.some((e) => !e.dead && e.y > by && Math.abs(e.x - xb.x) < 70 && covers(e.def.sheet, e.def.walk, 0, e.x, e.y, e.scaleK || 1));
@@ -21365,6 +21367,7 @@ function blowAt(n, t, W, past) {
   return n === 8 ? (t < W * 0.6 ? 0 : 1) : n > 2 ? (t < W / 2 ? 0 : 1) : 0;
 }
 const ACT_BEAT = { volley: 1, spiral: 1, sweep: 1 };
+const RIM1 = [[-1, 0], [1, 0], [0, -1], [0, 1]], RIM2 = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]; // round 247: two pixels wide round a rare or elite, so that it holds in a crowd of its own colour
 function drawEnemy(e) {
   const d = e.def, sh = lookOf(e); let flip = e.face < 0, dip = 0;
   const nAtk = SPR[sh].anims[d.attack].length, nWalk = SPR[sh].anims[d.walk].length;
@@ -21389,7 +21392,7 @@ function drawEnemy(e) {
   e.cast = [sh, anim, i, flip, k, shake]; // round 203
   // Rare monsters glow blue, elites gold (illusions a ghostly violet).
   const aura = e.illusion || e.mir ? 'violet' : e.enraged ? 'blood' : e.last ? tintKey(sh, e.last.D.rgb) : e.tier === 'rare' ? 'blue' : e.tier === 'elite' ? 'gold' : null;
-  if (aura && auraOf(aura, sh)) { const a = e.illusion ? 0.5 : 0.6 + 0.4 * Math.sin(game.real * 5 + e.x); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) draw(e.boss && (e.flash > 0 || tele) ? { white: true } : { tint: aura, alpha: a }, ox, oy); } // round 221: a Warden is hit all the time, so its rim flashes and not its body: a wash turned the dark ones as grey as the floor
+  if (aura && auraOf(aura, sh)) { const a = e.illusion ? 0.5 : 0.82 + 0.18 * Math.sin(game.real * 5 + e.x); for (const [ox, oy] of e.boss || LITE || e.illusion ? RIM1 : RIM2) draw(e.boss && (e.flash > 0 || tele) ? { white: true } : { tint: aura, alpha: a }, ox, oy); } // round 221: a Warden is hit all the time, so its rim flashes and not its body: a wash turned the dark ones as grey as the floor
   // A hit shows as a white wash over the sprite, not a solid white shape (round 61), so crowds stay readable.
   draw({ alpha: e.illusion ? 0.6 : 1, tint: e.frozen ? stoneKey(sh) : e.umbra ? tintKey(sh, '9,7,16') : null }); if (e.flash > 0) draw({ white: true, alpha: e.boss ? 0.06 : (e.flashK ?? 0.4) * Math.min(1, e.flash / 0.04) });
   if (tele) draw({ white: true, alpha: e.boss ? 0.1 : 0.45 });
@@ -21398,7 +21401,7 @@ function drawEnemy(e) {
   if (e.grudge) hunterScars(e);
   if (d.orbit) for (let n = 0; n < d.orbit.n; n++) { const a = e.orbA + n * Math.PI * 2 / d.orbit.n; sprC('fx', 'thurible', Math.floor(game.real * 6), e.x + Math.cos(a) * d.orbit.r, e.y - 10 + Math.sin(a) * d.orbit.r * 0.6); }
   if (e.elite && !e.illusion && e !== game.warden) { // round 221: a Warden has its bar at the top, and only that
-    const w = e.tier === 'elite' ? 44 : 34; foeBar(e, Math.round(e.x - w / 2), Math.round(e.y + lift - spriteTop(e) - 6), w);
+    const w = e.tier === 'elite' ? 44 : 34, bar = [e, Math.round(e.x - w / 2), Math.round(e.y + lift - spriteTop(e) - 6), w]; if (e.state === 'spawn') foeBar(...bar); else FOE_BARS.push(bar); // over everybody, after the last figure
   }
 }
 
@@ -21752,6 +21755,8 @@ function gauge(x, y, w, h, k, ramp, { style = 'iron', ghost = 0, hurt = 0, marks
 const GAUGE_MARKS = { '': [], quarters: [0.25, 0.5, 0.75], thirds: [1 / 3, 2 / 3] };
 // The part a foe lost a moment ago, draining like the Saint's.
 const foeGhost = (e) => { if (e.ghT === game.real) return e.hpGhost; e.ghT = game.real; const k = Math.max(0, e.hp / e.maxHp); return (e.hpGhost = Math.max(k, Math.min(1, e.hpGhost ?? k) - 0.45 * (game.realDt || 0.016))); };
+const FOE_BARS = []; // round 247: this frame's bars, laid over the whole crowd
+const RANK_MARK = { elite: ['1...1...1', '11.111.11', '111111111', '122222221', '.1111111.'], rare: ['..1..', '.121.', '12221', '.121.', '..1..'] }; // a crown, a cut stone
 // The small bar over a rare or elite: the same liquid in a thin iron frame, with a nail in its colour through each end.
 function foeBar(e, x, y, w) {
   const [t0, t1] = GAUGE_TRIM[e.tier === 'elite' ? 'elite' : e.tier === 'rare' ? 'rare' : 'boss'].map((k) => PAL[k]), h = 3, fw = Math.round(w * Math.max(0, Math.min(1, e.hp / e.maxHp))), gw = Math.round(w * foeGhost(e));
@@ -21761,6 +21766,7 @@ function foeBar(e, x, y, w) {
   }), x - 5, y - 3);
   if (gw > fw) { ctx.fillStyle = PAL.sand2; ctx.fillRect(x + fw, y, gw - fw, h); }
   if (fw > 0) ctx.drawImage(gaugeFill(w, h, 'blood'), 0, 0, fw, h, x, y, fw, h);
+  const M = RANK_MARK[e.tier]; if (M) { const mw = M[0].length; ctx.drawImage(hudPic(`fm|${e.tier}`, mw + 2, M.length + 2, (R) => { M.forEach((q, j) => [...q].forEach((c, i) => { if (c !== '.') R(i, j, 3, 3, PAL.outline); })); M.forEach((q, j) => [...q].forEach((c, i) => { if (c !== '.') R(i + 1, j + 1, 1, 1, c === '2' ? t1 : t0); })); }), Math.round(x + w / 2 - mw / 2 - 1), y - M.length - 3); }
 }
 // The candle beside the Saint's bars: it burns by the step Zeal is on (an ember, a small flame, a red one, a tall gold one).
 const CANDLE = [['ember', 3], ['ember', 7], ['crimson', 9], ['gold', 11]];
