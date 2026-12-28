@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-28, after round 243 (build 243 on `master`). Read
+Last updated 2026-12-28, after round 244 (build 244 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -31,6 +31,8 @@ first hour played by a script (`first.cjs`) for all four classes. The owner said
 is not harder for the Anchoress, and the Bloodsmith does not run ahead at Stations X to XVI.
 **Round 243** ("All"): the Muster (every Warden back to back, before the empty church), a second Red Orchard story (the First Tree grew from Osanne's walking stick), four sets that were slow without
 their own rites, the Vesper's near deaths deep down, and shorter texts in chapters 7 to 10. The owner has not played it yet.
+**Round 244** (the first of the polish rounds; the owner took all eight ideas: "Ideally all of them"): done are the play-through of new characters, the deep Warden fights, the two weakest sets, memory, and the side-by-side look at the art, and the dev BUILD tab puts on single parts of a build (the owner's wish).
+**Still open of the eight:** how hits feel class by class (the rites of the Vesper and the Anchoress most of all), the menus at phone size (fewer taps, less text, the same button in the same place), the sound and music mix on a phone's speaker, and the careers of the Anchoress and the Bloodsmith past Station VIII.
 
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
@@ -1087,6 +1089,11 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 244 (build 244), polish, part one:** (1) `first.cjs CAREER=1` plays on for hours. The Saint reaches Station XII after about 2:45 played hours with seven deaths. Found: chapters 3 to 5 were no fight at all (Sanctity three times the need), so they play at Stations II and III now; a chapter could be left by its Waystone with a goal undone (it asks now).
+  (2) Deep Wardens (`fights.cjs FAIR=1`, all fourteen at XVII): hits that came too soon after they could be seen were shots fired close by (they start slower), fans and spirals without a gap (wider), the Cardinal's turning lines (marked longer, weaker). Mother Candlemass has less health, fewer and shorter fires and comes closer; the First Tree has a tenth less health.
+  (3) The Thorned Crucible and the Whirling Veil at XVII: less damage taken and more dealt to Wardens at six pieces. Crucible 31 s a Warden (was 34 to 43) and 0.4 near deaths (was 1.0 to 1.3); Veil 49 to 57 s (was 68).
+  (4) Memory (`memory.cjs`): Vael 335 to 249 MB, a descent about 455 to 285, the moor 464 to 350. (5) Every figure and building was laid side by side; the Risen (a coffin board on its back, bare ribs, a shackle), the Silt Wretch (a broken oar), the Votary (a mantle with candles) and the Organist (braid, an epaulette, a page of the score) were redrawn, the rest left alone.
+  (6) The dev BUILD tab: fifteen buttons, one a part of the best build.
 - **Round 243 (build 243), all five suggestions:** (1) Sets without their own rites: more damage to Wardens at six pieces for the Nails, the Stride, the Crucible, the Nightblade and the Whirling Veil. At Station XV the slowest fights
   went from 95 to 68 s (Nails), 111 to about 75 (Stride), 96 to 48 (Crucible), 80 to 67 (Nightblade); with rites and arms they stay among the others (23 to 45 s a Warden at XIV, 31 to 68 at XVII).
   The Stride, the Crucible, the Bloodletter, the Veil and the Dusk Walker had no line for damage taken at six pieces; they have one now. (2) The Vesper deep down: three things hit it, all of the Bellwright and the Charnel King: rings of the
