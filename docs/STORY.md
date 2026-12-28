@@ -99,7 +99,7 @@ to their new places and given more around them. Station 5 and its Warden are new
 
 Round 225: the narrated part is eight moving pictures (`NARRATION` in `index.html`): the hill and the Wound under it; the dead getting up in the Acre; every
 face going dark at a table; the Choir singing over the pit; the gates shut; the city betting at the Scrying Pool; the bells; the Saint found on the steps. The scenes of
-chapters 1 to 5 were cut to fewer, shorter lines. (Round 242 cut them again, with chapter 6, the people and plates of the first three regions and the sites of Vael: about three lines a scene. What is told below still holds; some of it is now only here.) The ending (`ENDING`) is six pictures: the door in the
+chapters 1 to 5 were cut to fewer, shorter lines. (Round 242 cut them again, with chapter 6, the people and plates of the first three regions and the sites of Vael: about three lines a scene. Round 243 did the same with chapters 7 to 10 and the people of the Saltreach, the isle and Tarmouth. What is told below still holds; some of it is now only here.) The ending (`ENDING`) is six pictures: the door in the
 rock, Osanne's words by lantern light, the answer, the dead lying down in the Acre, the bells, the city lighting up. After it Vael comes out to meet the Saint (`HOMECOMING`), once.
 
 1. **The bells (narrated, about one minute).** Dark screen cards over still pictures, a
@@ -339,6 +339,18 @@ The Gardener is the Second. A descent after the pip is planted they come up thro
 - **The Can**: their own watering can still stands where they stood. The bark there has split from the inside and kept their shape; inside it somebody counted in strokes, and the last row stops in the middle.
 - **Two Wild Trees**: twigs from two apple trees on the moor that grew from cores the shepherds spat out: trees with nobody under them. With these the Gardener shows how two apples become one.
 - **Two in One**: they cannot taste any more, and want to know whether the grafted apples taste of anybody. They do not. "Forty-four times I put somebody in the ground so that they would not be alone. I could have just planted a tree."
+
+### What the First Tree grew from (round 243)
+
+Three quests after the Gardener's (`SIDE.stick0` to `stick2`).
+
+- **One Too Many** (the Gardener): forty-four Saints were planted, and there are forty-five trees. The big one was there first. Three pieces the Choir sawed off it: four hundred
+  rings; at the heart of the trunk a planed stick with iron round it; salt in the grain.
+- **A Stick from the Sea** (Sister Odile): on the Saltreach a small round hole lies beside every second footprint of Osanne's, and a stone she sat on has a groove with lamp soot
+  above it. She carried her lantern on a walking stick. What she went down to hold takes both hands, so she stood the stick in the ground first and told it to wait.
+- **Something to See By** (Odile, handed in to the Gardener): hang a lantern on the stick, lit at hers, and stay with it until it burns by itself. The First Tree was told to hold the
+  stick; when the dead came down it held them as well. It lets go. It forgets again by the next day (it can still be fought), but the light stays. Every tree in the orchard is a
+  cutting of her stick. The Gardener cuts one too; it stands beside the white tree.
 
 ## Older characters
 
