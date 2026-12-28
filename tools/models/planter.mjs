@@ -2,8 +2,8 @@
 // (`root0` to `root2`), three trees with their tags (`tag0` to `tag2`), the place kept for the forty-fifth and whoever keeps
 // it (`plot`: 0 open, 1 filled in, 2 to 4 growing, 5 in white, 6 the gardener gone into the bark), and the tree in Vael
 // (`white`). No faces: under the gardener's hood there is only bark.
-import { Art, rect, pg, oval, hash as hh, noise as nz, sin, cos, PI, abs, floor, round, hypot, max } from './build.mjs';
-import { crown } from './orchard.mjs';
+import { Art, rect, pg, oval, hash as hh, noise as nz, sin, cos, PI, abs, floor, round, hypot, max, min } from './build.mjs';
+import { crown, fruit } from './orchard.mjs';
 const W = { ramp: 'shroud', base: 5 };
 const bloom = (A, L, seed, o = {}) => crown(A, L, seed, { under: 'cloth', over: 'bone', base: 3.4, ...o });
 const petals = (A, n, x0, x1, y0, y1, s) => { for (let k = 0; k < n; k++) { const x = x0 + hh(k, 1, s) * (x1 - x0), y = y0 + hh(k, 2, s) * (y1 - y0), t = 2 + hh(k, 3, s) * 2; A.set(x, y, 'bone', t); A.set(x + 1, y, 'bone', t + 1); if (hh(k, 4, s) > 0.6) A.set(x, y + 1, 'bone', t + 2); } };
@@ -46,6 +46,18 @@ function sap(i) {
   if (i < 5) crown(A, i === 1 ? [[cx - 5, top + 2, 4, 0.8], [cx + 5, top + 2, 4, 1], [cx, top - 1, 5, 0]] : [[X(18) - 8, top + 3, 6, 1], [X(18) + 8, top + 3, 6, 1.2], [X(12), top - 3, 7.4, 0], [X(18), top + 6, 5, 1.6]], 6);
   if (i === 2 || i === 3) for (const [x, y] of [[-7, 7], [6, 8], [1, 2]]) { const q = oval(X(18) + x, top + y, 2, 2); A.rim(q); A.fill(q, 'ember', 3, (a, b) => (a - X(18) - x) * 0.7 + (b - top - y) * 0.7); }
   return A.frame();
+}
+// Round 239: the great tree that falls for the Heartwood. Nine headings from straight up (0) round to straight down (8), always to
+// the right; the game tips it over by going through them. Anchored at the foot.
+function felled(i) {
+  const a = -PI / 2 + i * PI / 8, L = 138, ux = cos(a), uy = sin(a) * (0.62 + 0.14 * max(0, -sin(a))), l = hypot(ux, uy), nx = -uy / l, ny = ux / l, P = (t, n = 0) => [t * L * ux + nx * n, t * L * uy + ny * n], pad = 34;
+  const [ex, ey] = P(1), x0 = round(pad - min(0, ex)), y0 = round(pad - min(0, ey)), A = new Art(round(abs(ex)) + pad * 2, round(abs(ey)) + pad * 2), Q = (t, n) => { const [x, y] = P(t, n); return [x0 + x, y0 + y]; };
+  for (const [b, k] of [[2.5, 13], [3.5, 12], [1.6, 9], [4.4, 9]]) root(A, [[x0, y0], [x0 + cos(a + b) * k * 0.6, y0 + sin(a + b) * k * 0.5], [x0 + cos(a + b * 1.05) * k, y0 + sin(a + b * 1.05) * k * 0.7]], 4, 1.2, b * 3);
+  const J = [[0.42, 14, 0.62], [0.5, -15, 0.72], [0.66, 14, 0.86], [0.72, -12, 0.92]]; for (const [t, n, e] of J) root(A, [Q(t, 0), Q((t + e) / 2, n * 0.7), Q(e, n)], 4, 1.4, t * 9);
+  root(A, [Q(0, 0), Q(0.3, 1.5), Q(0.62, -1.2), Q(1, 0)], 11, 2.4, 3);
+  crown(A, [[0.6, 15, 9], [0.7, -16, 9.6], [0.82, 14, 10], [0.9, -11, 10], [0.74, 1, 8], [0.98, 3, 10.6], [1.06, -3, 8]].map(([t, n, r], k) => { const [x, y] = Q(t, n); return [x, y, r, 0.4 + (n * ny > 0 ? 1.2 : 0) + k * 0.05]; }), 9);
+  for (const [t, n] of [[0.66, 9], [0.8, -9], [0.94, 7], [0.76, 15]]) { const [x, y] = Q(t, n); fruit(A, x, y); }
+  return Object.assign(A.frame(), { ax: x0, ay: y0 });
 }
 function plot(i) {
   const A = new Art(150, 112), g = 104, cx = 92;
@@ -90,4 +102,4 @@ function apple(i) { // 18 x 19, light from the upper left
   if (bit) { const c = (x, y) => hypot(x - 14.6, y - 9.4) < 5.2 || hypot(x - 14, y - 13) < 3.4; c.bb = [6, 3, 18, 18]; A.each(c, (x, y) => { if (A.has(x, y)) A.set(x, y, 'bone', 1.8 + (hh(x, y, 2) > 0.7 ? 1.4 : 0) + (x > 13 ? 1.6 : 0)); }); }
   A.beam([8.5, 6], [10, 1.6], 1.6, { ramp: 'wood', base: 5 }); A.set(11, 2, 'grass', 3); A.set(12, 2, 'grass', 4); A.set(12, 3, 'grass', 5); A.set(13, 3, 'grass', 4); return A.frame();
 }
-export default { plant: { root0: () => [root0()], root1: () => [root1()], root2: () => [root2()], tag0: () => [tree(0)], tag1: () => [tree(1)], tag2: () => [tree(2)], plot: () => [0, 1, 2, 3, 4, 5, 6].map(plot), white: () => Array.from({ length: 15 }, (_, i) => white(i)), apple: () => Array.from({ length: 12 }, (_, i) => apple(i)), sap: () => [0, 1, 2, 3, 4, 5].map(sap) } };
+export default { plant: { root0: () => [root0()], root1: () => [root1()], root2: () => [root2()], tag0: () => [tree(0)], tag1: () => [tree(1)], tag2: () => [tree(2)], plot: () => [0, 1, 2, 3, 4, 5, 6].map(plot), white: () => Array.from({ length: 15 }, (_, i) => white(i)), apple: () => Array.from({ length: 12 }, (_, i) => apple(i)), sap: () => [0, 1, 2, 3, 4, 5].map(sap), felled: () => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(felled) } };

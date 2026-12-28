@@ -29,6 +29,7 @@ const DAG = {
   plain: [C.steel, C.gold, C.crimsonD], rags: [C.iron, C.wood, C.leatherD, (j, L) => { j.d(L * 0.5, 2, 'iron4'); j.d(L * 0.72, -1.4, 'outline'); }],
   iron: [C.ironD, C.steel, BLK, (j, L) => j.c([[1, 0, 0.6], [L * 0.6, 0, 0.4]], C.inkD, { line: false, cast: 0 })], road: [C.steel, C.rope, C.leather, (j) => { j.c([[-6, 0, 1], [-9, 2.4, 0.9], [-12, 1.4, 0.5]], C.crimson); }],
   alms: [B('moss', 0, 1, 3, 5), C.gold, C.mossD, (j, L) => { for (const u of [0.3, 0.55]) j.d(L * u, 0, 'flame0'); j.d(L + 1.6, 0.4, 'flame1'); }], gaol: [C.steel, C.iron, C.brick, (j, L) => { for (const [u, v] of [[0.45, 0.6], [0.6, 0.9], [0.72, 0.2], [0.8, 0.5], [0.9, 0]]) j.d(L * u, v, u > 0.7 ? 'blood1' : 'blood2'); }],
+  pruning: [C.steel, C.wood, C.woodD, (j, L) => { j.c([[L * 0.12, 1.6, 0.7], [L * 0.5, 3.4, 0.8], [L * 0.82, 1.6, 0.4]], C.iron, { cast: 0 }); j.d(0.6, 0, 'gold1'); j.d(L * 0.8, -0.4, 'crimson1'); }],
   bell: [B('teal', 0, 1, 3, 5), C.bronze, C.tealD, (j) => { j.r(-8, 0, 1.9, 1.9, 0.9, C.bronze); }],
 };
 const shape = (L, w = 1) => [[0.5, 1.3 * w], [L * 0.25, 1.5 * w], [L * 0.52, 2.2 * w], [L * 0.74, 1.6 * w], [L + 1, 0]];
@@ -70,7 +71,7 @@ export const premiumShard = (i, k, slim) => turned(i, 34, 21 * (slim ? 0.88 : 1)
 // ------------------------------------------------------------------ bolts ---
 // Flying right. Plain and set bolts are 23 x 9; premium ones 34 x 18.
 const fly = (w, h, y, k, fn) => Object.assign(ic((F) => { F.light = false; const j = J(F, [0, y], 1, 0), T = j.T; j.T = (u, v) => T(u * k, v * k); const re = J(F, [0, y], 1, 0); re.T = (u, v = 0) => [2 + u * k, y + v * k]; re.p = (q, M, o) => F.piece(poly(q.map(([u, v]) => re.T(u, v))), M, o); re.c = (q, M, o) => F.piece(chain(q.map(([u, v, r]) => [...re.T(u, v), r])), M, o); re.e = (u, v, a, b, M, o) => F.piece(ell(re.T(u, v), a, b), M, o); re.r = (u, v, a, b, t, M, o) => F.piece(ring(re.T(u, v), a, b, t), M, o); re.d = (u, v, c) => { const [x, yy] = re.T(u, v); F.dot(x - 0.5, yy - 0.5, c); }; fn(re); }, w, h), { fine: true });
-const SB = { plain: [C.wood, C.steel, 'iron0', C.white], nails: [C.gold, C.gold, 'gold0', C.crimson], stride: [CHAR, HOT, 'ember0', HOT], font: [C.steel, glow('holy', 0, 2, 4), 'white', B('holy', 1, 3, 5, 6)], confessor: [C.slateD, C.ironD, 'violet0', C.iron], choir: [C.cream, SUN, 'ember0', C.gold] };
+const SB = { plain: [C.wood, C.steel, 'iron0', C.white], nails: [C.gold, C.gold, 'gold0', C.crimson], stride: [CHAR, HOT, 'ember0', HOT], font: [C.steel, glow('holy', 0, 2, 4), 'white', B('holy', 1, 3, 5, 6)], confessor: [C.slateD, C.ironD, 'violet0', C.iron], choir: [C.cream, SUN, 'ember0', C.gold], bough: [C.woodD, B('shroud', 1, 3, 5, 7), 'crimson0', B('blood', 1, 2, 4, 6)] };
 export const BOLT_LOOKS = [...Object.keys(SB).slice(1), 'enlightened', 'void', 'psychedelic', 'dread', 'radiant', 'divine', 'demonic'];
 const setBolt = (k) => fly(23, 9, 4.5, 1, (j) => { const [S, H, tip, V] = SB[k]; j.c([[2.4, 0, 0.6], [14, 0, 0.6]], S); j.p([[0.4, -2.6], [4.4, -2.2], [6, 0], [4.4, 2.2], [0.4, 2.6], [1.8, 0]], V, { bev: 1 }); j.d(2.6, 0, 'outline'); j.d(4, 0, 'outline'); j.p([[13, -2.1], [19.6, 0], [13, 2.1], [14.2, 0]], H, { cast: 0, bev: 1 }); j.d(17, 0, tip); });
 const PB = {

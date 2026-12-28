@@ -73,7 +73,7 @@ export const MAP_BADGES = [
   ['gate', 'stone'], ['market', 'gold'], ['plush', 'crimson'], ['tavern', 'wood'], ['forge', 'ember'], ['acre', 'moss'], ['descend', 'violet'],
   ['rift', 'blood'], ['lock', 'iron'], ['npc', 'teal'], ['board', 'sand'], ['relic', 'slate'], ['pool', 'violet'], ['saint', 'crimson'], ['ench', 'violet'],
 ];
-const SET_BADGES = [['nails', 'crimson'], ['stride', 'ember'], ['font', 'holy'], ['confessor', 'slate'], ['choir', 'gold'], ['reliquary', 'violet'], ['iron', 'slate'], ['road', 'sand'], ['alms', 'moss'], ['gaol', 'blood'], ['bell', 'teal'], ['glass', 'holy'], ['psalter', 'crimson'], ['lantern', 'ember'], ['thorn', 'rot'], ['cinder', 'ember'], ['anvil', 'iron'], ['vein', 'crimson'], ['furnace', 'gold'], ['redchain', 'blood'], ['apron', 'sand']];
+const SET_BADGES = [['nails', 'crimson'], ['stride', 'ember'], ['font', 'holy'], ['confessor', 'slate'], ['choir', 'gold'], ['reliquary', 'violet'], ['iron', 'slate'], ['road', 'sand'], ['alms', 'moss'], ['gaol', 'blood'], ['bell', 'teal'], ['glass', 'holy'], ['psalter', 'crimson'], ['lantern', 'ember'], ['thorn', 'rot'], ['cinder', 'ember'], ['anvil', 'iron'], ['vein', 'crimson'], ['furnace', 'gold'], ['redchain', 'blood'], ['apron', 'sand'], ['bough', 'blood'], ['pruning', 'pine'], ['hive', 'gold'], ['heartwood', 'crimson']];
 // Icon ids by colour, in the order of the lists in index.html: PASSIVES, TAL_LEGENDS (four a tree) and TAL_NODES.
 const of = (ramp, ids) => ids.split(' ').map((id) => [id, ramp]);
 export const PASS_ICONS = [...of('crimson', 'answer firstblood close kindling zealfury headsman'),

@@ -193,6 +193,11 @@ export const BADGE_G = {
   vein: (a, v) => S([1, DR(a, v, 0, 0.18, 0.42)], [3, DR(a, v, 0, 0.28, 0.16)]),
   furnace: (a, v) => S([1, D(a, v, 0, 0, 0.64)], [3, D(a, v, 0, 0, 0.46)], [1, (abs(a - 0.12) < 0.05 || abs(a - 0.34) < 0.05) && D(a, v, 0, 0, 0.5)]),
   redchain: (a, v) => (linkV(a, v, -0.42) || linkV(a, v, 0.42) || EL(a, v, 0.5, 0, 0.16, 0.26) ? 1 : 0),
+  // Round 239: a leaf, shears, a skep, a bare tree.
+  bough: (a, v) => S([1, a < 0.46 * Math.sqrt(max(0, 1 - ((v + 0.1) / 0.6) ** 2)) * (v > 0 ? 1 - v * 0.6 : 1)], [3, a < 0.05 && abs(v + 0.05) < 0.5 || abs(v + 0.05 - a * 0.7 + 0.2) < 0.045 && a < 0.34 || abs(v - 0.15 - a * 0.7 + 0.2) < 0.045 && a < 0.28], [1, B(a, v, 0, 0.62, 0.06, 0.14)]),
+  pruning: (a, v) => (L(a, v, 0.03, 0.02, 0.4, -0.72, 0.1) || L(a, v, 0.03, 0.06, 0.24, 0.3, 0.07) || O(a, v, 0.36, 0.5, 0.24, 0.08) || D(a, v, 0, 0.02, 0.13) ? 1 : 0),
+  hive: (a, v) => S([1, v < 0.56 && v > -0.66 && a < 0.6 * Math.sqrt(max(0, 1 - ((0.56 - v) / 1.24) ** 2.4))], [3, (abs(((v + 2.06) % 0.3) - 0.05) < 0.045 && v < 0.5)], [3, v > 0.2 && EL(a, v, 0, 0.5, 0.17, 0.26)]),
+  heartwood: (a, v) => S([1, B(a, v, 0, 0.12, 0.17, 0.46) || L(a, v, 0.06, -0.12, 0.44, -0.62, 0.09) || L(a, v, 0.24, -0.34, 0.62, -0.32, 0.07) || L(a, v, 0.08, 0.5, 0.5, 0.68, 0.09)], [3, L(a, v, 0, -0.2, 0, 0.4, 0.05)]),
   apron: (a, v) => (B(a, v, 0, -0.36, 0.52, 0.2) || B(a, v, 0, 0.24, 0.1, 0.48) ? 1 : 0),
 };
 // ------------------------------------------------------------ passives ---
@@ -351,7 +356,7 @@ const FS = ['0', '0h', '1', '1h', '2', '2h', '3', '3h', '4'];
 const tone = (ramp, t) => ramp + FS[max(0, min(8, Math.round(t)))];
 const hash = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const put = (f, x, y, c) => { f.px[y * f.w + x] = IDX[c]; };
-const RAMP = { cinder: 'ember', anvil: 'iron', vein: 'crimson', furnace: 'gold', redchain: 'blood', apron: 'sand', font: 'holy', nails: 'crimson', stride: 'ember', confessor: 'violet', choir: 'gold', iron: 'iron', road: 'sand', alms: 'moss', gaol: 'blood', bell: 'sea', reliquary: 'violet', glass: 'holy', psalter: 'crimson', lantern: 'ember', thorn: 'rot', crimson: 'crimson', holy: 'holy', gold: 'gold', violet: 'violet', hud: 'bone', off: 'stone' };
+const RAMP = { bough: 'blood', pruning: 'pine', hive: 'gold', heartwood: 'crimson', cinder: 'ember', anvil: 'iron', vein: 'crimson', furnace: 'gold', redchain: 'blood', apron: 'sand', font: 'holy', nails: 'crimson', stride: 'ember', confessor: 'violet', choir: 'gold', iron: 'iron', road: 'sand', alms: 'moss', gaol: 'blood', bell: 'sea', reliquary: 'violet', glass: 'holy', psalter: 'crimson', lantern: 'ember', thorn: 'rot', crimson: 'crimson', holy: 'holy', gold: 'gold', violet: 'violet', hud: 'bone', off: 'stone' };
 const SECOND = { gold: 'bone', bone: 'gold', sand: 'bone', iron: 'gold', stone: 'iron' };
 // The glyph cut into cells of the frame: 0 to 3 a cell, `R` px from the middle to the edge of the ground.
 function cells(size, glyph, R) {

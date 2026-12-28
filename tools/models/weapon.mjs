@@ -25,6 +25,8 @@ const BOW = {
   font: std({ stock: C.iron, limb: mat('holy', 2, 3, 5, 7), butt: C.steel, gem: C.spirit, tip: C.steel, str: C.white, extra: (J) => { J.e([-13, -4.6], 3, 2.6, C.flame); J.c([[-13, -7, 1], [-13, -8.6, 1]], C.steel); } }),
   confessor: std({ stock: C.slateD, limb: C.steel, butt: C.iron, gem: C.bone, extra: (J) => { for (let i = 0; i < 5; i++) J.F.piece(ring(J.T(-15 + i * 3, 5.4 + sin(i / 4 * PI) * 2.6), i % 2 ? 1.9 : 1.2, i % 2 ? 1.2 : 1.9, 0.9), i % 2 ? C.iron : C.ironD, { cast: 0 }); } }),
   choir: std({ stock: C.cream, limb: C.gold, gem: C.hot, str: C.ember, extra: (J) => { for (const s of [1, -1]) { J.c([[4.6, 13.6 * s, 1.4], [0.4, 15 * s, 1.4]], C.wax); flameAt(J, 0, 15.6 * s, 0.8); } } }),
+  // Round 239, the Red Bough: a bow bent from a living branch, leaves still on it.
+  bough: std({ stock: C.woodD, limb: mat('shroud', 1, 3, 5, 7), butt: C.wood, gem: C.ember, tip: mat('blood', 1, 2, 4, 6), str: C.linen, extra: (J) => { for (const [x, y, u, v] of [[9.4, 6, 15, 8], [7, 11, 12, 15], [3, 14.4, 5, 19.6], [-9, 3, -13, 7]]) for (const s of x < 0 ? [1] : [1, -1]) { const nx = -(v - y) * 0.36, ny = (u - x) * 0.36, mx = (x + u) / 2, my = (y + v) / 2; J.p([[x, y * s], [mx + nx, (my + ny) * s], [u, v * s], [mx - nx, (my - ny) * s]], mat('blood', 1, 2, 4, 6), { cast: 0 }); } } }),
   // The premium skins: each its own shape.
   enlightened: (J) => { for (const s of [1, -1]) for (let k = 3; k >= 0; k--) J.c([[8 - k * 0.8, 2 * s, 1.6], [7 - k * 2.4, (7 + k * 1.6) * s, 1.9 - k * 0.15], [2.4 - k * 3, (12 + k * 1.5) * s, 0.7]], mat('violet', 1 + k % 2, 2 + k % 2, 4, 6)); string(J, 0, 13.4, glow('violet', 0, 1, 3)); J.p([[-18, -1.6], [-17, 3], [-10, 1.6], [9, 1.4], [10, -1.4], [-10, -1.6]], VO); J.F.piece(ring(J.T(-7, 0), 5, 5, 1.5), C.gold); nail(J, glow('violet', 0, 1, 3), C.spirit); },
   void: (J) => { for (const s of [1, -1]) { J.c([[9, 1.6 * s, 1.2], [6, 15 * s, 1]], C.gold); J.c([[6, 15 * s, 1], [-1, 8 * s, 0.9]], C.gold); J.c([[-1, 8 * s, 0.9], [9, 1.6 * s, 1]], C.gold); J.F.piece(ring(J.T(5, 8.6 * s), 2.8, 2.8, 1.2), glow('rose', 0, 2, 4)); } string(J, 6, 15, glow('rose', 0, 1, 3)); J.p([[-19, -3], [-19, 4], [-14, 4.6], [-11, 2], [10, 2], [10, -2], [-13, -2]], VO, { bev: 2 }); J.l([[-15, 1], [8, 0]], -1); for (const y of [-2.6, 0, 2.6]) J.p([[9, y - 1.2], [y ? 14 : 17, y * 1.5], [9, y + 1.2]], C.gold); nail(J, glow('rose', 0, 1, 3)); },
@@ -42,7 +44,7 @@ function crossbow(ang, my, skin = null) {
 }
 
 // The quiver on the Saint's back (drawn behind him, facing right): a case in its set's colours, nail heads showing.
-const QUIVER = { null: [C.leather, C.gold], nails: [C.crimsonD, C.gold], stride: [CH, C.ember], font: [C.iron, mat('holy', 2, 3, 5, 7)], confessor: [C.slateD, C.steel], choir: [C.creamD, C.gold] };
+const QUIVER = { null: [C.leather, C.gold], nails: [C.crimsonD, C.gold], stride: [CH, C.ember], font: [C.iron, mat('holy', 2, 3, 5, 7)], confessor: [C.slateD, C.steel], choir: [C.creamD, C.gold], bough: [mat('shroud', 3, 4, 6, 7), mat('blood', 2, 3, 5, 6)] };
 function quiver(skin) {
   const F = new Fig(18, 24), [B, G] = QUIVER[skin]; F.light = false;
   for (const [x, l] of [[7.4, 3], [10, 1.6], [12.4, 3.6]]) { F.piece(chain([[x - 0.6, 9, 0.7], [x + 0.8, l + 1, 0.7]]), C.iron); F.piece(poly([[x - 0.8, l + 2], [x + 1.2, l - 1.4], [x + 2.6, l + 2]]), C.steel); }

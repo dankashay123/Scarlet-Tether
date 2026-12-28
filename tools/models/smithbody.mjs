@@ -22,6 +22,7 @@ export const SWORD = {
   vein: { iron: C.boneD, cr: mat('crimson', 0, 1, 3, 5, 6, { shiny: 1, bright: 1 }), core: ['blood0', 'crimson0'], edge: 'crimson0', haft: C.crimsonD, band: C.bone, kind: 'thorn' },
   furnace: { iron: DARK, cr: BLOOD, core: ['gold0', 'gold1'], edge: 'blood0', haft: C.woodD, band: C.gold, kind: 'cage' },
   redchain: { iron: C.ironD, cr: BLOOD, core: ['blood0', 'blood1'], edge: 'blood0', haft: C.ironD, band: C.iron, kind: 'hook' },
+  heartwood: { iron: mat('shroud', 3, 5, 6, 7, 8), cr: mat('crimson', 1, 2, 4, 6, 7, { shiny: 1, bright: 1 }), core: ['gold0', 'crimson0'], edge: 'crimson0', haft: C.woodD, band: mat('shroud', 1, 3, 5, 7, 8), kind: 'thorn' },
   apron: { iron: C.ironD, cr: mat('blood', 1, 2, 4, 6, 7, { bright: 1 }), core: ['blood1', 'blood2'], edge: 'blood1', haft: C.rope, band: C.ironD },
   enlightened: { iron: mat('ink', 8, 7, 5, 3), cr: mat('violet', 0, 1, 3, 5, 7, { shiny: 1, bright: 1 }), core: ['white', 'violet0'], edge: 'violet0', haft: mat('ink', 8, 7, 5, 3), band: C.violet, kind: 'crack' },
   void: { iron: mat('ink', 6, 5, 3, 1), cr: mat('rose', 1, 2, 4, 6, 7, { shiny: 1, bright: 1 }), core: ['rose0', 'rose1'], edge: 'rose1', haft: C.goldD, band: C.gold, kind: 'crack' },

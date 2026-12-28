@@ -181,6 +181,11 @@ const EM = { // even widths, each row the same read both ways
   vein: [['..aa..', '..bb..', '.abba.', 'abccba', 'bbccbb', 'cbbbbc', '.cccc.'], { a: 'blood0', b: 'blood1', c: 'blood3' }],
   grate: [['.gggg.', 'gakkag', 'gakkag', 'gbkkbg', 'gckkcg', '.gggg.'], { g: 'gold1', a: 'gold0', b: 'ember0', c: 'ember1', k: 'ink1' }],
   redlink: [['.aa.', 'a..b', 'b..b', '.cc.', '.cc.', 'b..b', 'c..c', '.cc.'], { a: 'blood0', b: 'blood2', c: 'blood3' }],
+  // Round 239, the orchard's sets: a leaf, open shears, a skep, a bare tree with a red heart.
+  leaf: [['..aa..', '.abba.', 'abccba', 'bbccbb', '.bccb.', '..cc..', '..ww..'], { a: 'blood0', b: 'blood2', c: 'blood4', w: 'wood3' }],
+  shears: [['a....a', 'ab..ba', '.abba.', '..gg..', '.w..w.', 'w....w', 'w....w'], { a: 'iron0', b: 'iron2', g: 'gold1', w: 'wood1' }],
+  skep: [['..aa..', '.bbbb.', 'aaaaaa', 'bbbbbb', 'aakkaa', 'bbkkbb'], { a: 'sand0', b: 'sand3', k: 'ink2' }],
+  log: [['a....a', 'aa..aa', '.arra.', '..rr..', '..RR..', '.bRRb.', 'bb..bb'], { a: 'wood0', b: 'wood2', r: 'crimson1', R: 'crimson3' }],
   maul: [['aaaaaa', 'bbbbbb', 'cccccc', '..ww..', '..ww..', '..vv..', '..vv..'], { a: 'iron0', b: 'iron2', c: 'iron3', w: 'wood1', v: 'wood3' }],
 };
 const em = (name) => (F, [x, y]) => { const [rows, key] = EM[name], w = Math.max(...rows.map((r) => r.length)); F.stamp(x - w / 2, y - rows.length / 2, rows, key, { line: true }); };
@@ -212,6 +217,11 @@ export const SET_LOOKS = {
   furnace: { em: 'grate', cl: C.brick, cd: C.brownD, tr: C.gold, le: C.brown, ld: C.brownD, me: C.bronze, ge: jewel('gold', 1), gd: 'gold0', bo: C.boneD, wo: C.brownD },
   redchain: { em: 'redlink', cl: C.slateD, cd: C.night, tr: C.iron, le: C.night, ld: C.inkD, me: C.ironD, ge: jewel('iron', 2), gd: 'blood0', bo: C.stoneD, wo: C.inkD, cr: mat('blood', 2, 4, 6, 7, 8, { shiny: 1 }) },
   apron: { em: 'maul', cl: C.tan, cd: C.leather, tr: C.leather, le: C.leather, ld: C.brownD, me: C.iron, ge: jewel('wood', 1), gd: 'wood0', bo: C.boneD, wo: C.wood },
+  // Round 239: the four of the Red Orchard, at the end (SET_ICONS has the same order).
+  bough: { em: 'leaf', cl: mat('shroud', 3, 4, 6, 7), cd: C.crimsonD, tr: C.wood, le: mat('shroud', 3, 4, 6, 7), ld: C.woodD, me: C.wood, ge: jewel('ember', 1), gd: 'gold0', bo: C.boneD, wo: C.woodD },
+  pruning: { em: 'shears', cl: C.pine, cd: C.leatherD, tr: C.linen, le: C.leather, ld: C.woodD, me: C.steel, ge: jewel('pine', 1), gd: 'sand0', bo: C.boneD, wo: C.leather },
+  hive: { em: 'skep', cl: mat('gold', 4, 5, 6, 8), cd: C.brownD, tr: C.linen, le: C.leather, ld: C.brownD, me: C.linenD, ge: jewel('gold', 0), gd: 'gold0', bo: C.boneD, wo: C.wood },
+  heartwood: { em: 'log', cl: mat('shroud', 2, 4, 5, 7), cd: C.mossD, tr: C.wood, le: mat('shroud', 3, 5, 6, 8), ld: C.woodD, me: mat('shroud', 1, 3, 5, 7, 8), ge: jewel('crimson', 1), gd: 'gold0', bo: C.boneD, wo: C.woodD, cr: mat('crimson', 1, 2, 4, 6, 7, { shiny: 1, bright: 1 }) },
 };
 const setLook = (id) => { const L0 = SET_LOOKS[id]; return { ...L0, ld: L0.ld || C.leatherD }; };
 export const setIcon = (id, slot) => slotIcon(slot, setLook(id), em(SET_LOOKS[id].em));
