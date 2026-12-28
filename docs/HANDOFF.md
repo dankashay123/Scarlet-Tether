@@ -1087,7 +1087,13 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
-@@HIST@@
+- **Round 243 (build 243), all five suggestions:** (1) Sets without their own rites: more damage to Wardens at six pieces for the Nails, the Stride, the Crucible, the Nightblade and the Whirling Veil. At Station XV the slowest fights
+  went from 95 to 68 s (Nails), 111 to about 75 (Stride), 96 to 48 (Crucible), 80 to 67 (Nightblade); with rites and arms they stay among the others (23 to 45 s a Warden at XIV, 31 to 68 at XVII).
+  The Stride, the Crucible, the Bloodletter, the Veil and the Dusk Walker had no line for damage taken at six pieces; they have one now. (2) The Vesper deep down: three things hit it, all of the Bellwright and the Charnel King: rings of the
+  peal that held it and struck again while held, the second and third charge of a row, and circles while rooted. Whoever a ring holds is now spared by the next ones, and the pilot dodges rings and charges as a player would.
+  Near deaths at XVII against the Bellwright fell from 2 to 3 a fight to about 1, against the Charnel King from 2 to 0.2. (3) Chapters 7 to 10, the Saltreach, the isle and Tarmouth say less; `storyplay.cjs` and `quests.cjs` found nothing missing.
+  (4) The Muster: two rows of bells before the empty church, one a Warden killed; the hall calls them one after another, each among its own things, with a clock; best count and time for each class and Station; full pay once a day; all in one go gives the look BRASS BELLS.
+  (5) What the First Tree grew from: three quests after the Gardener's (`docs/STORY.md`), the last a lantern that only burns while the Saint stays by it; the look A LIGHT LEFT ON leaves small lanterns behind. Also mended: two rows of the dev menu's HALLS tab ran off the screen.
 - **Round 242 (build 242), suggestions 1 to 3:** (1) The Hollow Saint against the Anchoress, twelve fights each on builds 241 and 240: 46 s against 37 at Station XIV, 82 against 81 at XVIII, about one near death
   either way. The 92 s of round 241 came from three fights and was luck. For the Saint and the Vesper it takes about a tenth longer at XVIII. Nothing was changed. (2) The Bloodsmith against Wardens: `fights.cjs`
   had always worn a class's first set, and the Hundred Nails and the Nightblade are slow without their own rites. With every set (`KIT=<set>`) at XI and XV, and with rites and arms (`play.cjs`) at XIV and XVII, the Bloodsmith
