@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-28, after round 242 (build 242 on `master`). Read
+Last updated 2026-12-28, after round 243 (build 243 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -29,6 +29,8 @@ first hour played by a script (`first.cjs`) for all four classes. The owner said
 **Round 241:** the last three Wardens have their second-phase attack (a floor that burns by halves, walking shears, rings of roots), and the Bloodsmith was measured against the other classes from Station I to XX and evened out.
 **Round 242** ("1-3"): the first forty minutes say less (opening, chapters 1 to 6, the people and plates in the regions, the sites of Vael), and two worries were measured and dropped: the Hollow Saint
 is not harder for the Anchoress, and the Bloodsmith does not run ahead at Stations X to XVI.
+**Round 243** ("All"): the Muster (every Warden back to back, before the empty church), a second Red Orchard story (the First Tree grew from Osanne's walking stick), four sets that were slow without
+their own rites, the Vesper's near deaths deep down, and shorter texts in chapters 7 to 10. The owner has not played it yet.
 
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
@@ -1085,6 +1087,7 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+@@HIST@@
 - **Round 242 (build 242), suggestions 1 to 3:** (1) The Hollow Saint against the Anchoress, twelve fights each on builds 241 and 240: 46 s against 37 at Station XIV, 82 against 81 at XVIII, about one near death
   either way. The 92 s of round 241 came from three fights and was luck. For the Saint and the Vesper it takes about a tenth longer at XVIII. Nothing was changed. (2) The Bloodsmith against Wardens: `fights.cjs`
   had always worn a class's first set, and the Hundred Nails and the Nightblade are slow without their own rites. With every set (`KIT=<set>`) at XI and XV, and with rites and arms (`play.cjs`) at XIV and XVII, the Bloodsmith
