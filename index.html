@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '246';
+const BUILD = '247';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,11 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '247': ['RARE AND ELITE FOES ARE EASY TO SPOT IN A CROWD: A BROADER EDGE, AND A CROWN OR A BLUE STONE OVER THEIR HEALTH BAR.',
+    'NO SINGLE HIT TAKES MORE THAN 40% OF YOUR HEALTH, AND LESS IF IT COMES FROM A SMALL FOE OR A SHOT. AFTER A HARD HIT YOU ARE SAFE FOR LONGER.',
+    'A DASH GETS YOU THROUGH EVERY MARK ON THE FLOOR WITHOUT BEING HELD, SLOWED OR PULLED. POOLS LYING ON EACH OTHER HURT ONLY ONCE.',
+    'THE BELLWRIGHT IS A LITTLE WEAKER. FROM ITS SECOND PHASE A PEAL OF FOUR RINGS LEAVES A GAP, AND ITS BELLS NO LONGER FALL DURING A PEAL.',
+    'TEXT ON SMALL PHONES IS WHOLE AGAIN ON THE RITES PAGE, HALLOWED PIECES, ENCHANTS, VOWS AND A FEW MORE.'],
   '246': ['FIGHTS ARE EASIER TO SEE. SPARKS AND GLOWS NO LONGER BURN A CROWD OUT TO WHITE, WITH OR WITHOUT A SKIN.',
     'THE SAINT\'S BOLTS PUNCH THROUGH WHAT THEY HIT, AND THE CROSSBOW STAYS IN SIGHT WHEN IT FIRES.',
     'EVERY WAVE OF THE TIDE-BISHOP HAS A GAP YOU CAN WALK THROUGH. A PEAL OF THE BELLWRIGHT HITS YOU ONCE, NOT SEVERAL TIMES.',
@@ -6434,7 +6439,7 @@ function renderForge() {
   if (F.auto) autoStep(F, items);
   { const Gm = forgeShow(L, it, false, 'HOLD A STAT TO SEE WHAT IT DOES.'), small = { small: true, outline: null };
     it.stats.forEach((st, i) => { const r = Gm.stat(i), on = i === F.stat; if (STAT_TIP[st[0]]) HOLD_TIPS.push({ k: st[0], ...r }); if (on) { ctx.fillStyle = 'rgba(255,128,48,0.2)'; ctx.fillRect(r.x, r.y - 1, r.w, r.h); ctx.fillStyle = 'rgb(255,128,48)'; ctx.fillRect(r.x, r.y - 1, 2, r.h); }
-      text(statLine(st), r.x + 6, r.y + 1, statCol(st), { ...small, bold: on }); text(st[2] !== undefined ? QUALITY[st[2]].name : i === 0 ? 'MAIN STAT' : 'PLAIN', r.x + r.w - 4, r.y + 1, st[2] !== undefined ? QUALITY[st[2]].col : PAL.stone2, { ...small, align: 'right' }); }); }
+      { const wq = r.w - 14 - textW(st[2] !== undefined ? QUALITY[st[2]].name : i === 0 ? 'MAIN STAT' : 'PLAIN', 1, true), sl = statLine(st); text(textW(sl, 1, true) <= wq ? sl : sl.replace('COOLDOWN REDUCTION', 'COOLDOWN').replace('MOVE SPEED', 'SPEED'), r.x + 6, r.y + 1, statCol(st), { ...small, bold: on }); } text(st[2] !== undefined ? QUALITY[st[2]].name : i === 0 ? 'MAIN STAT' : 'PLAIN', r.x + r.w - 4, r.y + 1, st[2] !== undefined ? QUALITY[st[2]].col : PAL.stone2, { ...small, align: 'right' }); }); }
   const tc = temperCost(it), canT = (it.il || 1) < bestIl(), R = autoRow(L);
   if (F.autoKey && !autoKeys(it, F.stat).includes(F.autoKey)) F.autoKey = null;
   const goal = `${QUALITY[F.autoQ].name}${F.autoKey ? ` ${STAT[F.autoKey].label}` : ''}`, odds = autoOdds(it, F.stat, F.autoQ, F.autoKey);
@@ -8290,11 +8295,11 @@ function renderRiteDetail(L, slot) {
   let y = D.y + 52;
   let act = syn ? (arms && worn < 2 ? 'ACTIVE THROUGH ITS ARMS' : `ACTIVE, ${worn} OF 6 WORN`) : `NEEDS 2 PIECES OR ITS ARMS. ${worn} WORN.`, six = `6 PIECES: ${TWIST[r.id]}${RITE_OWN[r.id] ? ` +${Math.round((RITE_OWN[r.id] - 1) * 100)}% DAMAGE.` : ''}`;
   const rk = riteRank(r.id), xp = (SAVE.riteXp && SAVE.riteXp[r.id]) || 0, nx = RANK_AT[rk - 1], room0 = D.h - 41 - 52 - 26 - (playTip(r.id) ? 2 : 0), count = () => [r.text, playTip(r.id), M.syn, act, six, 'RANK'].reduce((n, t) => n + (t ? wrapW(t, D.w - 16, true).length : 0), 0); let nL = count();
-  if ((nL - 1) * 8 > room0 && !syn) { act = `2 PIECES OR ARMS: ${worn} WORN.`; nL = count(); } const noRank = (nL - 1) * 8 > room0;
+  if ((nL - 1) * 8 > room0 && !syn) { act = `2 PIECES OR ARMS: ${worn} WORN.`; nL = count(); } const noRank = (nL - 1) * 8 > room0, noTip = noRank && (nL - 2) * 8 > room0; // the last to go is the hint, which the Codex has as well
   const st0 = Math.max(8, Math.min(11, Math.floor(room0 / Math.max(1, nL - 1)))); // round 247: a full page sets its lines closer, so that the last one is not lost
   const para = (s, col, step = st0) => { for (const l of wrapW(s, D.w - 16, true)) { if (y > D.y + D.h - (st0 < 11 ? 41 : 44)) return; text(l, D.x + 8, y, col, small); y += step; } }; // stops above the Rubric sockets
   para(r.text, INK.line);
-  if (playTip(r.id)) { y += 2; para(playTip(r.id), INK.blue); } // round 139
+  if (playTip(r.id) && !noTip) { y += 2; para(playTip(r.id), INK.blue); } // round 139
   y += st0 < 11 ? 2 : 4; inkRule(D.x + 7, y, D.w - 14); y += st0 < 11 ? 6 : 8;
   sprC('ui', 'set_' + r.set, 0, D.x + 18, y + 6);
   text(fitText(VSETS[r.set].name, D.w - 36), D.x + 30, y + 3, inkRgb(rgb), { ...small, bold: true }); y += 17;
@@ -13799,7 +13804,7 @@ const AFFIX = {
   tolling: { label: 'TOLLING', every: 2.6, tick: (e) => { if (near(e, 240)) hazards.push({ kind: 'circle', x: player.x + rand(-30, 30), y: player.y + rand(-20, 20), r: 16, t: 0, delay: 1, dmg: 12, style: 'bell', src: e }); } },
   shackling: { label: 'SHACKLING', every: 8, tick: (e) => { if (near(e, 220)) hazards.push({ kind: 'circle', x: player.x, y: player.y, r: 24, t: 0, delay: 1, dmg: 4, root: 1.2, style: 'chain', src: e }); } },
   beckoning: { label: 'BECKONING', every: 7, tick: (e) => { if (near(e, 220) && !near(e, 50)) hazards.push({ kind: 'line', x: e.x, y: e.y - e.hy, ang: Math.atan2(player.y - 16 - (e.y - e.hy), player.x - e.x), len: Math.hypot(player.x - e.x, player.y - e.y) + 20, w: 12, t: 0, delay: 0.6, dur: 0.1, dmg: 0, pull: e, style: 'pull', src: e }); } },
-  blinking: { label: 'BLINKING', every: 5, tick: (e) => { if (!near(e, 90)) blinkTo(e, player.x + rand(-40, 40), player.y + rand(-30, 30)); } },
+  blinking: { label: 'BLINKING', every: 5, tick: (e) => { if (e.state === 'windup' || e.state === 'act') { e.affT.blinking = 0.4; return; } if (!near(e, 90)) blinkTo(e, player.x + rand(-40, 40), player.y + rand(-30, 30)); } },
   warded: { label: 'WARDED', every: 9, tick: (e) => { e.ward = 2.5; } },
   vengeful: { label: 'VENGEFUL' },
   mirrored: { label: 'MIRRORED' },

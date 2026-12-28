@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-28, after round 246 (build 246 on `master`). Read
+Last updated 2026-12-28, after round 247 (build 247 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -32,6 +32,7 @@ is not harder for the Anchoress, and the Bloodsmith does not run ahead at Statio
 **Round 243** ("All"): the Muster (every Warden back to back, before the empty church), a second Red Orchard story (the First Tree grew from Osanne's walking stick), four sets that were slow without
 their own rites, the Vesper's near deaths deep down, and shorter texts in chapters 7 to 10. The owner has not played it yet.
 **Round 244** (the first of the polish rounds; the owner took all eight ideas: "Ideally all of them"): done are the play-through of new characters, the deep Warden fights, the two weakest sets, memory, and the side-by-side look at the art, and the dev BUILD tab puts on single parts of a build (the owner's wish).
+**Round 247** (all five suggestions): no blow or run of blows kills from full health any more, a dash gets through every mark, rares and elites stand out in a crowd, the Bellwright is level with the others, and a test finds text cut off on small phones. The owner has not played it yet.
 **Round 246** (all five suggestions): each class played from Station XVIII to XXX, the ending and chapter 10; Wardens feel a saved-up ultimate less; late chapters play deeper; the Tide-Bishop's waves have a gap; a full Surge holds; crowds no longer burn out to white; the crossbow's bolts punch through.
 **Round 245** finished the eight: the rites' shapes and glows, the menus' main button and small portraits, the mix on a phone's speaker, and careers of the other classes. The owner has not played either round yet.
 
@@ -1090,6 +1091,9 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 247 (build 247), polish, part four:** (1) The Anchoress played chapters 7 to 10 and Station XXX without a death; the last fight was measured for all four classes with each of their sets and left as it is. (2) `sudden.cjs`: whole descents at XXII and XXX, played well and played badly. Before: single shots up to 51%, two or three things in half a second up to 79%. Now blows are
+  capped by who strikes and how, a hard one buys more time, pools do not add up, and a dash is no longer held by chains and frost it passes through. (3) The Bellwright: less health, its deep peal leaves a gap, its bells and peals take turns, shorter holds. (4) Rares and elites: a broader rim, bars over the crowd with a crown or a stone, in front of the foes beside them. (5) `cuts.cjs` and `textCut`: the Rites page,
+  Hallowed cards in the bag, the Enchanter, vows, the altar, companions, the Window's pictures and Those Before You lost lines or letters on the smallest phone; all mended, also at the large text size.
 - **Round 246 (build 246), polish, part three:** (1) `first.cjs` with DEEP=18 took each class from Station XVIII to XXX, through the ending and chapters 7 to 10. Wardens at XVIII to XXV died in 1 to 5 s when an ultimate
   saved from the crowd met them as they rose: `wardenFeels` (14 to 64 s now). The late chapters played nine Stations under the deepest one at 2,000% of the Sanctity they ask; the Hollow Saint fell in 0 to 4 s, about 30 s now (`chDiff`). (2) A full Surge holds until it is used. (3) The Tide-Bishop's waves:
   one gap each, marked while it winds up; ring hits a fight at XVII went from 5.7 to 3.3 (Anchoress) and 11.7 to 5.0 (Vesper). The Bellwright: four rings, not five, one hit a peal. Found on the way: `player.ringT` was used twice, so the Bloodsmith's Heartwood set was immune to the Bellwright's rings.
