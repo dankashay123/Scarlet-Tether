@@ -290,6 +290,9 @@ def tone(x, k=0.6, most=11.0, target=BLOW):
     h = np.fft.irfft(np.log(G), n); h[1:n // 2] *= 2; h[n // 2 + 1:] = 0; H = np.exp(np.fft.rfft(h))  # minimum phase: nothing smears ahead of the blow
     ap = lambda y: np.fft.irfft(np.fft.rfft(y, n) * H, n)[: len(y) + SR // 20]
     return ap(x) if x.ndim == 1 else np.stack([ap(x[:, 0]), ap(x[:, 1])], 1)
+def speak(x, k):
+    """Round 245: overtones for a phone's speaker, which plays nothing under 350 Hz: what is low in the sound is bent, and the part of that between 350 and 2200 Hz laid over it."""
+    lo = lp(x, 400); p = np.abs(lo).max() + 1e-9; return x + lp(hp(np.tanh(6 * lo / p + 0.8) * p, 350), 2200) * k
 def finish(x, hot=3.0, tail=-58, fade=0.03, low=30, st=False, bal=0.0):
     """Clean ends, no rumble, peaks held `hot` dB under where they were so the body is louder."""
     x = np.nan_to_num(x); x = hp(x, low); x = tone(x, bal) if bal else x; x = trim(x, tail); x = x.copy(); edge(x, 0.0006, min(fade, len(x) / SR / 3))

@@ -48,6 +48,7 @@ SOULS = {'enlightened': enlightened, 'void': void, 'psychedelic': psychedelic, '
 OVER = {'enlightened': -3, 'void': 0, 'psychedelic': -4, 'dread': 0, 'radiant': -4, 'divine': -4, 'demonic': -1}
 def put(id, soul):
     o = OVER[id]; P = dict(far='skin', send=0.2, pr=1, vary=0.02)
+    P = {**P, 'speak': 0.8} if id == 'void' else P  # round 245: all of it lay under what a phone plays
     @snd(f'shot_{id}', 4, -26.5, bal=0.25, **P)
     def _(t, r): return at((0, under('shoot', t, r), -3), (0, soul(t, r, 0.0), o - 2))
     @snd(f'cut_{id}', 4, -23, bal=0.2, **P)

@@ -21,6 +21,7 @@ def make(job):
     except Exception as e: return name, t, f'{type(e).__name__}: {e}'
     x = np.asarray(x, float)
     if b['cap'] and len(x) > b['cap'] * kit.SR: x = kit.edge(x[: int(b['cap'] * kit.SR)].copy(), 0, b['cap'] / 3)
+    if b['speak']: x = kit.speak(x, b['speak'])
     x = kit.finish(np.asarray(x, float), b['hot'], fade=b['fade'], low=b['low'], st=b['st'], bal=b['bal'])
     f = os.path.join(TMP, f'{name}.{t}'); sf.write(f + '.wav', x, kit.SR, subtype='PCM_24')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f + '.wav', '-c:a', 'libmp3lame', '-q:a', str(b['q']), '-ar', '48000', '-map_metadata', '-1', '-id3v2_version', '0', '-write_xing', '1', f + '.mp3'], check=True)

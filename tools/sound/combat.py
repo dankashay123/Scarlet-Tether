@@ -75,7 +75,7 @@ def _(t, r):
 def _(t, r):
     grunt = S(f'c1/{["hurt_04", "hurt_03", "hurt_05", "grunt_05", "grunt_04"][t]}', rate=[0.82, 0.85, 0.8, 0.78, 0.72][t], dur=0.4, hi=3200, fade=0.12)
     return at((0, S(f'ken/punch_heavy_00{t}', pk=True, dur=0.34)), (0, S(f'mud/mud_{[24, 11, 8, 15, 6][t]:02d}', pk=True, dur=0.16), -7), (0, thump(110, 38, 0.04, 0.34, g=2.6), 0), (0.03, grunt, -11), (0.002, S('rpg/chain_03', dur=0.2, rate=0.9, skip=0.05 * t), -20))
-@snd('heart', 2, -24, pr=2, vary=0.01)
+@snd('heart', 2, -21, pr=2, vary=0.01, speak=2.4)
 def _(t, r): return at((0, thump(74, 40, 0.03, 0.2, g=3.2)), (0.0, lp(noise(r, 0.05), 300) * env(int(0.05 * SR), 0.004, 0.04), -8), (0.21, thump(64, 36, 0.03, 0.24, g=3), -4))
 @snd('perfect', 3, -17, send=0.4, pr=2, vary=0.01)
 def _(t, r):
