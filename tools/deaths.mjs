@@ -121,22 +121,24 @@ function burn(G) {
   return out;
 }
 // heap: the body breaks into bone-sized chunks that drop and stack on one another into a pile.
-function heap(G, { pieces = 46, seed = 13, spread = 0.5 } = {}) {
+// low: how high the finished heap may stand, as a share of the body (round 251: since the bodies grew, the Ossuarch's heap stood as tall as he had).
+function heap(G, { pieces = 46, seed = 13, spread = 0.5, low = 0.34 } = {}) {
   const r = rnd(seed), seeds = []; for (let k = 0; k < pieces; k++) { const p = G.list[Math.floor(r() * G.list.length)]; seeds.push({ x: p.x, y: p.y }); }
   const own = G.list.map((p) => { let b = 0, bd = 1e9; seeds.forEach((q, k) => { const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2 * 1.4; if (d < bd) { bd = d; b = k; } }); return b; });
   const P = seeds.map(() => ({ cells: [], x: 0, y: 0, vx: 0, vy: 0, rest: false }));
   G.list.forEach((p, i) => P[own[i]].cells.push(p));
-  for (const q of P) { if (!q.cells.length) { q.rest = true; continue; } const mx = q.cells.reduce((a, c) => a + c.x, 0) / q.cells.length, my = q.cells.reduce((a, c) => a + c.y, 0) / q.cells.length; q.vx = ((mx - G.cx) * 0.015 + (r() - 0.5) * 0.3) * spread; q.d = (my - (G.ground - G.Hgt)) / G.Hgt * 0.15 + r() * 0.05; q.bot = Math.max(...q.cells.map((c) => c.y)); }
+  for (const q of P) { if (!q.cells.length) { q.rest = true; continue; } const mx = q.cells.reduce((a, c) => a + c.x, 0) / q.cells.length, my = q.cells.reduce((a, c) => a + c.y, 0) / q.cells.length; q.vx = ((mx - G.cx) * 0.015 + (r() - 0.5) * 0.3) * spread; q.d = (my - (G.ground - G.Hgt)) / G.Hgt * 0.15 + r() * 0.05; q.bot = Math.max(...q.cells.map((c) => c.y)); q.top = Math.min(...q.cells.map((c) => c.y)); q.left = Math.min(...q.cells.map((c) => c.x)); q.right = Math.max(...q.cells.map((c) => c.x)); }
   const hgt = new Map(), H = (x) => (hgt.has(x) ? hgt.get(x) : G.ground + 1);
   const order = P.filter((q) => q.cells.length).sort((a, b) => b.bot - a.bot);
   // Plan where each piece lands: lowest first, higher pieces thrown wider, each dropped onto the heap below it.
   for (const q of order) {
     const mx = q.cells.reduce((a, c) => a + c.x, 0) / q.cells.length, up = (G.ground - q.bot) / G.Hgt;
     q.tx = Math.round((mx - G.cx) * 0.35 * spread + (r() - 0.5) * G.Hgt * 0.9 * up * spread);
-    const rest = (dx) => { let ty = 1e9; for (const c of q.cells) ty = Math.min(ty, H(c.x + dx) - 1 - c.y); return ty; };
+    const rest = (dx) => { let ty = 1e9; for (const c of q.cells) ty = Math.min(ty, H(c.x + dx) - 1 - c.y); return Math.min(G.ground - q.bot, ty + Math.round((q.bot - q.top) * 0.5)); }; // pieces lie half into the ones below
     const side = q.tx === 0 ? (r() < 0.5 ? -1 : 1) : Math.sign(q.tx);
     // roll outward while that lets it rest at least 2 cells lower (or while it would sit above where it started)
-    for (let k = 0; k < 30; k++) { const here = rest(q.tx), next = rest(q.tx + side * 2); if (next >= here + 2 || here < 0) q.tx += side * 2; else break; }
+    const tall = (ty) => q.top + ty < G.ground - G.Hgt * low * Math.max(0.3, 1.25 - Math.abs((q.left + q.right) / 2 + q.tx - G.cx) / (G.Hgt * 0.75)); // a mound: high in the middle, low at its ends
+    for (let k = 0; k < 40; k++) { const here = rest(q.tx), next = rest(q.tx + side * 2); if (next >= here + 2 || here < 0 || (tall(here) && q.right + q.tx + side * 2 < G.OW - 2 && q.left + q.tx + side * 2 > 1)) q.tx += side * 2; else break; }
     q.ty = rest(q.tx);
     for (const c of q.cells) { const X = c.x + q.tx, Y = c.y + q.ty; hgt.set(X, Math.min(H(X), Y)); }
     q.d = r() * 0.12 + (1 - up) * 0.08;
@@ -201,7 +203,7 @@ function hollow(G, { keep, r = 'holy' } = {}) {
 export const DEATH = {
   candlemass: (G) => melt(G, { pool: 'bone', keep: isOf(['flame', 'ember']), keepOut: 0.72, rows: 2 }),
   tideBishop: (G) => melt(G, { pool: 'sea', rows: 3 }),
-  ossuarch: (G) => heap(G, { spread: 0.8 }),
+  ossuarch: (G) => heap(G, { spread: 0.45, pieces: 110 }),
   ashWidow: (G) => ash(G, { wind: 1.1, light: -3 }),
   pruner: (G) => shatter(G, { force: 0.6, pieces: 14, seed: 12, crackR: 'ember' }), // round 236: the glass goes first, then the rest
   firstTree: (G) => burn(G), // round 236: the lamp in it gets out

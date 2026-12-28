@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '250';
+const BUILD = '251';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,14 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '251': [
+    'AUTO WOUNDS HAS A NEVER PICK LIST: TAP THE WOUNDS YOU NEVER WANT.',
+    'AUTO WOUNDS PICKS WHAT FITS HOW YOU KILL: FEWER WOUNDS FOR YOUR WEAPON WHEN YOUR RITES DO THE WORK.',
+    'THE FIRST ROOMS OF DEEP DESCENTS HOLD FEWER FOES.',
+    'SETS THAT WERE SLOW IN THE DEEPER STRATA HIT HARDER THERE.',
+    'GEAR FROM DEEPER STATIONS ROLLS HIGHER ARMOR, CRIT AND OTHER STATS.',
+    'BLOWS TO THE LEFT SWING THE RIGHT WAY. HALOS AND DAGGERS STAY WITH YOU IN A DASH.',
+    'THE OSSUARCH FALLS INTO A HEAP OF BONES WHEN KILLED.'],
   '250': [
     'AUTO PLAY OPENS CHESTS, PRAYS AT SHRINES AND PLAYS RARE ROOMS, SEAMS AND THE REGIONS\' EVENTS.',
     'A PIECE OF GEAR SHOWS THE DAMAGE AND HEALTH IT GIVES YOU. MAX HP AND HEAL ON KILL SHOW WHAT THEY ARE REALLY WORTH.',
@@ -1095,7 +1103,7 @@ const hitBtn = (b, x, y, pad = 6) => b && Math.hypot(x - b.x, y - b.y) <= b.r + 
 // scrolls the list (which runs on a little when thrown and stops under the next touch) or, thrown sideways or up, turns the page.
 // Nothing is ever picked by a finger that moved. A new scrolling list needs a line in listAt, a new paged page its state in PAGED.
 let GRAB = null, FLING = null;
-const GRAB_MOVE = 6, PAGED = new Set(['codex', 'guide', 'story', 'inv', 'gaol', 'wall', 'enchant']), PAGER = { prev: null, next: null, at: -1 }; // PAGER: the < and > buttons drawn in this frame (invButton)
+const GRAB_MOVE = 6, PAGED = new Set(['never', 'codex', 'guide', 'story', 'inv', 'gaol', 'wall', 'enchant']), PAGER = { prev: null, next: null, at: -1 }; // PAGER: the < and > buttons drawn in this frame (invButton)
 const popUp = () => !!(game.ask || game.where || game.statTip || game.itemPop || game.setPop || game.enchPop);
 // The scrolling list on the open page: { S (holds scroll), geo() (keeps it within its ends and gives its box) }.
 function listAt() {
@@ -1216,6 +1224,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Backquote') { if (game.state === 'dev') closeDev(); else if (game.state === 'play' || game.state === 'pause') openDev(); return; }
   if (game.state === 'dev') { if (e.code === 'Escape') closeDev(); return; }
   if (game.state === 'yard') { if (e.code === 'Escape') game.state = 'play'; return; }
+  if (game.state === 'never') { if (e.code === 'Escape') game.state = 'autow'; return; }
   if (game.state === 'settings' || game.state === 'autow' || game.state === 'wounds') { if (e.code === 'Escape') game.state = 'pause'; return; }
   if (game.state === 'trade') { if (e.code === 'Escape') closeTrade(); return; } if (game.state === 'rival') { if (e.code === 'Escape') closeRival(); return; } if (game.state === 'duo') { if (e.code === 'Escape') closeDuo(); return; }
   if (game.state === 'codex') { if (e.code === 'Escape') game.state = game.codex.back; return; }
@@ -3156,11 +3165,13 @@ function populate() {
   const before = enemies.length, own = REGION_ELITE[room.region]; let nE = 0; const MX = isUnder() ? UNDER_MIX[game.run.mix] || UNDER_MIX.five : null, five = MX ? MX.rg || HUNT_FIVE : null, eliteId = () => { const id = pick(ELITE_POOL); return five ? (five.length < 5 && nE % 2 ? (nE++, id) : REGION_ELITE[five[nE++ % five.length]][0]) : own && nE++ % 2 === 0 ? own[0] : id; }; // round 200: under the sixth grave each room keeps one region's dead, and the five lead the packs
   const DK = room.region || df.vigil ? 0 : deepK(df.n), cap = MAX_FOES * (MX ? Math.min(1, 0.8 * (MX.k || 1)) : 1) * (1 - (1 - DEEP_MAP.foes) * DK) * (df.vigil || room.region ? 1 : Math.min(df.strat ? 1.6 : 1.4, Math.max(1, df.dens || 1)) * (df.strat ? 1 + STRAT[df.strat].rooms * 0.05 : 1)); // round 248: a deeper stratum's rooms hold their share too
   // round 212: THE RESTLESS raises the cap too (from Station XII its 40% more foes never came)
+  // Round 251: the rooms beside the start hold fewer foes the deeper the Station (up to 45% fewer), and no extra packs: a full crowd met there before the first Wound. What they lack stands further in.
+  const calm = room.region || df.vigil || MX || tutorial ? 0 : Math.min(1, Math.max(0, (df.n - 5) / 10) + (df.strat > 1 ? 0.4 : 0)), quiet = (q) => calm > 0 && q.depth <= 1, inner = (L) => { const I = L.filter((q) => !quiet(q)); return I.length ? I : L; };
   for (const r of room.rooms) {
     if (r.type === 'start') continue;
     const d = Math.min(3, Math.max(0, r.depth - 1) + Math.floor(df.n / 3));
     const acre = room.region === 'acre', RGP = MX && MX.commons ? { pool: MX.commons().filter(([, m]) => m <= d).map(([id]) => id), rares: MX.rares() } : five ? REGIONS[five[room.rooms.indexOf(r) % five.length]] : room.region && REGIONS[room.region], commons = acre ? ['risen'] : tutorial ? ['risen', 'crawler'] : RGP && RGP.pool ? RGP.pool : poolC().filter(([, min]) => min <= d).map(([id]) => id);
-    const clusters = acre ? 1 : tutorial ? 2 : Math.round((3 + r.ak * 2.4) * Math.pow(dens, 0.6) * (room.region ? 0.6 : 1) * (MX && MX.k || 1)) - (r.type === 'shrine' || r.type === 'treasury' ? 2 : 0); // round 170: a region is roomier
+    const clusters = acre ? 1 : tutorial ? 2 : Math.round((3 + r.ak * 2.4) * Math.pow(dens, 0.6) * (quiet(r) ? 1 - 0.45 * calm : 1) * (room.region ? 0.6 : 1) * (MX && MX.k || 1)) - (r.type === 'shrine' || r.type === 'treasury' ? 2 : 0); // round 170: a region is roomier
     for (let k = 0; k < clusters; k++) {
       if (enemies.length - before > cap * (room.rooms.indexOf(r) + 1) / room.rooms.length) break; // a cap so phones stay smooth; round 201: shared out over the rooms (from Station XIV the first half of a map used to take it all and the rest stood empty)
       const id = pick(commons), per = MON[id].group || 1, n = Math.max(1, Math.round(Math.min(DK ? DEEP_MAP.heap : 99, (4 + rng() * 3 + (room.region ? Math.min(df.n, 8) : df.n) * 0.25) * Math.pow(dens, 0.4)) / per));
@@ -3170,14 +3181,14 @@ function populate() {
     if (tutorial || acre) continue;
     if (r.type === 'combat' && rng() < (story ? 0.55 : 0.35 + df.n * 0.02) * Math.min(1.8, dens)) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(RGP && RGP.rares ? RGP.rares : poolR()), 'rare', x, y, 1 + df.aff + (rng() < 0.4 ? 1 : 0), r.id); }
     if (weekRule('court') && r.type === 'combat') { const [x, y] = spawnPoint(r, 120); spawnPack(pick(poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 212
-    if (DK && !MX && r.type === 'combat' && rng() < DEEP_MAP.rare * DK) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 202: a second rare pack
+    if (DK && !MX && r.type === 'combat' && !quiet(r) && rng() < DEEP_MAP.rare * DK) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 202: a second rare pack
     if (MX && r.type === 'combat') for (let k = 1; k < (MX.rare || 1); k++) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(RGP.rares || poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 201
     if (r.type === 'elite') { const [x, y] = spawnPoint(r, 120); spawnPack(eliteId(), 'elite', x, y, 2 + df.aff + (rng() < 0.4 ? 1 : 0), r.id); }
   }
   let total = 0;
   // From Station VIII a third hall of champions; round 202: a fourth from XVII and a fifth from XXIV.
-  if (!tutorial && room.region !== 'acre') for (const need of DEEP_MAP.halls) { if (df.n < need || (need > 8 && (df.vigil || MX || room.region))) continue; const r = pick(room.rooms.filter((q) => q.type === 'combat')); if (r) { const [x, y] = spawnPoint(r, 120); spawnPack(eliteId(), 'elite', x, y, 2 + df.aff, r.id); } }
-  if (df.strat) for (let k = 0; k < df.strat >> 1; k++) { const r = pick(room.rooms.filter((q) => q.type === 'combat')); if (r) { const [x, y] = spawnPoint(r, 120); spawnPack(eliteId(), 'elite', x, y, 2 + df.aff, r.id); } } // round 248: one or two more elite packs
+  if (!tutorial && room.region !== 'acre') for (const need of DEEP_MAP.halls) { if (df.n < need || (need > 8 && (df.vigil || MX || room.region))) continue; const r = pick(inner(room.rooms.filter((q) => q.type === 'combat'))); if (r) { const [x, y] = spawnPoint(r, 120); spawnPack(eliteId(), 'elite', x, y, 2 + df.aff, r.id); } }
+  if (df.strat) for (let k = 0; k < df.strat >> 1; k++) { const r = pick(inner(room.rooms.filter((q) => q.type === 'combat'))); if (r) { const [x, y] = spawnPoint(r, 120); spawnPack(eliteId(), 'elite', x, y, 2 + df.aff, r.id); } } // round 248: one or two more elite packs
   if (weekRule('court')) for (let k = 0; k < 3; k++) { const r = pick(room.rooms.filter((q) => q.type === 'combat')); if (r) { const [x, y] = spawnPoint(r, 120); spawnPack(eliteId(), 'elite', x, y, 2 + df.aff, r.id); } }
   if (five) for (const r of room.rooms.filter((q) => q.type === 'combat')) { if (nE >= 5) break; const [x, y] = spawnPoint(r, 120); spawnPack(eliteId(), 'elite', x, y, 2 + df.aff, r.id); }
   for (const e of enemies.slice(before)) { e.asleep = true; e.state = 'move'; e.spawnDelay = 0; total += tollValue(e); }
@@ -3697,6 +3708,7 @@ const SETK = { crowdedShards: 0.5, splinterK: 0.6, choirHp: 3, choirHp6: 1.5, ch
   // Lantern and Nails through their own numbers, so no card shows a multiplier under 1), and the sets that
   // took the most damage given a damage-taken multiplier at six pieces (guard6), so no set is far safer or deadlier than another.
   // Round 233: `crowd6` (six pieces) counts against everything but Wardens, so a set that was slow in a crowd is not also twice as fast on them.
+  deep6: { lantern: 2, glass: 1.8, psalter: 1.8, choir: 1.8, confessor: 1.7, reliquary: 1.45, font: 1.35, redchain: 1.25, iron: 1.2, cinder: 1.2, gaol: 1.15, nails: 1.3 }, // round 251: six pieces, in Stratum V; a quarter of it a Stratum
   crowd6: { confessor: 1.35, nails: 2.6, stride: 1.8, font: 1.9, thorn: 1.15, bell: 1.95, glass: 1.7, reliquary: 2.9, psalter: 1.8, lantern: 1.6, cinder: 1.3, anvil: 2.4, vein: 1.3, furnace: 1.4, redchain: 2.7, bough: 1.55, pruning: 1.2, hive: 1.95, heartwood: 1.5 },
   six: { confessor: 1.2, iron: 1.2, road: 1.1, alms: 1.05, bell: 1.2, gaol: 1.05, glass: 2.1, thorn: 1.5, psalter: 1.79, lantern: 1.35, cinder: 2, anvil: 2.7, vein: 2.4, furnace: 1.75, redchain: 2.7, bough: 2, pruning: 1.2, heartwood: 2.1 },
   guard6: { stride: 0.7, thorn: 0.5, gaol: 0.72, bell: 0.6, road: 0.8, vein: 0.45, reliquary: 0.62, furnace: 0.75, redchain: 0.75, font: 0.75, confessor: 0.85, choir: 0.45, iron: 0.6, alms: 0.85, glass: 0.4, psalter: 0.4, lantern: 0.48, bough: 0.7, pruning: 0.55, hive: 0.7, heartwood: 0.75 },
@@ -6364,8 +6376,8 @@ const QUALITY = [
 ];
 const rollQuality = () => { let r = Math.random() * 100; for (let q = QUALITY.length - 1; q > 0; q--) { if (r < QUALITY[q].p) return q; r -= QUALITY[q].p; } return 0; };
 // The range one stat can roll at a quality, on a piece of a rarity.
-const qualRange = (key, ri, q) => { const S0 = STAT[key], k = TIER_K[ri] * QUALITY[q].k; return [Math.max(1, Math.round(S0.lo * k)), Math.max(1, Math.round(S0.hi * k))]; };
-const qualRoll = (key, ri, q) => { const [a, b] = qualRange(key, ri, q); return a + Math.floor(Math.random() * (b - a + 1)); };
+const qualRange = (key, ri, q, il = 1) => { const [a, b] = rollAt(key, il), k = TIER_K[ri] * QUALITY[q].k; return [Math.max(1, Math.round(a * k)), Math.max(1, Math.round(b * k))]; };
+const qualRoll = (key, ri, q, il = 1) => { const [a, b] = qualRange(key, ri, q, il); return a + Math.floor(Math.random() * (b - a + 1)); };
 // A stat's colour: its reforge quality, or plain for an untouched stat.
 const statCol = (st) => st[2] !== undefined && QUALITY[st[2]] ? QUALITY[st[2]].col : PAL.cloth0;
 const embers = () => SAVE.embers ?? (SAVE.embers = 3);
@@ -6382,7 +6394,7 @@ function reforgeOnce(it, si, quiet = false, aim = false) {
   SAVE.embers--; questBump('reforge'); const q = devOn() && DEV.q >= 0 ? DEV.q : rollQuality();
   let key = it.stats[si][0];
   if (si > 0) key = pick(reforgeKeys(it, si, aim));
-  it.stats[si] = [key, qualRoll(key, it.ri, q), q];
+  it.stats[si] = [key, qualRoll(key, it.ri, q, it.il), q];
   it.reforged = (it.reforged || 0) + 1; applyGear(); persist();
   if (!quiet) { toast(`${QUALITY[q].name}: ${statLine(it.stats[si], it)}`, 2.2); game.toastColor = QUALITY[q].col; }
   sfx('forge', { gap: 0.1 }); if (q >= 3) { sfx('legend', { gap: 0.2 }); game.flash = 0.08; }
@@ -6692,7 +6704,7 @@ function renderForgeValues(L, items, it) {
     if (STAT_TIP[st[0]]) TIPS.push({ k: st[0], x: C.x + 4, y: y - 2, w: C.w - 8, h: rh - 2 });
     text(STAT[st[0]].label, C.x + 8, y, PAL.cloth0, small);
     text(i === 0 && st[2] === undefined ? 'MAIN STAT' : st[2] !== undefined ? QUALITY[st[2]].name : 'NOT REFORGED', C.x + C.w - 8, y, statCol(st), { ...small, align: 'right' });
-    QUALITY.forEach((Q, q) => { const [a, b] = qualRange(st[0], it.ri, q).map((v) => statV(st[0], v, it)), x = C.x + 6 + q * cw, on = st[2] === q;
+    QUALITY.forEach((Q, q) => { const [a, b] = qualRange(st[0], it.ri, q, it.il).map((v) => statV(st[0], v, it)), x = C.x + 6 + q * cw, on = st[2] === q;
       if (on) { ctx.strokeStyle = Q.col; ctx.lineWidth = 1; ctx.strokeRect(x + 1.5, y + 8.5, cw - 3, 10); }
       const rs = b >= 1000 ? `${num1(a / 1000)}-${num1(b / 1000)}K` : `${a}-${b}${STAT[st[0]].pct ? '%' : ''}`, rw = textW(rs, 1, true); text(rs, x + cw / 2, y + 10, Q.col, { ...small, align: 'center', sc: rw > cw - 2 ? (cw - 2) / rw : 1 }); });
     y += rh;
@@ -9709,7 +9721,7 @@ const bestGlass = ([c, r, s, f, o, x, y, l, k], i) => ({ u: `best${i}`, c, r, s,
 function bestGear(B, il = MAX_STATION) {
   const out = [], sum = { hp: 0 }, cut = { adv: {}, ult: {} };
   for (const sl of SLOT_ORDER) { const w = B.wear[sl], leg = w[0] === '#' && LEGENDS.find((q) => q.id === w.slice(1)), it = leg ? makeItem(sl, 3, leg.name, undefined, il) : sl === 'bow' || sl === 'quiver' ? armsItem(w, sl, il) : makeItem(sl, 4, `${VSETS[w].piece} ${SLOTS[sl][0]}`, undefined, il);
-    if (leg) it.power = leg.id; else if (!it.wset) it.set = w; const top = (k) => qualRange(k, it.ri, 4)[1], base = SLOT_BASE[sl], keys = [base]; sum[base] = (sum[base] || 0) + top(base); it.t = 0; it.keys = keys; it.top = top; out.push(it); }
+    if (leg) it.power = leg.id; else if (!it.wset) it.set = w; const top = (k) => qualRange(k, it.ri, 4, it.il)[1], base = SLOT_BASE[sl], keys = [base]; sum[base] = (sum[base] || 0) + top(base); it.t = 0; it.keys = keys; it.top = top; out.push(it); }
   sum.cdr = (sum.cdr || 0) + AFF_CAP.ult.litany;
   for (const it of out) for (const k of ['dmg', 'hp']) if (!it.keys.includes(k)) it.keys.push(k);
   for (const [k, cap] of BEST_STATS) for (const it of out) if (it.keys.length < 4 && !it.keys.includes(k) && (sum[k] || 0) < cap) { it.keys.push(k); sum[k] = (sum[k] || 0) + it.top(k); }
@@ -9851,7 +9863,7 @@ function devRows() {
     ];
     case 'FORGE': return [
       R('EMBERSTONES', B('+500', () => { SAVE.embers = embers() + 500; persist(); toast('+500 EMBERSTONES', 1.2); }), B('OPEN FORGE', () => openForge()), B('+5 TEARS', () => { SAVE.tears = tears() + 5; persist(); toast('+5 RELIQUARY TEARS', 1.2); })),
-      R('REFORGE', B(`< NEXT ROLL: ${DEV.q < 0 ? 'RANDOM' : QUALITY[DEV.q].name} >`, (d) => { DEV.q = cyc(DEV.q + 1, QUALITY.length + 1, d) - 1; }, { w: 2 }), B('WORN TO MYTHIC', () => { for (const it of worn()) it.stats = it.stats.map((st) => [st[0], qualRange(st[0], it.ri, 4)[1], 4]); applyGear(); persist(); toast('EVERY WORN STAT AT MYTHIC', 1.2); })),
+      R('REFORGE', B(`< NEXT ROLL: ${DEV.q < 0 ? 'RANDOM' : QUALITY[DEV.q].name} >`, (d) => { DEV.q = cyc(DEV.q + 1, QUALITY.length + 1, d) - 1; }, { w: 2 }), B('WORN TO MYTHIC', () => { for (const it of worn()) it.stats = it.stats.map((st) => [st[0], qualRange(st[0], it.ri, 4, it.il)[1], 4]); applyGear(); persist(); toast('EVERY WORN STAT AT MYTHIC', 1.2); })),
       R('ENCHANT', B(`< ${E.name} >`, (d) => { const M = myEnch(); DEV.ench = M[cyc(M.indexOf(DEV.ench), M.length, d)]; }, { w: 2 }), B('ITS 3 INGREDIENTS', () => { for (let k = 0; k < 3; k++) ingrs()[DEV.ench * 3 + k]++; persist(); toast(`INGREDIENTS FOR ${E.name}`, 1.2); })),
       R('PUT IT ON', B(`< ${DEV.slot ? (SLOT_NAME[slotKey()] || slotKey()).toUpperCase() : 'ALL WORN'} >`, (d) => { DEV.slot = cyc(DEV.slot, Object.keys(SLOTS).length + 1, d); }), B('PUT ON', () => { let n = 0; for (const it of worn()) if (!DEV.slot || it.slot === slotKey()) { it.ench = E.id; n++; } applyGear(); persist(); toast(n ? `${E.name} ON ${n} PIECE${n > 1 ? 'S' : ''}` : 'NOTHING WORN THERE', 1.2); }), B('WORN TO TIER II', () => { for (const it of worn()) if (it.ench) it.enchT = 2; applyGear(); persist(); toast('WORN ENCHANTS AT TIER II', 1.2); })),
       R('INGREDIENTS', B('+1 OF EACH', () => { const a = ingrs(); for (let i = 0; i < a.length; i++) a[i]++; persist(); toast('ONE OF EACH INGREDIENT', 1.2); }), B('WARDEN DROPS', run(() => wardenMats({ x: player.x + 30, y: player.y }, curDiff()))), B('OPEN ENCHANTER', () => openEnchant())),
@@ -15214,6 +15226,8 @@ function setFoeK(e, kind) {
   // Round 213: of two such sets only the better one counts (they multiplied each other).
   if (e.boss) { let b = 0; for (const id in SETK.boss) if (sb(id, 4)) b = Math.max(b, sb(id, 6) && SETK.boss6[id] ? SETK.boss6[id] : SETK.boss[id]); if (b) k *= b; }
   else for (const id in SETK.crowd6) if (sb(id, 6)) k *= SETK.crowd6[id]; // round 233
+  // Round 251: in the Strata below the first, foes have up to four times the health and the sets that live off many small hits fell far behind.
+  if (!e.boss && curDiff().strat > 1) for (const id in SETK.deep6) if (sb(id, 6)) k *= 1 + (SETK.deep6[id] - 1) * (curDiff().strat - 1) / 4;
   // Round 129: low-Station evening. At Station VI and below each set's damage takes SETK.low (4-5 pieces) or SETK.low6
   // (six), fading to nothing by Station XII, where the sets are already even. VI spread 9-22 kills a second before.
   { const f = Math.max(0, Math.min(1, (12 - curDiff().n) / 6)); if (f > 0) for (const id of LOW_SETS) if (sb(id, 4)) { const m = sb(id, 6) ? SETK.low6[id] : SETK.low[id]; if (m) k *= Math.pow(m, f); } }
@@ -15777,7 +15791,7 @@ let pfx = [];
 const DIMR = {};
 const dimR = (name) => DIMR[name] || (DIMR[name] = (() => { const a = FXR[name] || FXR.gold, i = a.findIndex((c) => c.split(',').reduce((t, v) => t + +v, 0) / 3 <= 240); return a.slice(Math.max(0, Math.min(i, a.length - 2))); })());
 const PFX_CAP = () => (LOWFX ? 40 : 160);
-function addPfx(o) { if (pfx.length < PFX_CAP()) pfx.push({ t: 0, ...o }); }
+function addPfx(o) { if (pfx.length < PFX_CAP()) pfx.push({ t: 0, ...(o.kind === 'smear' && !o.dir && Math.cos(o.a) < -0.01 ? { dir: -1 } : null), ...o }); } // round 251: a blow to the left comes down like one to the right, in a mirror
 // The shot colour of this hero's set (or the Plush stall's trail).
 const SHOT_RAMP = { nails: 'gold', stride: 'fire', font: 'holy', confessor: 'violet', choir: 'blood', iron: 'iron', road: 'bone', alms: 'life', gaol: 'blood', bell: 'frost', cinder: 'fire', anvil: 'iron', vein: 'blood', furnace: 'fire', redchain: 'rose', bough: 'blood', pruning: 'iron', hive: 'gold', heartwood: 'blood' }; // round 119: the Vesper's sets colour his cuts at 4 pieces
 const TRAIL_RAMP = { ember: 'fire', holy: 'holy', blood: 'blood', violet: 'violet', verdant: 'life', rose: 'blood', silver: 'iron' };
@@ -16076,6 +16090,10 @@ const STAT = {
 const SLOT_BASE = { hood: 'hp', mantle: 'armor', gloves: 'dmg', girdle: 'hp', greaves: 'speed', rosary: 'fervor', seal: 'crit', relic: 'cdr', bow: 'dmg', quiver: 'crit' };
 const SLOT_ORDER = ['hood', 'mantle', 'gloves', 'girdle', 'rosary', 'seal', 'relic', 'greaves', 'bow', 'quiver'];
 const TIER_K = [1, 1.25, 1.55, 1.9, 2.1];
+// Round 251: what a stat rolls also goes by the piece's Station (item level 1 to 30). Its lowest roll climbs almost halfway to the highest, and a
+// share like Armor or Crit reaches ROLL_DEEP.top further at XXX. HP and healing already grow with the piece (GROWS).
+const ROLL_DEEP = { low: 0.45, top: 0.2 };
+const rollAt = (key, il = 1) => { const S = STAT[key], t = Math.max(0, Math.min(1, (il - 1) / 29)), hi = S.hi * (GROWS[key] ? 1 : 1 + ROLL_DEEP.top * t); return [S.lo + (hi - S.lo) * ROLL_DEEP.low * t, hi]; };
 // Round 71: two higher tiers of affix, two lines each per piece. Graven
 // (advanced) lines can drop on rare and better pieces and are cut at the
 // forge for Emberstones and gold. Beatified (ultimate) lines never drop: the
@@ -16184,6 +16202,7 @@ const ALL_SETS = [...Object.values(HERO_SETS).flat(), ...Object.values(ORCH_SET)
 for (const id of ALL_SETS) { const b6 = VSETS[id].bonus.find((q) => q[0] === 6), k = SETK.six[id], g = SETK.guard6[id]; if (!b6) continue;
   if (k && k !== 1 && !b6[1].includes('YOU DEAL ')) b6[1] = `YOU DEAL ${sixMore(id)}% MORE DAMAGE. ${b6[1]}`;
   { const c = SETK.crowd6[id]; if (c) b6[1] = `${b6[1]} EVERYTHING BUT A WARDEN TAKES ${Math.round((c - 1) * 100)}% MORE DAMAGE FROM YOU.`; }
+  { const c = SETK.deep6[id]; if (c) b6[1] = `${b6[1]} EACH STRATUM BELOW THE FIRST: +${+((c - 1) * 25).toFixed(1)}% DAMAGE TO THEM TOO.`; }
   if (g) b6[1] = `${b6[1]} TAKE ${Math.round((1 - g) * 100)}% LESS DAMAGE.`;
   const b4 = VSETS[id].bonus.find((q) => q[0] === 4), g4 = SETK.guard4[id], bk = SETK.boss[id]; if (b4 && g4) b4[1] = `${b4[1]} TAKE ${Math.round((1 - g4) * 100)}% LESS DAMAGE.`;
   if (b4 && bk && bk > 1) b4[1] = `${b4[1]} WARDENS TAKE ${Math.round((bk - 1) * 100)}% MORE DAMAGE FROM YOU. WITH TWO SETS AT FOUR PIECES, ONLY THE STRONGER BONUS COUNTS IN FULL.`;
@@ -16355,7 +16374,7 @@ function rollItem(boost = 0, il = ilNow()) {
   return it;
 }
 function makeItem(slot, ri, name, keys, il = 1) {
-  const k = TIER_K[ri], roll = (key) => { const S = STAT[key]; return Math.max(1, Math.round((S.lo + rng() * (S.hi - S.lo)) * k)); };
+  const k = TIER_K[ri], roll = (key) => { const [a, b] = rollAt(key, il); return Math.max(1, Math.round((a + rng() * (b - a)) * k)); };
   const n = [0, 1 + Math.floor(rng() * 2), 2 + Math.floor(rng() * 2), 3, 3][ri];
   const extra = keys || Object.keys(STAT).filter((x) => x !== SLOT_BASE[slot]).map((v) => [rng(), v]).sort((a, b) => a[0] - b[0]).map((q) => q[1]).slice(0, n);
   const stats = [[SLOT_BASE[slot], roll(SLOT_BASE[slot])], ...extra.map((x) => [x, roll(x)])];
@@ -17059,7 +17078,7 @@ function updateMelee(dt) {
 const VDAG = { every: 10, range: 280, speed: 560, time: 3, rate: 10, r: 54, k: 0.1 };
 // Round 124: Beads of the Vesper Hour (every 7 attacks) and the Storm-Glass (+1 s, 30% harder).
 const vdEvery = () => (G && G.powers.has('quickStorm') ? 7 : VDAG.every), vdTime = () => VDAG.time + (G && G.powers.has('stormPlus') ? 1 : 0); // round 124: 3 s, and the storm moves on when its pack is dead
-const vdRest = (i) => { const p = player, s = i ? 1 : -1, bob = Math.sin(game.time * 2.4 + i * 1.7) * 1.5; return { x: p.x + s * 21 - p.face * 2, y: p.y + 1 + (i ? 1 : -1), z: 46 + bob }; };
+const vdRest = (i) => { const p = player, s = i ? 1 : -1, bob = Math.sin(game.time * 2.4 + i * 1.7) * 1.5; return { x: p.x + s * 21 - p.face * (p.dashT > 0 ? -16 : 2), y: p.y + 1 + (i ? 1 : -1), z: 46 + bob }; };
 function vdaggerCount() {
   const V = player.vd; if (!V) return;
   V.n = Math.min(vdEvery(), V.n + 1);
@@ -17081,6 +17100,7 @@ function updateVDaggers(dt) {
   if (V.tgt && !V.tgt.dead) { V.cx = V.tgt.x; V.cy = V.tgt.y; }
   const toward = (d, x, y, z, sp) => { const dx = x - d.x, dy = y - d.y, dz = z - d.z, L = Math.hypot(dx, dy, dz); if (L < 1e-3) return 0; const m = Math.min(L, sp * dt); d.x += dx / L * m; d.y += dy / L * m; d.z += dz / L * m; if (Math.hypot(dx, dy) > 2) d.a = Math.atan2(dy - dz * 0.5, dx); return L - m; };
   if (V.st === 'rest') {
+    { const mx = p.x - (V.px ?? p.x), my = p.y - (V.py ?? p.y), k = (p.dashT > 0 || p.lungeT > 0) && Math.hypot(mx, my) < 40 ? 0.9 : 0; V.px = p.x; V.py = p.y; if (k) for (const [i, d] of V.d.entries()) { d.x += mx * k; d.y += my * k; d.x += (vdRest(i).x - d.x) * 0.35; } } // round 251: in a dash they go along; left behind, the front one was dragged across the face
     V.d.forEach((d, i) => { const r = vdRest(i), aim = p.target && !p.target.dead ? Math.atan2(p.target.y - d.y, p.target.x - d.x) : -Math.PI / 2 + (i ? 0.35 : -0.35); d.x += (r.x - d.x) * Math.min(1, dt * 12); d.y += (r.y - d.y) * Math.min(1, dt * 12); d.z += (r.z - d.z) * Math.min(1, dt * 12); d.a = aim; d.trail.length = 0; });
     if (V.n >= vdEvery() && p.target) vdaggerLaunch();
   } else if (V.st === 'fly') {
@@ -21121,7 +21141,7 @@ function render() {
   }
   mark('nums');
   renderScreenFx();
-  if (!['stig', 'pause', 'autow', 'wounds'].includes(game.state) && !sceneUp()) renderHud(); // round 110: the pause screen hides it too // round 107: the level-up screen hides the HUD (the Warden's name showed through its title)
+  if (!['stig', 'pause', 'autow', 'never', 'wounds'].includes(game.state) && !sceneUp()) renderHud(); // round 110: the pause screen hides it too // round 107: the level-up screen hides the HUD (the Warden's name showed through its title)
   mark('hud');
   UI_SOFT = game.state !== 'play';
   if (game.state === 'pause') { layerBreak(); renderPause(); }
@@ -21153,6 +21173,7 @@ function render() {
   if (game.state === 'dev') renderDev();
   if (game.state === 'settings') renderSettings();
   if (game.state === 'autow') renderAutoWin();
+  if (game.state === 'never') renderNever();
   if (game.state === 'wounds') renderWounds();
   if (game.state === 'trade') renderTrade(); if (game.state === 'rival') renderRival(); if (game.state === 'duo') renderDuo();
   if (game.state === 'cells') renderCells(); if (game.state === 'gaol') renderGaol(); if (game.state === 'past') renderPast(); if (game.state === 'muster') renderMuster(); if (game.state === 'wall') renderWall(); if (game.state === 'graft') renderGraft();
@@ -21441,7 +21462,7 @@ function drawSaint() {
   // Round 194: a blow shoves the whole body back a step; the crossbow's kick rocks it a pixel.
   const shove = anim === 'hit' ? 3 - (i >> 1) : anim === 'idle' && p.xb && p.xb.recoil > 0.55 ? 1 : 0;
   p.cast = [saintSheet(), anim, i, flip, 1, -p.face * shove]; // round 203
-  if (bareHead(saintBase()) && !pskin() && anim !== 'die' && looks().halo !== 'gold') { const [hx, hy] = anim === 'spin' ? [0, 0] : headOff(saintBase(), anim, i), near = (a, b) => (a == null || Math.abs(a - b) > 40 ? b : a + (b - a) * 0.45), y = HEAD_TOP[HEROES[heroId()].sheet] - hy; p.haloX = near(p.haloX, p.face * (1 + hx)); p.haloY = near(p.haloY, y); floatHalo(saintBase(), looks().halo, p.x + p.haloX, p.y - lift - p.haloY - Math.sin(game.real * 2.2)); }
+  if (bareHead(saintBase()) && !pskin() && anim !== 'die' && looks().halo !== 'gold') { const [hx, hy] = anim === 'spin' ? [0, 0] : headOff(saintBase(), anim, i), near = (a, b) => (a == null || Math.abs(a - b) > 40 ? b : a + (b - a) * (anim === 'dash' || p.haloAn === 'dash' ? 0.92 : 0.45)), y = HEAD_TOP[HEROES[heroId()].sheet] - hy; p.haloX = near(p.haloX, p.face * (1 + hx)); p.haloY = near(p.haloY, y); p.haloAn = anim; floatHalo(saintBase(), looks().halo, p.x + p.haloX, p.y - lift - p.haloY - Math.sin(game.real * 2.2)); }
   spr(saintSheet(), anim, i, p.x - p.face * shove, p.y - lift, { flip, white: anim !== 'die' && (p.hurt > 0.25 || blink) }); if (isSmith()) drawSword(saintBase(), anim, i, p.x - p.face * shove, p.y - lift, { flip }); // round 250: grafts show on the gear's icons only (the owner's wish)
   if (anim === 'die' && game.state === 'dead') { // round 183: the fallen Saint washes gold and his halo lifts away
     const t = game.deathT || 0, tk = tintKey(saintSheet(), '255,209,85'); if (tk && t > 0.3) spr(saintSheet(), anim, i, p.x, p.y, { flip, tint: tk, alpha: Math.min(0.55, (t - 0.3) * 1.1) });
@@ -22879,9 +22900,16 @@ const autoWoundsOn = () => autoW().on || (!tut.on && !!(game.run && game.run.aut
 // Round 210: a Wound can be marked ALWAYS or NEVER (SAVE.woundMark, 1 or -1), which goes before every weight.
 const wMark = (id) => (SAVE.woundMark && SAVE.woundMark[id]) || 0, wMarkOf = (id) => ({ 0: ['NO MARK', PAL.stone4], 1: ['ALWAYS', PAL.gold3], '-1': ['NEVER', PAL.crimson3] })[wMark(id)];
 function wMarkNext(id) { const M = (SAVE.woundMark ||= {}), n = { 0: 1, 1: -1, '-1': 0 }[wMark(id)]; if (n) M[id] = n; else delete M[id]; persist(); sfx('tap', { rate: n === 1 ? 1.2 : n ? 0.8 : 1 }); }
-const wMarkTip = (r) => HOLD_TIPS.push({ ...r, defer: true, title: 'MARKS FOR AUTO WOUNDS', text: 'TAP TO CHANGE IT. AUTO WOUNDS TAKES A WOUND MARKED ALWAYS WHENEVER IT IS OFFERED, AND ONE MARKED NEVER ONLY WHEN NOTHING ELSE IS OFFERED. YOUR OWN CHOICES ARE NOT AFFECTED.' });
+const wMarkTip = (r) => HOLD_TIPS.push({ ...r, defer: true, title: 'MARKS FOR AUTO WOUNDS', text: 'TAP TO CHANGE IT. AUTO WOUNDS TAKES A WOUND MARKED ALWAYS WHENEVER IT IS OFFERED, AND NEVER TAKES ONE MARKED NEVER. YOUR OWN CHOICES ARE NOT AFFECTED.' });
 const wMarkDot = (id, x, y) => { const m = wMark(id); if (!m) return; ctx.fillStyle = PAL.outline; ctx.fillRect(x, y, 7, 7); ctx.fillStyle = m > 0 ? PAL.gold1 : PAL.blood1; if (m > 0) { ctx.fillRect(x + 3, y + 1, 1, 5); ctx.fillRect(x + 1, y + 3, 5, 1); } else for (let k = 0; k < 5; k++) { ctx.fillRect(x + 1 + k, y + 1 + k, 1, 1); ctx.fillRect(x + 5 - k, y + 1 + k, 1, 1); } };
-const autoWoundScore = (c) => wMark(c.id) * 1000 + (autoW()[woundKind(c)] + 1) * 10 + c.r * 4 + (sutMakes(c) ? 3 : 0) + Math.min(2, wound(c.id));
+// Round 251: what does the work in this run. A Wound for the weapon counts less while the weapon does little of the damage, one for a rite more the more that rite does.
+const WEAPON_WOUND = new Set(['split', 'pierce', 'quick', 'heavy', 'sSteady', 'sGreat', 'mBrawler', 'aftershock', 'ashard', 'aSwift', 'aEdge', 'bHaft', 'bSpatter']);
+function autoFits(c) {
+  const D = game.run && game.run.dmgBy, all = D ? Object.values(D).reduce((a, v) => a + v, 0) : 0; if (!all || game.kills < 25) return 0;
+  if (WEAPON_WOUND.has(c.id)) return Math.min(1, ((D.bolt || 0) + (D.blade || 0) + (D.shard || 0)) / all / 0.35) * 9 - 7;
+  return c.rite ? Math.min(1, (D[c.rite] || 0) / all / 0.35) * 7 : 0;
+}
+const autoWoundScore = (c) => wMark(c.id) * 1000 + (autoW()[woundKind(c)] + 1) * 10 + c.r * 4 + (sutMakes(c) ? 3 : 0) + Math.min(2, wound(c.id)) + autoFits(c);
 function autoWoundPick(cards) { let bi = 0; cards.forEach((c, i) => { if (autoWoundScore(c) > autoWoundScore(cards[bi])) bi = i; }); return bi; }
 function autoWoundTake() {
   const S = game.stig, i = autoWoundPick(S.cards), c = S.cards[i], S0rolled = !!S.autoRolled; S.t = 1; pickStigma(i);
@@ -23264,7 +23292,7 @@ function autoSellFor(it) {
 }
 // The auto window: opened from the pause screen. Auto Wounds on or off, its three weights, and the pilot of an auto run.
 function autoWinLayout() {
-  const rows = 7 + (autoRun() ? 1 : 0), rh = H < 270 ? 20 : 22, pw = Math.min(270, W - 24), ph = 30 + rows * rh + 16 + 30, x0 = Math.round(W / 2 - pw / 2), y0 = Math.max(4, Math.round((H - ph) / 2));
+  const rows = 8 + (autoRun() ? 1 : 0), rh = Math.min(22, Math.floor((H - 84) / rows)), pw = Math.min(270, W - 24), ph = 30 + rows * rh + 16 + 30, x0 = Math.round(W / 2 - pw / 2), y0 = Math.max(4, Math.round((H - ph) / 2));
   const row = (i) => ({ x: x0 + pw - 10 - 104, y: y0 + 32 + i * rh + (i > 0 ? 14 : 0), w: 104, h: rh - 4 });
   return { pw, ph, x0, y0, rows, row, done: { x: Math.round(W / 2 - 50), y: y0 + ph - 28, w: 100, h: 20 } };
 }
@@ -23281,9 +23309,10 @@ function renderAutoWin() {
   lab(5, 'REROLL A WEAK DRAW'); invButton(L.row(5), A.reroll ? 'ON' : 'OFF', A.reroll ? PAL.gold3 : PAL.stone4);
   HOLD_TIPS.push({ ...L.row(4), x: L.x0 + 10, w: L.pw - 20, title: 'STOP FOR A STIGMA', text: 'WHEN A STIGMA CARD IS OFFERED, THE LEVEL-UP SCREEN OPENS SO YOU CHOOSE. NOT IN AN AUTO PLAY RUN.' });
   HOLD_TIPS.push({ ...L.row(5), x: L.x0 + 10, w: L.pw - 20, title: 'REROLL A WEAK DRAW', text: 'WHEN NO CARD IS OF A KIND YOU RATE HIGHEST, AUTO WOUNDS PAYS FOR ONE REROLL FROM THE RUN\'S GOLD.' });
-  lab(6, 'AUTO SELL'); invButton(L.row(6), `< ${['OFF', 'COMMON', 'BLESSED DOWN', 'CONSEC. DOWN'][A.sell | 0]} >`, PAL.stone4);
-  HOLD_TIPS.push({ ...L.row(6), x: L.x0 + 10, w: L.pw - 20, title: `AUTO SELL: ${AUTO_SELL[A.sell | 0]}`, text: 'IN AN AUTO PLAY RUN, GEAR OF THE CHOSEN RARITY IS SOLD AS IT IS PICKED UP, UNLESS WEARING IT WOULD RAISE YOUR SANCTITY. WITH A FULL BAG, THE WEAKEST SUCH PIECE IN THE BAG IS SOLD FOR A BETTER ONE. HALLOWED AND SET PIECES ARE NEVER SOLD.' });
-  if (autoRun()) { lab(7, 'AUTO PLAY'); invButton(L.row(7), game.run.autoOff ? 'PAUSED' : 'ON', game.run.autoOff ? PAL.stone4 : PAL.gold3); }
+  { const n = neverList().filter((w) => wMark(w.id) < 0).length; lab(6, 'NEVER PICK'); invButton(L.row(6), n ? `${n} WOUND${n > 1 ? 'S' : ''}` : 'CHOOSE', PAL.stone4); HOLD_TIPS.push({ ...L.row(6), x: L.x0 + 10, w: L.pw - 20, defer: true, title: 'NEVER PICK', text: 'CHOOSE THE WOUNDS THAT AUTO WOUNDS NEVER TAKES.' }); }
+  lab(7, 'AUTO SELL'); invButton(L.row(7), `< ${['OFF', 'COMMON', 'BLESSED DOWN', 'CONSEC. DOWN'][A.sell | 0]} >`, PAL.stone4);
+  HOLD_TIPS.push({ ...L.row(7), x: L.x0 + 10, w: L.pw - 20, title: `AUTO SELL: ${AUTO_SELL[A.sell | 0]}`, text: 'IN AN AUTO PLAY RUN, GEAR OF THE CHOSEN RARITY IS SOLD AS IT IS PICKED UP, UNLESS WEARING IT WOULD RAISE YOUR SANCTITY. WITH A FULL BAG, THE WEAKEST SUCH PIECE IN THE BAG IS SOLD FOR A BETTER ONE. HALLOWED AND SET PIECES ARE NEVER SOLD.' });
+  if (autoRun()) { lab(8, 'AUTO PLAY'); invButton(L.row(8), game.run.autoOff ? 'PAUSED' : 'ON', game.run.autoOff ? PAL.stone4 : PAL.gold3); }
   invButton(L.done, 'DONE', PAL.stone4);
 }
 function autoWinTap(x, y) {
@@ -23293,8 +23322,37 @@ function autoWinTap(x, y) {
   AUTO_KINDS.forEach(([k], j) => { const r = L.row(j + 1); if (inRect(r, x, y)) { A[k] = (A[k] + (x < r.x + r.w / 2 ? 2 : 1)) % 3; persist(); sfx('tap', { vol: 0.6 }); } });
   if (inRect(L.row(4), x, y) && !autoRun()) { A.stop = !A.stop; persist(); sfx('tap'); }
   if (inRect(L.row(5), x, y)) { A.reroll = !A.reroll; persist(); sfx('tap'); }
-  { const r = L.row(6); if (inRect(r, x, y)) { A.sell = ((A.sell | 0) + (x < r.x + r.w / 2 ? 3 : 1)) % 4; persist(); sfx('tap', { vol: 0.6 }); } }
-  if (autoRun() && inRect(L.row(7), x, y)) { game.run.autoOff = !game.run.autoOff; sfx('tap'); }
+  if (inRect(L.row(6), x, y)) { game.never = { tab: 0, page: 0 }; game.state = 'never'; sfx('tap'); return; }
+  { const r = L.row(7); if (inRect(r, x, y)) { A.sell = ((A.sell | 0) + (x < r.x + r.w / 2 ? 3 : 1)) % 4; persist(); sfx('tap', { vol: 0.6 }); } }
+  if (autoRun() && inRect(L.row(8), x, y)) { game.run.autoOff = !game.run.autoOff; sfx('tap'); }
+}
+// Round 251 (the owner's wish): NEVER PICK, opened from the auto window: every Wound of this class by kind, and a tap marks the ones Auto Wounds never takes.
+// It is the same mark (SAVE.woundMark, -1) as on the level-up cards, the Wounds page and in the Codex. Wounds of the rites in use come before those of the other rites.
+const NEVER_TABS = [['off', 'DAMAGE'], ['def', 'DEFENCE'], ['util', 'UTILITY']];
+const neverList = () => { const own = new Set(RITE_SLOTS.flatMap(([sl]) => riteList(sl).map((r) => r.id))), rank = (w) => (!w.rite ? 0 : RITE_SLOTS.some(([sl]) => riteOf(sl).id === w.rite) ? 1 : 2); return WOUNDS.filter((w) => !w.mythic && (!w.hero || w.hero === heroId()) && (!w.rite || own.has(w.rite))).map((w, i) => [rank(w), i, w]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((q) => q[2]); };
+function neverLayout() {
+  const pw = Math.min(600, W - 8), ph = Math.min(300, H - 8), x0 = Math.round(W / 2 - pw / 2), y0 = Math.round(H / 2 - ph / 2), all = neverList(), V = game.never, list = all.filter((w) => woundKind(w) === NEVER_TABS[V.tab][0]);
+  const tw = Math.floor((pw - 20 - 8) / 3), tabs = NEVER_TABS.map(([k, t], i) => { const n = all.filter((w) => woundKind(w) === k && wMark(w.id) < 0).length; return { x: x0 + 10 + i * (tw + 4), y: y0 + 30, w: tw, h: 18, t: n ? `${t} (${n})` : t }; });
+  const cols = pw >= 560 ? 3 : 2, cw = Math.floor((pw - 20 - (cols - 1) * 4) / cols), top = y0 + 65, fy = y0 + ph - 27, rh = 25, rows = Math.max(1, Math.floor((fy - 3 - top) / rh)), per = cols * rows, pages = Math.max(1, Math.ceil(list.length / per)); V.page = Math.max(0, Math.min(pages - 1, V.page));
+  return { pw, ph, x0, y0, tabs, list: list.slice(V.page * per, (V.page + 1) * per), pages, all, cell: (i) => ({ x: x0 + 10 + (i % cols) * (cw + 4), y: top + Math.floor(i / cols) * rh, w: cw, h: rh - 3 }), note: y0 + 52,
+    clear: { x: x0 + 10, y: fy, w: 96, h: 20 }, next: { x: x0 + pw - 10 - 40, y: fy, w: 40, h: 20 }, prev: { x: x0 + pw - 10 - 128, y: fy, w: 40, h: 20 }, close: { x: x0 + pw - 14, y: y0 + 14, r: 10 } };
+}
+function renderNever() {
+  renderPause(); layerBreak(); const L = neverLayout(), V = game.never, sm = { small: true, outline: null }; ctx.fillStyle = 'rgba(6,9,16,0.7)'; ctx.fillRect(0, 0, W, H);
+  panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26); text('NEVER PICK', L.x0 + 12, L.y0 + 9, PAL.gold1); backArrow(L.close.x, L.close.y); tabButtons(L.tabs, V.tab);
+  text('TAP A WOUND SO THAT IT IS NEVER PICKED. HOLD IT TO READ IT.', W / 2, L.note, PAL.stone1, { ...sm, align: 'center' });
+  L.list.forEach((w, i) => { const c = L.cell(i), m = wMark(w.id), col = WOUND_RARITY[w.r].col, tag = m < 0 ? 'NEVER' : m > 0 ? 'ALWAYS' : '', tw = tag ? textW(tag, 1, true) + 8 : 4; rowPlate(c, false, m < 0 ? '232,64,80' : hexRgb(col), m < 0);
+    woundPic(w, c.x + 14, c.y + c.h / 2, { small: true, alpha: m < 0 ? 0.4 : 1 }); text(fitText(heroText(w.name), c.w - 28 - tw), c.x + 27, c.y + Math.round(c.h / 2) - 4, m < 0 ? PAL.stone2 : PAL.white, sm); if (tag) text(tag, c.x + c.w - 5, c.y + Math.round(c.h / 2) - 4, m < 0 ? PAL.blood0 : PAL.gold1, { ...sm, align: 'right', bold: true });
+    HOLD_TIPS.push({ ...c, defer: true, title: heroText(w.name), text: `${heroText(w.text(1))}${w.rite && RITE_BY[w.rite] ? ` ONLY OFFERED WITH ${RITE_BY[w.rite].name}.` : ''}` }); });
+  const n = L.all.filter((w) => wMark(w.id) < 0).length; invButton(L.clear, 'CLEAR ALL', PAL.stone4, n > 0);
+  if (L.pages > 1) { invButton(L.prev, '<', PAL.stone4, V.page > 0); invButton(L.next, '>', PAL.stone4, V.page < L.pages - 1); text(`${V.page + 1} / ${L.pages}`, (L.prev.x + L.prev.w + L.next.x) / 2, L.next.y + 6, PAL.stone1, { ...sm, align: 'center' }); }
+}
+function neverTap(x, y) {
+  const L = neverLayout(), V = game.never; if (Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6 || !inRect({ x: L.x0, y: L.y0, w: L.pw, h: L.ph }, x, y)) { sfx('tap'); game.state = 'autow'; return; }
+  const t = L.tabs.findIndex((r) => inRect(r, x, y)); if (t >= 0) { V.tab = t; V.page = 0; sfx('tap'); return; }
+  if (L.pages > 1 && inRect(L.prev, x, y) && V.page > 0) { V.page--; sfx('tap'); return; } if (L.pages > 1 && inRect(L.next, x, y) && V.page < L.pages - 1) { V.page++; sfx('tap'); return; }
+  if (inRect(L.clear, x, y)) { const M = SAVE.woundMark || {}, ids = L.all.filter((w) => wMark(w.id) < 0).map((w) => w.id); if (ids.length) ask(`CLEAR ALL ${ids.length} MARKS?`, () => { for (const id of ids) delete M[id]; persist(); }, 'CLEAR'); sfx('tap'); return; }
+  const w = L.list.find((_, i) => inRect(L.cell(i), x, y)); if (w) { const M = (SAVE.woundMark ||= {}); if (M[w.id] < 0) delete M[w.id]; else M[w.id] = -1; persist(); sfx('tap', { rate: M[w.id] < 0 ? 0.8 : 1.1 }); }
 }
 function pauseLayout() {
   const tiles = [['bag', 'BAG'], ...(game.scene === 'wound' || game.scene === 'town' ? [['rites', 'RITES'], ['map', 'MAP']] : game.scene === 'house' ? [['rites', 'RITES']] : []), ...(game.scene === 'wound' && game.run && !game.run.yard ? [['wounds', 'WOUNDS']] : []), ...(portalOk() ? [['portal', 'PORTAL']] : []), ['story', 'QUESTS'], ['codex', 'CODEX'], ['guide', 'GUIDE'], ['shop', 'SHOP'], ...(kinFree().length ? [['kin', 'COMPANION']] : []), ['news', 'NEWS'], ['settings', 'SETTINGS'], ['auto', 'AUTO'], ['sound', AUDIO.muted ? 'SOUND OFF' : 'SOUND ON'], ...(devOn() ? [['dev', 'DEV'], ['layout', 'LAYOUT']] : []), ['resume', 'RESUME']];
@@ -23870,10 +23928,13 @@ function openStigmata() {
     if (!(A.stop && !autoRun() && cards.some((c) => c.r >= 2 && wMark(c.id) >= 0))) {
       game.stig = { cards, t: 1 };
       if (A.reroll && !cards.some((c) => wMark(c.id) > 0 || (!wMark(c.id) && A[woundKind(c)] === top)) && canReroll()) { rerollWounds(); game.stig.autoRolled = true; }
+      // Round 251: what is marked NEVER is never taken. With nothing else on offer the screen opens for the player; an auto play run goes on without one.
+      if (game.stig.cards.every((c) => wMark(c.id) < 0)) { if (!autoRun()) { Object.assign(game.stig, { t: 0, stopped: 'never' }); game.state = 'stig'; sfx('open', { gap: 0.1, vol: 1.2 }); return; } stigNone(); return; }
       autoWoundTake(); return; }
     game.state = 'stig'; game.stig = { cards, t: 0, stopped: true }; sfx('open', { gap: 0.1, vol: 1.2 }); return; // round 209: the screen says why it opened
   }
   game.state = 'stig'; game.stig = { cards: rollStigmata(), t: 0 }; sfx('open', { gap: 0.1, vol: 1.2 }); }
+function stigNone() { game.stig = null; game.run.pending--; game.state = 'play'; toast('NO WOUND TAKEN: ALL OFFERED ARE MARKED NEVER.', 2.4); }
 function pickStigma(i) {
   if (game.stig.reveal) { game.stig = null; game.state = 'play'; sfx('tap'); return; } // the mythic card was only shown
   const c = game.stig.cards[i]; if (!c) return;
@@ -23907,7 +23968,8 @@ function stigTap(x, y) {
   const B = stigButtons();
   if (inRect(B.reroll, x, y)) { if (canReroll()) rerollWounds(); else sfx('tap', { rate: 0.6 }); return; }
   if (inRect(B.sac, x, y)) { if (canSacrifice()) askSacrifice(); else sfx('tap', { rate: 0.6 }); return; }
-  if (inRect(B.auto, x, y)) { if (S.stopped) autoW().stop = false; autoW().on = true; persist(); game.state = 'play'; autoWoundTake(); return; }
+  if (inRect(B.auto, x, y) && S.cards.every((c) => wMark(c.id) < 0)) { sfx('tap'); stigNone(); return; }
+  if (inRect(B.auto, x, y)) { if (S.stopped === true) autoW().stop = false; autoW().on = true; persist(); game.state = 'play'; autoWoundTake(); return; }
   const T0 = stigLayout(), mk = T0.findIndex((r) => inRect(r.mark, x, y)); if (mk >= 0) { wMarkNext(S.cards[mk].id); return; }
   T0.forEach((r, i) => { if (inRect(r, x, y)) pickStigma(i); });
 }
@@ -24061,14 +24123,14 @@ function renderStigmata() {
   if (S.reveal) { text('MYTHIC WOUND', W / 2, 12, WOUND_RARITY[3].col, { align: 'center', sc: 1.8, glow: true }); text('TAP TO CONTINUE', W / 2, 32, PAL.cloth1, { align: 'center', small: true }); }
   else {
     text(`LEVEL ${game.run.level}`, W / 2, 10, PAL.gold0, { align: 'center', sc: 1.8, glow: true });
-    text(S.stopped ? 'AUTO WOUNDS STOPPED: A STIGMA IS OFFERED' : 'CHOOSE A WOUND', W / 2, 30, S.stopped ? PAL.gold1 : PAL.cloth1, { align: 'center', small: true });
+    text(S.stopped === 'never' ? 'AUTO WOUNDS STOPPED: ALL ARE MARKED NEVER' : S.stopped ? 'AUTO WOUNDS STOPPED: A STIGMA IS OFFERED' : 'CHOOSE A WOUND', W / 2, 30, S.stopped ? PAL.gold1 : PAL.cloth1, { align: 'center', small: true });
     heldStrip();
     // Round 80: reroll (paid from this run's gold), or sacrifice 7 ranks for a mythic Wound.
     const B = stigButtons(), held = woundRanks();
     const nr = (S.rolls || 0) + 1; // round 86: which reroll of this level the button buys
     invButton(B.reroll, `${nr > 1 ? `${nr}${['ST', 'ND', 'RD'][nr - 1] || 'TH'} ` : ''}REROLL: ${rerollCost().toLocaleString('en-US')} GOLD`, PAL.gold3, canReroll());
     invButton(B.sac, mythicPool().length ? `SACRIFICE ${SACRIFICE_N} RANKS (${Math.min(held, 99)})` : 'NO MYTHIC LEFT', PAL.crimson3, canSacrifice());
-    invButton(B.auto, S.stopped ? 'NEVER STOP' : 'AUTO PICK', PAL.stone4);
+    invButton(B.auto, S.cards.every((c) => wMark(c.id) < 0) ? 'TAKE NONE' : S.stopped === true ? 'NEVER STOP' : 'AUTO PICK', PAL.stone4);
   }
   if (S.reveal && S.lost && S.lost.length) { const ls = wrapW(`GAVE UP: ${S.lost.join(', ')}`, W - 40, true); ls.forEach((l, i) => text(l, W / 2, H - 18 - (ls.length - 1 - i) * 10, PAL.stone1, { align: 'center', small: true })); }
   stigLayout().forEach((r, i) => {
@@ -24078,7 +24140,7 @@ function renderStigmata() {
     drawWoundCard({ ...r, y: r.y + Math.max(0, lift) }, c, rank + (S.reveal ? 0 : 1), { k: r.k, reveal: S.reveal, rank });
     if (!S.reveal && lift <= 0) { const [n, col] = wMarkOf(c.id); invButton(r.mark, `AUTO: ${n}`, col); if (!S.peek) wMarkTip(r.mark); }
   });
-  if (!S.reveal && S.cards.length > 1 && !S.peek) { const i = autoWoundPick(S.cards), B = stigButtons(), r = stigLayout()[i]; HOLD_TIPS.push({ ...B.auto, defer: true, title: 'AUTO PICK', text: 'AUTO WOUNDS TAKES THE MARKED CARD NOW AND CHOOSES AT EACH LEVEL FROM THEN ON.' }); if (Math.min(1, S.t * 3 - i * 0.25) >= 1) { const y = r.y - 3, m = Math.round(r.x + r.w / 2); ctx.fillStyle = PAL.outline; ctx.fillRect(m - 24, y - 5, 48, 11); ctx.fillStyle = PAL.gold3; ctx.fillRect(m - 23, y - 4, 46, 9); text('AUTO PICK', m, y - 3, '#2a1608', { small: true, outline: null, align: 'center' }); } }
+  if (!S.reveal && S.cards.length > 1 && !S.peek && !S.cards.every((c) => wMark(c.id) < 0)) { const i = autoWoundPick(S.cards), B = stigButtons(), r = stigLayout()[i]; HOLD_TIPS.push({ ...B.auto, defer: true, title: 'AUTO PICK', text: 'AUTO WOUNDS TAKES THE MARKED CARD NOW AND CHOOSES AT EACH LEVEL FROM THEN ON.' }); if (Math.min(1, S.t * 3 - i * 0.25) >= 1) { const y = r.y - 3, m = Math.round(r.x + r.w / 2); ctx.fillStyle = PAL.outline; ctx.fillRect(m - 24, y - 5, 48, 11); ctx.fillStyle = PAL.gold3; ctx.fillRect(m - 23, y - 4, 46, 9); text('AUTO PICK', m, y - 3, '#2a1608', { small: true, outline: null, align: 'center' }); } }
   if (S.peek) renderPeek();
 }
 
@@ -25091,6 +25153,7 @@ function onTap(x, y) {
     case 'title': case 'chars': case 'create': frontTap(x, y); return true;
     case 'pause': pauseTap(x, y); return true;
     case 'autow': autoWinTap(x, y); return true;
+    case 'never': neverTap(x, y); return true;
     case 'wounds': woundsTap(x, y); return true;
     case 'trade': tradeTap(x, y); return true; case 'rival': rivalTap(x, y); return true; case 'duo': duoTap(x, y); return true;
     case 'inv': invTap(x, y); return true;
@@ -25306,7 +25369,7 @@ const GUIDE_SECS = [
     ['REROLL', 'PAY GOLD FOUND IN THIS DESCENT FOR NEW CARDS. EACH TIME WITHIN A LEVEL COSTS MORE.', 'g_coin', 'gold'],
     ['SACRIFICE', `GIVE UP ${SACRIFICE_N} RANKS AND TAKE A MYTHIC WOUND. THERE IS NO OTHER WAY TO GET ONE. THE WOUNDS PAGE DOES IT FOR ${SAC_PAGE_N}.`, 'g_curse', 'violet'],
     ['SUTURES', 'SOME WOUNDS BELONG TOGETHER. HOLD BOTH AND YOU GET A BONUS ON TOP.', 'seam', 'violet'],
-    ['AUTO WOUNDS', 'THE LOWER ICON BESIDE THE SMALL MAP PICKS CARDS FOR YOU. MARK A WOUND ALWAYS OR NEVER TO STEER IT.', 'mark', 'teal']]],
+    ['AUTO WOUNDS', 'THE LOWER ICON BESIDE THE SMALL MAP PICKS CARDS FOR YOU. SET WHAT IT FAVOURS, AND WHICH WOUNDS IT NEVER PICKS, IN THE AUTO WINDOW ON THE PAUSE SCREEN.', 'mark', 'teal']]],
   ['CURSES', 'g_curse', 'ember', [['WHO HAS THEM', 'RARE AND ELITE FOES CARRY CURSES, MORE OF THEM AT DEEPER STATIONS. HOLD THE NAME AT THE TOP TO READ THEM IN A FIGHT.', 'g_curse', 'holy'], ...Object.keys(AFFIX).map((a) => `c_${a}`)]],
   ['GEAR', 'gem', 'gold', [
     ['TEN PLACES', 'EIGHT VESTMENTS, A WEAPON AND WHAT GOES WITH IT. THE BAG SHOWS WHETHER A PIECE MAKES YOU STRONGER BEFORE YOU WEAR IT.', 'gem', 'gold'],
