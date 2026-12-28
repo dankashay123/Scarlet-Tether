@@ -6192,7 +6192,8 @@ function drawItemCard(it, C, worn = null, pick = -1, maxY = Infinity, more = 'MO
   if (it.set || it.wset) for (const [t, col] of setLines(it)) extra.push(...wrapW(heroText(t), C.w - 12, true).map((l, i) => [l, col, i === 0]));
   for (const [i, [l, col, first]] of extra.entries()) {
     if (first) y += 3;
-    if (y + 9 > maxY - (i < extra.length - 1 ? 9 : 0)) { const tap = more.startsWith('TAP'); text(more, C.x + 6, y, tap ? PAL.gold1 : PAL.stone2, { small: true, outline: null }); if (tap) { const ax = Math.round(C.x + 6 + textW(more, 1, true) + 4), ay = y + 2; ctx.fillStyle = PAL.gold1; for (let k = 0; k < 3; k++) ctx.fillRect(ax + k, ay + k, 1, 6 - k * 2); } y += 9; break; } // round 135: the tap line in gold with an arrow
+    const m = first && i ? extra.slice(i + 1).findIndex((q) => q[2]) : 0, rows0 = !first || !i ? 1 : m < 0 ? extra.length - i : m + 1; // round 249: a text that does not fit as a whole is not begun
+    if (y + 9 * rows0 > maxY - (i + rows0 < extra.length ? 9 : 0)) { const tap = more.startsWith('TAP'); text(more, C.x + 6, y, tap ? PAL.gold1 : PAL.stone2, { small: true, outline: null }); if (tap) { const ax = Math.round(C.x + 6 + textW(more, 1, true) + 4), ay = y + 2; ctx.fillStyle = PAL.gold1; for (let k = 0; k < 3; k++) ctx.fillRect(ax + k, ay + k, 1, 6 - k * 2); } y += 9; break; } // round 135: the tap line in gold with an arrow
     text(l, C.x + 6, y, col, { small: true, outline: null }); y += 9;
   }
   return { y, rows };
@@ -6992,7 +6993,7 @@ const RELIC_LINE = 'WORLD BOSSES ALWAYS DROP ONE. REGION ELITES, STRANGE PLACES 
 // chance per ingredient by INGR_PITY, up to INGR_PITY_MAX, until one drops.
 const INGR_PITY = 0.0016, INGR_PITY_MAX = 0.026;
 const ingrChance = () => Math.min(INGR_PITY_MAX, ENCH_DROP + (SAVE.ingrDry || 0) * INGR_PITY);
-const ingrChanceLine = () => `NEXT WARDEN OF STATION ${ROMAN[ENCH_FROM - 1]}+: ${(ingrChance() * 100).toFixed(2).replace(/\.?0+$/, '')}% EACH INGREDIENT${SAVE.ingrDry ? ` (${SAVE.ingrDry} WITHOUT ONE)` : ''}.`;
+const ingrChanceLine = () => `WARDENS OF STATION ${ROMAN[ENCH_FROM - 1]}+: ${(ingrChance() * 100).toFixed(2).replace(/\.?0+$/, '')}% EACH KIND${SAVE.ingrDry ? ` (${SAVE.ingrDry} WITHOUT ONE)` : ''}.`;
 // Enchant effects tied to a kill (the yard too, except the orb).
 function enchKill(e) {
   if (!G || !player) return; appleKill(e); osetKill(e); // round 239: these need no enchant (the apples did nothing without one)
