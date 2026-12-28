@@ -4960,6 +4960,7 @@ const fervorTier = () => Math.min(3, Math.floor(game.fervor / 25));
 function addFervor(n) { if (isSmith()) { gainSurge(n * SMITH.surge.zeal); return; } if (player.inPool) n *= 2; if (player.rainT <= 0) player.penance = Math.min(T.penance.charge, player.penance + n * (gf('crown') ? 0.75 : 1) * (G.powers.has('penance') ? 1.4 : 1) * (1 + (G.reck || 0) / 100) * (1 + ts('reckon') / 100) * (1 + rubV(riteOf('pen').id, 'swift') / 100) * (gm('overflow') && game.fervor >= 99.5 ? 1 + gm('overflow') / 100 : 1)); game.fervor = Math.min(100, game.fervor + n * (gf('venom') ? 0.7 : 1) * (1 + G.fervor / 100)); game.fervorT = 0; game.best = Math.max(game.best, game.fervor); }
 // One-shot sprite effects.
 // One-shot sprite effects; `ground` ones (a Reckoning's sigil) draw under the actors, `anchor` ones at their frame's foot.
+const NUM_MOST = 9; // damage numbers of common foes on the screen at once
 function drawFxs(ground) {
   for (const f of fxs) {
     if (!!f.ground !== ground || (f.skip && f.t * f.fps < 1)) continue;
@@ -20905,23 +20906,29 @@ function render() {
   if (game.scene === 'town') safe('townWeather', () => townWeather(cx, cy)); if (game.scene === 'wound' && room.region) { const S = room.season, own = !S || S === 'candles' || stormNow() || !(room.region === 'moor' || (S === 'snow' && room.region === 'salt') || (S === 'ash' && room.region === 'ash')); if (own) drawWeather(cx, cy); if (S) townWeather(cx, cy); /* round 212: the season's sky */ } // round 179: over the darkness, so rain and ash read at night
   mark('glow');
   const numMode = opt('nums'), placed = game.scene === 'wound' ? LAB_BOX.slice() : [], numZ = nums.length && game.scene === 'wound' ? hudZones() : null;
+  // Round 248: in a crowd at most NUM_MOST numbers of common foes show at a time (a new one that is much larger takes the place of the smallest), the crits
+  // among them are drawn smaller, and none lies over the Saint. Rares, elites and Wardens always show theirs.
+  const seenN = nums.filter((n) => n.show === 1 && n.t < 0.65), packed = seenN.length > 5, own = game.scene === 'wound' && player ? { x: player.x - cx - 17, y: player.y - cy - 54, w: 34, h: 56 } : null;
   for (const n of nums) {
+    if (n.ref && n.show === undefined && typeof n.v === 'number') { const e = n.ref; if (e.boss || e.tier === 'rare' || e.tier === 'elite' || e.type === 'dummy') n.show = 2; else if (seenN.length < NUM_MOST) { n.show = 1; seenN.push(n); } else { let w = 0; seenN.forEach((q, i) => { if (q.v < seenN[w].v) w = i; }); if (n.v > seenN[w].v * 1.5) { seenN[w].t = Math.max(seenN[w].t, 0.65); seenN[w] = n; n.show = 1; } else n.show = 0; } }
+    if (n.show === 0) continue;
     if (n.v === 'LEVEL UP' && game.banner) continue; // the banner would lie over it
     if (game.state === 'stig' || game.state === 'dialog' || game.state === 'tally') break; // no numbers behind the level-up cards, a scene's words or the tally
     // OFF hides every number, damage taken too; DAMAGE TAKEN keeps only the Saint's.
     if (typeof n.v === 'number' && (numMode === 'off' || (numMode === 'taken' && n.color !== PAL.blood0) || (numMode === 'crits' && !n.crit && n.color !== PAL.blood0))) continue;
     const rise = 16 * Math.min(1, n.t * 6) + n.t * 8, pop = Math.max(0, 1 - n.t / 0.12);
-    const sc = n.crit ? (1.45 + 0.25 * (n.heat || 0)) * (1 + 0.6 * pop) : n.small ? 1 : 1 + 0.3 * pop;
+    const thin = n.show === 1 && (packed || n.thin); if (thin) n.thin = true; const sc = n.crit ? (thin ? 1.1 + 0.15 * (n.heat || 0) : 1.45 + 0.25 * (n.heat || 0)) * (1 + (thin ? 0.25 : 0.6) * pop) : n.small ? 1 : 1 + 0.3 * pop;
     ctx.globalAlpha = n.t > 0.65 ? Math.max(0, 1 - (n.t - 0.65) / 0.2) : 1;
     const str = String(n.v) + (n.crit && typeof n.v === 'number' ? '!' : '');
     { // round 137: small numbers (poison, bleed and burn ticks) take part too, or big ones landed on them
       // First try beside, then above; the number keeps the spot it found.
-      const bw = textW(str, sc, n.small), bh = 8 * sc, hit = (x, y) => placed.some((q) => x < q.x + q.w && x + bw > q.x && y < q.y + q.h && y + bh > q.y);
+      const bw = textW(str, sc, n.small), bh = 8 * sc, on = (q, x, y) => x < q.x + q.w && x + bw > q.x && y < q.y + q.h && y + bh > q.y, hit = (x, y) => (n.show && own && on(own, x, y)) || placed.some((q) => on(q, x, y));
       const x0 = n.x - cx - bw / 2, y0 = n.y - cy - rise;
       // Round 137: checked every frame, not only at the start: a new number rises fast and ran into the one above it
       // (a blade storm's steady hits). It only moves when its spot is taken, and never back down.
       if (n.dx === undefined) { n.dx = 0; n.lift = 0; }
       if (hit(x0 + n.dx, y0 - n.lift)) for (const [dx, dy] of [[0, 0], [bw * 0.6, 0], [-bw * 0.6, 0], [0, bh + 1], [bw * 0.6, bh + 1], [-bw * 0.6, bh + 1], [0, 2 * bh + 2], [0, 3 * bh + 3]]) if (dy >= n.lift && !hit(x0 + dx, y0 - dy)) { n.dx = dx; n.lift = dy; break; }
+      if (n.show === 1 && hit(x0 + n.dx, y0 - n.lift)) { ctx.globalAlpha = 1; continue; } // no room for it
       n.lift = Math.min(n.lift, Math.max(y0 > -26 ? y0 - 2 : 0, y0 - 2)); // round 207: over a foe whose head is off the top it stays in view
       { const X = x0 + n.dx, Y = y0 - n.lift; if (X < 0 || Y < 0 || X + bw > W || Y + bh > H) { ctx.globalAlpha = 1; continue; } } // never half off the screen
       if (numZ && boxHits(numZ, x0 + n.dx, y0 - n.lift, bw, bh)) { ctx.globalAlpha = 1; continue; } // round 200: never over the HUD
@@ -22205,12 +22212,15 @@ const DROP_TELL = { globe: 'orb', knell: 'knell', ember: 'ember', rtear: 'tear',
 const told = (id) => !!(SAVE.told && SAVE.told[id]);
 // quiet: something else on the screen has just said it, so it only goes into the Codex.
 function tell(id, quiet) { if (!GUIDE[id] || told(id) || tut.on || (game.run && game.run.yard) || (!quiet && (SAVE.descents || 0) < (TELL_FROM[id] || 0))) return; (SAVE.told ||= {})[id] = 1; codexNew()[`8:${id}`] = 1; if (!quiet) { const Q = (game.tellQ ||= []); if (Q.length < 6) Q.push({ id, at: game.real }); else delete SAVE.told[id]; } persist(); }
-const TELL_GAP = 5, TELL_FROM = { zeal: 1, shrine: 1, streak: 2, sleep: 2, still: 2, treasury: 1 }, tellGap = () => ((SAVE.descents || 0) < 3 ? 14 : TELL_GAP); // round 218: descents finished before a slip may come (only what cannot wait comes in the first), and more room between them in the first three
+const TELL_FAR = 210, TELL_WAIT = 90, TELL_GAP = 5, TELL_FROM = { zeal: 1, shrine: 1, streak: 2, sleep: 2, still: 2, treasury: 1 }, tellGap = () => ((SAVE.descents || 0) < 3 ? 14 : TELL_GAP); // round 218: descents finished before a slip may come (only what cannot wait comes in the first), and more room between them in the first three
 function renderTell() {
-  const Q = game.tellQ, N = game.told; HUD.told = null;
+  const Q = game.tellQ, N = game.told; HUD.told = null; if (!N && (!Q || !Q.length)) return;
+  // Round 248: a slip waits for a quiet moment (no foe awake within TELL_FAR for a second) and is put away when one comes close. One that has waited
+  // TELL_WAIT seconds is dropped: the GUIDE has it, with a dot beside it.
+  let near = 999; if (game.scene === 'wound') for (const e of enemies) if (!e.dead && !e.asleep && !(e.spawnDelay > 0) && e.state !== 'spawn') { const d = Math.hypot(e.x - player.x, e.y - player.y); if (d < near) near = d; } if (near < TELL_FAR) game.tellLoud = game.real;
   const fight = game.warden && !game.warden.dead; if (!N) { if (!Q || !Q.length || fight || game.state !== 'play' || game.banner || game.dialog || game.toast || game.real - (game.toldAt ?? -99) < tellGap() || game.real - (game.cardAt || 0) < 3.6 || (game.enter && !game.enter.act)) return;
-    const q = Q[0], calm = !enemies.some((e) => !e.dead && !e.asleep && e.state !== 'spawn' && Math.hypot(e.x - player.x, e.y - player.y) < 130); if (!calm && game.real - q.at < 9) return; Q.shift(); game.told = { id: q.id, t0: game.real, life: 4.5 + GUIDE[q.id][1].length / 20 }; sfx('page', { vol: 0.35, rate: 1.2, gap: 0 }); return; }
-  const t = game.real - N.t0, B0 = N.box, M0 = game.toast && HUD.note, cover = fight || (game.toast && game.toast.low) || (game.banner && game.banner.foe) || (B0 && M0 && game.real - M0.t < 0.1 && M0.x < B0.x + B0.w && M0.x + M0.w > B0.x && M0.y < B0.y + B0.h && M0.y + M0.h > B0.y); if (t > N.life || cover) { if (cover && t < N.life * 0.7) Q.unshift({ id: N.id, at: game.real }); game.told = null; game.toldAt = game.real; return; } /* a name or a message low on the screen goes first, the slip comes back after it */ if (game.state !== 'play') return;
+    const q = Q[0]; if (game.real - q.at > TELL_WAIT) { Q.shift(); return; } if (game.real - (game.tellLoud ?? -9) < 1) return; Q.shift(); game.told = { id: q.id, t0: game.real, life: 4.5 + GUIDE[q.id][1].length / 20 }; sfx('page', { vol: 0.35, rate: 1.2, gap: 0 }); return; }
+  const t = game.real - N.t0, B0 = N.box, M0 = game.toast && HUD.note, cover = fight || near < 110 || (game.toast && game.toast.low) || (game.banner && game.banner.foe) || (B0 && M0 && game.real - M0.t < 0.1 && M0.x < B0.x + B0.w && M0.x + M0.w > B0.x && M0.y < B0.y + B0.h && M0.y + M0.h > B0.y); if (t > N.life || cover) { if (cover && t < N.life * 0.7) Q.unshift({ id: N.id, at: game.real }); game.told = null; game.toldAt = game.real; return; } /* a name or a message low on the screen goes first, the slip comes back after it */ if (game.state !== 'play') return;
   const [name, txt, icon, ramp] = GUIDE[N.id], left = Math.max(...['joy'].map((k) => (HUD[k] ? HUD[k].x + 40 : 90))), right = Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => (HUD[k] ? HUD[k].x - HUD[k].r : W))), room0 = Math.max(170, right - left - 10), w = Math.round(Math.min(252, room0)), ls = N.w === w ? N.ls : (N.w = w, N.ls = wrapW(heroText(txt), w - 42, true)), h = 17 + ls.length * 9 + 4, a = Math.min(1, t * 5, (N.life - t) * 3), x = Math.round(Math.max(left + (room0 - w) / 2 + 5, Math.min(W / 2 - w / 2, right - w - 6))), y = (game.interact ? Math.min(H - 52, HUD.act.y - HUD.act.r - 4) : H - 26) - h + Math.round((1 - Math.min(1, t * 5)) * 8);
   ctx.globalAlpha = a; ctx.drawImage(tellPic(w, h), x - 1, y - 1); ctx.drawImage(iconPic(icon, ramp), 0, 0, 13, 13, x + 4, y + Math.round(h / 2) - 13, 26, 26); ctx.globalAlpha = 1; HUD.told = N.box = { x, y, w, h, note: true };
   if (a > 0.5) { text(name, x + 37, y + 4, INK.red, { small: true, outline: null, bold: true }); ls.forEach((l, i) => text(l, x + 37, y + 15 + i * 9, INK.line, { small: true, outline: null })); }
