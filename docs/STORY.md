@@ -99,7 +99,7 @@ to their new places and given more around them. Station 5 and its Warden are new
 
 Round 225: the narrated part is eight moving pictures (`NARRATION` in `index.html`): the hill and the Wound under it; the dead getting up in the Acre; every
 face going dark at a table; the Choir singing over the pit; the gates shut; the city betting at the Scrying Pool; the bells; the Saint found on the steps. The scenes of
-chapters 1 to 5 were cut to fewer, shorter lines. The ending (`ENDING`) is six pictures: the door in the
+chapters 1 to 5 were cut to fewer, shorter lines. (Round 242 cut them again, with chapter 6, the people and plates of the first three regions and the sites of Vael: about three lines a scene. What is told below still holds; some of it is now only here.) The ending (`ENDING`) is six pictures: the door in the
 rock, Osanne's words by lantern light, the answer, the dead lying down in the Acre, the bells, the city lighting up. After it Vael comes out to meet the Saint (`HOMECOMING`), once.
 
 1. **The bells (narrated, about one minute).** Dark screen cards over still pictures, a

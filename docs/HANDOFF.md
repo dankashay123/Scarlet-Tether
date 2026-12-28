@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-28, after round 241 (build 241 on `master`). Read
+Last updated 2026-12-28, after round 242 (build 242 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -27,6 +27,8 @@ Viper's Fang, and the Gardener moving to Vael with quests, errands and grafted a
 **Round 240** ("All except 5"): one rite a class that only the Red Orchard holds, new attacks for the Wardens of the Nave and the Spire and the Doorkeeper, the Quiet Hive levelled at Station XII, and the
 first hour played by a script (`first.cjs`) for all four classes. The owner said no for now to a **sixth region above the orchard**.
 **Round 241:** the last three Wardens have their second-phase attack (a floor that burns by halves, walking shears, rings of roots), and the Bloodsmith was measured against the other classes from Station I to XX and evened out.
+**Round 242** ("1-3"): the first forty minutes say less (opening, chapters 1 to 6, the people and plates in the regions, the sites of Vael), and two worries were measured and dropped: the Hollow Saint
+is not harder for the Anchoress, and the Bloodsmith does not run ahead at Stations X to XVI.
 
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
@@ -1083,6 +1085,10 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 242 (build 242), suggestions 1 to 3:** (1) The Hollow Saint against the Anchoress, twelve fights each on builds 241 and 240: 46 s against 37 at Station XIV, 82 against 81 at XVIII, about one near death
+  either way. The 92 s of round 241 came from three fights and was luck. For the Saint and the Vesper it takes about a tenth longer at XVIII. Nothing was changed. (2) The Bloodsmith against Wardens: `fights.cjs`
+  had always worn a class's first set, and the Hundred Nails and the Nightblade are slow without their own rites. With every set (`KIT=<set>`) at XI and XV, and with rites and arms (`play.cjs`) at XIV and XVII, the Bloodsmith
+  stands among the others: 28 to 34 s against 23 to 41 s, then 52 to 64 s against 34 to 66 s. Nothing was changed. (3) Shorter texts: 3,000 letters less in the opening, chapters 1 to 6, the people and plates of the moor, the fen and the Ashfields, the sites of Vael and two early quests. Played by `first.cjs`, the first eleven minutes hold 4:04 of reading instead of 5:28; the story tests found nothing missing.
 - **Round 241 (build 241), suggestions 2 and 3 and the Bloodsmith's balance:** (1) Measured in the same fights: in plain gear the Bloodsmith is the fastest class against Wardens and loses the least health to them, yet it died early, because against one foe a swing gave back less than its rites cost. A swing that hits a Warden or an elite now heals 1.2% more: none of 24 early Warden fights was lost (3 before); half as many near deaths at Station VIII.
   New players also met every Warden at about half health (33 to 90%; other classes 95 to 100%), so on Stations I to III it is filled to 75% as the Warden rises. (2) With full sets it took 114 s a Warden at Station XX (Saint 76, Vesper 98, Anchoress 98); now about 80, and 22 at XII (others 21 to 24). The Last Ember was left alone. Crowd speed was level already; the Heartwood, the Red Chain and the Open Vein got a little more. Best builds: level with the others, unchanged.
   (3) New attacks: the Hollow Saint tears the floor in two and one half burns, then the other, with empty robes kneeling on the half that is next; the Pruner's shears walk after the Saint like a pair of compasses; the First Tree lays the rings of its trunk over the floor and roots come up in every other one. The pilot gets through all three unhurt. (4) `first.cjs` can leave a house again.
