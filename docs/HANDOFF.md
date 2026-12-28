@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-28, after round 240 (build 240 on `master`). Read
+Last updated 2026-12-28, after round 241 (build 241 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -26,6 +26,8 @@ only the orchard holds, and let the white tree in Vael grow and drop apples that
 Viper's Fang, and the Gardener moving to Vael with quests, errands and grafted apples. The owner has not played it yet.
 **Round 240** ("All except 5"): one rite a class that only the Red Orchard holds, new attacks for the Wardens of the Nave and the Spire and the Doorkeeper, the Quiet Hive levelled at Station XII, and the
 first hour played by a script (`first.cjs`) for all four classes. The owner said no for now to a **sixth region above the orchard**.
+**Round 241:** the last three Wardens have their second-phase attack (a floor that burns by halves, walking shears, rings of roots), and the Bloodsmith was measured against the other classes from Station I to XX and evened out.
+
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
 
@@ -1081,6 +1083,9 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 241 (build 241), suggestions 2 and 3 and the Bloodsmith's balance:** (1) Measured in the same fights: in plain gear the Bloodsmith is the fastest class against Wardens and loses the least health to them, yet it died early, because against one foe a swing gave back less than its rites cost. A swing that hits a Warden or an elite now heals 1.2% more: none of 24 early Warden fights was lost (3 before); half as many near deaths at Station VIII.
+  Four full first hours after it: one death. (2) With full sets it took 114 s a Warden at Station XX (Saint 76, Vesper 98, Anchoress 98); now about 80, and 22 at XII (others 21 to 24). The Last Ember was left alone. Crowd speed was level already; the Heartwood, the Red Chain and the Open Vein got a little more. Best builds: level with the others, unchanged.
+  (3) New attacks: the Hollow Saint tears the floor in two and one half burns, then the other, with empty robes kneeling on the half that is next; the Pruner's shears walk after the Saint like a pair of compasses; the First Tree lays the rings of its trunk over the floor and roots come up in every other one. The pilot gets through all three unhurt. (4) `first.cjs` can leave a house again.
 - **Round 240 (build 240), suggestions 1 to 4:** (1) `first.cjs` plays a new character from the title screen and keeps a diary. It takes about 28 to 32 played minutes to the end of the five chapters, a third of it reading.
   Found and mended: the first fight was over in ten seconds with half its lessons unread (more of the dead dig up now, and nobody can die there while the lessons run), its gold was paid out with YOUR LAST TRIP WAS CUT SHORT, and a death below a region meant crossing it again
   (the trip starts at the door now). (2) The Quiet Hive: fewer bees that sting harder and a lower `crowd6`; with its new rite 10.9 kills a second at XII and 5.6 at XX (without it 9.5 at XII; build 239: 10.5 and 5.5). (3) New attacks for the

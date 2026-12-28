@@ -238,6 +238,8 @@ Stride X2 for 3 S after a dash, Font pools X1.5, Confessor bound foes take
 30% more, Choir X1.1 in Reckoning (`SETK.*4`). In `setbal.cjs` the 4+2 mixes
 moved from 3.7-10 to 5-11 kills a second (no set: about 3.5; whole sets 8-15).
 
+Round 241: the Bloodsmith's sets against Wardens (six pieces, seconds at XII and XX): Last Ember 25 and 77, Anvil 21 and 88, Vein 21 and 78, Furnace 22 and 76, Red Chain 23 and 76, Heartwood 22 and 85. The table below holds older numbers.
+
 ## Round 232: the Bloodsmith's sets
 
 | Set | What it wants from you |

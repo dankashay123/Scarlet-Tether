@@ -84,6 +84,11 @@ Bleeds were too weak beside the other classes' burns and venom: `SMITH.bleed` is
 (open, soaked, kindled) the Bloodsmith's leave now too, and the shared gifts that did nothing for it (big pools, hot trails, long binds, slower fading of the bar) work.
 New: the Wound RUN THROUGH (the dash cuts and bleeds what it passes) and two Sutures. Four sets were moved in `SETK`; the Vein keeps more health in a long fight.
 
+## Round 241
+
+- **Against one foe** a swing that hits a Warden or an elite heals 1.2% more (`SMITH.heal`): the rites had cost more than the sword gave back, and new players died of it.
+- **Wardens:** at six pieces every set but the Last Ember does more to them (`SETK.boss6`), so at Station XX a Warden takes about 80 s (114 before; the other classes 76 to 98).
+
 ## What a finished class needs
 
 - **Figure:** all sheets (standing, walking, swing in three weapon sizes, dash, flinch, throw, slam, channel, death), a bust, six set looks,
