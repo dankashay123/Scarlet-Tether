@@ -28,11 +28,11 @@ const S = process.argv[2], [w, h] = (process.argv[3] || '844x390').split('x').ma
   const problems = [];
   const only = process.env.ONLY ? process.env.ONLY.split(',') : null; // ONLY=inv,rites photographs some
   for (const [n, f] of shots) { if (only && !only.includes(n)) continue;
-    await p.evaluate(() => { HS.game.state = 'play'; HS.game.inv = null; }); await p.evaluate(f); await p.waitForTimeout(250); await p.screenshot({ path: `${S}/shots/m-${n}-${w}.png` });
+    await p.evaluate(() => { HS.game.state = 'play'; HS.game.inv = null; HS.game.where = null; }); await p.evaluate(f); await p.waitForTimeout(250); await p.screenshot({ path: `${S}/shots/m-${n}-${w}.png` });
     const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) problems.push(`${n}: ${pr.slice(0, 6).join('; ')}`);
   }
   if (!only || only.includes('yard')) { // round 183: the Training Yard's panel (inside the yard)
-    await p.evaluate(() => { HS.game.state = 'play'; HS.openYard(); }); for (let i = 0; i < 60 && !(await p.evaluate(() => HS.game.yard && HS.game.state === 'play' && HS.game.scene === 'wound')); i++) await p.waitForTimeout(100);
+    await p.evaluate(() => { HS.game.where = null; HS.game.state = 'play'; HS.openYard(); }); for (let i = 0; i < 60 && !(await p.evaluate(() => HS.game.yard && HS.game.state === 'play' && HS.game.scene === 'wound')); i++) await p.waitForTimeout(100);
     await p.waitForTimeout(500); await p.evaluate(() => { HS.game.state = 'yard'; HS.game.yard.tab = 0; HS.game.banner = null; HS.game.toast = null; }); await p.waitForTimeout(250); await p.screenshot({ path: `${S}/shots/m-yard-${w}.png` });
     const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) problems.push(`yard: ${pr.slice(0, 6).join('; ')}`);
     await p.evaluate(() => { HS.game.yard.tab = 3; }); await p.waitForTimeout(250); const pr2 = await p.evaluate(() => HS.textProblems()); if (pr2.length) problems.push(`yard wardens: ${pr2.slice(0, 6).join('; ')}`);
