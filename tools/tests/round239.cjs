@@ -1,4 +1,6 @@
 // Round 239. node tools/tests/round239.cjs <outDir> [WxH] [parts] [ids]
+//   blows  the new attack of each of the first five Wardens (ids are Wardens), in its second and third phase: photos every 0.55 s, and that it
+//          hurts whoever stands still and spares the pilot (GOD=0 lets blows land)
 //   sets   the Red Orchard's four sets (ids are classes): photos of each at work, its card and the bag, where it drops and where it never does
 const { chromium } = require('playwright'); const fs = require('fs');
 const [S = '.', size = '844x390', parts = 'sets', ids = ''] = process.argv.slice(2), [VW, VH] = size.split('x').map(Number), PARTS = parts.split(','), IDS = ids ? ids.split(',') : [], PORT = process.env.PORT || 8123;
@@ -19,6 +21,12 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
     const d = await ev((id) => { const share = () => { let k = 0, n = 0; for (let i = 0; i < 6000; i++) { const s = pick(heroSets()); n++; if (s === id) k++; } return Math.round(k / n * 100); }; const inO = share(); game.run.stratum = 1; const el = share(); game.run.stratum = 5; const sc = game.scene; game.scene = 'town'; const tw = share(); game.scene = sc; return { orchard: inO, elsewhere: el, vael: tw, lines: setLines(SAVE.equip[VSETS[id].slots[0]]).map((l) => l[0]) }; }, id);
     console.log(id, 'photos', n, '| damage', by, '| of set pieces %', d.orchard, 'elsewhere', d.elsewhere, 'Vael', d.vael); if (process.env.SAY) console.log(d.lines.join('\n'));
     await ev(() => { enemies = []; openInventory && openInventory(); }).catch(() => {}); await wait(500); await ev((id) => { game.setPop = SAVE.equip[VSETS[id].slots[0]]; }, id).catch(() => {}); await wait(300); await shot(`${id}-card`); await ev(() => { game.setPop = null; game.state = 'play'; });
+  }
+  if (PARTS.includes('blows')) for (const id of ['bellwright', 'candlemass', 'cardinal', 'charnelKing', 'ladyOfNails'].filter((h) => !IDS.length || IDS.includes(h))) for (const ph of [1, 2]) {
+    await ev(([id, ph]) => { SAVE.hero = 'saint'; persist = () => {}; game.nextDiff = 11; game.nextStratum = 1; game.nextOmens = []; game.nextSeed = 12; game.nextArena = id; game.nextMap = 'rooms'; newRun(); tut.on = false; game.state = 'play'; game.run.xpBase = 1e15; enemies = []; const A = room.arena; if (A) { player.x = A.x; player.y = A.y + 40; unstick(player, 5); }
+      G.dmg = 0.01; const e = spawnMonster(id, player.x - 78, player.y - 14, {}); wardenArt(id); e.spawnDelay = 0; e.asleep = false; e.boss = true; e.affixes = []; e.phase = ph; e.cds = e.cds.map(() => 99); const a = MON[id].phases[0][0]; e.atk = a; e.state = 'windup'; e.t = 0; e.tx = player.x; e.ty = player.y; e.ang = Math.atan2(player.y - e.y, player.x - e.x); e.face = 1; window.EE = e; window.HURT = {}; const d0 = damagePlayer; if (!window.D0) { window.D0 = d0; damagePlayer = (s, d, p, how) => { HURT[how] = (HURT[how] || 0) + 1; }; } window.T0 = game.time; }, [id, ph]);
+    await wait(700); const n = ph === 1 ? 9 : 9; for (let i = 0; i < n; i++) { await p.waitForFunction((t) => game.time - T0 >= t, 0.7 + i * 0.5, { timeout: 20000 }); if (process.env.WALK) await ev((i) => { Object.assign(input, { mx: Math.cos(i * 0.7), my: Math.sin(i * 0.7) }); }, i); await shot(`${id}-${ph}-${i}`); } await wait(1500);
+    console.log(id, 'phase', ph + 1, 'type', await ev(() => EE.atk && EE.atk.type), 'standing still is hit by', JSON.stringify(await ev(() => HURT)), 'left on the floor', await ev(() => hazards.length)); await ev(() => { hazards = []; shots = []; });
   }
   console.log('errors', errs.length, errs.slice(0, 3), await ev(() => (HS.ERRS || []).slice(0, 4).map((e) => JSON.stringify(e).slice(0, 300)))); await b.close();
 })();
