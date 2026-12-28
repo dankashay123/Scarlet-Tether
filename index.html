@@ -585,7 +585,7 @@ function recolour(img, rects, dye, halo, crowned, cloth = 'crimson') {
   x.putImageData(D, 0, 0); return c;
 }
 // Round 232: the Vesper and the Bloodsmith wear no halo of their own, so a halo from the stall (or an earned one) floats over their head.
-const bareHead = (sheet) => /^(mendicant|smith)/.test(sheet), HEAD_TOP = { mendicant: 60, smith: 58 };
+const bareHead = (sheet) => /^(mendicant|smith)/.test(sheet), HEAD_TOP = { mendicant: 60, smith: 70 };
 function floatHalo(sheet, id, x, y, k = 1) { if (!bareHead(sheet) || !id || id === 'gold' || !HALOS.some((q) => q.id === id)) return; const p = haloPic(id, 13); ctx.drawImage(p, Math.round(x - p.width * k / 2), Math.round(y - p.height * k / 2), p.width * k, p.height * k); }
 function lookSheet(base, dye = looks().dye, halo = looks().halo) {
   if (dye === 'crimson' && halo === 'gold') return base;
@@ -6694,7 +6694,7 @@ function renderForgeValues(L, items, it) {
     text(i === 0 && st[2] === undefined ? 'MAIN STAT' : st[2] !== undefined ? QUALITY[st[2]].name : 'NOT REFORGED', C.x + C.w - 8, y, statCol(st), { ...small, align: 'right' });
     QUALITY.forEach((Q, q) => { const [a, b] = qualRange(st[0], it.ri, q).map((v) => statV(st[0], v, it)), x = C.x + 6 + q * cw, on = st[2] === q;
       if (on) { ctx.strokeStyle = Q.col; ctx.lineWidth = 1; ctx.strokeRect(x + 1.5, y + 8.5, cw - 3, 10); }
-      text(fitText(b >= 1000 ? `${num1(a / 1000)}-${num1(b / 1000)}K` : `${a}-${b}${STAT[st[0]].pct ? '%' : ''}`, cw - 1, b >= 1000 ? `${Math.round(a / 1000)}-${Math.round(b / 1000)}K` : undefined), x + cw / 2, y + 10, Q.col, { ...small, align: 'center' }); });
+      const rs = b >= 1000 ? `${num1(a / 1000)}-${num1(b / 1000)}K` : `${a}-${b}${STAT[st[0]].pct ? '%' : ''}`, rw = textW(rs, 1, true); text(rs, x + cw / 2, y + 10, Q.col, { ...small, align: 'center', sc: rw > cw - 2 ? (cw - 2) / rw : 1 }); });
     y += rh;
   });
   text(fitText(`RANGES FOR A ${RARITY[it.ri].name} PIECE. RARER PIECES ROLL HIGHER.`, C.w - 12, `FOR A ${RARITY[it.ri].name} PIECE.`), C.x + 6, C.y + C.h - 13, PAL.stone2, small);
@@ -24806,7 +24806,8 @@ function renderInventory() {
   y += 11; goldRule(C.x + 6, y, C.w - 12, rarRGB(it), false); y += 4;
   const worn = game.inv.sel.from === 'bag' ? SAVE.equip[it.slot] : null; y += pieceGives(it, worn, C.x + 6, y, C.w - 12);
   const nSt = it.stats.length + (worn ? worn.stats.filter((st) => !it.stats.some((q) => q[0] === st[0])).length : 0), nPw = it.power ? wrapW(heroText(POWERS[it.power].text), C.w - 12, true).length : 0;
-  const stS = nPw && y + nSt * 10 + 3 + nPw * 9 > (worn ? C.y + C.h - 45 : L.btnA.y - 4) ? 9 : 10; // round 247: a long power sets the lines above it closer
+  const known = it.power && legendMine(it.power) && altar().known.includes(it.power), room0 = (worn ? C.y + C.h - 45 : L.btnA.y - 4) - y - 3 - ((it.adv || []).length + (it.ult || []).length) * 10 - (it.shards ? 12 : 0), tight = (a, b) => nPw && nSt * a + (nPw + (known ? 1 : 0)) * b > room0;
+  const stS = tight(10, 9) ? (tight(9, 9) ? 8 : 9) : 10, pwS = tight(9, 9) ? 8 : 9; // round 247: a long power sets the lines above it closer; round 250: and its own
   for (const st of it.stats) {
     if (STAT_TIP[st[0]]) TIPS.push({ k: st[0], x: C.x + 3, y: y - 1, w: C.w - 6, h: 10 }); // round 97: tap a stat line for what it does
     text(statLine(st, it), C.x + 6, y, statCol(st), { small: true, outline: null });
@@ -24816,7 +24817,7 @@ function renderInventory() {
   if (worn) for (const st of worn.stats) if (!it.stats.some((q) => q[0] === st[0])) { text(`-${statV(st[0], st[1], worn)}${STAT[st[0]].pct ? '%' : ''} ${STAT[st[0]].label}`, C.x + 6, y, PAL.blood0, { small: true, outline: null }); y += stS; }
   y = affixLines(it, C.x + 6, y, C.w - 12, !worn);
   if (it.shards) { y += 3; text(`+${it.shards} RELIQUARY SHARD${it.shards > 1 ? 'S' : ''}`, C.x + 6, y, '#d4b0ff', { small: true, outline: null }); y += 9; }
-  if (it.power) { y += 3; for (const l of wrapW(heroText(POWERS[it.power].text), C.w - 12, true)) { text(l, C.x + 6, y, PAL.ember1, { small: true, outline: null }); y += 9; } if (legendMine(it.power) && altar().known.includes(it.power)) { text('ALREADY LEARNED AT THE ALTAR.', C.x + 6, y, PAL.stone1, { small: true, outline: null }); y += 9; } }
+  if (it.power) { y += 3; for (const l of wrapW(heroText(POWERS[it.power].text), C.w - 12, true)) { text(l, C.x + 6, y, PAL.ember1, { small: true, outline: null }); y += pwS; } if (legendMine(it.power) && altar().known.includes(it.power)) { text('ALREADY LEARNED AT THE ALTAR.', C.x + 6, y, PAL.stone1, { small: true, outline: null }); y += pwS; } }
   if (it.ench && ENCH_BY[it.ench]) { y += 3; const E = ENCH_BY[it.ench]; for (const l of wrapW(heroText(enchLine(it)), C.w - 12, true)) { text(l, C.x + 6, y, E.col, { small: true, outline: null }); y += 9; } }
   if (it.graft) { y += 3; for (const [l, c] of graftLines(it, C.w - 12)) { text(l, C.x + 6, y, c, { small: true, outline: null }); y += 9; } } // round 216
   if (it.set || it.wset) {
