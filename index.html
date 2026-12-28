@@ -131,6 +131,7 @@ const CHANGES = {
   '245': ["EVERY RITE OF THE VESPER HAS A SHAPE OF ITS OWN: CUTS, WIRES, KNIVES AROUND THE WAIST. THE ANCHORESS AND THE SAINT GOT THE SAME WORK WHERE A RITE WAS HARD TO SEE.",
     'CASTING NO LONGER COVERS YOU IN WHITE AND YELLOW LIGHT, ULTIMATES INCLUDED.',
     'BLADES LEAVE A CUT WHERE THEY HIT, NOT A GOLDEN STAR.',
+    'THE SAINT AND THE ANCHORESS DEAL MORE DAMAGE UNTIL THEY WEAR FOUR PIECES OF A SET. THEY HAD FALLEN BEHIND FROM STATION VI ON.',
     'THE GAME IS LOUDER, AND THE MUSIC CARRIES ON A PHONE SPEAKER. YOU CAN HEAR YOUR HEARTBEAT AT LOW HEALTH AND A WARDEN DRAWING BREATH.',
     'THE CODEX AND THE TRAINING YARD SHOW EACH FOE BY ITS HEAD.',
     'THE MAIN BUTTON OF A PAGE IS GOLD. RED MEANS A FIGHT, OR SOMETHING YOU GIVE UP.'],
@@ -14885,6 +14886,10 @@ function boltArms(b, e) {
 }
 // Damage dealt after the vestment sets: kind is the source (bolt, nova, trail, pool).
 const LOW_SETS = [...new Set([...Object.keys(SETK.low), ...Object.keys(SETK.low6)])];
+// Round 245: without a set at four pieces the two classes that shoot fell far behind the two with blades from about Station VI on
+// (at XII 1.8 and 1.2 kills a second against 3.7 and 4.1). Until a set is at work they deal more: [at Station IV, at XII and deeper]; far less so to Wardens, where they were not behind.
+const BARE = { saint: [1, 2.3], anchoress: [1.15, 2.5] };
+const bareK = () => { const B = BARE[heroId()], f = Math.max(0, Math.min(1, (curDiff().n - 4) / 8)); return B[0] + (B[1] - B[0]) * f; };
 function setFoeK(e, kind) {
   let k = 1; if (e.grudge) for (const g of e.grudge) if (HUNTER_HOW[g].foe) k *= HUNTER_HOW[g].foe(e, kind); // round 215
   if (gf('crown') && player) k *= 1 + gf('crown') / 100 * Math.min(1, Math.max(0, 1 - player.hp / player.maxHp) / 0.7); // round 216
@@ -14896,6 +14901,7 @@ function setFoeK(e, kind) {
   // Round 129: low-Station evening. At Station VI and below each set's damage takes SETK.low (4-5 pieces) or SETK.low6
   // (six), fading to nothing by Station XII, where the sets are already even. VI spread 9-22 kills a second before.
   { const f = Math.max(0, Math.min(1, (12 - curDiff().n) / 6)); if (f > 0) for (const id of LOW_SETS) if (sb(id, 4)) { const m = sb(id, 6) ? SETK.low6[id] : SETK.low[id]; if (m) k *= Math.pow(m, f); } }
+  if (BARE[heroId()]) { if (G.bare === undefined) G.bare = !wornSets().some((id) => sb(id, 4)); if (G.bare) k *= e.boss ? Math.pow(bareK(), 0.35) : bareK(); }
   // Four pieces give a smaller form of each set's six-piece damage; six pieces replace it.
   // Round 213: with two sets at four pieces the stronger bonus counts in full, the other half (`F`): they multiplied each other.
   const s6 = (id) => sb(id, 6), s4 = (id) => sb(id, 4) && !sb(id, 6), F = [], set = (id, v) => { if (sb(id, 6)) k *= v; else F.push(v); };
