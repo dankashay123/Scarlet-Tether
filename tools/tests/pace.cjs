@@ -10,7 +10,7 @@ const RT = { nails: ['storm', 'nailring', 'volley'], iron: ['nailburst', 'shards
 (async () => {
   const b = await chromium.launch(), errs = []; const p = await (await b.newContext({ viewport: { width: 667, height: 375 } })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
   for (const n of ST) {
-    await p.goto(`http://localhost:${PORT}/?town&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1300);
+    await p.goto(`http://localhost:${PORT}/?town&plain&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1300);
     await p.evaluate(([hero, st, set, up, map, seed, rt, strk]) => { const il = st + up, S = HS.SAVE; HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; S.hero = hero; S.equip = {}; S.suspend = null; S.lvl = 60; S.autoW = { on: true, off: 2, def: 2, util: 0 };
       for (const sl of ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver']) S.equip[sl] = HS.makeItem(sl, 3, 'X', undefined, il);
       for (const sl of HS.VSETS[set].slots.slice(0, 6)) { const it = HS.makeItem(sl, 4, 'X', undefined, il); it.set = set; S.equip[sl] = it; } for (const sl of ['bow', 'quiver']) S.equip[sl] = HS.armsItem(set, sl, il);

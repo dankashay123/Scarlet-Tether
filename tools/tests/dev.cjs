@@ -53,7 +53,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   log.push('hero ' + await p.evaluate(() => JSON.stringify({ lvl: HS.game.run.level, wounds: Object.keys(HS.game.run.wounds).length })));
   await tab(2); await press('WARDEN DROPS'); log.push('drops ' + await p.evaluate(() => HS.drops.filter((d) => d.kind === 'ember').length));
   // TOWN and DEBUG
-  await tab(5); await press('ALL STATIONS'); await press('+3 BLOODROSE KEYS'); log.push('keys ' + await p.evaluate(() => HS.SAVE.vkeys));
+  await tab(5); await p.evaluate(() => devStations(30)); await press('+3 BLOODROSE KEYS'); log.push('keys ' + await p.evaluate(() => HS.SAVE.vkeys));
   await tab(6); await press('+5 CAPTIVES'); await press('FIVE CANDLES'); await press('+8 PANES'); log.push('halls ' + await p.evaluate(() => `${HS.gaolNames().length} captives ${HS.pastS().c} candles ${HS.winPanes().length} panes`));
   await tab(8); await press('FPS'); await press('PROFILE'); await press('HITBOXES'); await press('< SPEED', 1);
   await p.waitForTimeout(400); await p.screenshot({ path: `${S}/shots/d6b-debug-on.png` });

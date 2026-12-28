@@ -11,7 +11,7 @@ const { chromium } = (() => { try { return require('/opt/node-tools/node_modules
 const HERO = process.env.HERO || 'saint', ST = +(process.env.STATION || 12), SECS = +(process.argv[2] || 60), SEEDS = (process.argv[3] || '1,2,3').split(',').map(Number), GST = +(process.env.GEARST || ST), WD = (process.argv[4] || 'bellwright,cardinal').split(',').filter((q) => q !== '-');
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
-  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room && HS.room.props, null, { timeout: 30000 }); await p.waitForTimeout(300);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run&plain`); await p.waitForFunction(() => window.HS && HS.room && HS.room.props, null, { timeout: 30000 }); await p.waitForTimeout(300);
   await p.evaluate(`SAVE.hero = '${HERO}'; persist = () => {}; tut.on = false; SAVE.story = 10; SAVE.opts = { ...(SAVE.opts || {}), gore: 'off' }; ${process.env.STORY ? `window.STORYK = ${process.env.STORY};` : ''} window.TALK = ${process.env.TALK ? 1 : 0}; window.STRK = ${+(process.env.STRATUM || 1)}; ${process.env.WALK ? 'startDash = () => {};' : ''} var NORITE = ${process.env.NORITE ? 1 : 0}; ${process.env.JS || ''}; 0`);
   const sets = process.env.SETS ? process.env.SETS.split(',') : [...await p.evaluate('mySets()'), 'none'];
   for (const set of sets) { const R = [], W = [];

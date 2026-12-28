@@ -17,7 +17,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n, clip) => p.screenshot({ path: `${S}/shots/r232-${n}.png`, clip }), wait = (t) => p.waitForTimeout(t), ev = (f, a) => p.evaluate(f, a);
   const errors = async (tag) => { const E = await ev(() => { const L = (HS.ERRS || []).splice(0); return L.map(String).slice(0, 4); }); if (E.length) console.log('ERRS', tag, E); };
-  await p.goto(`http://localhost:${PORT}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await wait(1200); await p.mouse.click(300, 200); await wait(300);
+  await p.goto(`http://localhost:${PORT}/?run&plain`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await wait(1200); await p.mouse.click(300, 200); await wait(300);
   // A run as the Bloodsmith: gear of its Station, all rites open.
   const run = (o = {}) => ev((o) => {
     window.HS_AUTOSTIG = true; HS.tut.on = false; HS.game.dialog = null; SAVE.lvl = 60; SAVE.hero = 'smith'; SAVE.srites = { ...(o.rites || {}) }; SAVE.passives = o.pas || []; SAVE.censerDev = true; SAVE.altar = { known: o.altar || [], sockets: Object.fromEntries((o.altar || []).map((id, i) => [`s${i}`, id])) };

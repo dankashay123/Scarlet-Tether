@@ -10,7 +10,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   const b = await chromium.launch(); const errs = [], out = {};
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2 })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&plain&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500); await p.mouse.click(300, 200); await p.waitForTimeout(400);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.hero = 'saint'; HS.SAVE.equip = {}; HS.SAVE.bag = []; HS.SAVE.gold = 1e6;
     for (const s of ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver']) HS.SAVE.equip[s] = HS.makeItem(s, 2, 'X', ['dmg'], 6); HS.applyGear(true); });
   // The stall.

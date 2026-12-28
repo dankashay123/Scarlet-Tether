@@ -6,7 +6,7 @@ const OUT = path.join(process.argv[2] || '.', 'shots'); fs.mkdirSync(OUT, { recu
 const [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), PARTS = (process.argv[4] || 'story,resume,tree').split(',');
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: VW, height: VH }, deviceScaleFactor: 2 })).newPage(), errs = [], bad = [];
-  p.on('pageerror', (e) => errs.push(String(e.stack || e))); await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(700);
+  p.on('pageerror', (e) => errs.push(String(e.stack || e))); await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&plain`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(700);
   const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms), shot = (n) => p.screenshot({ path: path.join(OUT, `${n}_${VW}.png`) }), ok = (c, s) => { console.log(`${c ? 'ok  ' : 'BAD '} ${s}`); if (!c) bad.push(s); };
   const text = async (n) => { const t = (await ev(() => HS.textProblems())).filter((q) => !/^(UNEVEN [\d.]+|OVERLAP): "[+-]?\d+!?" \/ "[+-]?\d+!?"$/.test(q)); if (t.length) { console.log('  text', n, JSON.stringify(t).slice(0, 500)); bad.push(`text ${n}`); } };
   await ev(`SAVE.hero = '${process.env.HERO || 'saint'}'; SAVE.story = 10; SAVE.orchard = 1; SAVE.homecoming = SAVE.ending = 1; SAVE.cleared = 20; SAVE.descents = 30; SAVE.lvl = 60; SAVE.gold = 500; SAVE.autoPlay = false; SAVE.vowSel = []; game.state = 'play'; persist(); 0`);

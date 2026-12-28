@@ -7,7 +7,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
 (async () => {
   const b = await chromium.launch(), errs = [], p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: +process.env.DPR || 1, isMobile: true, hasTouch: true })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400))); const ev = (f, a) => p.evaluate(f, a), wait = (t) => p.waitForTimeout(t), shot = (n, clip) => p.screenshot({ path: `${S}/shots/r241-${n}.png`, clip });
-  await p.goto(`http://localhost:${PORT}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await wait(800);
+  await p.goto(`http://localhost:${PORT}/?run&plain`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await wait(800);
   await ev(() => { SAVE.story = 10; SAVE.cleared = 14; SAVE.orchard = true; SAVE.lvl = 60; SAVE.told = Object.fromEntries(Object.keys(GUIDE).map((k) => [k, 1])); SAVE.met = {}; SAVE.metOdile = true; SAVE.homecoming = true; SAVE.crierDay = dayKey(); });
   if (PARTS.includes('blows')) for (const id of ['hollowSaint', 'pruner', 'firstTree'].filter((h) => !IDS.length || IDS.includes(h))) for (const ph of [1, 2]) {
     await ev(([id, ph]) => { SAVE.hero = 'saint'; persist = () => {}; game.nextDiff = 11; game.nextStratum = MON[id].stratum; game.nextOmens = []; game.nextSeed = 12; game.nextArena = id; game.nextMap = 'rooms'; newRun(); tut.on = false; game.state = 'play'; game.run.xpBase = 1e15; enemies = []; const A = room.arena; if (A) { player.x = A.x; player.y = A.y + 40; unstick(player, 5); }

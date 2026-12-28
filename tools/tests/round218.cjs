@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path'), OUT = path.join(process.argv[2
 const [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), SEEDS = (process.env.SEEDS || '11,12,13,14,15,16,17,18').split(',').map(Number), PARTS = (process.argv[4] || 'port,elite,catch,sea,tales,glass,tenth,duo,grave,count').split(','), HERO = process.env.HERO || 'saint';
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(), errs = [], bad = [];
-  p.on('pageerror', (e) => errs.push(String(e.stack || e))); await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(600);
+  p.on('pageerror', (e) => errs.push(String(e.stack || e))); await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&plain`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(600);
   const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms), shot = (n) => p.screenshot({ path: path.join(OUT, `r218_${n}_${VW}.png`) }), ok = (c, s) => { console.log(`${c ? 'ok  ' : 'BAD '} ${s}`); if (!c) bad.push(s); };
   const until = (f, ms = 12000) => p.waitForFunction(f, null, { timeout: ms, polling: 80 }).then(() => true, () => false);
   const text = async (n) => { const t = (await ev(() => HS.textProblems())).filter((q) => !/^UNEVEN [\d.]+: "\d+" \/ "\d+"$/.test(q)); if (t.length) { console.log('  text', n, JSON.stringify(t).slice(0, 400)); bad.push(`text ${n}`); } };

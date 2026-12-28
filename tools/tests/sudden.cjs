@@ -8,7 +8,7 @@ const { chromium } = (() => { try { return require('/opt/node-tools/node_modules
 const HERO = process.env.HERO || 'saint', STS = (process.argv[2] || '20,25,30').split(',').map(Number), TR = +(process.argv[3] || 3), SECS = +(process.argv[4] || 100), KIT = process.env.KIT || '', FLOOR = +(process.env.FLOOR || 20);
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(), errs = [], ALL = [], BURST = []; let runs = 0, deaths = 0, secs = 0; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
-  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room && HS.room.props, null, { timeout: 30000 }); await p.waitForTimeout(300);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run&plain`); await p.waitForFunction(() => window.HS && HS.room && HS.room.props, null, { timeout: 30000 }); await p.waitForTimeout(300);
   await p.evaluate(`SAVE.hero = '${HERO}'; persist = () => {}; tut.on = false; SAVE.story = 10; SAVE.opts = { ...(SAVE.opts || {}), gore: 'off' }; window.WALKS = ${process.env.WALK ? 1 : 0}; 0`);
   for (const st of STS) for (let k = 1; k <= TR; k++) { const r = await p.evaluate(`(${((st, seed, kit, secs) => {
     let z = 991 * seed + 7 * st; Math.random = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 4294967296; };

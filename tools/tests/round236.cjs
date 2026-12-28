@@ -10,7 +10,7 @@ const FOES = ['picker', 'windfall', 'redwasp', 'beekeeper', 'tiedOne'], WARD = [
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true, isMobile: true })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(300);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run&plain`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(300);
   const shot = (n) => p.screenshot({ path: `${S}/shots/${n}.png` });
   const run = (o) => p.evaluate((o) => { window.HS_AUTOSTIG = true; HS.tut.on = false; const G = HS.game; G.dialog = null; G.bossIntro = null; G.enter = null; HS.SAVE.lvl = 60; HS.SAVE.stillHint = 1; HS.SAVE.hero = 'saint'; HS.SAVE.story = 10; HS.SAVE.orchard = 1; HS.SAVE.cleared = 29; HS.SAVE.lairs = {}; HS.SAVE.told = new Proxy({}, { get: () => 1 });
     G.nextStory = null; G.nextRegion = null; G.nextOmens = []; G.nextArena = o.arena || null; G.nextStratum = o.st || 5; G.nextDiff = o.diff || 0; G.nextMap = o.map || 'rooms'; G.nextSeed = o.seed || 7; G.nextAuto = !!o.auto; HS.newRun(); G.state = 'play'; G.toast = null; G.banner = null; HS.DEV.god = true; }, o);

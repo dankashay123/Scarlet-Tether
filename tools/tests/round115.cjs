@@ -10,7 +10,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n, clip) => p.screenshot({ path: `${S}/shots/r115-${n}-${VW}.png`, clip });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 3).join('; ')}`); };
-  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&plain&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   out.sprites = await p.evaluate(() => ['dash', 'pause', 'bag', 'talk', 'descend', 'use', 'lock', 'bezel40', 'bezel44'].filter((k) => !HS.SPR.ui.anims[k]));
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.cleared = 5; HS.SAVE.autoPlay = true; HS.game.descent = { i: 0, t: 0 }; HS.beginDescent(0); });
   await p.waitForFunction(() => HS.game.scene === 'wound' && HS.game.state === 'play', null, { timeout: 20000 }); await p.waitForTimeout(500);

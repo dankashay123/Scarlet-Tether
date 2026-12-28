@@ -11,7 +11,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
   const shot = (n) => p.screenshot({ path: `${S}/shots/r110-${n}-${VW}.png` });
   const check = async (n) => { const pr = await p.evaluate(() => HS.textProblems()); if (pr.length) probs.push(`${n}: ${pr.slice(0, 3).join('; ')}`); };
-  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run&plain&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1800);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.enemies.length = 0; HS.SAVE.autoW = { on: true, off: 2, def: 0, util: 0, stop: true, reroll: false }; });
   // Stop for a Stigma: levels pass by themselves until a Stigma card is offered, then the screen opens.
   out.stop = await p.evaluate(async () => { let n = 0; for (let k = 0; k < 60 && HS.game.state === 'play'; k++) { HS.game.run.wounds = {}; HS.game.run.pending = 1; HS.openStigmata(); n++; } return { opened: HS.game.state, after: n, stigma: HS.game.stig ? HS.game.stig.cards.some((c) => c.r >= 2) : false }; });
@@ -30,7 +30,7 @@ const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').
     for (let k = 0; k < 220; k++) { const a = Math.random() * 6.28, d = 30 + Math.random() * 150; HS.spawnMonster('risen', HS.player.x + Math.cos(a) * d, HS.player.y + Math.sin(a) * d * 0.7); }
     let peak = 0; const t0 = performance.now(); while (performance.now() - t0 < 12000) { await new Promise((r) => setTimeout(r, 100)); peak = Math.max(peak, HS.bolts.length); if (HS.game.state !== 'play') HS.game.state = 'play'; } HS.DEV.god = false; return { peak, kills: HS.game.kills }; });
   // The tally of an auto play run.
-  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&plain&dev`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { HS.tut.on = false; HS.game.dialog = null; HS.game.news = null; HS.SAVE.cleared = 5; HS.SAVE.autoPlay = true; HS.game.descent = { i: 0, t: 0 }; HS.beginDescent(0); });
   await p.waitForFunction(() => HS.game.scene === 'wound' && HS.game.state === 'play', null, { timeout: 20000 }); await p.waitForTimeout(400);
   out.tally = await p.evaluate(() => { HS.game.run.autoOff = true; HS.dropLoot(HS.player.x, HS.player.y, { gold: 200, item: 8 }); const R = HS.game.run, o = { gold: Math.round(R.autoGold), gear: +R.autoGear.toFixed(1) }; HS.finishDescent(); return { ...o, state: HS.game.state, auto: HS.game.receipt.auto }; });

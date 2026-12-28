@@ -8,7 +8,7 @@ const [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), PARTS = 
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: VW, height: VH } })).newPage(), errs = [];
   p.on('pageerror', (e) => errs.push(String(e.stack || e)));
-  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(700);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?town&plain`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(700);
   const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms), shot = (n) => p.screenshot({ path: path.join(OUT, `${n}_${VW}.png`) });
   const bad = []; const ok = (c, s) => { console.log(`${c ? 'ok  ' : 'BAD '} ${s}`); if (!c) bad.push(s); };
   // Damage numbers that touch each other in a crowd are left out.

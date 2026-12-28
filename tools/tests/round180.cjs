@@ -10,7 +10,7 @@ const out = {};
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: vw, height: vh } })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
-  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run&plain`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.tutorialDone = true; HS.DEV.god = true; HS.game.dialog = null; HS.game.state = 'play'; HS.game.run.level = 99; for (const e of HS.enemies) { e.dead = true; } HS.enemies.length = 0; HS.player.x += 110; });
   const k = await p.evaluate(() => innerWidth / HS.W);
   const clip = async (name, dx = 0) => { const c = await p.evaluate(() => ({ x: HS.cam.x, y: HS.cam.y, px: HS.player.x, py: HS.player.y })), cx = (c.px + dx - c.x) * k, cy = (c.py - 16 - c.y) * k; await p.screenshot({ path: `${S}/shots/r180-${name}.png`, clip: { x: Math.max(0, cx - 75 * k), y: Math.max(0, cy - 50 * k), width: 150 * k, height: 90 * k } }); };

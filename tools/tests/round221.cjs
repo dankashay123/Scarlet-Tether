@@ -12,7 +12,7 @@ const STR = { tideBishop: 2, organist: 2, ossuarch: 3, ashWidow: 3, doorkeeper: 
   const b = await chromium.launch(), errs = [], bad = [];
   const open = async (id, o = {}) => {
     const p = await (await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: o.dpr || +(process.env.DPR || 3) })).newPage(); p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
-    await p.goto(`http://localhost:${PORT}/?run`); await p.waitForFunction('window.HS && HS.room && HS.player', null, { timeout: 60000 });
+    await p.goto(`http://localhost:${PORT}/?run&plain`); await p.waitForFunction('window.HS && HS.room && HS.player', null, { timeout: 60000 });
     await p.evaluate(`SAVE.story = 10; SAVE.cleared = 12; SAVE.descents = 12; SAVE.lvl = 60; SAVE.autoW = { on: true, off: 2, def: 2, util: 0 }; DEV.god = true; SAVE.god = 1; tell = () => {}; SAVE.hero = '${o.hero || 'saint'}'; for (const sl of ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver']) SAVE.equip[sl] = makeItem(sl, 2, 'X', undefined, ${o.st || 6}); applyGear(true); Object.assign(game, { nextMap: '${o.map || 'open'}', nextSeed: ${o.seed || 21}, nextStratum: ${STR[id] || 1}, nextDiff: ${o.st || 6}, nextArena: '${id}' }); newRun(); game.state = 'play'; ${o.auto ? 'game.run.auto = true;' : ''}`);
     await p.waitForTimeout(700); return p;
   };

@@ -63,6 +63,18 @@ def _(t, r):
 def _(t, r): return beast(S(['c1/hurt_04', 'c1/hurt_05', 'c1/grunt_02', 'c1/misc_02', 'c2/grunt_08', 'c1/troll_03'][t], dur=0.4, fade=0.15), 4, r, shake=0.4, g=2)
 @snd('growl', 6, -20, send=0.3, pr=2, vary=0.07, bal=0.3, speak=0.7)  # an elite's or Warden's breath as it winds up
 def _(t, r): return at((0, beast(S(['c1/roar_02', 'c2/roar_05', 'c1/monster_07', 'c2/monster_09', 'rpg/creature_monster_04', 'c2/roar_06'][t], fade=0.25), 5, r, sub=0.7, shake=0.55, g=2.6, hz=26, air=0.5)), (0, S('fan/furnace fan', dur=0.8, fade=0.4, hi=500), -14))
+@snd('rush', 6, -24, send=0.15, pr=1, vary=0.08, bal=0.35)  # round 250: a fast foe gathers itself: claws scrabble for hold, quicker and quicker, before it runs
+def _(t, r):
+    L = []; at_ = 0.0; n = 6 + t % 3
+    for i in range(n):
+        d = 0.03 + r.uniform(0, 0.012); f = r.uniform(1300, 2100) * (1 + i * 0.05); k = bp(noise(r, d), f * 0.7, f * 2.2) * env(int(d * SR), 0.001, d * 0.5); c = modal([(f * 0.6, 0.05, 0.6), (f * 1.7, 0.03, 0.3)], 0.06, r)
+        L += [(at_, norm(k), -10 + i * 1.2), (at_, norm(c), -13 + i * 1.2)]; at_ += (0.062 - i * 0.005) * r.uniform(0.85, 1.15)
+    w = whoosh(r, 0.24, f=(700, 2600, 1200), peak=0.35); return at(*L, (at_ - 0.02, norm(w), -7))
+@snd('charge', 4, -18, send=0.3, pr=3, vary=0.05, bal=0.35, speak=1.0)  # round 250: a rare or elite foe stamps twice and comes on at a run
+def _(t, r):
+    f = [96, 84, 108, 90][t]; st = lambda: norm(thump(f * 1.6, f * 0.5, 0.05, 0.28, g=2.4, click=0.5)); sc = lambda d: norm(bp(noise(r, d), 500, 2600) * env(int(d * SR), 0.004, d * 0.6))
+    g = choir(r, [f, f * 1.5], 0.6, 'o', 'a', voices=2, breath=0.35, buzz=1.7, scoop=0.12); g = g.mean(1) if g.ndim == 2 else g; g = rough(norm(g), r, 27, 0.7) * curve(len(g), (0, 0.1), (0.7, 1), (1, 0))
+    return at((0, st(), -2), (0.02, sc(0.16), -6), (0.24, st()), (0.26, sc(0.2), -4), (0.12, norm(hp(drive(g, 3.2), 220)), -3), (0.46, norm(whoosh(r, 0.35, f=(300, 1500, 600))), -9))
 @snd('roar', 4, -15, send=0.4, pr=3, vary=0.04, bal=0.35)
 def _(t, r):
     a = ork(['argh_rr2', 'ey_rr1', 'argh_rr1', 'ay_rr1'][t], r, 7, sub=0.8, shake=0.5, g=3, hz=28); b = beast(S(['c1/roar_02', 'c2/roar_06', 'c1/monster_01', 'c2/roar_04'][t], fade=0.3), 5, r, sub=0.8, shake=0.5, g=3)

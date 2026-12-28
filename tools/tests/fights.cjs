@@ -13,7 +13,7 @@ const HERO = process.env.HERO || 'saint', STS = (process.env.STATIONS || '1,3,5,
 const S1 = ['bellwright', 'candlemass', 'cardinal', 'charnelKing', 'ladyOfNails'], S2 = ['tideBishop', 'organist'], S3 = ['ossuarch', 'ashWidow'], IDS = process.argv[2] && process.argv[2] !== 'all' ? process.argv[2].split(',') : [...S1, ...S2, ...S3], from = (id) => (S2.includes(id) ? 4 : S3.includes(id) ? 7 : 1);
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(), HOWS = [], errs = [], all = {}, info = {}; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
-  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room && HS.room.props, null, { timeout: 30000 }); await p.waitForTimeout(300);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run&plain`); await p.waitForFunction(() => window.HS && HS.room && HS.room.props, null, { timeout: 30000 }); await p.waitForTimeout(300);
   await p.evaluate(`SAVE.hero = '${HERO}'; persist = () => {}; tut.on = false; SAVE.story = 10; SAVE.opts = { ...(SAVE.opts || {}), gore: 'off' }; ${process.env.STRATUM ? 'window.STRK = ' + process.env.STRATUM + ';' : ''} ${process.env.STORY ? 'window.STORYK = ' + process.env.STORY + ';' : ''} 0`);
   for (const id of IDS) { const out = []; for (const st of STS) { if (st < from(id) && !process.env.ANY) { out.push('      -     '); continue; } const R = [];
     for (let k = 1; k <= TR; k++) R.push(await p.evaluate(`(${((id, st, seed, lag, kit) => {

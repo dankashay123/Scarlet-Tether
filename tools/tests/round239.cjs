@@ -8,7 +8,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
 (async () => {
   const b = await chromium.launch(), errs = [], p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: +process.env.DPR || 1, isMobile: true, hasTouch: true })).newPage();
   p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400))); const ev = (f, a) => p.evaluate(f, a), wait = (t) => p.waitForTimeout(t), shot = (n, clip) => p.screenshot({ path: `${S}/shots/r239-${n}.png`, clip });
-  await p.goto(`http://localhost:${PORT}/?run`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await wait(800);
+  await p.goto(`http://localhost:${PORT}/?run&plain`); await p.waitForFunction('!!(window.HS && HS.room && HS.player)', null, { timeout: 60000 }); await wait(800);
   await ev(() => { SAVE.story = 10; SAVE.cleared = 14; SAVE.orchard = true; SAVE.lvl = 60; SAVE.told = Object.fromEntries(Object.keys(GUIDE).map((k) => [k, 1])); SAVE.met = {}; SAVE.metOdile = true; SAVE.homecoming = true; SAVE.crierDay = dayKey(); });
   if (PARTS.includes('sets')) for (const hero of ['saint', 'mendicant', 'anchoress', 'smith'].filter((h) => !IDS.length || IDS.includes(h))) {
     const id = await ev((hero) => { SAVE.hero = hero; const id = ORCH_SET[hero]; for (const sl of SLOT_ORDER) SAVE.equip[sl] = makeItem(sl, 2, 'X', undefined, 12); for (const sl of VSETS[id].slots) { const it = makeItem(sl, 4, `${VSETS[id].piece} ${SLOTS[sl][0]}`, undefined, 12); it.set = id; SAVE.equip[sl] = it; } for (const sl of ['bow', 'quiver']) SAVE.equip[sl] = armsItem(id, sl, 12);
