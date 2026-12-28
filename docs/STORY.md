@@ -332,6 +332,14 @@ Three quests lead into Stratum V (`SIDE.orch0` to `orch2`; the first needs Strat
   flowers white, the gardener sets down the can and turns to wood. A white tree stands beside the cathedral from then on. (Round 238: it grows as the
   orchard's Wardens fall, bare in the snow, in flower in the flood, hung with candles, red in the ashfall, and drops an apple now and then.)
 
+### The Gardener in Vael (round 239)
+
+The Gardener is the Second. A descent after the pip is planted they come up through the roots of the white tree and stay beside it. Nobody asks them back down.
+
+- **The Can**: their own watering can still stands where they stood. The bark there has split from the inside and kept their shape; inside it somebody counted in strokes, and the last row stops in the middle.
+- **Two Wild Trees**: twigs from two apple trees on the moor that grew from cores the shepherds spat out: trees with nobody under them. With these the Gardener shows how two apples become one.
+- **Two in One**: they cannot taste any more, and want to know whether the grafted apples taste of anybody. They do not. "Forty-four times I put somebody in the ground so that they would not be alone. I could have just planted a tree."
+
 ## Older characters
 
 Characters that finished today's story keep everything. The gate is open for them from the

@@ -283,6 +283,20 @@ Warden takes. Differences under about 10% are noise.
 What moved them: `SETK.crowd6` (six pieces, everything but Wardens) for the slow ones, lower numbers of their own for the Confessor (`bound6`, `crush`), the
 Choir (`choir`, `choirHp6`, `choirR`), the Dusk Walker (`momK6`) and the Bloodletter (`fetK6`, `veinK`), and `boss6` where a Warden then took too long.
 
+## Round 239: the Red Orchard's sets
+
+One a class, found only in Stratum V (about 38% of the set pieces there). They have arms, a look and icons, but no rites, gift or cell. Every number is in `OSET`.
+
+| Class | Set | How it plays | XX: kills a second | XII: kills a second | XII: s a Warden |
+|---|---|---|---|---|---|
+| Saint | The Red Bough | bolts put buds on foes; six burst into fruit that buds others | 5.5 | 7.0 | 24 |
+| Vesper | The Pruning Hour | dashes leave open shears that close behind you | 5.6 | 7.9 | 22 |
+| Anchoress | The Quiet Hive | honey slows, bees gather and make the shards stronger | 5.5 | 10.5 | 19 |
+| Bloodsmith | The Heartwood | health spent or lost grows rings; at ten a great tree falls along the swing | 6.8 | 7.6 | 25 |
+
+(`play.cjs`, 8 seeds of 30 s; deaths 0 to 0.4 a run. The Hive is still quick at XII; a lower `crowd6` did not change that.) In the same round the Dusk Walker began to keep half its momentum after a blow and to take less damage for each stack,
+and the Viper's Fang to gather venom on rares, elites and Wardens and to poison what its wave hits.
+
 ## Round 41: the Font
 
 At Station X (after round 40 made the middle Stations tougher) the Font was

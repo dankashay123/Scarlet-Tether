@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-27, after round 238 (build 238 on `master`). Read
+Last updated 2026-12-28, after round 239 (build 239 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -22,6 +22,8 @@ asked about payments** (what the pet shop is waiting for) until they bring them 
 Hollow Saint and the First Tree. Open there: Hallowed pieces or a set tied to the orchard. The owner has not played either round yet. The owner said no to a **Summoner class** for this round ("All except 5").
 **Round 238** added the dev QUESTS tab (the owner wants to speed through a new character), mended the Burning Choir at deep Stations, gave the older rare rooms a choice each, four Hallowed pieces
 only the orchard holds, and let the white tree in Vael grow and drop apples that change one descent. The owner has not played it yet.
+**Round 239** (suggestions "2-5"): one vestment set a class that only the Red Orchard holds, a new attack for each of the first five Wardens, a second look at the Dusk Walker and the
+Viper's Fang, and the Gardener moving to Vael with quests, errands and grafted apples. The owner has not played it yet.
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
 
@@ -1077,6 +1079,11 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 239 (build 239), suggestions 2 to 5:** (2) the Vesper's two weakest sets at Station XX: the Dusk Walker keeps half its momentum and each stack cuts damage taken, its burst grows with what it
+  spends; the Viper's Fang gains venom from tough foes and its wave poisons. (3) Four sets from the Red Orchard (`ORCH_SET`; numbers and measurements in `docs/SETS.md`): looks, arms, icons, powers. While testing them it came
+  out that no apple of the white tree had done anything on a kill for a Saint without enchants (`enchKill` returned first); mended. (4) New attacks: the Bellwright's bell swings on its chain, Candlemass
+  lays a trail of wax and lights it, the Cardinal walls the Saint in with red lines, the Charnel King's floor grasps, the Lady's nails circle her. Measured at Station XII against build 238: 22 s against 24 for the Choir, 27 against 28 for the
+  Nightblade, deaths no more than before. (5) The Gardener (`docs/STORY.md`), the basket and grafted apples. Tests in `round239.cjs`.
 - **Round 238 (build 238), quests in the dev menu, all five suggestions:** the owner asked for "an option to complete all held quests" in the dev menu and took all five.
   (1) Dev QUESTS tab: complete all held, only their goals, take and complete what is on offer, chapters one by one or all, the ending, the white tree's size and apple.
   (2) The Burning Choir: nothing of its six pieces grew with the Station. Its fire ring now widens and sings louder for 8 s of a Reckoning. Station XX, eight seeds: 4.3 to 6.4 kills a second.
