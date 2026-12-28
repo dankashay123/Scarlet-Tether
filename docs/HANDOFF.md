@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-28, after round 239 (build 239 on `master`). Read
+Last updated 2026-12-28, after round 240 (build 240 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -24,6 +24,8 @@ Hollow Saint and the First Tree. Open there: Hallowed pieces or a set tied to th
 only the orchard holds, and let the white tree in Vael grow and drop apples that change one descent. The owner has not played it yet.
 **Round 239** (suggestions "2-5"): one vestment set a class that only the Red Orchard holds, a new attack for each of the first five Wardens, a second look at the Dusk Walker and the
 Viper's Fang, and the Gardener moving to Vael with quests, errands and grafted apples. The owner has not played it yet.
+**Round 240** ("All except 5"): one rite a class that only the Red Orchard holds, new attacks for the Wardens of the Nave and the Spire and the Doorkeeper, the Quiet Hive levelled at Station XII, and the
+first hour played by a script (`first.cjs`) for all four classes. The owner said no for now to a **sixth region above the orchard**.
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
 
@@ -1079,6 +1081,11 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 240 (build 240), suggestions 1 to 4:** (1) `first.cjs` plays a new character from the title screen and keeps a diary. It takes about 28 to 32 played minutes to the end of the five chapters, a third of it reading.
+  Found and mended: the first fight was over in ten seconds with half its lessons unread (more of the dead dig up now, and nobody can die there while the lessons run), its gold was paid out with YOUR LAST TRIP WAS CUT SHORT, and a death below a region meant crossing it again
+  (the trip starts at the door now). (2) The Quiet Hive: fewer bees that sting harder and a lower `crowd6`; with its new rite 10.9 kills a second at XII and 5.6 at XX (without it 9.5 at XII; build 239: 10.5 and 5.5). (3) New attacks for the
+  Tide-Bishop, the Organist, the Ossuarch, the Ash Widow and the Doorkeeper. Seconds a Warden and deaths as before. (4) The orchard rites: about 10 to 15% more kills for their own set than the rite each set played before; the Deep Roots
+  kill a little less than the Lance but leave the Bloodsmith at 88% health instead of 60%. A Warden of the orchard drops one after 3.5 kills on average, at latest the ninth.
 - **Round 239 (build 239), suggestions 2 to 5:** (2) the Vesper's two weakest sets at Station XX: the Dusk Walker keeps half its momentum and each stack cuts damage taken, its burst grows with what it
   spends; the Viper's Fang gains venom from tough foes and its wave poisons. (3) Four sets from the Red Orchard (`ORCH_SET`; numbers and measurements in `docs/SETS.md`): looks, arms, icons, powers. While testing them it came
   out that no apple of the white tree had done anything on a kill for a Saint without enchants (`enchKill` returned first); mended. (4) New attacks: the Bellwright's bell swings on its chain, Candlemass

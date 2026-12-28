@@ -22,7 +22,7 @@ const S = process.argv[2];
   console.log('acre', JSON.stringify(await st()), await p.evaluate(() => HS.room.region));
   await p.waitForTimeout(800); await p.screenshot({ path: `${S}/shots/e-acre.png` });
   await p.evaluate(() => { for (const e of HS.enemies) HS.killEnemy(e, 0, 0); });
-  for (let i = 0; i < 80 && (await st()).scene !== 'town'; i++) { if ((await st()).state === 'stig') await p.evaluate(() => HS.pickStigma(0)); await p.waitForTimeout(100); }
+  for (let i = 0; i < 80 && (await st()).scene !== 'town'; i++) { if ((await st()).state === 'stig') await p.evaluate(() => HS.pickStigma(0)); await p.evaluate(() => { if (HS.game.scene === 'wound' && HS.game.state === 'play') for (const e of [...HS.enemies]) HS.killEnemy(e, 0, 0); }); await p.waitForTimeout(100); } // round 240: more of the dead come while the lessons run
   await p.waitForTimeout(1200); await closeDialog(); console.log('after acre', JSON.stringify(await st()));
   await p.evaluate(() => { const v = HS.room.npcs.find((n) => n.npc === 'vane'); HS.player.x = v.x - 16; HS.player.y = v.y + 4; });
   await p.waitForTimeout(200); await p.keyboard.press('KeyE'); await p.waitForTimeout(300);
