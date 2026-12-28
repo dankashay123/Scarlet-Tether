@@ -86,7 +86,7 @@ New: the Wound RUN THROUGH (the dash cuts and bleeds what it passes) and two Sut
 
 ## Round 241
 
-- **Against one foe** a swing that hits a Warden or an elite heals 1.2% more (`SMITH.heal`): the rites had cost more than the sword gave back, and new players died of it.
+- **Against one foe** a swing that hits a Warden or an elite heals 1.2% more (`SMITH.heal`): the rites had cost more than the sword gave back, and new players died of it. They also met each Warden at about half health, the other classes with all of theirs: on Stations I to III a Warden's rise now fills it to 75% (`smithRise`). Deeper it does not, because builds stay low on purpose.
 - **Wardens:** at six pieces every set but the Last Ember does more to them (`SETK.boss6`), so at Station XX a Warden takes about 80 s (114 before; the other classes 76 to 98).
 
 ## What a finished class needs

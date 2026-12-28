@@ -129,7 +129,7 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
   '241': ['THE HOLLOW SAINT, THE PRUNER AND THE FIRST TREE EACH HAVE A NEW ATTACK FROM THEIR SECOND PHASE.',
-    'THE BLOODSMITH: A SWING THAT HITS A WARDEN OR AN ELITE HEALS MORE, SO THE FIRST WARDENS ARE LESS DEADLY.',
+    'THE BLOODSMITH: A SWING THAT HITS A WARDEN OR AN ELITE HEALS MORE. ON STATIONS I TO III, YOU HEAL TO 75% HEALTH WHEN THE WARDEN RISES.',
     'THE BLOODSMITH: FIVE FULL SETS DO MORE DAMAGE TO WARDENS (ALL BUT THE LAST EMBER). THE HEARTWOOD, THE RED CHAIN AND THE OPEN VEIN ALSO DO MORE TO EVERYTHING ELSE.'],
   '240': ['FOUR NEW RITES, ONE FOR EACH CLASS: THE BLOSSOMING, THE GREAT SHEARS, THE SWARM AND THE DEEP ROOTS. THE WARDENS OF THE RED ORCHARD DROP THEM.',
     'THE TIDE-BISHOP, THE DROWNED ORGANIST, THE OSSUARCH, THE ASH WIDOW AND THE DOORKEEPER EACH HAVE A NEW ATTACK FROM THEIR SECOND PHASE.',
@@ -3809,6 +3809,7 @@ function spawnWarden(force, o = {}) {
   // The tutorial's Warden is gentler; every other one is meant to punish.
   const soft = tut.on || (game.run && game.run.story != null && game.run.story < 2);
   const e = spawnMonster(id, x, y, { tier: 'elite', affixes, room: r.id, name: d.name, hpK: (soft ? 1.1 : WARDEN.hpK) * (o.hunter ? HUNTER.hpK * Math.min(1.5, 1 + 0.15 * (o.hunter.n - 1)) : o.world ? WORLD_HP : 1) });
+  if (isSmith() && !o.world && game.run && !game.yard && game.run.diff < SMITH.rise[0]) smithRise();
   wardenArt(id); e.boss = true; e.title = o.world ? 'A WORLD BOSS' : d.story && game.run && game.run.story != null ? d.storyTitle || 'BELOW THE THIRTIETH STATION' : d.grave ? 'UNDER THE SIXTH GRAVE' : `WARDEN OF ${df.name}`; e.world = !!o.world; e.phase = 0; e.comeT = EN ? EN.wait : 0; e.dmgK *= soft ? 1.1 : WARDEN.dmgK; e.bornT = game.time + (soft ? 50 : 0) + (EN ? EN.wait : 0); if (EN) { EN.e = e; e.spawnDelay = EN.wait; game.enter = EN; }
   if (id === 'tallyman' && game.run && game.run.count2 && !o.world) { e.two = true; e.strokes = []; e.title = 'THE SECOND COUNT'; e.hp = e.maxHp *= TWO.hp; e.dmgK *= TWO.dmg; const at = (k) => d.attacks.find((a) => a.type === k); e.base = [at('slam'), at('tally'), { type: 'recount', range: 320, windup: 0.9, cd: 10, dmg: 13 * MON_DMG }, { type: 'five', range: 300, windup: 0.8, cd: 9, dmg: 14 * MON_DMG }, at('spread'), at('summon')]; e.def = { ...e.def, attacks: e.base }; }
   if (id === 'mirror') mirrorDress(e); if (o.hunter) hunterRise(e, o.hunter); if (game.run && (!o.world || o.hunter)) game.run.wf = { r: 0, w: 0, o: 0, d: 0, t: e.bornT };
@@ -10245,7 +10246,7 @@ const RARE = {
   // I: the roof and its bell came down on the congregation. Three rings bring the buried up, held still for a moment.
   chapel: { name: 'THE FALLEN CHAPEL', sub: 'RING THE BELL THREE TIMES',
     lay({ r, X, Y, hw, P, place, lights, decals }) {
-      P('beams', -3, -4, 7, 1); P('bell', -1, 1, 3, 1); for (const s of [-1, 1]) { place(r, 'candelabra', X + s * 5, Y - 5, 1, 1, { sheet: 'props', anim: 'candelabra', ph: 1 + s });
+      P('beams', -3, -4, 7, 1); P('bell', -1, 1, 3, 1, { frame: 0 }); for (const s of [-1, 1]) { place(r, 'candelabra', X + s * 5, Y - 5, 1, 1, { sheet: 'props', anim: 'candelabra', ph: 1 + s });
         P('slates', s < 0 ? -6 : 4, -2, 3, 1, { frame: s < 0 ? 0 : 1, flip: s > 0 }); P('slates', s < 0 ? -4 : 2, 4, 3, 1, { frame: s < 0 ? 1 : 0, flip: s < 0 });
         for (const y of [-2, 1, 4]) for (const x of [6, 9]) if (x < hw && (y > -2 || x > 6)) place(r, 'pew', s < 0 ? X - x - 1 : X + x, Y + y, 2, 1, { sheet: 'loot', anim: 'pew', flip: s > 0 }); }
       lights.push({ x: (X + 0.5) * TILE, y: (Y + 0.5) * TILE, r: 150, c: 'holy', a: 0.75 }); for (const s of [-1, 1]) decals.push({ kind: 'bonestrew', x: (X + 0.5 + s * 5) * TILE, y: (Y + 2.6) * TILE, f: s < 0 ? 0 : 1 });
@@ -16625,7 +16626,7 @@ function drawSwingGlow() {
 // health spent and hits taken fill Surge (game.fervor; player.penance only mirrors it, so everything that reads or feeds a
 // Reckoning's charge works). Percentages in SMITH are of the base blow (smRaw), of maximum health, or of health as it stands,
 // as named. One metre of the owner's document is 20 px. State lives in player.sm (SM()).
-const SMITH = { guard: 0.7, hpK: 1.15, k: 3.3, swing: 140, heavy: 1.6, reach: 60, arc: 1.22, foes: 6, cd: 0.8, haste: 0.8, step: 26, heal: [0.65, 0.25, 1.8, 1.2], bleed: { max: 5, t: 4, k: 20 }, grace: 0.4, open: 1.4, // open: what the sword deals to a foe the leap or the hook has laid open (round 237)
+const SMITH = { guard: 0.7, hpK: 1.15, k: 3.3, swing: 140, heavy: 1.6, reach: 60, arc: 1.22, foes: 6, cd: 0.8, haste: 0.8, step: 26, heal: [0.65, 0.25, 1.8, 1.2], bleed: { max: 5, t: 4, k: 20 }, grace: 0.4, rise: [3, 0.75], open: 1.4, // open: what the sword deals to a foe the leap or the hook has laid open (round 237)
   surge: { spent: 0.55, floor: 3, hurt: 0.3, zeal: 0.42, decay: 5, wait: 6, stride: 3 }, iron: { wait: 4, decay: 0.1 }, drop: { t: 10, r: 50, hp: 5, surge: 5 } };
 const SM_W = (id) => `rite${id[0].toUpperCase()}${id.slice(1)}`; // the Wound of a rite
 const SM = () => player.sm || (player.sm = { iron: 0, ironT: -9, drops: [], n: 0, swing: 0, hp: player.hp, actT: -9, hitT: -9 });
@@ -16681,6 +16682,10 @@ function smithHeal(v) {
   const p = player, s = SM(); if (!(v > 0) || p.hp <= 0) return; v *= (pas('endless') ? 1.5 : 1) * (sb('redchain', 2) ? 1.2 : 1); const cap = smCap(), frozen = smUlt() === 'hunger', room0 = frozen ? 0 : Math.max(0, cap - p.hp);
   p.hp += Math.min(v, room0); s.hp = p.hp; if (v > room0 && pas('clots')) addIron((v - room0) * 0.5);
 }
+// Round 241: new players met every Warden at about half health, because the rites on the way there are paid in it (the
+// other classes come with all of theirs). On the first Stations a Warden's rise fills it up to three quarters. Not
+// deeper: there builds stay low on purpose.
+function smithRise() { const p = player, to = Math.min(smCap(), p.maxHp * SMITH.rise[1]); if (!(p.hp > 0) || p.hp >= to) return; p.hp = to; SM().hp = to; vemit(p.x, p.y - 20, { n: LOWFX ? 8 : 24, ramp: 'blood', sp: 46, up: 50, life: 0.9, size: 2, glow: 4, spread: 16 }); }
 // ---- Iron: takes damage before health does
 function addIron(v, hold = 0) {
   const p = player, s = SM(); if (!(v > 0)) return; v *= (1 + 0.2 * wound('bScale')) * (pas('anvilheart') ? 1.3 : 1) * (ench('bloodtemper') ? E2('bloodtemper', 1.25, 1.4) : 1) * (sb('anvil', 2) ? 1.25 : 1) * (tal('c_biron') ? 1.25 : 1);
