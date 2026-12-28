@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-28, after round 244 (build 244 on `master`). Read
+Last updated 2026-12-28, after round 245 (build 245 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -32,7 +32,7 @@ is not harder for the Anchoress, and the Bloodsmith does not run ahead at Statio
 **Round 243** ("All"): the Muster (every Warden back to back, before the empty church), a second Red Orchard story (the First Tree grew from Osanne's walking stick), four sets that were slow without
 their own rites, the Vesper's near deaths deep down, and shorter texts in chapters 7 to 10. The owner has not played it yet.
 **Round 244** (the first of the polish rounds; the owner took all eight ideas: "Ideally all of them"): done are the play-through of new characters, the deep Warden fights, the two weakest sets, memory, and the side-by-side look at the art, and the dev BUILD tab puts on single parts of a build (the owner's wish).
-**Still open of the eight:** how hits feel class by class (the rites of the Vesper and the Anchoress most of all), the menus at phone size (fewer taps, less text, the same button in the same place), the sound and music mix on a phone's speaker, and the careers of the Anchoress and the Bloodsmith past Station VIII.
+**Round 245** finished the eight: the rites' shapes and glows, the menus' main button and small portraits, the mix on a phone's speaker, and careers of the other classes. The owner has not played either round yet.
 
 **Round 229 made pets new** (bonuses only, found or bought, three rarities, levels, rings, pairs; the notes are in `CLAUDE.md`). Open: the owner wants pets sold for real money
 ($1.99, then $3 more for each copy of the same pet). The shop shows those prices but charges nothing: `STORE_PAY` is null until the owner picks a payment service.
@@ -1089,6 +1089,7 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 245 (build 245), polish, part two:** (1) Rites: `round244.cjs film` photographs every rite at eight moments. The flare of a cast was a white ball over the figure; it lies at the feet now and is a third as bright. The Vesper's rites had all been the same crossing smears: each has its own shape (crossed cuts, a wide cut, arcs closing in, a wire, two full rings, smoke, knives that circle the waist). The Anchoress: arcs, splinters, wires from shard to foe, a pixel ward. The Saint: the Iron Brand leaves a burning cross; every `nova` is drawn as three hard arcs, not a white disc. (2) Menus: the main action is gold on every page, crimson is left for fights and for giving something up; GO on the travel map sits at the right like the others. `menus.cjs` had photographed WHERE TO FIND in place of the yard and the level-up cards. (3) `nicheFoe`: the Codex and the yard show heads at their own size (`HEAD_AT`), the half-size figures were smudges. (4) Sound: all loops and effects measured above 350 Hz. The tune of the Undercroft, the Hollow Below, the fen and the Nave lay 8 to 10 dB under its bass (`LOOP_EQ`), Vael's air was nine tenths rumble under 30 Hz, a fight peaked at 0.49 (now 0.7), and the heartbeat, the growl and the Void skin's weapon could not be heard on a phone (`speak`). Speed against build 244: the same.
 - **Round 244 (build 244), polish, part one:** (1) `first.cjs CAREER=1` plays on for hours. The Saint reaches Station XII after about 2:45 played hours with seven deaths. Found: chapters 3 to 5 were no fight at all (Sanctity three times the need), so they play at Stations II and III now; a chapter could be left by its Waystone with a goal undone (it asks now).
   (2) Deep Wardens (`fights.cjs FAIR=1`, all fourteen at XVII): hits that came too soon after they could be seen were shots fired close by (they start slower), fans and spirals without a gap (wider), the Cardinal's turning lines (marked longer, weaker). Mother Candlemass has less health, fewer and shorter fires and comes closer; the First Tree has a tenth less health.
   (3) The Thorned Crucible and the Whirling Veil at XVII: less damage taken and more dealt to Wardens at six pieces. Crucible 31 s a Warden (was 34 to 43) and 0.4 near deaths (was 1.0 to 1.3); Veil 49 to 57 s (was 68).

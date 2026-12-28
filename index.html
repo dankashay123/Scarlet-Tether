@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '244';
+const BUILD = '245';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,11 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '245': ["EVERY RITE OF THE VESPER HAS A SHAPE OF ITS OWN: CUTS, WIRES, KNIVES AROUND THE WAIST. THE ANCHORESS AND THE SAINT GOT THE SAME WORK WHERE A RITE WAS HARD TO SEE.",
+    'CASTING NO LONGER COVERS YOU IN WHITE AND YELLOW LIGHT.',
+    'THE GAME IS LOUDER, AND THE MUSIC CARRIES ON A PHONE SPEAKER. YOU CAN HEAR YOUR HEARTBEAT AT LOW HEALTH AND A WARDEN DRAWING BREATH.',
+    'THE CODEX AND THE TRAINING YARD SHOW EACH FOE BY ITS HEAD.',
+    'THE MAIN BUTTON OF A PAGE IS GOLD. RED MEANS A FIGHT, OR SOMETHING YOU GIVE UP.'],
   '244': ['CHAPTERS 3, 4 AND 5 ARE HARDER: THEY PLAY AT STATIONS II AND III. FINISHING THE STORY OPENS STATIONS I TO III.',
     'IN A CHAPTER, THE WAYSTONE ASKS BEFORE YOU LEAVE WITH A GOAL UNDONE.',
     'ENEMY SHOTS START SLOWER, SO A SHOT FIRED CLOSE TO YOU CAN BE DODGED.',
@@ -14847,7 +14852,7 @@ function hurtEnemy(e, dmg, crit, dirx, diry, kb = 60, opts = {}) {
   else if (nums.length < 60 || crit) { const n = { x: e.x + rand(-5, 5), y: e.y - e.hy * 2 - 4, v: dmg, t: 0, color: blocked ? PAL.iron1 : crit ? CRIT_COL(heat) : opts.color || PAL.cloth0, crit, heat, small, ref: e, born: game.real }; nums.push(n); e.lastNum = n; }
   const hy = e.y - e.hy;
   if (blocked) { sparks(e.x + e.face * 10, hy, PAL.gold0, 5); sfxAt('block', e.x, e.y); playFx('fx', 'impact', e.x + e.face * 10, hy, 30); }
-  else if (dirx || diry) { bleed(e.x, hy, crit ? 5 : 2, dirx, e.boss ? WARDEN_MAT[e.type] || 'blood' : GORE_MAT[VOICE[e.type]] || 'blood'); if (!opts.status) { sfxAt(hitSound(e), e.x, e.y, { vol: crit ? 1.2 : 1, gap: 0.035 }); if (crit) sfxAt('crit', e.x, e.y, { gap: 0.07 }); if (dmg > 0 && e.hp > 0 && (e.boss || e.tier === 'elite' || e.tier === 'rare') && opt('cries') !== 'off') sfxAt('pain', e.x, e.y, { gap: e.boss ? 1.6 : 0.8, vol: crit ? 1 : 0.6, rate: e.boss ? 0.62 : e.tier === 'elite' ? 0.8 : 1 }); } if (!opts.status) playFx('fx', 'impact', e.x - dirx * 4, hy, 30, { small: !crit }); }
+  else if (dirx || diry) { bleed(e.x, hy, crit ? 5 : 2, dirx, e.boss ? WARDEN_MAT[e.type] || 'blood' : GORE_MAT[VOICE[e.type]] || 'blood'); if (!opts.status) { sfxAt(hitSound(e), e.x, e.y, { vol: crit ? 1.2 : 1, gap: 0.035 }); if (crit) sfxAt('crit', e.x, e.y, { gap: 0.07 }); if (dmg > 0 && e.hp > 0 && (e.boss || e.tier === 'elite' || e.tier === 'rare') && opt('cries') !== 'off') sfxAt('pain', e.x, e.y, { gap: e.boss ? 1.6 : 0.8, vol: crit ? 1 : 0.6, rate: e.boss ? 0.62 : e.tier === 'elite' ? 0.8 : 1 }); } if (!opts.status && !noBow()) playFx('fx', 'impact', e.x - dirx * 4, hy, 30, { small: !crit }); } // round 245: the golden star is the crossbow's; it lay over every cut, shard and rite of the others
   // REMORSEFUL: each hit stores 0.4% of the Saint's health, paid back every
   // half second, at most 5% of health a second (it used to scale with damage
   // dealt, which one-shot a strong Saint).
@@ -15516,6 +15521,10 @@ function drawPfx(ground) {
       if (k < 0.3) { px2(f.x - 1, f.y - 1, R[0]); px2(f.x + 1, f.y - 1, R[0]); px2(f.x - 1, f.y + 1, R[1]); px2(f.x + 1, f.y + 1, R[1]); }
       if (f.crit && k < 0.5) { const c = 26 * (1 - k * 2); for (let d = -c; d <= c; d++) { const m = Math.abs(d) / c, z = m < 0.35 ? 2 : 1; px2(f.x + d, f.y, R[m < 0.4 ? 0 : 2], 1, z); if (m < 0.6) px2(f.x, f.y + d, R[m < 0.3 ? 0 : 2], 1, z); } }
     }
+    if (f.kind === 'slit') {
+      const o = k < 0.25 ? 0.5 + k * 2 : 1 - (k - 0.25) / 0.75 * 0.35, L = f.r * o, w = f.th * (k < 0.35 ? 1 : 1 - (k - 0.35) / 0.65), c = Math.cos(f.a), n = Math.sin(f.a) * 0.8, up = Math.abs(n) > Math.abs(c);
+      for (const bed of [1, 0]) for (let d = -L; d <= L; d++) { const t = Math.max(0, Math.round(w * (1 - Math.abs(d / L)) - 0.4)) + (bed ? 1 : 0), x = f.x + c * d, y = f.y + n * d; for (let j = -t; j <= t; j++) px2(x + (up ? j : 0), y + (up ? 0 : j), bed ? '14,10,20' : j === 0 ? R[0] : R[2], bed ? 0.55 : 1, 1); }
+    }
     if (f.kind === 'smear') { // the mace's crescent: a hot leading edge, cooling behind it
       // dir -1 sweeps the other way (the Vesper's back blade); th sets the thickness (7 for the mace).
       const sd = f.dir || 1, prog = 2 * f.arc * Math.min(1, k * 1.8), fade = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
@@ -15590,6 +15599,12 @@ function drawPfxGlow() {
 function updatePfx(dt) { for (const f of pfx) f.t += dt; pfx = pfx.filter((f) => f.t < f.max); }
 // The effects themselves.
 const pfxMuzzle = (x, y, a) => addPfx({ kind: 'muzzle', x, y, a, max: 0.12, ramp: shotRamp() });
+// Round 245: where a blade went in: one thin cut across the body, slanted the way it was swung, that opens and closes again.
+function pfxSlit(b, e, sp) {
+  const big = b.crit || b.great, ramp = b.smith ? smRamp() : shotRamp(), a = Math.atan2(b.vy / sp, b.vx / sp) + Math.PI / 2 + (b.second ? -0.7 : 0.7) + (rng() - 0.5) * 0.5, y = e.y - (e.hy || 10) + (rng() - 0.5) * 6;
+  addPfx({ kind: 'slit', x: e.x - b.vx / sp * 2, y, a, r: (big ? 21 : 13) * (b.storm ? 0.75 : b.smith ? 1.5 : 1.1), th: big ? 3 : 2, max: big ? 0.24 : 0.16, ramp });
+  if (big && !LOWFX) vemit(e.x, y, { n: 5, ramp, sp: 120, up: 20, life: 0.25, grav: 200, size: 1, glow: 0 });
+}
 function pfxHit(x, y, crit, ramp = shotRamp(), small = false) {
   // A mace blow lands on many foes at once: smaller bursts with no glow, so they do not wash out.
   addPfx({ kind: 'hit', x, y, crit, small, rot: rng() * Math.PI, max: crit ? 0.3 : 0.2, ramp });
@@ -16747,12 +16762,12 @@ function drawVDaggerGlow() {
 // front blade sweeping down and the back blade back up.
 function drawSwingGlow() {
   const p = player; if (!isMelee() || !p.cutAt || p.hp <= 0) return;
-  const F = boltFx(), r = MELEE.reach * 0.85, cx = p.x, cy = p.y - 16, a = p.swingA, arc = p.swingArc;
+  const R = fxRamp(shotRamp()), r = MELEE.reach * 0.85, cx = p.x, cy = p.y - 16, a = p.swingA, arc = p.swingArc;
   ctx.lineCap = 'round';
   for (const c of p.cutAt) {
     const k = (game.time - c.t) / 0.07; if (k < 0 || k >= 2.2) continue;
-    const fade = k < 1 ? 1 : Math.max(0, 1 - (k - 1) / 1.2), from = a - c.dir * arc, to = from + c.dir * 2 * arc * Math.min(1, k), col = c.crit ? F.crit : F.trail;
-    for (const [w, al] of [[4, 0.22], [2, 0.8]]) { ctx.strokeStyle = `rgba(${col},${al * fade})`; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.62, 0, Math.min(from, to), Math.max(from, to)); ctx.stroke(); }
+    const fade = k < 1 ? 1 : Math.max(0, 1 - (k - 1) / 1.2), from = a - c.dir * arc, to = from + c.dir * 2 * arc * Math.min(1, k), col = R[c.crit ? 1 : 2];
+    for (const [w, al] of [[6, 0.16], [3, 0.22]]) { ctx.strokeStyle = `rgba(${col},${al * fade})`; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.62, 0, Math.min(from, to), Math.max(from, to)); ctx.stroke(); }
   }
   ctx.lineCap = 'butt';
 }
@@ -17321,7 +17336,7 @@ function boltStrike(b, e) {
   if (b.melee && !b.second && ench('weighted') && !e.boss && (player.wtN = (player.wtN || 0) + 1) % E2('weighted', 5, 4) === 0) { e.bound = Math.max(e.bound || 0, E2('weighted', 1, 1.5)); sparks(e.x, e.y - (e.hy || 10), PAL.iron0, 4); }
   if (b.melee && b.crit && tal('c_mcrush') && !e.boss) e.bound = Math.max(e.bound || 0, 0.5);
   procHit(b, e, raw); blowFeel(b, e);
-  wpnHit(e.x, e.y, b.crit || b.great); pfxHit(e.x - b.vx / sp * 4, e.y - (e.hy || 10), b.crit || b.great, b.shard ? shardRamp() : b.smith && smRamp() === 'blood' ? 'fire' : shotRamp(), !!b.melee); if (b.big) greatShard(e.x, e.y, e.hy || 10); if (b.shard && b.crit) sfx('glass', { vol: 0.7, rate: 0.9 + Math.random() * 0.3, gap: 0.08 });
+  wpnHit(e.x, e.y, b.crit || b.great); if (b.melee || b.smith) pfxSlit(b, e, sp); else pfxHit(e.x - b.vx / sp * 4, e.y - (e.hy || 10), b.crit || b.great, b.shard ? shardRamp() : b.smith && smRamp() === 'blood' ? 'fire' : shotRamp(), !!b.melee); if (b.big) greatShard(e.x, e.y, e.hy || 10); if (b.shard && b.crit) sfx('glass', { vol: 0.7, rate: 0.9 + Math.random() * 0.3, gap: 0.08 });
   if (ench('frostbite')) e.boltSlowT = game.time + E2('frostbite', 2, 4);
   if (b.crit && ench('stormlink')) for (const o of nearestFoes(e.x, e.y, 4, 90).filter((q) => q !== e && !q.dead).slice(0, E2('stormlink', 1, 2))) { hurtEnemy(o, raw * E2('stormlink', 0.5, 0.75), false, 0, 0, 20, { status: true, color: PAL.holy0 }); (game.zaps = game.zaps || []).push({ x0: e.x, y0: e.y - e.hy, x1: o.x, y1: o.y - o.hy, t: 0 }); }
   if (pas('kindling') && rng() < 0.1) e.burn = Math.max(e.burn || 0, T.thurible.burn.time);
@@ -18125,7 +18140,7 @@ function riteFlare(id, x = player.x, y = player.y) {
   const big = [RITES, MRITES, ARITES, SRITES].some((L) => L.pen.some((q) => q.id === id)), ramp = riteRamp(RITE_BY[id].set);
   addPfx({ kind: 'rune', x, y, r: big ? 52 : 32, max: big ? 0.8 : 0.5, ramp, ground: true });
   sfx('cast', { vol: big ? 1 : 0.7, rate: big ? 0.75 : 0.95 + Math.random() * 0.15, gap: 0.1 });
-  if (big) { addPfx({ kind: 'quake', x, y, r: 140, max: 0.6, ramp, ground: true }); pfxHit(x, y - 24, true, ramp); playFx('fx', `sigil_${SIGIL_RAMP[ps] || SIGIL_RAMP[RITE_BY[id].set] || 'gold'}`, x, y, 16, { ground: true }); }
+  if (big) { addPfx({ kind: 'quake', x, y, r: 140, max: 0.6, ramp, ground: true }); for (let q = 0; q < 3; q++) addPfx({ kind: 'edge', x, y: y - 6, a: q * 2.09 + 0.4, arc: 0.95, r: 78, max: 0.4, ramp, dir: 1, th: 8 }); playFx('fx', `sigil_${SIGIL_RAMP[ps] || SIGIL_RAMP[RITE_BY[id].set] || 'gold'}`, x, y, 16, { ground: true }); }
   skillFx.push({ kind: 'flare', x, y: y - 6, t: 0, max: 0.35, r: big ? 60 : 44, rgb, soft: true }); // round 245: a light at the feet; it used to lie over the body, and each rite began as the same white ball
   rings.push({ x, y, t: 0, max: 0.45, r: 70, color: rgb, flat: true });
   if (LOWFX) return;
@@ -21444,7 +21459,7 @@ function drawAbilitiesGlow() {
   for (const f of skillFx) if (f.kind === 'flare') { const k = f.t / f.max; glowRGB(f.x, f.y, f.r * (0.5 + k), f.rgb, (f.soft ? 0.24 : 0.5) * (1 - k)); if (!f.soft) glowRGB(f.x, f.y, f.r * 0.3 * (1 - k) + 4, '255,244,176', 0.4 * (1 - k)); }
   if (isAnch() && player.shards) { const em = (player.emberRelicT || 0) > game.time; for (const sh of player.shards) glow(sh.x, sh.y - sh.z, 10, em ? 'rgba(255,140,60,0.5)' : 'rgba(138,224,255,0.42)'); if ((player.swardT || 0) > game.time) glow(player.x, player.y - 16, 40, 'rgba(190,130,255,0.16)'); }
   if ((player.wardT || 0) > game.time) { const pu = 0.5 + Math.sin(game.real * 9) * 0.15; glowRGB(player.x, player.y - 16, 40, '255,209,85', pu * 0.4); }
-  if (player.rainT > 0 && !isSmith()) { const rgb = SET_RGB[(RITE_BY[player.penKind] || {}).set] || '224,32,46'; glowRGB(player.x, player.y - 10, 46 + Math.sin(game.real * 7) * 6, rgb, 0.4); }
+  if (player.rainT > 0 && !isSmith()) { const rgb = SET_RGB[(RITE_BY[player.penKind] || {}).set] || '224,32,46'; glowRGB(player.x, player.y, 50 + Math.sin(game.real * 7) * 6, rgb, 0.2); } // round 245: at the feet and half as bright, the figure stays to be seen
   for (const f of skillFx) if (f.kind === 'hymn' && f.t < f.max) { const d = f.L * Math.min(1, f.t / f.max); glow(f.x + Math.cos(f.a) * d, f.y + Math.sin(f.a) * d * 0.8 - 6, 30, 'rgba(255,122,31,0.55)'); }
   for (const c of chains) {
     if (c.phase === 'fly') glowRGB(c.x, c.y, 10, RF.chain, 0.5);
