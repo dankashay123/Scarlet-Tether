@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-28, after round 248 (build 248 on `master`). Read
+Last updated 2026-12-28, after round 249 (build 249 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -32,6 +32,7 @@ is not harder for the Anchoress, and the Bloodsmith does not run ahead at Statio
 **Round 243** ("All"): the Muster (every Warden back to back, before the empty church), a second Red Orchard story (the First Tree grew from Osanne's walking stick), four sets that were slow without
 their own rites, the Vesper's near deaths deep down, and shorter texts in chapters 7 to 10. The owner has not played it yet.
 **Round 244** (the first of the polish rounds; the owner took all eight ideas: "Ideally all of them"): done are the play-through of new characters, the deep Warden fights, the two weakest sets, memory, and the side-by-side look at the art, and the dev BUILD tab puts on single parts of a build (the owner's wish).
+**Round 249** (the owner: "not everything gives the same rewards"): each mode and event is the home of one kind of reward and holds one Hallowed piece found nowhere else; plain descents hand out the way into them. The owner has not played it yet.
 **Round 248** (all five suggestions and three wishes of the owner): a stratum opens after 15 cleared Stations of the one before and each is harder and pays more; some foes are much faster than the Saint; the pause screen has a GUIDE; fewer damage numbers, slips of paper wait, late Wardens warn for longer, the slow sets are level in the last fight. The owner has not played it yet.
 **Round 247** (all five suggestions): no blow or run of blows kills from full health any more, a dash gets through every mark, rares and elites stand out in a crowd, the Bellwright is level with the others, and a test finds text cut off on small phones. The owner has not played it yet.
 **Round 246** (all five suggestions): each class played from Station XVIII to XXX, the ending and chapter 10; Wardens feel a saved-up ultimate less; late chapters play deeper; the Tide-Bishop's waves have a gap; a full Surge holds; crowds no longer burn out to white; the crossbow's bolts punch through.
@@ -1092,6 +1093,9 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 249 (build 249):** (1) Pay by place: `HOME` in `index.html` lists eight homes: the Vigil (set pieces, Testaments), the Gaol (gems), Those Before You (Rubrics), the Muster (glass), the week's descent (Tears), Seams (two of three choices are grafts), world bosses (ingredients), rare rooms (Chrism).
+  Around them: strange places and region caches pay ingredients, night processions Bloodrose Keys, other Saints omen cards, rooms under the sixth grave Emberstones, vows gold, Emberstones and gear. (2) Wardens and elites of plain descents drop far fewer gems, glass, Rubrics, grafts, Chrism and ingredients, and never the best grade. Strata feed the places: two candles a Warden in the Nave, more captives in the Spire, two keys in the Hollow Below.
+  (3) Eight Hallowed pieces any class can wear, one a home: the Last Candle, the Turnkey's Belt, the Borrowed Hood, the Bronze Boots, the Seventh Day, the Stitched Mantle, the Seal of the Open Road, the Sexton's Gloves. (4) WHERE TO FIND has the page EACH PLACE, the pages of the modes name what they pay. Test: `round249.cjs`.
 - **Round 248 (build 248):** (1) Strata: `STRAT` (numbers), `SAVE.strat` (Stations cleared in each, a bit each, and which are open), old saves keep what was open. In each more rooms, foes and affixes, a longer Toll, better gear (`df.il`), its own danger (tide, bones, seams, roots) and in the deepest two a pack that hunts the Saint. Wardens take only part of the extra health. (2) Fast foes: `GAIT`, `SPRINT`, `CHARGE`; 28 of 57 kinds outrun the Saint. (3) The GUIDE on the pause screen (29 sections, nothing about builds); the Codex lost its ninth section. (4) Damage numbers of common foes: nine at once, none over the Saint. (5) Slips of paper wait for a quiet second. (6) Marks of the late Wardens show for 0.82 s at least. (7) The last fight: the Anvil 69 s (108), the Shattered Reliquary 80 s (134), the Veiled Lantern sturdier; in late chapters a Warden forgives seldom, heavy blows (`wardenFeels`).
 
 - **Round 247 (build 247), polish, part four:** (1) The Anchoress played chapters 7 to 10 and Station XXX without a death; the last fight was measured for all four classes with each of their sets and left as it is. (2) `sudden.cjs`: whole descents at XXII and XXX, played well and played badly. Before: single shots up to 51%, two or three things in half a second up to 79%. Now blows are

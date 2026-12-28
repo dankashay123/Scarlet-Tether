@@ -391,6 +391,22 @@ export const LEGENDS = [
   H('hood', { cl: mat('sand', 1, 2, 4, 6, 7), cd: D, tr: C.brownD }, at((F) => { for (let y = 8; y < 16; y++) for (let x = 7; x < 16; x++) if ((x + y) % 3 === 0) F.dot(x, y, 'sand6'); }), (F) => { for (const [x, y] of [[3, 6], [19, 9], [16, 20]]) { F.piece(ell([x, y], 1.5, 1.2), C.gold, { cast: 0 }); F.dot(x, y - 2, 'crimson1'); F.dot(x + 1, y - 2, 'crimson2'); } }),
   // Bark of the First Tree: a mantle of it, sap in the cracks, a few leaves.
   H('mantle', { cl: mat('shroud', 1, 3, 5, 6, 8), cd: mat('shroud', 4, 6, 7, 8), tr: C.woodD, me: C.iron }, none, (F) => { for (const [x, y] of [[7, 9], [9, 14], [6, 19]]) F.line([[x, y], [x + 1, y + 2], [x, y + 4]], 'shroud8'); F.line([[15, 9], [14, 13], [15, 18]], 'blood1'); F.line([[16, 10], [15, 13], [16, 17]], 'blood3'); const LF = mat('crimson', 1, 2, 4, 6); for (const [x, y, a] of [[4, 5, -2.2], [7, 3.6, -1.5], [19, 5, -0.8], [21, 8, 0]]) sliver(F, x, y, a, 2.8, LF, 1.7); }),
+  // Round 249, one from each place that pays in its own coin. The Last Candle (the Bleeding Vigil): a stub of wax hung from the beads, still lit.
+  H('rosary', { ge: jewel('blood', 3), gd: 'blood3', tr: C.goldD }, at((F, x, y) => { F.piece(rect(x - 2, y - 2, 4, 6, 0.8), C.cream, { cast: 0 }); F.line([[x - 1, y - 1], [x - 1, y + 3]], 'bone0'); F.piece(poly([[x, y - 8], [x - 1.9, y - 4], [x, y - 2.2], [x + 1.9, y - 4]]), G('ember'), { cast: 0, line: false }); F.dot(x, y - 4, 'gold0'); })),
+  // The Turnkey's Belt (the Gaol): two rings of keys.
+  H('girdle', { le: C.ironD, ld: D, tr: C.iron, me: C.steel }, none, (F) => { F.piece(ring([5.4, 17.4], 2.6, 2.6, 0.9), C.iron, { cast: 0 }); for (const [x, y] of [[3, 19], [6.4, 20]]) { L(F, [x, y], [x, y + 3.6], 0.6, C.gold, { cast: 0 }); F.dot(x + 1, y + 3, 'gold1'); F.dot(x + 1, y + 1, 'gold2'); } }),
+  // The Borrowed Hood (Those Before You): grey, patched, a pale light where the last head was.
+  H('hood', { cl: C.stoneD, cd: C.brownD, tr: C.boneD }, at((F) => { for (const [x, y, c] of [[11, 7, 'violet3'], [11, 9, 'violet2'], [11, 11, 'violet1'], [10, 13, 'violet2'], [11, 14, 'violet3']]) F.dot(x, y, c); }), (F) => { F.piece(poly([[4.6, 5], [8.4, 3], [8, 6.6], [5, 8.6]]), C.brown, { cast: 0 }); for (const [x, y] of [[5, 6], [7, 4], [6, 7]]) F.dot(x, y, 'bone1'); }),
+  // The Bronze Boots (the Muster): cast like a bell, a clapper at each heel.
+  H('greaves', { le: C.bronze, ld: C.brownD, me: C.gold }, none, (F) => { F.line([[4, 8], [10, 8]], 'gold4'); F.line([[4, 11], [9, 11]], 'gold4'); L(F, [2, 16], [2, 18.6], 0.6, C.iron, { cast: 0 }); F.piece(ell([2, 19.8], 1.5), C.iron, { cast: 0 }); }),
+  // The Seventh Day (the week's descent): seven marks round a bone, the last one lit.
+  H('relic', { tr: C.gold }, none, (F) => { for (const [x, y] of [[8.4, 5], [5.4, 9.6], [6.4, 15]]) F.piece(ell([x, y], 1.5), C.ironD, { cast: 0 }); F.piece(ell([12, 20.6], 2.2), G('gold'), { cast: 0 }); F.dot(12, 20, 'white'); }),
+  // The Stitched Mantle (the Seams): two halves of different cloth sewn down the middle in red.
+  H('mantle', { cl: C.violetD, cd: C.crimsonD, tr: C.boneD, me: C.brownD }, none, (F) => { F.line([[12, 7], [12, 21]], 'ink0'); for (let y = 8; y < 21; y += 3) F.line([[9, y], [12, y + 1]], y % 2 ? 'blood1' : 'blood0'); F.line([[5, 9], [7, 12]], 'blood1'); F.line([[4, 11], [6, 14]], 'blood2'); }),
+  // The Seal of the Open Road (the world bosses): a ring with a road cut into it.
+  H('seal', { tr: C.bronze }, at((F, x, y) => { F.piece(ell([x, y - 0.4], 5, 4.4), C.pine); F.piece(poly([[x - 0.8, y - 3.4], [x + 0.8, y - 3.4], [x + 3, y + 3], [x - 3, y + 3]]), C.cream, { cast: 0 }); F.line([[x, y - 2], [x, y]], 'bone4'); F.dot(x, y + 2, 'bone4'); })),
+  // The Sexton's Gloves (the rare rooms): black hide, earth on the fingers, a little spade.
+  H('gloves', { le: C.brownD, cl: C.stoneD, ld: D, me: C.ironD }, none, (F) => { L(F, [12, 8], [12, 16], 0.8, C.wood, { cast: 0 }); F.piece(poly([[9.8, 15], [14.2, 15], [14, 19.4], [12, 22.4], [10, 19.4]]), C.steel, { cast: 0 }); F.piece(rect(10, 6.6, 4, 1.6), C.wood, { cast: 0 }); for (const [x, y] of [[2, 3], [5, 2], [7, 3], [9, 5]]) F.dot(x, y, 'earth4'); }),
 ];
 
 // -------------------------------------------------------- mythic Wounds ---
