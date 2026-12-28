@@ -53,7 +53,7 @@ export function person(sp, pose = {}) {
   if (sp.behind) sp.behind(J);
   const hc = HAIR[sp.hair || 'dark'];
   F.piece(poly([[hx - 6, hy - 2], [hx - 4, hy - 6], [hx + 1, hy - 7], [hx + 5.4, hy - 5], [hx + 6.4, hy - 0.6], [hx + 5.4, hy + 3.4], [hx + 2, hy + 6.4], [hx - 2, hy + 6], [hx - 5, hy + 3]], { smooth: true }), DARK, { bev: 3 });
-  eyes(F, hx + 1.4, hy + 0.2, { eye: sp.glow?.[0] || 'gold1', glow: sp.glow?.[1] || 'ember3', shape: sp.eyes || 'far', dim: sp.dim });
+  if (sp.under) sp.under(J); else eyes(F, hx + 1.4, hy + 0.2, { eye: sp.glow?.[0] || 'gold1', glow: sp.glow?.[1] || 'ember3', shape: sp.eyes || 'far', dim: sp.dim });
   if (sp.beard) { const L = sp.beard === 'long' ? 6 : sp.beard === 'full' ? 3 : 1, b = F.piece(poly([[hx - 5.4, hy + 1.6], [hx - 3.4, hy + 3.6], [hx - 1, hy + 2.2], [hx + 2.4, hy + 2.6], [hx + 5.4, hy + 2], [hx + 6.6, hy + 4], [hx + 5.6, hy + 7 + L * 0.4], [hx + 2, hy + 8 + L], [hx - 2.4, hy + 7 + L * 0.5], [hx - 5.2, hy + 4.4]], { r: 0.6 }), hc, { bev: 2.4 }); F.fold([[hx - 2, hy + 5], [hx - 1, hy + 8 + L * 0.6]], 1, b); F.fold([[hx + 2.6, hy + 6], [hx + 2, hy + 8 + L]], 1, b); }
   if (sp.cut) CUT[sp.cut](J, hc); if (sp.hat) HAT[sp.hat](J);
   (PROP[sp.prop] || (() => {}))(J, hold); arm(NS, hold, 0, pose.ns ?? sp.side ?? 1); if (sp.pad) { const [a, b] = NS, q = F.piece(poly([[a - 5, b + 1.6], [a - 4.4, b - 3], [a - 0.6, b - 4.6], [a + 3.2, b - 2.6], [a + 3.6, b + 1.6], [a - 0.6, b + 3]], { r: 1 }), sp.pad, { bev: 2 }); F.fold([[a - 4.4, b + 0.4], [a + 3.2, b + 0.2]], 2, q); } if (sp.over) { MANTLE(J, sway * 0.4); if (sp.hat === 'hood') HAT.hood(J); } if (sp.front) sp.front(J, hold);
@@ -94,12 +94,15 @@ const HAT = {
 export const HOLD = {
   mugup: ({ tx, sh, sp }) => [tx + 8.6 - sp.up * 1.4, sh + 7.4 - sp.up * 10.4],
   candle: ({ tx, sh }) => [tx + 8.6, sh + 5.4],
-  needle: ({ tx, sh }) => [tx + 8.4, sh + 6], hammer: ({ cx, hip, swing }) => [cx - 7.6 + swing, hip + 1.4], bell: ({ tx, sh }) => [tx + 11, sh - 1], spear: ({ tx, sh }) => [tx + 9.4, sh + 7], wick: ({ tx, sh }) => [tx + 9.4, sh + 7], whip: ({ tx, hip, swing }) => [tx + 7.4 + swing * 2, hip - 1], mug: ({ tx, sh }) => [tx + 8.6, sh + 7.4],
+  can: ({ tx, hip }) => [tx + 8.4, hip - 1.4], needle: ({ tx, sh }) => [tx + 8.4, sh + 6], hammer: ({ cx, hip, swing }) => [cx - 7.6 + swing, hip + 1.4], bell: ({ tx, sh }) => [tx + 11, sh - 1], spear: ({ tx, sh }) => [tx + 9.4, sh + 7], wick: ({ tx, sh }) => [tx + 9.4, sh + 7], whip: ({ tx, hip, swing }) => [tx + 7.4 + swing * 2, hip - 1], mug: ({ tx, sh }) => [tx + 8.6, sh + 7.4],
   rosary: ({ tx, sh }) => [tx + 5.4, sh + 7.4], plush: ({ tx, sh }) => [tx + 7.4, sh + 9], bowl: ({ tx, sh }) => [tx + 8.6, sh + 10.4], book: ({ tx, sh }) => [tx + 6.4, sh + 9],
 };
 export const PROP = {
   // Tack's needle, and the red thread that hangs from it to the cloth over the arm
   needle: ({ F, t }, h) => { F.piece(chain([[h[0] - 1, h[1] + 1, 0.6], [h[0] + 1, h[1] + 8 + t, 0.6], [h[0] - 3, h[1] + 13 + t, 0.6], [h[0] - 9, h[1] + 9, 0.6]]), C.crimson, { cast: 0 }); F.piece(chain([[h[0] - 2, h[1] + 2, 0.7], [h[0] + 9, h[1] - 9, 0.5]]), C.steel, { cast: 0 }); },
+  // the watering can; pose.a tips it, and from half way on it pours
+  can: ({ F, G, t, pose }, h) => { const a = (pose.a || 0) * 0.62, u = (x, y) => [h[0] + x * cos(a) - y * sin(a), h[1] + x * sin(a) + y * cos(a)]; F.piece(chain([[...u(5, 9), 0.9], [...u(11, 4.4), 0.8], [...u(13, 2.4), 1.7]]), C.ironD); F.piece(poly([u(-4.6, 4), u(4.6, 4), u(5.6, 13), u(-5.6, 13)], { r: 0.8 }), C.iron, { bev: 2.4 }); F.line([u(-4.8, 6), u(4.8, 6)], 'iron2'); F.piece(chain([[...u(-4, 4), 0.7], [...u(-3, -0.4), 0.7], [...u(3, -0.4), 0.7], [...u(4, 4), 0.7]]), C.ironD, { cast: 0 });
+    if ((pose.a || 0) > 0.6) { const [x, y] = u(14.4, 3); for (let k = 0; k < 9; k++) { const q = ((k * 3 + (t || 0) * 2) % 18) / 18, yy = y + q * (G - y); F.dot(x + q * 3 + (k % 3) - 1, yy, k % 3 ? 'sea2' : 'sea0'); } } },
   mugup: (J, h) => PROP.mug(J, h),
   // a candle in its dish, for those who walk about indoors at night (inside.mjs)
   candle: ({ F }, h) => { F.piece(ell([h[0] + 1.6, h[1] + 0.4], 3, 1.2), C.ironD); F.piece(rect(h[0] + 0.8, h[1] - 5.4, 2, 5.4), C.wax || C.white); F.dot(h[0] + 1.4, h[1] - 7, 'gold0'); F.dot(h[0] + 1.4, h[1] - 8, 'gold0'); F.dot(h[0] + 1.4, h[1] - 9, 'ember1'); },
@@ -143,6 +146,11 @@ export const CAST = {
   vane: { cape: C.whiteD, lining: C.crimson, mantle: C.crimson, over: true, edge: 'gold1', clasp: C.gold, glow: ['holy0', 'holy2'], eyes: 'slits', robe: C.white, len: 'long', head: 'old', skin: 'old', hat: 'mitre', stole: C.gold, prop: 'rosary', both: true, front: beads, hem: 'gold1', brow: 'cloth3', collar: C.cream },
   // Round 217: Tack, the Seamstress's apprentice: a patched smock grown out of, a tape round the neck, pins down one sleeve, a cap of red felt stuck
   // full of them, needle and thread always in hand.
+  // Round 239: the Gardener, come up through the roots of the white tree: a red robe gone green at the hem, moss for a mantle, hands
+  // of bark, and nothing under the hood but bark with one white blossom growing out of it.
+  gardener: { mantle: C.mossD, over: true, ragged: true, edge: 'moss2', stitch: 'sand3', gloves: C.brown, wraps: C.brownD, robe: C.goreD, len: 'long', rag: 2.2, head: 'man', hat: 'hood', veil: C.goreD, rim: C.gore, noEar: true, prop: 'can', belt: C.rope, pouch: C.leather, strap: C.rope, hunch: 1.1, hem: 'moss4', boot: C.brownD,
+    under: ({ F, hx, hy }) => { for (const [a, b, c, d, w, M] of [[-2.4, 5.4, -1.6, -5, 1.1, C.brownD], [0.8, 6, 1.4, -5.6, 1.3, C.brown], [3.8, 5, 3.4, -3.6, 1, C.brownD]]) F.piece(chain([[hx + a, hy + b, w], [hx + (a + c) / 2 + 0.6, hy + (b + d) / 2, w * 0.9], [hx + c, hy + d, w * 0.6]]), M, { cast: 0 }); },
+    front: ({ F, hx, hy, tx, sh }) => { const B = (x, y) => { F.stamp(Math.round(x) - 1, Math.round(y) - 1, ['.a.', 'aga', '.b.'], { a: 'bone0', b: 'bone2', g: 'gold2' }); }; B(tx - 7, sh + 1); B(tx - 3, sh + 4.6); B(tx - 9, sh + 5); for (const [a, b, n] of [[-7, -5, 3], [-5, -7, 4], [-2, -9, 3], [-8, -2, 2]]) for (let k = 0; k < n; k++) F.dot(hx + a + k, hy + b, k % 2 ? 'moss2' : 'moss3'); } },
   tack: { rim: C.crimsonD, pouch: C.leather, wraps: C.crimsonD, glow: ['violet0', 'violet2'], eyes: 'seam', robe: C.linenD, len: 'coat', legs: C.slateD, head: 'man', hat: 'hood', veil: C.crimson, noEar: true, prop: 'needle', belt: C.leatherD, hunch: 0.5, collar: C.linen || C.cream, hem: 'crimson3', cuff: C.leather,
     body: ({ F, tx, sh, cx, hip, T }) => { F.stamp(tx - 5, sh + 9, ['.b.b.', 'pppp.', 'ppppb', 'pppp.', '.b.b.'], { b: 'bone1', p: 'slate3' }); F.piece(chain([[tx - 5, sh + 1.4, 1], [tx - 2.6, sh + 7, 1], [tx - 3, hip + 5, 1]]), C.gold, { cast: 0 }); F.piece(chain([[tx + 4.6, sh + 1.4, 1], [tx + 4, sh + 6, 1], [tx + 3.4, hip + 1, 1]]), C.gold, { cast: 0 }); for (let i = 0; i < 5; i++) { F.dot(tx - 3, sh + 6 + i * 3, 'outline'); F.dot(tx + 4, sh + 4 + i * 3, 'outline'); } void T; void cx; },
     front: ({ F, tx, sh, hx, hy }) => { for (const [a, b, c] of [[-4.6, 4, 'bone0'], [-5.4, 6.4, 'gold0'], [-4.2, 8.6, 'bone0']]) { F.dot(tx + a, sh + b, c); F.dot(tx + a - 1, sh + b + 1, 'iron3'); } for (const [a, b, c] of [[-6, -9, 'bone0'], [-2, -12, 'gold0'], [2.4, -11.4, 'bone0']]) { F.line([[hx + a, hy + b], [hx + a * 0.7, hy + b + 4]], 'iron1'); F.dot(hx + a, hy + b - 1, c); } } },
@@ -191,7 +199,7 @@ export default {
   town: { odile: () => idle('odile'), hollis: () => idle('hollis'), pell: () => idle('pell'), barkeep: () => idle('barkeep'), crier: () => idle('crier') },
   town2: {
     peasant_walk: () => walk('peasant'), peasant2_walk: () => walk('peasant2'), guard_walk: () => walk('guard'), penitent_walk: () => walk('penitent'), lamplighter_walk: () => walk('lamplighter'), priest_walk: () => walk('priest'),
-    plushseller: () => idle('plushseller'), enchanter: () => idle('enchanter'), vane: () => idle('vane'), beggar: () => idle('beggar'), tack: () => idle('tack'),
+    plushseller: () => idle('plushseller'), enchanter: () => idle('enchanter'), vane: () => idle('vane'), beggar: () => idle('beggar'), tack: () => idle('tack'), gardener: () => idle('gardener'),
     kid: () => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => child(t / 2, 0)), kid2: () => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => child(t / 2, 1)),
     crow: () => [0, 1, 2, 3].map(crow),
   },

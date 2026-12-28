@@ -48,6 +48,7 @@ export const TASKS = {
   crier: () => N(8, (t, i) => person(CAST.crier, { t: i, grip: [sin(t * PI2 * 2) * 1.4, -3 - Math.abs(sin(t * PI2 * 2)) * 2], lean: -0.8, nod: [0, -1], bob: B(t * 2) * 0.6 })),
   plushseller: () => HOOK.needle(S('plushseller', { prop: 'needle', front: ({ F, tx, sh }) => { const x = tx + 10, y = sh + 8; F.piece(poly([[x - 3, y + 1], [x + 3, y + 1], [x + 4, y + 7], [x - 4, y + 7]]), C.crimson); F.piece(ell([x, y - 1], 3.6, 3.4), C.crimson); F.piece(ell([x + 0.6, y - 0.6], 2, 2.2), C.inkD, { flat: true, cast: 0 }); } })),
   tack: () => HOOK.needle(CAST.tack),
+  gardener: () => N(12, (t, i) => { const a = key([[0, 0], [0.22, 1], [0.8, 1], [0.95, 0], [1, 0]], t); return person(CAST.gardener, { a, t: i, grip: [a * 1.6, -a * 7], far: [8 + a, 5.4 - a * 3], lean: a * 1.4, nod: [a * 0.8, a * 1.2], bob: a * 0.5 }); }), // the can tipped over the roots
   enchanter: () => N(12, (t) => { const s = sin(t * PI2), c = cos(t * PI2); return person(S('enchanter', { prop: 'ledger', front: ({ F, tx, sh }, h) => { for (let i = 0; i < 4; i++) { const q = t * PI2 - i * 0.55; F.dot(tx + 13 + cos(q) * 4.4, sh - 1 + sin(q) * 2.8, ['violet0', 'violet1', 'violet2', 'violet3'][i]); } } }), { nod: [0.8 + c * 0.3, 1 + s * 0.4], far: [8 + c * 3, -1 + s * 2.4], palm: true, pa: -0.9, bob: B(t) * 0.6 }); }),
   priest: () => N(10, (t) => { const u = B(t); return person(S('priest', { prop: 'warm', both: false, front: null }), { grip: [0, -u * 7], far: [6.4, 3 - u * 7], palm: true, pa: -0.7 - u * 0.5, nod: [0.6, 1.4 - u * 2], bob: 0.6 - u * 0.6 }); }),
   beggar: () => N(8, (t) => { const s = sin(t * PI2 * 2) * (t < 0.6 ? 1 : 0); return person(CAST.beggar, { grip: [1.4 + s * 1.1, -1.6 - Math.abs(s)], lean: 0.6, nod: [0.8, -0.8], bob: 0.3 }); }),
@@ -57,7 +58,7 @@ export const TASKS = {
   peasant2: () => N(10, (t) => { const u = B(t * 2); return person(CAST.peasant2, { grip: [4.6 + u, -9 - u * 1.4], far: [3.6 + u, 1.4 - u * 1.2], palm: true, pa: -1.2, lean: 0.8, nod: [0.4, 0.4 + u * 0.5], bob: u * 0.7, ns: 1 }); }), // both hands together, near the hood
   lamplighter: () => N(8, (t) => { const u = key([[0, 0], [0.35, 1], [0.75, 1], [1, 0]], t); return person(CAST.lamplighter, { grip: [u * 2.4, -u * 4], far: [6.6 + u * 2, 6 - u * 3], lean: u * 1.2, nod: [0.4, -1.8 * u], bob: -u * 0.8 }); }),
 };
-const ALL = ['odile', 'vane', 'hollis', 'pell', 'barkeep', 'crier', 'plushseller', 'tack', 'enchanter', 'priest', 'beggar', 'guard', 'penitent', 'peasant', 'peasant2', 'lamplighter'], WALK = ['odile', 'vane', 'hollis', 'pell', 'barkeep', 'crier'];
+const ALL = ['odile', 'vane', 'hollis', 'pell', 'barkeep', 'crier', 'plushseller', 'tack', 'enchanter', 'priest', 'beggar', 'guard', 'penitent', 'peasant', 'peasant2', 'lamplighter', 'gardener'], WALK = ['odile', 'vane', 'hollis', 'pell', 'barkeep', 'crier', 'gardener'];
 const out = {};
 for (const id of ALL) { out[`${id}_idle`] = () => idle(CAST[id], id === 'beggar' ? 0.8 : 1); out[`${id}_say`] = () => say(CAST[id]); out[`${id}_bow`] = () => bow(CAST[id]); out[`${id}_task`] = TASKS[id]; if (WALK.includes(id)) out[`${id}_walk`] = () => walk(id); }
 export default { folk: out };

@@ -95,6 +95,26 @@ function white(v) {
   if (sn === 3) for (const [n, [x, y, r]] of L.entries()) { const X = round(x + (hh(n, 8) - 0.5) * r), Y = round(y + r * 0.3); const c = rect(X - 1, Y - 5, X + 2, Y + 1); A.rim(c); A.fill(c, 'bone', 0.8, (a) => (a - X) * 1.4); A.fill(rect(X - 2, Y + 1, X + 3, Y + 2), 'bone', 4.4); A.set(X, Y - 6, 'ember', 1); A.set(X, Y - 7, 'gold', 1); A.set(X, Y - 8, 'gold', 0); A.set(X + 1, Y - 6, 'ember', 3); }
   return A.frame();
 }
+// Round 239: what the Gardener left in the Red Orchard (`oldbark`: the bark they stood in, split open from the inside, the can beside it;
+// 1 the can gone) and the wild apple trees out on the moor, bent by the wind (`wilding`: 1 a twig cut from it).
+function oldbark(v) {
+  const A = new Art(104, 92), g = 88, cx = 44; const b = (x, y) => { const u = (g - y) / 74; return u >= 0 && u <= 1 && abs(x - cx - sin(u * 4) * 3) < 15 - u * 7 + (u < 0.14 ? (0.14 - u) * 60 : 0) + (nz(x * 0.3, y * 0.14, 3) - 0.5) * 3; }; b.bb = [14, 12, 76, g]; A.rim(b); A.fill(b, 'shroud', 5, (x, y) => sin((x - cx + sin(y * 0.11) * 3) * 1.1) * 1.1 + (x - cx) * 0.07);
+  const h = pg([[cx + 1, 26], [cx + 5, 34], [cx + 7, 52], [cx + 7, 72], [cx + 2, 84], [cx - 5, 80], [cx - 6, 58], [cx - 3, 38]]); A.rim(h); A.fill(h, 'ink', 0); for (const [x, y, d] of [[cx + 7, 44, 8], [cx + 8, 62, 9], [cx - 6, 50, -8], [cx - 6, 70, -9]]) A.beam([x, y], [x + d, y - 5], 2.4, { ramp: 'shroud', base: 4 });
+  root(A, [[cx, 16], [cx - 8, 8], [cx - 18, 8]], 4, 1.4, 3); root(A, [[cx + 1, 16], [cx + 10, 6], [cx + 20, 8]], 4, 1.4, 5); bloom(A, [[cx - 18, 9, 6, 0.6], [cx + 20, 9, 6, 1], [cx + 1, 8, 7, 0.2]], 3); root(A, [[cx - 12, g - 4], [cx - 22, g - 3], [cx - 32, g]], 5, 2, 7); root(A, [[cx + 12, g - 4], [cx + 20, g - 2], [cx + 28, g + 1]], 5, 2, 8);
+  const r = pg([[cx - 14, 60], [cx - 6, 57], [cx - 7, 76], [cx - 12, 82], [cx - 17, 76]]); A.rim(r); A.fill(r, 'blood', 5.4, (x, y) => sin(x * 0.9 + y * 0.2) * 1.2); // a strip of the robe caught on the split
+  if (!v) { const c = pg([[74, 74], [87, 74], [88, 86], [73, 86]]); A.rim(c); A.fill(c, 'iron', 4.6, (x) => (x - 80) * 0.26); A.beam([73, 83], [65, 75], 2, { ramp: 'iron', base: 4 }); A.fill(rect(63, 73, 67, 76), 'iron', 3); for (let a = PI; a < 6.28; a += 0.1) A.set(80 + cos(a) * 5, 74 + sin(a) * 5, 'iron', 4); }
+  A.grass(20, 96, g + 1, { h: 5, seed: 5, ramp: 'grass', base: 5.4 }); petals(A, 20, 16, 92, 84, 91, 7); return A.frame();
+}
+function wilding(v) {
+  const A = new Art(96, 84), g = 80; root(A, [[34, g], [32, 62], [38, 46], [52, 36], [66, 30]], 8, 3, 3); root(A, [[37, 48], [30, 34], [36, 22]], 4, 2, 5); root(A, [[52, 36], [54, 24], [62, 14]], 3.4, 1.6, 7); root(A, [[60, 32], [74, 34], [84, 28]], 3, 1.4, 9); root(A, [[34, g - 3], [24, g - 1], [16, g + 2]], 4, 1.6, 11); root(A, [[36, g - 3], [46, g - 1], [54, g + 1]], 4, 1.6, 12);
+  A.leaves([[37, 20, 9, 0.6], [48, 22, 8, 0.8], [62, 14, 10, 0.2], [70, 26, 9, 1], [83, 26, 8, 1.4], [54, 30, 8, 1.6]], { ramp: 'moss', base: 4.6, seed: 9, size: 3 }); for (const [x, y] of [[40, 25], [58, 20], [68, 19], [75, 31], [86, 30], [48, 28]]) { const q = oval(x, y, 2, 2); A.rim(q); A.fill(q, 'gold', 4, (a, b) => (a - x) * 0.7 + (b - y) * 0.7); }
+  if (v) { A.beam([33, 58], [27, 54], 3, { ramp: 'shroud', base: 4 }); const c = oval(26, 53, 2, 2); A.fill(c, 'sand', 2); } else { root(A, [[33, 58], [24, 52], [20, 44]], 2.6, 1.4, 14); A.leaves([[20, 43, 6, 0.6]], { ramp: 'moss', base: 4, seed: 3, size: 3 }); }
+  A.grass(14, 60, g + 1, { h: 7, seed: 8, ramp: 'moss', base: 5.6 }); return A.frame();
+}
+function basketPic(v) { // the apple basket by the tree: 0 empty, 1 with apples in it
+  const A = new Art(34, 28), g = 25, f = pg([[4, 13], [30, 13], [27, g], [7, g]]); if (v) for (const [x, y, r] of [[10, 11, 'crimson'], [17, 9, 'bone'], [24, 11, 'crimson'], [14, 13, 'gold'], [21, 13, 'moss']]) { const q = oval(x, y, 4, 4); A.rim(q); A.fill(q, r, 3.4, (a, b) => (a - x) * 0.4 + (b - y) * 0.4); }
+  else { const o = oval(17, 13, 13, 3); A.rim(o); A.fill(o, 'ink', 0); } A.rim(f); A.fill(f, 'sand', 3.6, (x, y) => (x - 16) * 0.05 + ((floor(x / 3) + floor(y / 3)) % 2 ? 1.4 : 0) + (y - 18) * 0.1); A.fill(rect(3, 12, 31, 15), 'wood', 3, (x) => (x % 4 === 0 ? 2 : 0)); return A.frame();
+}
 const APPLE = [['crimson', 3.4], ['bone', 2.6], ['gold', 3], ['ember', 3.6], ['moss', 3], ['violet', 4]];
 function apple(i) { // 18 x 19, light from the upper left
   const A = new Art(18, 19), [r, b] = APPLE[i % 6], bit = i > 5, f = (x, y) => { const X = x - 8.5, Y = y - 11; return (X * X) / 42 + (Y * Y) / (Y < 0 ? 28 : 34) < 1 - (abs(X) < 1.6 && Y < -3 ? 0.5 : 0) && !(abs(X) < 1.4 && Y > 4.4); }; f.bb = [0, 3, 18, 18]; A.rim(f); A.fill(f, r, b, (x, y) => (hypot(x - 6, y - 8.4) - 3.6) * 0.5);
@@ -102,4 +122,4 @@ function apple(i) { // 18 x 19, light from the upper left
   if (bit) { const c = (x, y) => hypot(x - 14.6, y - 9.4) < 5.2 || hypot(x - 14, y - 13) < 3.4; c.bb = [6, 3, 18, 18]; A.each(c, (x, y) => { if (A.has(x, y)) A.set(x, y, 'bone', 1.8 + (hh(x, y, 2) > 0.7 ? 1.4 : 0) + (x > 13 ? 1.6 : 0)); }); }
   A.beam([8.5, 6], [10, 1.6], 1.6, { ramp: 'wood', base: 5 }); A.set(11, 2, 'grass', 3); A.set(12, 2, 'grass', 4); A.set(12, 3, 'grass', 5); A.set(13, 3, 'grass', 4); return A.frame();
 }
-export default { plant: { root0: () => [root0()], root1: () => [root1()], root2: () => [root2()], tag0: () => [tree(0)], tag1: () => [tree(1)], tag2: () => [tree(2)], plot: () => [0, 1, 2, 3, 4, 5, 6].map(plot), white: () => Array.from({ length: 15 }, (_, i) => white(i)), apple: () => Array.from({ length: 12 }, (_, i) => apple(i)), sap: () => [0, 1, 2, 3, 4, 5].map(sap), felled: () => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(felled) } };
+export default { plant: { root0: () => [root0()], root1: () => [root1()], root2: () => [root2()], tag0: () => [tree(0)], tag1: () => [tree(1)], tag2: () => [tree(2)], plot: () => [0, 1, 2, 3, 4, 5, 6].map(plot), white: () => Array.from({ length: 15 }, (_, i) => white(i)), apple: () => Array.from({ length: 12 }, (_, i) => apple(i)), basket: () => [0, 1].map(basketPic), oldbark: () => [0, 1].map(oldbark), wilding: () => [0, 1].map(wilding), sap: () => [0, 1, 2, 3, 4, 5].map(sap), felled: () => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(felled) } };
