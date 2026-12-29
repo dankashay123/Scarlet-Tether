@@ -12,7 +12,7 @@ const HERO = process.env.HERO || 'saint', ST = +(process.env.STATION || 14), SEC
   const one = (set, swap, seed, mode) => p.evaluate(`(${((set, swap, seed, mode, st, secs, hpk) => {
     let z = 991 * seed + 7; Math.random = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 4294967296; };
     SAVE.riteGot = { blossom: 1, shearing: 1, swarm: 1, deeproots: 1, redseed: 1 }; SAVE.cleared = st - 1; SAVE.lvl = 60; SAVE.talents = {}; SAVE.passives = []; for (const sl of SLOT_ORDER) SAVE.equip[sl] = makeItem(sl, 2, 'X', undefined, st);
-    for (const sl of VSETS[set].slots.slice(0, 6)) { const it = makeItem(sl, 4, 'X', undefined, st); it.set = set; SAVE.equip[sl] = it; } for (const sl of ['bow', 'quiver']) SAVE.equip[sl] = armsItem(set, sl, st);
+    for (const sl of VSETS[set].slots.slice(0, 6)) { const it = makeItem(sl, 4, 'X', undefined, st); it.set = set; SAVE.equip[sl] = it; } if (ARMS[set]) for (const sl of ['bow', 'quiver']) SAVE.equip[sl] = armsItem(set, sl, st);
     const own = (s) => (riteList(s).find((q) => q.set === set) || riteList(s)[0]).id, R0 = { m1: own('m1'), m2: own('m2'), pen: own('pen'), ...swap }; SAVE[{ saint: 'rites', mendicant: 'mrites', anchoress: 'arites', smith: 'srites', sling: 'lrites' }[heroId()]] = R0;
     game.nextDiff = st - 1; game.nextStratum = 1; game.nextOmens = []; game.nextSeed = 40 + seed; game.nextMap = 'open'; newRun(); tut.on = false; SAVE.autoW = { on: false, off: 2, def: 2, util: 0 }; game.run.auto = true; game.run.xpBase = 1e15; game.stigAt = 1e9; game.state = 'play'; applyGear(true);
     for (const e of enemies) e.dead = true; const P = player, mix = ['risen', 'crawler', 'acolyte', 'flagellant', 'risen']; P.hp = P.maxHp; let boss = null; const home = { x: P.x, y: P.y };
