@@ -27,8 +27,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
   }
   // A 10-kill streak.
   await p.evaluate(() => { HS.game.massacre = { n: 9, last: HS.game.time }; HS.killEnemy && 0; }); out.streak = await p.evaluate(() => { const m = HS.game.massacre; m.last = HS.game.time; return true; });
-  out.card = await p.evaluate(() => HS.VSETS.font.bonus.filter((q) => q[0] >= 4).map((q) => (q[1].match(/STATION VI OR LOWER: [+-]\d+% DAMAGE( INSTEAD)? \(FADES BY XII\)\./) || [''])[0]));
-  out.ok = out.found && out.tip && out.tip.title === 'BLOOD FRENZY' && /9%/.test(out.tip.text) && out.moved < 2 && out.closed && out.card.every(Boolean);
+  out.ok = out.found && out.tip && out.tip.title === 'BLOOD FRENZY' && /9%/.test(out.tip.text) && out.moved < 2 && out.closed;
   console.log(JSON.stringify(out));
   console.log('errors', errs.length, errs.slice(0, 3)); await b.close();
 })();
