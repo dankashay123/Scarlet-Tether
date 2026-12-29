@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-29, after round 260 (build 260 on `master`). Read
+Last updated 2026-12-29, after round 261 (build 261 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -32,6 +32,9 @@ is not harder for the Anchoress, and the Bloodsmith does not run ahead at Statio
 **Round 243** ("All"): the Muster (every Warden back to back, before the empty church), a second Red Orchard story (the First Tree grew from Osanne's walking stick), four sets that were slow without
 their own rites, the Vesper's near deaths deep down, and shorter texts in chapters 7 to 10. The owner has not played it yet.
 **Round 244** (the first of the polish rounds; the owner took all eight ideas: "Ideally all of them"): done are the play-through of new characters, the deep Warden fights, the two weakest sets, memory, and the side-by-side look at the art, and the dev BUILD tab puts on single parts of a build (the owner's wish).
+**Round 261** ("All"): foes begin an attack only when they see the Saint, beams end at walls, Auto Play no longer stands still or gives up too soon, the Bellwright's story fight is fairer, the Saint and the Anchoress hold out better without a set, everybody
+met in a descent stands in plain view, and (the owner's report) taking a part of a dev build off no longer undoes what was done meanwhile.
+
 **Round 260** ("All"): a Warden's fans of shots are aimed before they are fired and shown on the floor, the Tide-Bishop's waves and the Charnel King's charges are fairer, chapters 2 to 5 start calmer, all five
 classes are level without a set (measured, nothing to lift), and nobody in the regions stands behind a landmark's piece.
 
@@ -1112,6 +1115,7 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 261 (build 261):** (1) Foes and walls: about 500 shots a class went into stone in fourteen long descents, and beams and rings hit through it; now attacks need a clear view (`sightClear`, `wallLen`), foes that cannot see the Saint walk round (fliers too). (2) Auto Play: `round261.cjs` plays whole descents and trips and lists every place it stands still; giving up counted walking time (now only time without coming nearer), emptied regions, wind-ups behind walls. The Anchoress's shards asked every foe of the map three times a frame: 14.5 s of computing for 50 s of play, now 5.0. (3) Chapter 5 in weak gear without refills: 13 deaths in 70 runs, now 7 (`STORY_BLOW`). (4) No set at XII on 24 maps: the Anchoress kills as fast as the rest (3.0 a second) but died twice as often, like the Saint; `BARE_GUARD` 0.84 for both brings deaths from 0.5 to 0.26 a map; four pieces of any set are still better in kills and safety. (5) Prisoners, the Leechwife, the quarrelling Saints, chests, shrines and all buttons on 200 maps: only the quarrelling Saints could stand behind a piece (`duoSpot`). (6) The dev BUILD page keeps progress (`bestMerged`, `build261.cjs`). (7) Found by the long Auto Play runs: the Marrow Abbot's spikes and one barrage each of the Ossuarch, the Doorkeeper and the Hollow Saint had no delay, so their circles never struck and stayed; `numbers.cjs` lets every attack loose and finds such things.
 - **Round 260 (build 260):** (1) Lady of Nails, Organist, Tide-Bishop and every other Warden with a `spread` or `volley`: the fan is aimed until `aimedBy(e)` and then stands, dashed lines on the floor turn red when it is set;
   later fans of a volley turn after the Saint by at most `FAN_TURN` a second. Lady of Nails against a Vesper without a set at IX: 16 shots taken a fight before, about 5 now. (2) Tide-Bishop: slows 0.9 s, gap 0.5, four
   pools of 4 s; a ring that slows spares the Saint the rest of its peal like one that holds. Ossuarch in chapter 4: 0.1 near deaths a fight or fewer. (3) Charnel King: 0.5 s between two charges, 0.32 s from the set line to the
