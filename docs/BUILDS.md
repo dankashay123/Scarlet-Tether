@@ -51,7 +51,7 @@ It took the Hundredfold's place in round 234.
 
 - **Altar:** The Tallyman's Case, Hood of Ash-Choir, Seal of the First Tithe
 - **Grafts:** Hanged Spine, Venom Gland, Thorn Crown
-- **Rites and their Rubrics:** Nail Storm: Might, Swiftness, Echo; Chain of Penance: Swiftness, Zeal, Echo; The Great Penance: Might, Zeal, Echo
+- **Rites and their Rubrics:** Iron Brand: Might, Swiftness, Echo; Chain of Penance: Swiftness, Zeal, Echo; The Great Penance: Might, Zeal, Echo
 - **Passives:** First Blood, Headsman's Eye, Warden-Breaker, Zealous Fury
 - **Pets (all at level 6):** Nail Finch, Censer Mouse, and for finding Tithe Cat, Ember Fox
 - **Gems:**
@@ -115,7 +115,7 @@ Judgement of Relics does two thirds of the damage in a crowd and her shards one 
 
 - **Altar:** The Silent Reliquary, Seal of the First Tithe, Cincture of Embers
 - **Grafts:** Thorn Crown, Hanged Spine, Moth Wings
-- **Rites and their Rubrics:** Ember Relic: Might, Swiftness, Echo; Splinter Crown: Might, Swiftness, Ward; Judgement of Relics: Might, Swiftness, Echo
+- **Rites and their Rubrics:** Shrapnel: Might, Swiftness, Echo; Splinter Crown: Might, Swiftness, Ward; the Hundred Splinters: Might, Swiftness, Echo
 - **Passives:** First Blood, Headsman's Eye, Elite Hunter, Warden-Breaker
 - **Pets (all at level 6):** Grave Hart, Votive Wisp, and for finding Tithe Cat, Ember Fox
 - **Gems:**
@@ -148,7 +148,7 @@ By the score it lies level with the Saint's best build. The window of the Anchor
 
 - **Altar:** Hood of Ash-Choir, Cincture of Embers, The Furnace Seal
 - **Grafts:** Third Hand, Thorn Crown, Hanged Spine
-- **Rites and their Rubrics:** Boiling Stride: Mercy, Echo, Ward; Heart-Seeker: Might, Swiftness, Echo; Red Hunger: Swiftness, Zeal, Ward
+- **Rites and their Rubrics:** Falling Sword: Mercy, Echo, Ward; Heart-Seeker: Might, Swiftness, Echo; Red Hunger: Swiftness, Zeal, Ward
 - **Passives:** Death's Doorstep, Glass Furnace, Forge Rhythm, Holy Burst
 - **Pets (all at level 6):** Red Adder, Grave Hart, and for finding Tithe Cat, Ember Fox
 - **Gems:**
@@ -160,27 +160,27 @@ By the score it lies level with the Saint's best build. The window of the Anchor
 - **Legendary talents:** Offence: Long Reach, Great Blow, The Mark, Blood Frenzy, The Cull. Rites: Cadence. Calling: Red-Hot Edge, Double Plate, Forced Draught, Rusted Nails
 - **Runners-up:** the Last Ember with two pieces of the Choir's Anvil or the Cracked Furnace, within a few percent
 
-## The Ossuarist (round 252)
+## The Ossuarist (rounds 252 and 253)
 
-Lead ball and ribcage do the work: the Great Ribcage closes round a pack or a Warden, and inside it every bounce of the Inscribed Lead finds somebody to hit. Once all in it are dead it closes
-round the next pack (round 253). Six pieces of the Stolen Lights make each held hood-light worth 6% damage. The four legendary talents of the Calling come first (three bounces more, Barbed Slivers,
-Twice Stolen, A Full Plate): without them the build deals half as much. All of its rites were tried in it and lie within 15% of each other.
+Dead Man's Odds does most of the work: bones split in two, fly faster and roll the Loaded Hand's die each time. The Sinew Knot ties a pack together, so a bone that hits one hurts them all, and Kick the Dust is for
+Wardens. All three are the set's own rites. Relic Swap, in this build until round 253, did none of its damage. The four legendary talents of the Calling come first (three bounces more, Barbed Slivers,
+Twice Stolen, A Full Plate): without them the build deals half as much.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
-| Hood | The Stolen Lights | Reaper's Mark |
-| Mantle | The Stolen Lights | The Hunger |
-| Gloves | The Stolen Lights | Frostbite |
-| Girdle | Cincture of Embers (Hallowed) | Stormlink |
-| Pendant | The Stolen Lights | Drawn Lots |
-| Seal | The `seal` piece (Hallowed) | Relentless |
-| Charm | The Stolen Lights | Marrow Wax |
-| Greaves | The Stolen Lights | Bone Choir |
-| Sling, pouch | The Stolen Lights | The Collection Plate, The Stopped Clock |
+| Hood | The Loaded Hand | Reaper's Mark |
+| Mantle | Mantle of the Crypt (Hallowed) | The Hunger |
+| Gloves | The Loaded Hand | Frostbite |
+| Girdle | The Loaded Hand | Stormlink |
+| Pendant | The Loaded Hand | Drawn Lots |
+| Seal | The Loaded Hand | Relentless |
+| Charm | The Loaded Hand | Marrow Wax |
+| Greaves | Boots of the Pallbearer (Hallowed) | Bone Choir |
+| Sling, pouch | The Loaded Hand | The Collection Plate, The Stopped Clock |
 
 - **Altar:** the powers `cruelQuiver`, `hood`, `bow` (ids in `LEGENDS`)
 - **Grafts:** Hanged Spine, Thorn Crown, Spare Ribs
-- **Rites, each with Might, Swiftness and Echo:** Relic Swap, the Inscribed Lead, the Great Ribcage
+- **Rites, each with Might, Swiftness and Echo:** Kick the Dust, the Sinew Knot, Dead Man's Odds
 - **Passives:** Lead Core, Gathering Speed, Polished Ivory, Crowded Halo
 - **Pets:** Ember Imp, Jackdaw, and for finding Tithe Cat, Ember Fox
 - Gems and Window as the Bloodsmith's.
@@ -191,11 +191,13 @@ The auto pilot at Vigil 200 against foes with forty times the health, twelve see
 
 | Class | Kills a second in build 252 | Now |
 |---|---|---|
-| Saint | 15 to 18 | 15.0 |
+| Saint | 15 to 18 | 14.3 |
 | Vesper | 21 to 23 | 16.7 |
-| Anchoress | 14 | 14.8 |
+| Anchoress | 14 | 15.7 |
 | Bloodsmith | 14 to 16 | 14.2 |
-| Ossuarist | 7 to 10 | 17.6 |
+| Ossuarist | 7 to 10 | 17.1 |
+
+Since the owner asked for it, every build uses only the rites of a set it wears (round 253), so each gets its set line and full-set line. Measured against the rites they had before, none lost strength.
 
 The Vesper's two strongest Calling talents were cut (Hamstring 70% to 40%, Killer's Fervour 60% to 35%); the Ossuarist's saved build had never learned three of its four.
 
