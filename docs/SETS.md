@@ -362,6 +362,12 @@ its own set (the Rites panel writes the second). Under about 15% the measure is 
 
 Best builds (`bestplay.cjs`, foes 40 times as tough): 13 to 19 kills a second. The five starter sets: 3.5 to 4 at XII.
 
+## Round 255: the slowest sets, and the Wardens of the deeper Strata
+
+Warden seconds at Station XX with each set's own rites and a player's talents (30 sets, 6 fights each): Stratum III 41 to 77 (before: 39 to 91), Stratum V 39 to 83 (before: 42 to 115), Stratum IV was even (35 to 75) and only gains from the same numbers. The long fights measured in round 254 had been fought without the sets' own rites.
+Nails, Bone Wall, Ember, Bough, Glass, Heartwood, Nightblade, Furnace, Anvil and Sowing hit Wardens harder (`boss6`); the six that died most often there take less damage (`guard6`). Against crowds the slowest of each class went up in `crowd6`, `deep6` or `late6`: Font, Psalter, Lantern, Glass, Blood, Heartwood, Sowing; deep down Stride (it had no line there), Dusk, Bough, Reliquary, Furnace, Ember, Chain, Bone Wall.
+One run of `play.cjs` is wrong by a quarter even with ten seeds: look at three runs before touching a set. The best builds stay level (15 to 22 kills a second).
+
 ### Set cards
 
 A tier's card now says what it does and ends in its numbers in one short line: FOES TAKE X.. DAMAGE, WARDENS X.., UP TO X.. THE DEEPER YOU GO, ..% LESS DAMAGE TAKEN. All cards together are a third shorter; none has more than seven lines.
