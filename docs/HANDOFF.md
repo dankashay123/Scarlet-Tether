@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-29, after round 252 (build 252 on `master`). Read
+Last updated 2026-12-29, after round 253 (build 253 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -32,6 +32,8 @@ is not harder for the Anchoress, and the Bloodsmith does not run ahead at Statio
 **Round 243** ("All"): the Muster (every Warden back to back, before the empty church), a second Red Orchard story (the First Tree grew from Osanne's walking stick), four sets that were slow without
 their own rites, the Vesper's near deaths deep down, and shorter texts in chapters 7 to 10. The owner has not played it yet.
 **Round 244** (the first of the polish rounds; the owner took all eight ideas: "Ideally all of them"): done are the play-through of new characters, the deep Warden fights, the two weakest sets, memory, and the side-by-side look at the art, and the dev BUILD tab puts on single parts of a build (the owner's wish).
+**Round 253** (the owner: "I want all classes to be more or less equal and balanced"): every set of all five classes measured from Station VI to XXX and in Stratum V and levelled, the best builds level, Wardens of the deeper Strata evened out for the
+two who fight with a blade, the Ossuarist played to the ending, shorter set cards, the Saint visible in the biggest crowds. Polish only again. The owner has not played it yet.
 **Round 252 added the fifth class, the Ossuarist** (id `sling`), from the owner's own document (`docs/OSSUARIST_SPEC.md`; how it was fitted to the game in `docs/OSSUARIST.md`, code notes in `CLAUDE.md` under round 252). That request lifted the
 polish-only rule for this class alone. The owner has not played it yet: expect wishes about how the throw feels, how readable the bones are in a crowd, and its strength against the others. Its sounds were checked by measurement only.
 **Round 251** (all five suggestions and a NEVER PICK list for Auto Wounds): calmer first rooms deep down, slow sets lifted in the deeper Strata, better stat rolls on deeper gear, every foe and Warden looked at facing left, dash poses. The owner has not played it yet.
@@ -1097,6 +1099,9 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 253 (build 253), all classes level:** two tables carry the sets down (`SETK.deep6`, `late6`), `DEEP_BLADE` for Wardens from Stratum II, low Stations by `SETK.low6`; the Ossuarist throws every 0.7 s, 170 px far, with three bounces, its ribcage moves on, its Calling talents are stronger
+  (its saved best build had never learned three of the four); the Vesper's Hamstring 70 to 40% and Killer's Fervour 60 to 35%. Best builds 14 to 18 kills a second (were 7 to 23). Set cards a third shorter, SET BONUSES in the GUIDE. Glows blend with `screen` and thin over the Saint. Four runs with the
+  Ossuarist from Station XV to the ending: one death in two of them, none in the other two, Wardens 7 to 63 s. Numbers in `docs/SETS.md` and `docs/BUILDS.md`.
 - **Round 252 (build 252), the Ossuarist:** a whole class. A sling throws bones that bounce from foe to foe and off stakes; the last hit leaves slivers (+3% damage each), foes with slivers leave hood-lights,
   Tithe takes the place of Zeal. 19 rites (one of them the Red Orchard's), 24 passives of its own, five sets, a starter and an orchard set with arms and looks, 11 Hallowed pieces, 7 Wounds, 2 mythic ones and one a rite, a Calling, two enchants, two pets
   (Crypt Spider, Jackdaw: any class), premium looks, its own sounds, a pilot, an echo in Those Before You, a Mirror Warden, lines in Vael, a best build. Changed from the document: the name (Stratum III is already the Ossuary Spire), hood-lights and slivers for Vigil-Motes and Splinter-Marks, stakes slow

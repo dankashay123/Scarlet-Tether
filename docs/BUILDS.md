@@ -162,9 +162,9 @@ By the score it lies level with the Saint's best build. The window of the Anchor
 
 ## The Ossuarist (round 252)
 
-Lead ball and ribcage do the work: the Great Ribcage closes round a pack or a Warden, and inside it every bounce of the Inscribed Lead finds somebody to hit. Six pieces of the Stolen Lights
-make each held hood-light worth 6% damage. The search was shorter than for the other classes (one seed a try), and the build is the weakest of the five: played by the pilot at Vigil 200 against
-foes with forty times the health it kills 9 to 10 a second, where the Saint and the Vesper do 17 to 18 and the Bloodsmith 15.
+Lead ball and ribcage do the work: the Great Ribcage closes round a pack or a Warden, and inside it every bounce of the Inscribed Lead finds somebody to hit. Once all in it are dead it closes
+round the next pack (round 253). Six pieces of the Stolen Lights make each held hood-light worth 6% damage. The four legendary talents of the Calling come first (three bounces more, Barbed Slivers,
+Twice Stolen, A Full Plate): without them the build deals half as much. All of its rites were tried in it and lie within 15% of each other.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
@@ -184,6 +184,20 @@ foes with forty times the health it kills 9 to 10 a second, where the Saint and 
 - **Passives:** Lead Core, Gathering Speed, Polished Ivory, Crowded Halo
 - **Pets:** Ember Imp, Jackdaw, and for finding Tithe Cat, Ember Fox
 - Gems and Window as the Bloodsmith's.
+
+## The five builds side by side (round 253)
+
+The auto pilot at Vigil 200 against foes with forty times the health, twelve seeds of 18 s each (`ONLYB=1 HPK=40 bestplay.cjs - 200 18 1,...,12`). One seed can be 8 or 25: judge by the mean only.
+
+| Class | Kills a second in build 252 | Now |
+|---|---|---|
+| Saint | 15 to 18 | 15.0 |
+| Vesper | 21 to 23 | 16.7 |
+| Anchoress | 14 | 14.8 |
+| Bloodsmith | 14 to 16 | 14.2 |
+| Ossuarist | 7 to 10 | 17.6 |
+
+The Vesper's two strongest Calling talents were cut (Hamstring 70% to 40%, Killer's Fervour 60% to 35%); the Ossuarist's saved build had never learned three of its four.
 
 ## Doing it again
 

@@ -320,7 +320,34 @@ at 11.6-15.5 (`ENCH=`), so enchants do not make one set run away.
 | The Red Sowing (`sowing`, Red Orchard) | seeds grow into trees that throw bones back | 6.0 | 20 | 3.9 |
 | no set | | 2.5 | 103 | |
 
+(These are the numbers of build 252; round 253 below replaces them.)
+
 (`play.cjs`, 25 to 30 s, two or three seeds; in the same runs the Hundred Nails did 1.9 and the Burning Choir 3.7 in Stratum V.) Four-piece mixes are lifted through `SETK.fourBy`; they play 4.7 to 7.6 in `setbal.cjs`.
 
 What counts as strength for this class: a bounce that finds nobody makes the bone's last fall 25% harder (past the two every bone has), so Wounds and pieces that add bounces also work against a lone Warden.
 A bone off a red tree (`pip`) never splits at a tree again.
+
+## Round 253: all classes level, also deep down
+
+The owner: "I want all classes to be more or less equal and balanced." Every set of every class was played by the pilot at Stations VI, XII, XX and XXX and in Stratum V at XVI (`play.cjs`, 3 to 4 seeds of 25 to 30 s).
+At XII they had been level for long; deeper, foes outgrew the sets that live off many small hits (1.5 to 6.5 kills a second in Stratum V). Two tables in `SETK` now carry a set down: `deep6` (full in Stratum V) and
+`late6` (full at Station XX, from XII on); the larger counts (`deepSetK`). The card says it as UP TO X.. DAMAGE THE DEEPER YOU GO.
+
+Kills a second, the mean of a class's six sets:
+
+| | VI | XII | XX | XXX | Stratum V, XVI |
+|---|---|---|---|---|---|
+| Saint | 8.7 | 7.3 | 6.3 | 4.6 | 4.1 |
+| Vesper | 11.0 | 9.0 | 6.0 | 4.5 | 4.3 |
+| Anchoress | 8.9 | 8.7 | 5.9 | 3.9 | 4.3 |
+| Bloodsmith | 7.7 | 7.8 | 6.3 | 5.5 | 4.6 |
+| Ossuarist | 8.3 | 8.6 | 6.5 | 4.2 | 4.2 |
+
+- The Ossuarist throws every 0.7 s (0.83), 170 px far (140), and a bone bounces 3 times (2), 84 px far (70): it was not damage it lacked at low Stations but foes hit.
+- Wardens (three sets a class, each Warden in its own Stratum): the two who fight with a blade took up to twice as long from Stratum III on. `DEEP_BLADE` gives them more against Wardens there.
+- Seeds differ by a third. Never judge a set by two of them.
+
+### Set cards
+
+A tier's card now says what it does and ends in its numbers in one short line: FOES TAKE X.. DAMAGE, WARDENS X.., UP TO X.. THE DEEPER YOU GO, ..% LESS DAMAGE TAKEN. All cards together are a third shorter; none has more than seven lines.
+What is true of all sets (two sets at four pieces, the first Stations) stands once in the GUIDE under SET BONUSES. A new number in `SETK` is written by the loop after `ALL_SETS`, never by hand.

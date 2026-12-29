@@ -89,6 +89,9 @@ Wounds (pictures in `wounds.mjs`): `kBounce` ONE MORE BOUNCE, `kSliver` DEEP SLI
 The Calling's plain nodes: `c_lwrist` LOOSE WRIST, `c_lweight` GOOD WEIGHT, `c_lgrave` GRAVE AIR, `c_lnames` LITANY OF NAMES; legendary ends: `c_lbounce` ONE
 BOUNCE MORE, `c_lsliver` BARBED SLIVERS, `c_ltithe` A FULL PLATE, `c_llight` TWICE STOLEN.
 
+**Round 253** (the class was the weakest at the top): `c_lbounce` gives three bounces more, 40% farther and harder; `c_lsliver` 8% a sliver; `c_ltithe` 25% more Tithe and 40% more damage while the Reckoning runs;
+`c_llight` hood-lights 60% harder, and foes with slivers take half as much again. The Great Ribcage closes round the next pack once all in it are dead. The numbers of the sets are in `docs/SETS.md`, round 253.
+
 ## Pictures the game asks for
 
 **Sheets `sling`, `sling_<skin>`** (one a set skin and premium skin, as for the other classes). Animations: `idle` 8, `run` 8, `dash` 8, `hit` 6, `die` 10 (the shared
