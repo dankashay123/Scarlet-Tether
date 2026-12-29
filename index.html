@@ -6602,9 +6602,9 @@ function gearGeo(L, S, n, pad = 10) {
 function forgeGeo(L, full = false) {
   const F = game.forge, { box, max } = gearGeo(L, F, forgeItems().length);
   // The showcase shrinks so four stat rows (sized to the text setting) stay above the odds line.
-  const C = L.card, step = Math.ceil(12 * TEXT_K) + 2, room = autoRow(L).stat.y - 14 - (C.y + 8) - 8 - 4 * step, sz = Math.max(40, Math.min(70, Math.round(C.h * 0.27), full ? 99 : room)), show = { x: C.x + 8, y: C.y + 8, w: sz, h: sz };
+  const C = L.card, step = Math.ceil(12 * TEXT_K) + 2, room = autoRow(L).stat.y - 14 - (C.y + 8) - 8 - 4 * step, sz = Math.max(40, Math.min(70, Math.round(C.h * 0.27), full ? 99 : room)), show = { x: C.x + 8, y: C.y + 8, w: sz, h: sz }, top = show.y + Math.max(show.h, Math.ceil(48 * TEXT_K)), gap = Math.max(1, Math.min(8, autoRow(L).stat.y - 4 - top - 4 * step)); // round 256: the rows move up before the last one touches the button below
   return { box, max, show, row: (i) => ({ x: box.x, y: box.y + i * FORGE_RH - F.scroll, w: box.w - 6, h: FORGE_RH - 3 }),
-    stat: (i) => ({ x: C.x + 6, y: show.y + Math.max(show.h, Math.ceil(48 * TEXT_K)) + 8 + i * step, w: C.w - 12, h: step - 1 }) }; // below the frame or the name beside it, whichever is lower
+    stat: (i) => ({ x: C.x + 6, y: top + gap + i * step, w: C.w - 12, h: step - 1 }) }; // below the frame or the name beside it, whichever is lower
 }
 // The chosen piece in an iron frame (the forge, the Enchanter, the shop). Round 207: at the forge it lies on the anvil,
 // over coals that breathe and throw sparks.
@@ -6636,19 +6636,19 @@ function renderForgeList(L, items, tab, F = game.forge, acc = '255,128,48', sub 
     rowPlate(r, sel, worn ? '255,209,85' : rgb, true);
     itemSlot({ x: r.x + 4, y: r.y + 2, w: 25, h: 25 }, it);
     const tx = r.x + 33, bw = 52;
-    T0(fitText(nm(it), r.x + r.w - bw - 8 - tx - (sel ? 12 : 0)), tx, r.y + 4, rc, { bold: sel }); // bold runs wider than measured
-    if (tab === 'ench' && it.ench) T0(fitText(`${worn ? 'WORN' : 'BAG'}: ${ENCH_BY[it.ench].name}`, r.x + r.w - bw - 8 - tx), tx, r.y + 17, ENCH_BY[it.ench].col, small);
-    else T0(`${worn ? `WORN: ${heroText(SLOT_NAME[it.slot] || it.slot.toUpperCase())}` : 'IN THE BAG'}, STATION ${ROMAN[(it.il || 1) - 1]}`, tx, r.y + 17, worn ? PAL.gold1 : PAL.stone1, small);
+    T0(fitLines(named('XNAMEAX', nm(it)), r.x + r.w - bw - 7 - tx - (sel ? 6 : 0), 1, false)[0], tx, r.y + 4, rc, { bold: sel }); // bold runs wider than measured
+    if (tab === 'ench' && it.ench) T0(fitText(named(`${worn ? 'WORN' : 'BAG'}: XNAMEAX`, ENCH_BY[it.ench].name), r.x + r.w - bw - 8 - tx), tx, r.y + 17, ENCH_BY[it.ench].col, small);
+    else { const st = `STATION ${ROMAN[(it.il || 1) - 1]}`, sl = heroText(SLOT_NAME[it.slot] || it.slot.toUpperCase()), rw = r.x + r.w - bw - 7 - tx; T0([`${worn ? `WORN: ${sl}` : 'IN THE BAG'}, ${st}`, worn ? `${sl}, ${st}` : st].find((q) => textW(caseOf(q), 1, true) <= rw) || (worn ? `WORN: ${sl}` : st), tx, r.y + 17, worn ? PAL.gold1 : PAL.stone1, small); }
     const bx = r.x + r.w - bw - 3; ctx.fillStyle = '#0a0d17'; ctx.fillRect(bx, r.y + 3, bw, r.h - 6); ctx.fillStyle = '#38415a'; ctx.fillRect(bx, r.y + r.h - 4, bw, 1);
     if (tab === 'ench') { // the enchant on it: its tier over a gem in its colour, or NONE
       const E0 = it.ench && ENCH_BY[it.ench];
-      T0(E0 ? `TIER ${(it.enchT || 1) > 1 ? 'II' : 'I'}` : 'NONE', bx + bw / 2, r.y + 2, E0 ? E0.col : PAL.stone2, { ...small, align: 'center' });
+      T0(E0 ? `TIER ${(it.enchT || 1) > 1 ? 'II' : 'I'}` : 'NONE', bx + bw / 2, r.y + 4, E0 ? E0.col : PAL.stone2, { ...small, align: 'center' });
       if (E0) ingrGem(E0.i * 3, bx + bw / 2, r.y + r.h - 9, true, E0.col, 5.5); else { ctx.fillStyle = 'rgba(120,132,156,0.3)'; ctx.fillRect(bx + bw / 2 - 6, r.y + r.h - 10, 12, 2); }
     } else if (tab === 1) { // Graven and Beatified: two diamonds each, dim when empty
-      T0('LINES', bx + bw / 2, r.y + 2, PAL.stone1, { ...small, align: 'center' });
+      T0('LINES', bx + bw / 2, r.y + 4, PAL.stone1, { ...small, align: 'center' });
       ['adv', 'adv', 'ult', 'ult'].forEach((t, k) => { const has = (it[t] || [])[k % 2]; cutGem(bx + 8 + k * 12, r.y + r.h - 10, has ? AFF_TIER[t].col : null, 3); });
     } else { // each stat's reforge quality: a gem in its colour, grey when untouched
-      T0('STATS', bx + bw / 2, r.y + 2, PAL.stone1, { ...small, align: 'center' });
+      T0('STATS', bx + bw / 2, r.y + 4, PAL.stone1, { ...small, align: 'center' });
       it.stats.forEach((st, k) => { cutGem(bx + 8 + k * 12, r.y + r.h - 10, st[2] !== undefined ? QUALITY[st[2]].col : null, 3); });
     }
   });
@@ -6661,8 +6661,8 @@ function forgeShow(L, it, full = false, hint = null) {
   inset(C.x, C.y, C.w, C.h); pieceFrame(S0, it, '255,128,48', null, true);
   let y = S0.y + 2; for (const l of wrapW(nm(it), tw).slice(0, 2)) { text(l, tx, y, RARITY[it.ri].color, { bold: true }); y += 12; }
   text(heroText(`${RARITY[it.ri].name} ${SLOT_NAME[it.slot] || it.slot.toUpperCase()}`), tx, y + 1, PAL.stone1, small); y += 11;
-  text(`STATION ${ROMAN[(it.il || 1) - 1]}, SANCTITY ${itemSanctity(it)}`, tx, y + 1, PAL.gold1, small); y += 11;
-  if (hint) { const ls = wrapW(hint, tw, true); if (y + ls.length * 10 <= Gm.stat(0).y - 2) ls.forEach((l, i) => text(l, tx, y + 2 + i * 10, PAL.stone2, small)); } // round 100: whole or not at all
+  { const a = `STATION ${ROMAN[(it.il || 1) - 1]}`, b = `SANCTITY ${itemSanctity(it)}`, one = textW(caseOf(`${a}, ${b}`), 1, true) <= tw, room = y + 24 <= S0.y + Math.max(S0.h, Math.ceil(48 * TEXT_K)); for (const l of one ? [`${a}, ${b}`] : room ? [a, b] : [b]) { text(l, tx, y + 1, PAL.gold1, small); y += 11; } } // round 256: on two lines where the card is narrow
+  if (hint) { const ls = wrapW(hint, tw, true); if (y + 2 + ls.length * Math.ceil(10 * TEXT_K) <= Gm.stat(0).y - 3) ls.forEach((l, i) => text(l, tx, y + 2 + i * 10, PAL.stone2, small)); } // round 100: whole or not at all
   return Gm;
 }
 function renderForge() {
@@ -6715,14 +6715,14 @@ function renderAffixes(L, items, it) {
   for (const r of G0.rows) {
     const q = (it[r.tier] || [])[r.j], A = AFF_TIER[r.tier], c = affixCost(it, r.tier);
     rowPlate(r, false, A.rgb, !!q);
-    text(q ? fitText(affixLine(r.tier, q), r.w - 58) : 'EMPTY', r.x + 7, r.y + Math.max(2, Math.floor((r.h - 9) / 2)), q ? A.col : PAL.stone3, small);
+    text(q ? fitText(affixLine(r.tier, q), r.w - 58) : 'EMPTY', r.x + 7, r.y + Math.max(3, Math.floor((r.h - 9) / 2)), q ? A.col : PAL.stone3, small);
     if (q || r.j === 0 || (it[r.tier] || []).length >= r.j) invButton(r.btn, q ? 'RECUT' : 'CUT', r.tier === 'ult' ? PAL.crimson3 : PAL.violet2 || PAL.crimson3, canPay(c));
   }
   const fy = Math.min(G0.foot, C.y + C.h - 22);
-  if (SPR.loot.anims.rtear) sprC('loot', 'rtear', 0, C.x + 12, fy + 7);
+  if (SPR.loot.anims.rtear) sprC('loot', 'rtear', 0, C.x + 12, fy + 10);
   text(`${tears()} RELIQUARY TEAR${tears() === 1 ? '' : 'S'}`, C.x + 22, fy + 1, AFF_TIER.ult.col, small);
   invButton(affixListBtn(L), 'ALL LINES', PAL.stone4, true);
-  text(fitText('BEATIFIED LINES NEVER DROP. TEARS COME FROM THE WEEPING RELIQUARY AND DEEP WARDENS.', C.w - 12, 'BEATIFIED LINES NEVER DROP.'), C.x + 6, fy + 12, PAL.stone2, small);
+  text(fitText('BEATIFIED LINES NEVER DROP. TEARS COME FROM THE WEEPING RELIQUARY AND DEEP WARDENS.', C.w - 28, 'BEATIFIED LINES NEVER DROP.'), C.x + 22, fy + 12, PAL.stone2, small);
 }
 const affixListBtn = (L) => { const C = L.card, fy = Math.min(affixGeo(L).foot, C.y + C.h - 22); return { x: C.x + C.w - 66, y: fy - 3, w: 60, h: 14 }; };
 // Every Graven and Beatified line this class can roll, with its range (round 72).
@@ -6910,7 +6910,7 @@ const enchWorn = (id) => { for (const sl of SLOT_ORDER) { const it = SAVE.equip 
 function enchGeo(L) {
   const box = { x: L.list.x, y: L.list.y + 16, w: L.list.w, h: L.y0 + L.ph - 22 - (L.list.y + 16) };
   const max = Math.max(0, myEnch().length * ENCH_RH - box.h), N = game.ench; N.scroll = Math.max(0, Math.min(max, N.scroll || 0));
-  const C = L.card, sz = Math.max(58, Math.min(76, Math.round(C.h * 0.3))), show = { x: C.x + 8, y: C.y + 8, w: sz, h: sz };
+  const C = L.card, sz = Math.max(46, Math.min(76, Math.round(C.h * 0.3), L.btnB.y - 53 - 24 - Math.ceil(30 * TEXT_K) - 10 - (C.y + 8))), show = { x: C.x + 8, y: C.y + 8, w: sz, h: sz };
   return { box, max, show, row: (i) => ({ x: box.x, y: box.y + i * ENCH_RH - N.scroll, w: box.w - 6, h: ENCH_RH - 3 }),
     tier: (k) => ({ x: C.x + C.w - 8 - (2 - k) * 46, y: show.y + show.h + 10, w: 44, h: 14 }), remove: { x: L.btnA.x, y: L.btnA.y, w: L.btnA.w, h: L.btnA.h }, go: L.btnB };
 }
@@ -6999,7 +6999,7 @@ function renderEnchant() {
       T0(ready ? 'READY TO ENCHANT' : n === 2 ? fitText(`NEEDS ${ingName(i * 3 + have.indexOf(false))}`, r.x + r.w - bw - 8 - tx, '2/3 INGREDIENTS') : `${Q.rare ? 'RARE, ' : ''}${n}/3 INGREDIENTS`, tx, r.y + 17, ready ? PAL.flame1 : Q.rare ? '#c99cf0' : PAL.stone2, small);
       // The badge: its three ingredients.
       const bx = r.x + r.w - bw - 3; ctx.fillStyle = '#0a0d17'; ctx.fillRect(bx, r.y + 3, bw, r.h - 6); ctx.fillStyle = '#38415a'; ctx.fillRect(bx, r.y + r.h - 4, bw, 1);
-      T0('NEEDS', bx + bw / 2, r.y + 2, PAL.stone1, { ...small, align: 'center' });
+      T0('NEEDS', bx + bw / 2, r.y + 4, PAL.stone1, { ...small, align: 'center' });
       for (let k = 0; k < 3; k++) ingrGem(i * 3 + k, bx + 9 + k * 17, r.y + r.h - 9, have[k], Q.col, 5.5);
     });
     ctx.restore();
@@ -7021,7 +7021,7 @@ function renderEnchant() {
   [0, 1].forEach((k) => { const b = Gm.tier(k); tabPlate(b, N.tier === k); text(`TIER ${k ? 'II' : 'I'}`, b.x + b.w / 2, b.y + 3, N.tier === k ? TAB_INK : PAL.cloth1, { ...small, align: 'center' }); });
   let y = ty0 + 20; const ys = enchChip(L, 0).y, eL = wrapW(enchTxt(E, N.tier + 1), C.w - 16, true), eS = Math.max(8, Math.min(10, Math.floor((ys - y) / eL.length))); if (eS < 10) y -= 2;
   for (const l of eL) { text(l, C.x + 8, y, PAL.cloth0, small); y += eS; }
-  { const o = enchOn(E.id)[0], say = o && o !== it ? named('IT IS ON XNAMEAX.', nm(o)) : N.tier ? 'ENCHANT THE SAME PIECE AGAIN TO REACH TIER II.' : E.rare ? RELIC_LINE : ''; if (say) { y += 2; const ls = wrapW(say, C.w - 16, true); if (y + (ls.length - 1) * 10 <= ys - 10) for (const l of ls) { text(l, C.x + 8, y, o && o !== it ? PAL.gold1 : PAL.stone1, small); y += 10; } } }
+  { const o = enchOn(E.id)[0], say = o && o !== it ? named('IT IS ON XNAMEAX.', nm(o)) : N.tier && lvl < 2 ? 'ENCHANT THE SAME PIECE AGAIN TO REACH TIER II.' : E.rare ? RELIC_LINE : ''; if (say) { y += 2; const ls = wrapW(say, C.w - 16, true); if (y + (ls.length - 1) * 10 <= ys - 10) for (const l of ls) { text(l, C.x + 8, y, o && o !== it ? PAL.gold1 : PAL.stone1, small); y += 10; } } }
   // The ingredients: a line each with its name; a missing one says TRADE (a tap on any of them opens the trade).
   for (let k = 0; k < 3; k++) { const i = N.sel * 3 + k, n = ingrs()[i], r = enchChip(L, k), ty = r.y + 4; ctx.fillStyle = k % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(4,7,13,0.6)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.fillStyle = n ? `rgb(${rgb})` : 'rgb(150,34,44)'; ctx.fillRect(r.x, r.y, 2, r.h);
     if (SPR.loot.anims.ingr) { ctx.save(); ctx.translate(r.x + 11, r.y + 8); ctx.scale(0.75, 0.75); sprC('loot', 'ingr', i, 0, 0, { alpha: n ? 1 : 0.65 }); ctx.restore(); }
