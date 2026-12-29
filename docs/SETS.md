@@ -362,6 +362,10 @@ its own set (the Rites panel writes the second). Under about 15% the measure is 
 
 Best builds (`bestplay.cjs`, foes 40 times as tough): 13 to 19 kills a second. The five starter sets: 3.5 to 4 at XII.
 
+## Round 257: Nightblade and Nails in Stratum V
+
+Both still died about once a Warden fight there. `deepGuard` is 0.53 (Nightblade) and 0.52 (Nails), `boss6` of Nails 5.8: 16 fights each at Station XX in Stratum V give 0.45 and 0.5 deaths, 59 and 65 s a Warden.
+
 ## Round 256: the sets that died most in Stratum V
 
 Deep down nearly every Warden's blow is at the limit one blow may take (`WARDEN_BLOW`), so less damage taken alone hardly helped. `SETK.deepGuard[id]` (six pieces: Glass, Nightblade, Nails, Bough, Confessor, Dice, Lights) lowers both what is taken and that limit, from Stratum III on, full in V. Deaths a Warden fight at Station XX in Stratum V (8 fights): Nails 1.0, Nightblade 1.1, Bough and Confessor 0.8, Dice and Lights 0.5, Glass 0.4. Nails also hits Wardens a little harder (`boss6` 4.9).
