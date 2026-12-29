@@ -362,6 +362,11 @@ its own set (the Rites panel writes the second). Under about 15% the measure is 
 
 Best builds (`bestplay.cjs`, foes 40 times as tough): 13 to 19 kills a second. The five starter sets: 3.5 to 4 at XII.
 
+## Round 256: the sets that died most in Stratum V
+
+Deep down nearly every Warden's blow is at the limit one blow may take (`WARDEN_BLOW`), so less damage taken alone hardly helped. `SETK.deepGuard[id]` (six pieces: Glass, Nightblade, Nails, Bough, Confessor, Dice, Lights) lowers both what is taken and that limit, from Stratum III on, full in V. Deaths a Warden fight at Station XX in Stratum V (8 fights): Nails 1.0, Nightblade 1.1, Bough and Confessor 0.8, Dice and Lights 0.5, Glass 0.4. Nails also hits Wardens a little harder (`boss6` 4.9).
+`HOW=1 play.cjs` lists what took the health in the Warden fights.
+
 ## Round 255: the slowest sets, and the Wardens of the deeper Strata
 
 Warden seconds at Station XX with each set's own rites and a player's talents (30 sets, 6 fights each): Stratum III 41 to 77 (before: 39 to 91), Stratum V 39 to 83 (before: 42 to 115), Stratum IV was even (35 to 75) and only gains from the same numbers. The long fights measured in round 254 had been fought without the sets' own rites.

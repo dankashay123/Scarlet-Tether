@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '255';
+const BUILD = '256';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,12 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '256': [
+    'QUESTS HAVE MARKS IN DESCENTS TOO: ON THE MAP AND THE MINIMAP. TAP A QUEST IN THE MAP\'S LIST TO SEE ONLY ITS MARKS.',
+    'WARDENS OF THE FIRST STRATUM LAST LONGER AGAINST STRONG BUILDS FROM STATION IV ON.',
+    'GLASS, NIGHTBLADE, NAILS, BOUGH, CONFESSOR, DICE AND LIGHTS TAKE LESS DAMAGE FROM STRATUM III DOWN, MOST OF ALL IN STRATUM V.',
+    'THE FORGE, THE ENCHANTER, THE SHOP AND PELL\'S STALL FIT SMALL PHONES.',
+    'CANDLES, SNOW AND ASH NO LONGER LIE IN FRONT OF THINGS YOU CAN USE IN THE OPEN WORLD.'],
   '255': [
     'QUESTS HAVE MARKS IN THE OPEN WORLD: ON THE MAP, THE MINIMAP AND THE TRAVEL MAP. RED MEANS A FIGHT, A BLUE ? MEANS HAND IT IN.',
     'OPEN THE MAP IN A REGION AND TAP A QUEST IN THE LIST TO SEE ONLY ITS MARKS AND ITS GOAL.',
@@ -2039,12 +2045,12 @@ function makeRegion(id) {
   }
   // Round 255: what is only there to fill the ground keeps away from a door, from people and from whatever can be used, and
   // no two of a kind that people would never set side by side (lamps, ropes, anchors) stand together.
-  { const LOOSE = /^(boulder|gorse|thorn|menhir|cairn|drywall|post|reeds|willow|chartree|woodpile|hay|haycock|stook|dory|coil|barrels|netheap|anchor|lamp|loft|bollard|creels|boat|stack)$/, APART = { lamp: 104, coil: 72, anchor: 190, barrels: 58, menhir: 90, netheap: 90, dory: 90 }, door = marks.find((m) => m.kind === 'door'), had = {}, out = new Set();
+  { const LOOSE = /^(boulder|gorse|thorn|menhir|cairn|drywall|post|reeds|willow|chartree|woodpile|hay|haycock|stook|dory|coil|barrels|netheap|anchor|lamp|loft|bollard|creels|boat|stack|snow_heap|ash_heap|flotsam|sledge|ashcart|candles_step|vigil)$/, APART = { lamp: 104, coil: 72, anchor: 190, barrels: 58, menhir: 90, netheap: 90, dory: 90 }, door = marks.find((m) => m.kind === 'door'), had = {}, out = new Set();
     for (const p of props) { if (p.keep || !LOOSE.test(p.anim)) { if (APART[p.anim]) (had[p.anim] = had[p.anim] || []).push(p); continue; } const f = frameOf(p.sheet, p.anim, p.frame || 0), hw = f.w * 0.42, th = f.h > 26, inFront = (x, y, d, r) => p.y - y > 2 && p.y - y < d && Math.abs(p.x - x) < Math.max(r, hw);
       const gone = (door && inFront(door.x, door.y, 118, 80)) || (th && interact.some((i) => inFront(i.x, i.y, 48, 16))) || npcs.some((n) => Math.hypot(p.x - n.x, (p.y - n.y) * 1.4) < 26 || (th && inFront(n.x, n.y, 44, 14))) || (APART[p.anim] && (had[p.anim] || []).some((q) => Math.hypot(q.x - p.x, (q.y - p.y) * 1.2) < APART[p.anim]));
       if (gone) out.add(p); else if (APART[p.anim]) (had[p.anim] = had[p.anim] || []).push(p); }
     for (const p of props) if (p.anim === 'way' && p.sheet === 'camp' && props.some((q) => q !== p && q.keep && !out.has(q) && Math.hypot(q.x - p.x, q.y - p.y) < 56)) out.add(p); // a way mark right beside a landmark's own piece says nothing
-    for (const p of out) { for (const [x, y] of p.tiles || []) if (!baseSolid[y * w + x]) solid[y][x] = false; if (p.anim === 'lamp' || p.anim === 'loft') for (let i = lights.length - 1; i >= 0; i--) if (lights[i].gy === p.y && Math.abs(lights[i].x - p.x) < 40) lights.splice(i, 1); props.splice(props.indexOf(p), 1); } }
+    for (const p of out) { for (const [x, y] of p.tiles || []) if (!baseSolid[y * w + x]) solid[y][x] = false; if (/^(lamp|loft|vigil|candles_step)$/.test(p.anim)) for (let i = lights.length - 1; i >= 0; i--) if (lights[i].gy === p.y && Math.abs(lights[i].x - p.x) < 40) lights.splice(i, 1); props.splice(props.indexOf(p), 1); } }
   clearWays(w, h, baseSolid, solid, props, start.cx, start.cy); // round 206
   // Round 203: what stands on open ground has pressed it down: bare dark earth round the foot, grass grown up against it.
   { const FREE = /^(loft|crane|customs|deadhouse|ropewalk|hull|cradle|lamp|dory|post|reeds|willow|punt|boat|sunkhouse|stilthouse|lily|sheep|campfire|scum)$/; for (const p of props) { if (FREE.test(p.anim) || wet.has(`${Math.floor(p.x / TILE)},${Math.floor(p.y / TILE)}`)) continue; const f = frameOf(p.sheet, p.anim, p.frame || 0), ax = f.ax ?? f.w / 2, mid = p.x + (p.flip ? ax - f.w / 2 : f.w / 2 - ax), tree = /thorn|chartree|gibbet|scarecrow/.test(p.anim), a = tree ? 11 : f.w * 0.5 + 3, b = tree ? 5 : Math.min(9, 4 + f.w * 0.05); rc.fillStyle = salt ? 'rgba(60,40,40,0.30)' : 'rgba(18,12,16,0.38)'; const x0 = Math.round(tree ? p.x : mid), y0 = Math.round(p.y) - 1;

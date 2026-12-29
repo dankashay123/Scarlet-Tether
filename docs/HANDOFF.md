@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-29, after round 255 (build 255 on `master`). Read
+Last updated 2026-12-29, after round 256 (build 256 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -32,6 +32,7 @@ is not harder for the Anchoress, and the Bloodsmith does not run ahead at Statio
 **Round 243** ("All"): the Muster (every Warden back to back, before the empty church), a second Red Orchard story (the First Tree grew from Osanne's walking stick), four sets that were slow without
 their own rites, the Vesper's near deaths deep down, and shorter texts in chapters 7 to 10. The owner has not played it yet.
 **Round 244** (the first of the polish rounds; the owner took all eight ideas: "Ideally all of them"): done are the play-through of new characters, the deep Warden fights, the two weakest sets, memory, and the side-by-side look at the art, and the dev BUILD tab puts on single parts of a build (the owner's wish).
+**Round 256** ("All"): quests have the same marks and tap-to-pick list inside descents as in the regions, Wardens of Stratum I hold out longer against strong builds, the seven sets that died most in Stratum V take less there, the forge, Enchanter, shop and stall fit the smallest phone, and season pieces no longer lie before use spots.
 **Round 255** (all five suggestions and a wish: "objective markers on the map for quests in the different regions"): quests have marks on the regions' maps, minimaps and the travel map, the regions are tidied like Vael, slow sets are lifted in crowds and against the Wardens of the deeper Strata, and the
 level-up, chapter and Muster cards fit the smallest phone. The owner has not played it yet.
 **Round 254** (all five suggestions and two wishes sent meanwhile): each set's own rites are its best, Relic Swap is worth picking, the open world keeps up with the strongest characters, the rest of Vael is as tidy as the gate court, the dev BUILD page can fit a build to the
@@ -1103,6 +1104,8 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 256 (build 256):** (1) `downGoals`: goals of quests on a descent's map, minimap edge and legend, for every kind of quest, seams, the Leechwife, other Saints and the chapters' dungeons; never for a hidden pack. (2) `wardenFirm`: with a full set, its rites and talents a Warden of Stratum I fell in 6 to 18 s at Station IX, 10 to 18 s at XII and 13 to 36 s at XVI; now 10 to 20 s at VIII, 18 to 31 s at XII and 38 to 57 s at XX.
+  Plain gear is as slow as before (one to three minutes from IX on). (3) `SETK.deepGuard`: deaths a Warden fight in Stratum V fell from 1.8 to 1.0 (Nails), 0.8 (Bough) and 0.4 (Glass), from 1.5 to 0.8 (Confessor), 1.8 to 1.1 (Nightblade), 1.3 to 0.5 (Lights), 1.0 to 0.5 (Dice). (4) Service pages at 667x375, normal and large text. (5) All six regions photographed in the four seasons: calm; only season pieces before use spots had to go.
 - **Round 255 (build 255):** (1) The owner: "please also add objective markers on the map for quests in the different regions": `regionGoals`, `regionQuests` (map, minimap edge, legend with a tap to pick one, travel map), checked by `round255.cjs` for every quest and chapter step. (2) Warden fights at XX in Strata III to V measured with own rites and talents: only a few sets were slow, those were lifted; the Wardens
   themselves are unchanged. (3) The slowest sets of each class lifted (`docs/SETS.md`). (4) Result screens at 667x375: the Saint level summary lists six rows, the chapter card is as tall as its text, the Muster's last line (what is found only there) had been left out, a Wound card that completes a Suture drew its rank marks over its text. (5) Regions: loose pieces before doors, people and use spots are taken away, Tarmouth's lamps and ropes thinned.
   Seen but left alone: with a full set and all talents a Warden of Stratum I falls in 10 to 20 s at Station XII.
