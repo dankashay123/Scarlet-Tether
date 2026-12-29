@@ -3783,7 +3783,7 @@ const SETK = { crowdedShards: 0.5, splinterK: 0.6, choirHp: 3, choirHp6: 1.5, ch
   guard6: { stride: 0.7, thorn: 0.5, gaol: 0.72, bell: 0.6, road: 0.8, vein: 0.45, reliquary: 0.62, furnace: 0.75, redchain: 0.75, font: 0.75, confessor: 0.72, choir: 0.45, iron: 0.5, alms: 0.85, glass: 0.35, psalter: 0.4, lantern: 0.48, bough: 0.6, pruning: 0.55, hive: 0.7, heartwood: 0.75, stakes: 0.6, lights: 0.7, bonewall: 0.55, rattle: 0.42, dice: 0.7, sowing: 0.5, nails: 0.72 },
   // Round 105: the same at four pieces, so 4+2 mixes take about as much damage as each other (setbal.cjs at Station XII).
   guard4: { thorn: 0.85, choir: 0.55, confessor: 0.75, font: 0.8, iron: 0.7, alms: 0.7, gaol: 0.88, bell: 0.7, reliquary: 0.72, glass: 0.6, psalter: 0.42, lantern: 0.45, rattle: 0.8, stakes: 0.85, sowing: 0.8 } };
-const WARDEN = { hp: 2500, hpK: 1.8, dmgK: 1.6, enrage: 100, items: 2, burst: 0.08, over: 0.35, firm: 0.7, overFirm: 0.1 };
+const WARDEN = { hp: 2500, hpK: 1.8, dmgK: 1.6, enrage: 100, items: 2, burst: 0.08, over: 0.35, firm: 0.7, overFirm: 0.1, least: 0.1 };
 // Gear per kill, before the Station's multiplier. Kept low: progress should take farming.
 const DROP = { kill: 0.003, rare: 0.1, elite: 0.5 }; // hp: the average MON Warden
 // Built on first use: A() and the monster table come later in the file.
@@ -4081,10 +4081,13 @@ function lastOk(e) { const R0 = game.run; if (!e.boss || e !== game.warden || e.
 // health in a second it feels only `over`; a Saint well above what the Station asks for is held back less (the square of how far). Not in the yard.
 // Round 256: in Stratum I a full set with talents still killed one in 7 to 18 seconds from Station VIII on, while plain gear needs one to three minutes.
 // From Station IV to VIII the share a second goes down by `firm` and what goes past it counts less (`overFirm`): only who is that strong notices.
-const wardenFirm = (e) => { const R0 = game.run; return !R0 || R0.story != null || R0.region || R0.hall || R0.vigil || e.world || runDeep() > 1 ? 0 : ramp(2, 7, R0.diff); };
+const wardenPlain = (e) => { const R0 = game.run; return !!R0 && R0.story == null && !R0.region && !R0.hall && !R0.vigil && !e.world && (runDeep() > 1 || R0.diff > 2); };
+const wardenFirm = (e) => !wardenPlain(e) || runDeep() > 2 ? 0 : runDeep() > 1 ? 0.85 : ramp(2, 7, game.run.diff); // round 257: Stratum II as well, from its first Station
 function wardenFeels(e, dmg) {
   if (game.yard || tut.on || e.last || !(dmg > 0)) return dmg; if (e.burstK == null) e.burstK = game.run && (game.run.region || game.run.story != null) ? 1 : Math.max(1, (playerSanctity() / stationNeed(game.run ? game.run.diff : 0, runDeep())) ** 2);
-  const F0 = wardenFirm(e), max = e.maxHp * WARDEN.burst * (1 - WARDEN.firm * F0) * Math.pow(e.burstK, 1 - F0 / 2), late = game.run && game.run.story >= 5; /* round 248: in the late chapters what is not used is kept for a second blow, or sets that hit seldom and hard were twice as slow there */ e.feltV = Math.min(max * (late ? 2.2 : 1), (e.feltV ?? max) + (game.time - (e.feltT ?? game.time)) * max); e.feltT = game.time; const d = Math.min(dmg, e.feltV); e.feltV -= d; return d + (dmg - d) * (game.run && game.run.story != null ? 0.01 : e.world && !e.hunter ? 0.04 : WARDEN.over + (WARDEN.overFirm - WARDEN.over) * F0); /* round 254: a world boss lasts about ten seconds even against the strongest build */ // a chapter's Warden is met far stronger than it: it still gets to say its lines
+  const F0 = wardenFirm(e), max = e.maxHp * WARDEN.burst * (1 - WARDEN.firm * F0) * Math.pow(e.burstK, 1 - F0 / 2), late = game.run && game.run.story >= 5; /* round 248: in the late chapters what is not used is kept for a second blow, or sets that hit seldom and hard were twice as slow there */ e.feltV = Math.min(max * (late ? 2.2 : 1), (e.feltV ?? max) + (game.time - (e.feltT ?? game.time)) * max); e.feltT = game.time; const d = Math.min(dmg, e.feltV); e.feltV -= d; const got = d + (dmg - d) * (game.run && game.run.story != null ? 0.01 : e.world && !e.hunter ? 0.04 : WARDEN.over + (WARDEN.overFirm - WARDEN.over) * F0); /* round 254: a world boss lasts about ten seconds even against the strongest build */ /* a chapter's Warden is met far stronger than it: it still gets to say its lines */ if (!wardenPlain(e)) return got;
+  // Round 257: and whoever is far above the Station (a new Stratum begins below what they wear) still needs about ten seconds.
+  const top = e.maxHp * WARDEN.least; e.leastV = Math.min(top, (e.leastV ?? top) + (game.time - (e.leastT ?? game.time)) * top); e.leastT = game.time; const g = Math.min(got, e.leastV); e.leastV -= g; return g;
 }
 function lastTake(e, dmg) {
   dmg = wardenFeels(e, dmg);
