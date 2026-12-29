@@ -16,6 +16,7 @@ const START = {
   saint: { sets: 'nails', rites: ['storm', 'nailring', 'volley'], call: ['c_sdraw', 'c_sfletch', 'c_svigil', 'c_spsalm', 'c_szeal'] },
   mendicant: { sets: 'iron', rites: ['nailburst', 'shards', 'hundredblows'], call: ['c_marm', 'c_mheft', 'c_mgrit', 'c_mtread', 'c_mzeal'] },
   smith: { sets: 'furnace', rites: ['dropham', 'spikenova', 'forgeheart'], call: ['c_barm', 'c_bheft', 'c_bscar', 'c_bbreath', 'c_bhammer'] }, // round 232: HPAT=0.4 is the share of health they are held at
+  sling: { sets: 'stakes', rites: ['vault', 'leadshot', 'fourposts'], call: ['c_lwrist', 'c_lweight', 'c_lgrave', 'c_lnames', 'c_lbounce'] },
   anchoress: { sets: 'glass', rites: ['shrapnel', 'splinter', 'hundredshards'], call: ['c_afacet', 'c_ahone', 'c_aveil', 'c_alitany', 'c_apierce'] },
 }[HERO];
 const score = (r) => 0.5 * Math.log(r.out) + 0.5 * Math.log(r.dps) - 0.33 * Math.log(4 + r.lost);

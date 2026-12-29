@@ -26,6 +26,8 @@ const RITES = HERO === 'anchoress'
   ? { none: ['smite', 'hook', 'tolling'], iron: ['nailburst', 'shards', 'hundredblows'], road: ['charge', 'vow', 'pyre'], alms: ['smite', 'wellspring', 'deluge'], gaol: ['shackleblow', 'chainsweep', 'verdict'], bell: ['cinderslam', 'toll', 'tolling'] }
   : HERO === 'smith'
   ? { none: ['effigy', 'bleedout', 'openfurnace'], cinder: ['dropham', 'lance', 'hunger'], anvil: ['anvilrush', 'carapace', 'ironshrine'], vein: ['boilstride', 'saws', 'monsoon'], furnace: ['redrush', 'spikenova', 'forgeheart'], redchain: ['redhook', 'leash', 'nailfield'] }
+  : HERO === 'sling'
+  ? { none: ['vault', 'jawbone', 'brokenseal'], stakes: ['vault', 'leadshot', 'fourposts'], lights: ['seals', 'glassfan', 'glassfall'], bonewall: ['palisade', 'skullburst', 'ribdome'], rattle: ['spurs', 'vents', 'collection'], dice: ['bonedust', 'bolas', 'deadodds'] }
   : { none: ['water', 'chain', 'rain'], nails: ['storm', 'nailring', 'volley'], stride: ['step', 'ward', 'pilgrim'], font: ['water', 'asperse', 'font'], confessor: ['brand', 'chain', 'greatpen'], choir: ['hymn', 'censer', 'rain'] };
 const SETS = Object.keys(RITES).filter((k) => k !== 'none');
 const BUILDS = [['none', null, null], ...SETS.map((k) => [k, k, null]), ...SETS.map((k, i) => [`${k}4+${SETS[(i + 2) % SETS.length]}2`, k, SETS[(i + 2) % SETS.length]])];
@@ -57,7 +59,7 @@ const BUILDS = [['none', null, null], ...SETS.map((k) => [k, k, null]), ...SETS.
         for (const sl of ['bow', 'quiver']) HS.SAVE.equip[sl] = HS.armsItem(main, sl, il);
       }
       // Each build casts its own set's rites (the braces were missing before round 50, so every build cast the none rites).
-      const r = R[main || 'none']; HS.SAVE.lvl = window.__LVL || 60; HS.SAVE.hero = HERO; HS.SAVE[HERO === 'mendicant' ? 'mrites' : HERO === 'anchoress' ? 'arites' : HERO === 'smith' ? 'srites' : 'rites'] = { m1: r[0], m2: r[1], pen: r[2] };
+      const r = R[main || 'none']; HS.SAVE.lvl = window.__LVL || 60; HS.SAVE.hero = HERO; HS.SAVE[HERO === 'mendicant' ? 'mrites' : HERO === 'anchoress' ? 'arites' : HERO === 'smith' ? 'srites' : HERO === 'sling' ? 'lrites' : 'rites'] = { m1: r[0], m2: r[1], pen: r[2] };
       slots.forEach((sl, i) => { if (ENCH[i]) { HS.SAVE.equip[sl].ench = ENCH[i]; HS.SAVE.equip[sl].enchT = ENCHT; } });
       HS.SAVE.rubrics = []; HS.SAVE.rsock = {}; for (const rid of r) { HS.SAVE.rsock[rid] = []; (window.__RUB || []).forEach((k, j) => { const u = `b${rid}${k}`; HS.SAVE.rubrics.push({ u, r: rid, k, t: 3 }); HS.SAVE.rsock[rid][j] = u; }); } HS.rubBuild();
       HS.SAVE.gems = [0, 1, 2, 3].map((c) => ({ u: `g${c}`, c, r: 4, s: GEMS.filter((k) => HS.GEM_STATS[k].c === c).map((k) => [k, GEMQ]) })); HS.SAVE.gsock = HS.SAVE.gems.map((q) => q.u); HS.game.nextDiff = st - 1; HS.game.nextStratum = window.__STR || 1; HS.game.nextOmens = []; HS.newRun(); HS.tut.on = false; HS.game.stigAt = 1e9; HS.game.run.wounds = WOUNDS; HS.applyGear(true);

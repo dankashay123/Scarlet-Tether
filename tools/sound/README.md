@@ -11,7 +11,8 @@ Every sound effect and every piece of music in the game is made here.
 | `pieces.py` | the other twelve pieces (round 207): Vael and its choir, the strata, the regions, the Wardens |
 | `music.py` | `music_fen`, `music_ossuary`, `music_warden_ossuary`, `amb_rain`, `amb_embers` |
 | `smith.py` | Round 232: the Bloodsmith's 22 sounds (`far='smith'`: they go into `smith.pack`, which loads only for that class) |
-| `build.py` | Builds `assets/audio/core.pack`, `near.pack`, `far.pack`, `skin.pack`, `smith.pack` and `sounds.json` |
+| `sling.py` | Round 252: the Ossuarist's 30 sounds (`far='sling'`: `sling.pack`, only for that class) |
+| `build.py` | Builds `assets/audio/core.pack`, `near.pack`, `far.pack`, `skin.pack`, `smith.pack`, `sling.pack` and `sounds.json` |
 | `look.py` | Pictures and numbers of any sounds (level, length, clicks at the ends, how much a phone's speaker loses) |
 
 ## Building
@@ -34,7 +35,9 @@ Then, with ffmpeg, numpy, scipy and soundfile:
 export SOUND_LIB=/path/to/that/folder BUILD_DIR=/path/for/finished/takes
 python tools/sound/build.py               # everything (about half a minute on four cores)
 python tools/sound/build.py roar_* tap    # only these, then the packs
+python tools/sound/build.py --part=sling  # round 252: the sounds of sling.py and sling.pack alone (or smith); needs only the first library, every other pack stays as it is
 python tools/sound/look.py out.png roar_organist thunk
+python tools/sound/look.py out.png --part=sling
 python tools/sound/music.py fen           # one piece of music
 ```
 

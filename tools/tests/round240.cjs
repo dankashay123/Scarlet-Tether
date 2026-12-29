@@ -17,7 +17,7 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
     await wait(700); const n = ph === 1 ? 9 : 9; for (let i = 0; i < n; i++) { await p.waitForFunction((t) => game.time - T0 >= t, 0.7 + i * 0.5, { timeout: 20000 }); if (process.env.WALK) await ev((i) => { Object.assign(input, { mx: Math.cos(i * 0.7), my: Math.sin(i * 0.7) }); }, i); await shot(`${id}-${ph}-${i}`); } await wait(1500);
     console.log(id, 'phase', ph + 1, 'type', await ev(() => EE.atk && EE.atk.type), 'standing still is hit by', JSON.stringify(await ev(() => HURT)), 'left on the floor', await ev(() => hazards.length)); await ev(() => { hazards = []; shots = []; });
   }
-  const LIST = { saint: 'rites', mendicant: 'mrites', anchoress: 'arites', smith: 'srites' }, HS4 = ['saint', 'mendicant', 'anchoress', 'smith'].filter((h) => !IDS.length || IDS.includes(h));
+  const LIST = { saint: 'rites', mendicant: 'mrites', anchoress: 'arites', smith: 'srites', sling: 'lrites' }, HS4 = ['saint', 'mendicant', 'anchoress', 'smith', 'sling'].filter((h) => !IDS.length || IDS.includes(h));
   if (PARTS.includes('rites')) for (const hero of HS4) for (const full of process.env.FULL ? [1] : [0, 1]) {
     await ev(([hero, full, LIST]) => { persist = () => {}; SAVE.hero = hero; SAVE.riteGot = { [ORCH_RITE[hero]]: 1 }; const id = ORCH_RITE[hero], set = RITE_BY[id].set, slot = riteList('m1').some((r) => r.id === id) ? 'm1' : 'm2'; SAVE[LIST[hero]] = { [slot]: id }; for (const sl of SLOT_ORDER) SAVE.equip[sl] = makeItem(sl, 2, 'X', undefined, 12);
       if (full) { for (const sl of VSETS[set].slots) { const it = makeItem(sl, 4, 'X', undefined, 12); it.set = set; SAVE.equip[sl] = it; } for (const sl of ['bow', 'quiver']) SAVE.equip[sl] = armsItem(set, sl, 12); }

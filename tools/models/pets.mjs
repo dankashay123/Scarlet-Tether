@@ -21,6 +21,7 @@ const WORN = {
   tithecat: { n: [23, 20], h: [25, 1], m: [[10, 21], [18, 20], [18, 27], [10, 28]] }, cherub: { n: [18, 17], h: [18, -1], w: 3 }, glassmoth: { n: [18, 15], h: [18, 1], w: 2.4 }, rosemoth: { n: [18, 15], h: [18, 1], w: 2.4 },
   hart: { n: [23, 19], h: [25, -2], w: 2.6, m: [[8, 19], [18, 18], [18, 25], [8, 25]] }, adder: { n: [21.6, 15], h: [24, 3], w: 2.4, m: [[8, 24], [12, 20], [20, 20], [23, 25], [15, 28]] }, lantbat: { n: [18, 17], h: [18, 2], w: 2.8 }, beetle: { n: [25, 24], h: [28, 14], w: 2, m: null },
   cindernewt: { n: [23.6, 25], h: [27, 14], w: 2.6, m: [[9, 23], [18, 20.6], [19, 28], [10, 29]] }, nailhog: { n: [23.4, 26.6], h: [27, 15], w: 2.6, m: [[8, 26], [13, 24], [18, 25], [17, 30], [9, 30]] },
+  cryptspider: { n: [21.6, 26], h: [25, 17.6], w: 2.2, m: [[14, 21.6], [17, 19.6], [21, 20.6], [20, 26], [14, 27]] }, jackdaw: { n: [22, 21], h: [25, 7], m: [[11, 15], [20, 12], [20, 18], [12, 19]] },
 };
 function dress(F, b, P) {
   const A = WORN[CUR]; if (!A || !STAGE) return; const [hx, hy] = P.h || [0, 0], y0 = b, k = P.on ? 0.5 : 0, w = A.w ?? 3.2, [nx, ny] = [A.n[0] + hx * k, A.n[1] + y0 + hy * k];
@@ -137,10 +138,23 @@ P.nailhog = four((F, s, b, i, Q) => { const B = mat('wood', 2, 3, 5, 7), I = mat
   F.piece(poly([[6, 29], [8, 24], [14, 20.6], [21, 21.6], [25, 26], [22, 31], [9, 31.4]], { r: 1.2 }), B, { bev: 5 }); F.piece(poly([[10, 30.6], [23, 29], [21, 31.6], [11, 32]]), SAND, { cast: 0 });
   F.piece(poly([[21 + hx, 28.6 + hy], [21 + hx, 23.6 + hy], [25 + hx, 21.6 + hy], [29 + hx, 24 + hy], [33.4 + hx, 27 + hy], [32 + hx, 29 + hy], [26 + hx, 30.4 + hy]], { r: 0.8 }), SAND, { bev: 3 }); F.piece(ell([23.4 + hx, 23 + hy], 2, 2.2), B, { cast: 0 }); eye(F, 28 + Math.round(hx), 25 + Math.round(hy)); F.stamp(32 + Math.round(hx), 26 + Math.round(hy), ['kk', 'kk'], { k: 'ink1' });
   nails([[3.6, 10.6], [4.14, 11.6], [4.7, 11.4], [5.24, 9.6]], 0); }, { dip: [1, 1, 0, 0] });
+// Round 252, the Ossuarist's. The Crypt Spider: old bone jointed like armour, a little burial house for a belly with a light left
+// on inside, the threads of its web still on it.
+P.cryptspider = four((F, s, b, i, Q) => { const B = mat('bone', 0, 1, 2, 4, 6), [hx, hy] = Q.h ? [Math.min(0.6, Q.h[0]), Q.h[1] * 0.4] : [0, 0];
+  // A leg, one pixel wide: hip x, y, its knee and foot, k its place in the step.
+  const leg = (x, y, kx, ky, fx, k, far) => { const p = ((T + k) % 1 + 1) % 1, u = p < 0.5 ? 0 : (p - 0.5) * 2, m = STAND ? 0 : p < 0.5 ? 1.6 - 6.4 * p : -1.6 + 3.2 * u, e = STAND ? 0 : 3 * sin(u * PI), n = Math.round, X = n(kx + m * 0.5), Y = n(ky - e * 0.4), y1 = n((far ? 31 : 32.6) - e), fxx = n(fx + m); F.line([[x, y], [X, Y]], far ? 'bone5' : 'bone2', null); F.line([[X, Y], [fxx, y1]], far ? 'bone6' : 'bone3', null); if (!far) { F.dot(X, Y, 'bone0'); F.dot(fxx, y1, 'bone5'); } };
+  leg(19, 25, 17, 28, 18, 0.25, true); leg(24, 22, 27, 18, 30, 0.75, true);
+  F.piece(poly([[3, 23], [3, 14], [9, 7], [15, 14], [16, 22], [12, 25.4], [6, 25.4]], { r: 0.9 }), B, { bev: 3 }); F.piece(poly([[1.4, 15], [9, 5.6], [16.8, 15], [15, 16.2], [9, 9.4], [3.2, 16.2]]), C.teal, { cast: 1 });
+  F.piece(poly([[6.6, 22.6], [6.6, 16.8], [9.4, 13], [12.2, 16.8], [12.2, 22.6]]), C.hot, { flat: true, cast: 0 }); F.line([[9, 14], [9, 22]], 'slate7'); F.line([[7, 18], [11, 18]], 'slate7'); F.dot(8, 20, 'white'); F.dot(10, 20, 'gold0');
+  F.piece(poly([[13.6, 26], [14.4, 22], [18, 20], [22, 21], [24, 24], [22, 27.4], [17, 28]], { r: 1 }), B, { bev: 3 }); F.line([[18, 21], [18, 26]], 'bone6');
+  F.piece(ell([25 + hx, 25 + hy], 3.4, 3), B, { bev: 2 }); F.line([[26 + hx, 24 + hy], [27 + hx, 26 + hy]], 'ink0'); F.dot(Math.round(27 + hx), Math.round(25 + hy), 'ember0'); F.line([[26 + hx, 28 + hy], [27 + hx, 29 + hy]], 'bone4', null);
+  leg(15, 25, 9, 27, 5, 0, false); leg(17, 26, 13, 28, 12, 0.5, false); leg(20, 22, 23, 15, 25, 0, false); leg(22, 22, 30, 15, 34, 0.5, false); }, { dip: [0] });
+// The Jackdaw: black, grey about the neck, a finger bone in its beak that is not its own.
+P.jackdaw = four((F, s, b, i, Q) => bird(F, s, b, { mat: mat('slate', 5, 6, 7, 8), belly: mat('slate', 6, 7, 8, 8), wing: mat('slate', 3, 5, 6, 8), wing2: mat('ink', 3, 5, 6, 7), beak: C.ironD, glare: 'white', glare2: 'slate1', len: 12, hr: 4.2, extra: (G, y, u, hx, hy) => { G.piece(poly([[20.4 + hx, y - 7.4 + hy], [23.6 + hx, y - 7 + hy], [23.6 + hx, y - 2 + hy], [22, y + 1.4], [18.6, y - 1.6]], { r: 0.8 }), mat('iron', 1, 2, 3, 5), { cast: 0 }); const x = 33 + hx * 0.2, q = y - 3 + hy * 1.1; G.piece(chain([[x, q - 2.4, 0.9], [x, q + 2.4, 0.9]]), C.bone, { cast: 0 }); for (const d of [-2.8, 2.8]) G.piece(ell([x, q + d], 1.6, 1), C.bone, { cast: 0 }); } }, Q), { fly: true, perch: 7 });
 // The Indulgence: a writ on a rolled sheet with a red wax seal (16x16, the currency icon).
 const indul = () => { const F = new Fig(18, 18); F.piece(rect(3, 4, 12, 10), C.cream); F.piece(chain([[2.6, 3.6, 1.6], [15.4, 3.6, 1.6]]), C.white); F.piece(chain([[2.6, 14.4, 1.6], [15.4, 14.4, 1.6]]), C.creamD); for (const [y, l] of [[6, 8], [8, 7], [10, 4]]) F.line([[4, y], [4 + l, y]], 'stone4'); F.dot(4, 6, 'crimson3'); F.dot(4, 7, 'crimson3'); F.piece(poly([[10, 12], [9.4, 17], [11.4, 15.6], [13.4, 17], [13, 12]]), C.crimsonD); F.piece(ell([11.6, 11.2], 3), C.crimson); F.stamp(10.6, 10, ['.g.', 'ggg', '.g.'], { g: 'crimson6' }); return F.frame(9, 9); };
 
-const IDS = ['nailfinch', 'censermouse', 'almshound', 'bellcrow', 'glassmoth', 'votivewisp', 'lamb', 'cherub', 'emberimp', 'hare', 'magpie', 'relicrat', 'emberfox', 'herbmole', 'rubricowl', 'rosemoth', 'chrismsnail', 'orbtoad', 'bookworm', 'tithecat', 'hart', 'adder', 'lantbat', 'beetle', 'cindernewt', 'nailhog'];
+const IDS = ['nailfinch', 'censermouse', 'almshound', 'bellcrow', 'glassmoth', 'votivewisp', 'lamb', 'cherub', 'emberimp', 'hare', 'magpie', 'relicrat', 'emberfox', 'herbmole', 'rubricowl', 'rosemoth', 'chrismsnail', 'orbtoad', 'bookworm', 'tithecat', 'hart', 'adder', 'lantbat', 'beetle', 'cindernewt', 'nailhog', 'cryptspider', 'jackdaw'];
 const at = (st, k, fn) => () => { STAGE = st; CUR = k; try { return fn(); } finally { STAGE = 0; CUR = ''; } };
 const grown = (st, ids = IDS) => [...ids.map((k) => [k, at(st, k, P[k].go)]), ...ids.filter((k) => P[k].idle).map((k) => [`${k}_idle`, at(st, k, P[k].idle)])];
 const plain = grown(0), n0 = IDS.length;

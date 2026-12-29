@@ -73,7 +73,8 @@ export const MAP_BADGES = [
   ['gate', 'stone'], ['market', 'gold'], ['plush', 'crimson'], ['tavern', 'wood'], ['forge', 'ember'], ['acre', 'moss'], ['descend', 'violet'],
   ['rift', 'blood'], ['lock', 'iron'], ['npc', 'teal'], ['board', 'sand'], ['relic', 'slate'], ['pool', 'violet'], ['saint', 'crimson'], ['ench', 'violet'],
 ];
-const SET_BADGES = [['nails', 'crimson'], ['stride', 'ember'], ['font', 'holy'], ['confessor', 'slate'], ['choir', 'gold'], ['reliquary', 'violet'], ['iron', 'slate'], ['road', 'sand'], ['alms', 'moss'], ['gaol', 'blood'], ['bell', 'teal'], ['glass', 'holy'], ['psalter', 'crimson'], ['lantern', 'ember'], ['thorn', 'rot'], ['cinder', 'ember'], ['anvil', 'iron'], ['vein', 'crimson'], ['furnace', 'gold'], ['redchain', 'blood'], ['apron', 'sand'], ['bough', 'blood'], ['pruning', 'pine'], ['hive', 'gold'], ['heartwood', 'crimson']];
+const SET_BADGES = [['nails', 'crimson'], ['stride', 'ember'], ['font', 'holy'], ['confessor', 'slate'], ['choir', 'gold'], ['reliquary', 'violet'], ['iron', 'slate'], ['road', 'sand'], ['alms', 'moss'], ['gaol', 'blood'], ['bell', 'teal'], ['glass', 'holy'], ['psalter', 'crimson'], ['lantern', 'ember'], ['thorn', 'rot'], ['cinder', 'ember'], ['anvil', 'iron'], ['vein', 'crimson'], ['furnace', 'gold'], ['redchain', 'blood'], ['apron', 'sand'], ['bough', 'blood'], ['pruning', 'pine'], ['hive', 'gold'], ['heartwood', 'crimson'],
+  ['vaultcoat', 'bone'], ['stakes', 'moss'], ['lights', 'violet'], ['bonewall', 'iron'], ['rattle', 'sand'], ['dice', 'brick'], ['sowing', 'blood']]; // round 252
 // Icon ids by colour, in the order of the lists in index.html: PASSIVES, TAL_LEGENDS (four a tree) and TAL_NODES.
 const of = (ramp, ids) => ids.split(' ').map((id) => [id, ramp]);
 export const PASS_ICONS = [...of('crimson', 'answer firstblood close kindling zealfury headsman'),
@@ -83,17 +84,20 @@ export const PASS_ICONS = [...of('crimson', 'answer firstblood close kindling ze
   ...of('holy', 'laststand deft'),
   ...of('gold', 'shrine sense'),
   // Round 232: the Bloodsmith's own, in the order of SPASS in index.html.
-  ...of('crimson', 'serrated gushing domino tasteiron clotshrap bloodharvest'), ...of('ember', 'doorstep vessel boiling valve widecleave glassfurn'), ...of('iron', 'clots razor momentum slag tempered anvilheart'), ...of('gold', 'rhythm siphon overpress steam redfrenzy endless')];
+  ...of('crimson', 'serrated gushing domino tasteiron clotshrap bloodharvest'), ...of('ember', 'doorstep vessel boiling valve widecleave glassfurn'), ...of('iron', 'clots razor momentum slag tempered anvilheart'), ...of('gold', 'rhythm siphon overpress steam redfrenzy endless'),
+  // Round 252: the Ossuarist's own, 48 to 71: the bounce, the hood-lights, the stakes, luck and speed.
+  ...of('bone', 'ivory hurry seekers carom forked leadcore'), ...of('ember', 'crowdhalo pinpricks sparkloose lightward brighthood warmlight'), ...of('sea', 'twinstakes resonant brittle tether holdground taxman'), ...of('violet', 'fracture luckythrow footpad quicksling loadeddice finalcount')];
 export const TAL_ICONS = [...of('crimson', 'greatbolt mark frenzy cull'),
   ...of('holy', 'bloodrush unbroken aegis fleet'),
   ...of('gold', 'brimming cadence choir sanctuary')];
 // Round 198: the Calling's legendary ends, four a class (CALL_LEGENDS in index.html, the same order).
-export const CALL_ICONS = [...of('crimson', 'c_sbrand c_scenser c_slong c_szeal'), ...of('moss', 'c_mcrush c_mbulwark c_mready c_mzeal'), ...of('violet', 'c_ashard c_aquick c_award c_apierce'), ...of('blood', 'c_bhammer c_biron c_bsurge c_bnail')];
+export const CALL_ICONS = [...of('crimson', 'c_sbrand c_scenser c_slong c_szeal'), ...of('moss', 'c_mcrush c_mbulwark c_mready c_mzeal'), ...of('violet', 'c_ashard c_aquick c_award c_apierce'), ...of('blood', 'c_bhammer c_biron c_bsurge c_bnail'),
+  ...of('sea', 'c_lbounce c_lsliver c_ltithe c_llight'), ...of('sea', 'c_lwrist c_lweight c_lgrave c_lnames')]; // round 252: the ends are 16 to 19, the plain nodes 20 to 23
 export const TAL_NODE_ICONS = [...of('crimson', 'might brawn force edge ruin quick pierce swift precise steady heavy keen brutal zeal zealflame zealstorm onslaught execute cruel bane finisher giant'),
   ...of('holy', 'vigour hale hearty orbs feast mend lifeblood warding guard steadfast resolve bastion deft poise calm feet quickdash swiftfoot stride windstep'),
   ...of('gold', 'ritepower surge torrent flood piety chant ardour devout prayer again quicken tempo reckon doom herald fortune purse grace blessing mercy')];
 // A rite's icon: 40 px, its Reckonings 44, in the colour of the set it belongs to.
-const PEN = new Set('penance pillars font volley pilgrim greatpen tolling hammer deluge hundredblows pyre verdict shattered cathedral hundredshards relicpyre reliquaryfont relicjudge hunger ironshrine monsoon forgeheart nailfield openfurnace'.split(' '));
+const PEN = new Set('penance pillars font volley pilgrim greatpen tolling hammer deluge hundredblows pyre verdict shattered cathedral hundredshards relicpyre reliquaryfont relicjudge hunger ironshrine monsoon forgeheart nailfield openfurnace brokenseal ribdome glassfall fourposts collection deadodds'.split(' '));
 const RITE_SET = { font: 'flask wave asperse font',
   nails: 'storm nailring volley',
   stride: 'step ward pilgrim',
@@ -110,7 +114,8 @@ const RITE_SET = { font: 'flask wave asperse font',
   thorn: 'flight shardchain relicpyre',
   lantern: 'emberrelic shardknell relicjudge',
   cinder: 'dropham lance hunger', anvil: 'anvilrush carapace ironshrine', vein: 'boilstride saws monsoon', furnace: 'redrush spikenova forgeheart', redchain: 'redhook leash nailfield', apron: 'effigy bleedout openfurnace',
-  bough: 'blossom', pruning: 'shearing', hive: 'swarm', heartwood: 'deeproots' }; // round 240: found in the Red Orchard
+  bough: 'blossom', pruning: 'shearing', hive: 'swarm', heartwood: 'deeproots',
+  vaultcoat: 'boxswap jawbone brokenseal', stakes: 'vault leadshot ribdome', lights: 'seals glassfan glassfall', bonewall: 'palisade skullburst fourposts', rattle: 'spurs vents collection', dice: 'bonedust bolas deadodds', sowing: 'redseed' }; // round 252 // round 240: found in the Red Orchard
 
 // The joystick ring (round 201): a dark well in a thin iron hoop, a nail's point at each quarter and a stud between them.
 function ring() {
@@ -140,7 +145,7 @@ export default {
     talnode: () => TAL_NODE_ICONS.map(([id, ramp]) => medal(23, TAL_G[id], ramp)),
     // The pause screen's tiles, the two auto icons beside the minimap (off, on) and the sound switch.
     ...Object.fromEntries(Object.entries({ bag: 'choir', map: 'road', wounds: 'gaol', story: 'hud', codex: 'crimson', guide: 'holy', shop: 'violet', news: 'gold', settings: 'iron', auto: 'bell', dev: 'thorn', layout: 'iron', resume: 'gold', kin: 'bell', sound: 'hud', muted: 'gaol', portal: 'alms' }).map(([k, r]) => [`tile_${k}`, () => [medal(30, TILE_G[k], r)]])),
-    tile_rites: () => [medal(30, RITE_G.storm, 'nails')], tile_ritesm: () => [medal(30, RITE_G.smite, 'alms')], tile_ritesa: () => [medal(30, RITE_G.svolley, 'reliquary')], tile_ritesb: () => [medal(30, RITE_G.dropham, 'vein')],
+    tile_rites: () => [medal(30, RITE_G.storm, 'nails')], tile_ritesm: () => [medal(30, RITE_G.smite, 'alms')], tile_ritesa: () => [medal(30, RITE_G.svolley, 'reliquary')], tile_ritesb: () => [medal(30, RITE_G.dropham, 'vein')], tile_ritesl: () => [medal(30, RITE_G.jawbone, 'vaultcoat')],
     auto_play: () => ['off', 'alms'].map((r) => medal(20, TILE_G.resume, r)), auto_wounds: () => ['off', 'gaol'].map((r) => medal(20, TILE_G.wounds, r)),
     sound: () => [medal(24, TILE_G.sound, 'hud')], muted: () => [medal(24, TILE_G.muted, 'gaol')], map: () => [medal(26, HUD_G.map, 'hud')], close: () => [medal(22, HUD_G.close, 'hud')], knob: () => [medal(32, HUD_G.knob, 'hud')],
     // The HUD's own buttons sit in a gold bezel; `bezel40` and `bezel44` go over the rite icons there.

@@ -2,14 +2,16 @@
 # Builds the game's sound effects: python3 tools/sound/build.py [names or parts ...]
 # SOUND_LIB is the folder with the CC0 libraries (tools/sound/README.md); BUILD_DIR keeps the finished
 # takes between runs, so naming a few sounds only rebuilds those. Writes assets/audio/near.pack,
-# far.pack, core.pack (the first minutes, fetched first), skin.pack (the premium skins' weapons), smith.pack (the Bloodsmith) and sounds.json. --pack only cuts the packs anew. The 48 kHz wav of each take stays in BUILD_DIR. --only skips the packs.
+# far.pack, core.pack (the first minutes, fetched first), skin.pack (the premium skins' weapons), smith.pack (the Bloodsmith),
+# sling.pack (the Ossuarist) and sounds.json. --pack only cuts the packs anew. The 48 kHz wav of each take stays in BUILD_DIR. --only skips the packs.
+# --part=sling (round 252) builds that file's sounds and its pack alone: every other pack, and every other line of sounds.json, stays as it is.
 import hashlib, json, os, subprocess, sys, time
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, soundfile as sf
 import kit
-from book import BOOK
-import combat, voices, rites, world, wardens, skins, smith  # noqa: F401  each fills the book
+from book import BOOK, recipes
+PART = recipes(sys.argv)  # each file fills the book
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'audio')
 TMP = os.environ.get('BUILD_DIR', '/tmp/hollow-sound')
 # What the menus, Vael and the first fights need (round 228).
@@ -38,8 +40,12 @@ def main():
             elif a: print(n, t, m)
     print(f'{len(jobs)} takes, {bad} failed')
     if bad or '--only' in sys.argv: sys.exit(1 if bad else 0)
-    index = {'packs': {}, 'snd': {}}
-    for pack in ('core', 'near', 'far', 'skin', 'smith'):
+    index, packs = {'packs': {}, 'snd': {}}, ('core', 'near', 'far', 'skin', 'smith', 'sling')
+    if PART:
+        index = json.load(open(os.path.join(OUT, 'sounds.json'))); packs = [PART]
+        for n, b in BOOK.items(): assert b['far'] == PART and n not in CORE and index['snd'].get(n, {'p': PART})['p'] == PART, f'{n} belongs to another pack'
+        for n in [n for n, s in index['snd'].items() if s['p'] == PART and n not in BOOK]: del index['snd'][n]
+    for pack in packs:
         blob = bytearray()
         for n, b in BOOK.items():
             if ('core' if n in CORE else {True: 'far', False: 'near'}.get(b['far'], b['far'])) != pack: continue

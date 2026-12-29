@@ -2,13 +2,14 @@
 # Pictures and numbers of finished takes, for checking them by eye:
 #   python3 tools/sound/look.py out.png name[*] ...     waveform over spectrogram, one tile a take
 #   python3 tools/sound/look.py - [names]               numbers only
+#   --part=sling                                     read that file's recipes alone
 # att: ms to the peak; phone: dB lost on a small speaker (nothing under 280 Hz); hf: share over 6 kHz; same: how alike two takes are.
 import glob, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, soundfile as sf
 import kit
-from book import BOOK
-import combat, voices, rites, world, wardens, skins  # noqa: F401
+from book import BOOK, recipes
+recipes(sys.argv)
 TMP = os.environ.get('BUILD_DIR', '/tmp/hollow-sound')
 def stft(x, N=1024, H=256): x = np.pad(x, (N // 2, N)); w = np.hanning(N); return np.abs(np.stack([np.fft.rfft(x[i:i + N] * w) for i in range(0, len(x) - N, H)], 1)) + 1e-9
 def nums(n):
@@ -20,7 +21,7 @@ def nums(n):
     c = np.corrcoef(sp)[np.triu_indices(len(sp), 1)].max() if len(sp) > 1 else 0; r = np.array(rows)
     return f'{n:14s} dur {r[:,0].min():.2f}-{r[:,0].max():.2f} att {r[:,1].min():.0f}-{r[:,1].max():.0f} L {r[:,2].min():.0f}..{r[:,2].max():.0f} mix {BOOK[n]["mix"]} phone {r[:,3].min():.0f}..{r[:,3].max():.0f} cen {r[:,4].min():.0f}-{r[:,4].max():.0f} hf {r[:,5].max():.2f} same {c:.2f} ends {r[:,6:].max():.3f}'
 if __name__ == '__main__':
-    q = sys.argv[2:]; names = [n for n in BOOK if not q or any(n == a or (a.endswith('*') and n.startswith(a[:-1])) for a in q)]
+    sys.argv = [a for a in sys.argv if a[:7] != '--part=']; q = sys.argv[2:]; names = [n for n in BOOK if not q or any(n == a or (a.endswith('*') and n.startswith(a[:-1])) for a in q)]
     if sys.argv[1] == '-':
         for n in names: print(nums(n))
     else:

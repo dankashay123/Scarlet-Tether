@@ -294,6 +294,12 @@ Told only to that class, in three quests (`SIDE.nail0` to `nail2`, from Station 
 
 Afterwards the apron, the gloves and the box stand by the forge, Hollis says it is the player's forge, and people have new lines (`SMITH_AFTER`).
 
+## Who the Ossuarist was (round 252)
+
+A keeper of the vaults where the Choir puts what is left of its pilgrims. They cleaned the bones, wrote each name into a ledger and locked the small lights
+from under the hoods into a gilded box. This year the Choir drew their own name, so they took the box along. People in Vael know them (`SLING_SAID`, one line
+a descent): most have somebody in that ledger.
+
 ## The other Saints (round 217)
 
 Vael is not the only town with a Saint. Three of them come down the same stairs:

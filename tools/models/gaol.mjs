@@ -1,7 +1,7 @@
 // Round 210: the Gaol under Vael (sheet `gaol`) and the hall of Those Before You (sheet `past`).
 // gaol: `cell` (a cell let into the back wall, 0 bare, 1 scratched), `grille` (its iron, the game hoists it), `winch` (8 frames, one
 // spoke's turn), `stair` (the way up), `desk` (the gaoler's table), `drain`, `mouth` (the way down, in Vael), `rack` (hooks, tools).
-// past: `robe` (a tall niche with an empty robe on a nail: class * 2 + lit; 6 and 7 without the robe, 8 and 9 the Bloodsmith's), `names` (the ring of names cut into the floor),
+// past: `robe` (a tall niche with an empty robe on a nail: class * 2 + lit; 6 and 7 without the robe, 8 and 9 the Bloodsmith's, 10 and 11 the Ossuarist's), `names` (the ring of names cut into the floor),
 // `five` (the slab with five candles before the vault in Vael, frame = how many burn), `lamp` (a floor candle, 0 out, 1 lit), `veil`.
 import { Art, rect, pg, oval, arch, but, noise as nz, hash as hh, sin, cos, PI, abs, round, floor, max, hypot } from './build.mjs';
 import { block, disc } from './masonry.mjs';
@@ -79,9 +79,9 @@ function mouth() {
 }
 
 // ------------------------------------------------------- Those Before You ---
-const CLOTH = ['blood', 'moss', 'cloth', 'roof'], TRIM = ['gold', 'iron', 'gold', 'iron'], DYE = [1.5, 1.4, 0.4, 0.8]; // the fourth is the Bloodsmith's (round 232): frames 8 and 9
+const CLOTH = ['blood', 'moss', 'cloth', 'roof', 'teal'], TRIM = ['gold', 'iron', 'gold', 'iron', 'bone'], DYE = [1.5, 1.4, 0.4, 0.8, 0.6]; // the fourth is the Bloodsmith's (round 232), frames 8 and 9; the fifth the Ossuarist's (round 252), 10 and 11
 function robe(v) {
-  const W = 50, H = 66, A = new Art(W, H), cx = 24.5, g = H - 2, bare = v === 6 || v === 7, c = bare ? 0 : v > 7 ? 3 : v >> 1, lit = v & 1, o = arch(cx, g, 24, 64), i = arch(cx, g - 5, 17.5, 55), R = CLOTH[c], T = TRIM[c];
+  const W = 50, H = 66, A = new Art(W, H), cx = 24.5, g = H - 2, bare = v === 6 || v === 7, c = bare ? 0 : v > 9 ? 4 : v > 7 ? 3 : v >> 1, lit = v & 1, o = arch(cx, g, 24, 64), i = arch(cx, g - 5, 17.5, 55), R = CLOTH[c], T = TRIM[c];
   A.each(i, (x, y) => { const d = hypot(x - cx, (y - 52) * 0.7); A.set(x, y, lit && d < 16 ? 'roof' : 'ink', lit && d < 16 ? 7.4 : 1.6 - (i(x - 3, y) ? 0 : 1) + (nz(x * 0.2, y * 0.2, 5) > 0.6 ? 0.6 : 0)); });
   const s = but(o, i); A.rim(i); A.each(s, (x, y) => { const up = y < 30, a = up ? round(Math.atan2(y - 32, x - cx) * 5) : floor((y - 30) / 9), b = up ? round(Math.atan2(y - 32, x + 1 - cx) * 5) : a; A.set(x, y, 'stone', (up ? a !== b : (y - 30) % 9 === 8) ? 7.1 : 3.8 + (hh(a, x < cx ? 1 : 2, 4) - 0.5) * 1.2 + (x - cx) * 0.025 + (!s(x - 1, y) || !s(x, y - 1) ? -1.2 : !s(x + 1, y) ? 1 : 0) + (y > g - 5 ? 0.8 : 0)); });
   if (!bare) {
@@ -105,5 +105,5 @@ function lamp(v) { const A = new Art(20, 38), g = 34; disc(A, 9.5, g - 3, 7, 2.6
 
 export default {
   gaol: { cell: K(2, cell), grille: () => [grille()], winch: K(8, winch), stair: () => [stair()], drain: () => [drain()], desk: () => [desk()], rack: () => [rack()], mouth: () => [mouth()] },
-  past: { robe: K(10, robe), names: () => [names()], five: K(6, five), lamp: K(2, lamp) },
+  past: { robe: K(12, robe), names: () => [names()], five: K(6, five), lamp: K(2, lamp) },
 };

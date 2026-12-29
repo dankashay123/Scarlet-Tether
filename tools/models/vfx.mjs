@@ -79,6 +79,8 @@ const INGR = [
   [['violet', 'lot'], ['gold', 'knot'], ['gold', 'crown']], [['ember', 'coil'], ['ink', 'dust'], ['blood', 'bell']],
   // Round 232, the Bloodsmith's: Blood Temper, Red Nails.
   ['blood', 'stone', 'vial', 'thread'], [['iron', 'nail'], ['blood', 'coil'], ['roof', 'dust']],
+  // Round 252: the Ossuarist's two.
+  [['bone', 'vial'], ['ink', 'wax'], ['crimson', 'thread']], [['gold', 'bone'], ['bone', 'knuckles'], ['sand', 'scrap']],
 ];
 
 const turns = (fn) => () => Array.from({ length: 16 }, (_, i) => fn(i));
@@ -101,7 +103,7 @@ export default {
   },
   loot: {
     // Round 193: every gear icon, ingredient, shot and coin comes from icons.mjs.
-    item: () => IC.SLOTS.map(IC.plain), setitem: IC.setitem, marms: IC.marms, barms: IC.barms,
+    item: () => IC.SLOTS.map(IC.plain), setitem: IC.setitem, marms: IC.marms, barms: IC.barms, sarms: IC.sarms,
     legend: () => { let n = 0; return IC.LEGENDS.map((f) => (f ? f() : ARMS_A([4, 3][n])[n++])); }, // the two gaps are the Anchoress's arms
     mythic: () => IC.MYTHIC.map((f) => f()),
     // The Anchoress's arms (round 71): [reliquary, phylactery] plain, then per set (set * 2 + k).

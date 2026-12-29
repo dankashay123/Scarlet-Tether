@@ -14,8 +14,8 @@ effects are left.
 |---|---|---|
 | [CC0 Public Domain Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds), a collection of CC0 packs. The ones used: | collected by lavenderdotpet | |
 | 100 CC0 SFX, 100 CC0 SFX 2, 100 CC0 wood and metal SFX, 25 bang, 25 mud, 40 water and slime, 75 breaking and falling, 80 RPG, 80 creature SFX (two sets), 30 loops | rubberduck | blows, wood, stone, glass, mud, blood, water, chains, creatures, rain |
-| Impact Sounds, RPG Audio, Interface Sounds | Kenney | impacts, footsteps, cloth, coins, books, doors, menus |
-| Kitchen Knives, Organic Wooshes, Books and Paper, Fans and Drones, Smol Mechanisms, Retail Therapy | bb | blades, wind, pages, drones, latches |
+| Impact Sounds, RPG Audio, Interface Sounds, Casino Audio (round 252) | Kenney | impacts, footsteps, cloth, coins, books, doors, menus, dice |
+| Kitchen Knives, Organic Wooshes, Books and Paper, Fans and Drones, Smol Mechanisms, Retail Therapy, Pill Bottles (round 252) | bb | blades, wind, pages, drones, latches, a rattle |
 | [VCSL](https://github.com/sgossner/VCSL) (Versilian Community Sample Library) | Versilian Studios and contributors | bells, chimes, organ, gongs, drums, bowed psaltery, wine glasses |
 | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios | strings, brass, harp, marimba, xylophone, timpani, drums |
 | [Weresax](https://github.com/sfzinstruments/karoryfer.weresax), [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), [272 Merry Orks](https://github.com/sfzinstruments/karoryfer.272-merry-orks) | Karoryfer Samples | Warden voices, bowed bass, throats |

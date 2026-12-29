@@ -204,6 +204,6 @@ export default {
     crow: () => [0, 1, 2, 3].map(crow),
   },
   // The busts: the Saint's for each of his sets, and all three heroes' for each premium skin (bustAnim in index.html).
-  ui: { portrait: () => [bust(null, null)], portrait_m: () => [bust(null, 'mendicant')], portrait_a: () => [bust(null, 'anchoress')], portrait_b: () => [bust(null, 'smith')], ...Object.fromEntries(own('saint').map((k) => [`portrait_${k}`, () => [bust(k, null)]])),
-    ...Object.fromEntries(Object.keys(PREMIUM).flatMap((k) => [[`portrait_m_${k}`, () => [bust(k, 'mendicant')]], [`portrait_a_${k}`, () => [bust(k, 'anchoress')]], [`portrait_b_${k}`, () => [bust(k, 'smith')]]])) },
+  ui: { portrait: () => [bust(null, null)], portrait_m: () => [bust(null, 'mendicant')], portrait_a: () => [bust(null, 'anchoress')], portrait_b: () => [bust(null, 'smith')], portrait_l: () => [bust(null, 'sling')], ...Object.fromEntries(own('saint').map((k) => [`portrait_${k}`, () => [bust(k, null)]])),
+    ...Object.fromEntries(Object.keys(PREMIUM).flatMap((k) => [[`portrait_m_${k}`, () => [bust(k, 'mendicant')]], [`portrait_a_${k}`, () => [bust(k, 'anchoress')]], [`portrait_b_${k}`, () => [bust(k, 'smith')]], [`portrait_l_${k}`, () => [bust(k, 'sling')]]])) },
 };

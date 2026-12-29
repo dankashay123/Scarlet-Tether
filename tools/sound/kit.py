@@ -23,6 +23,7 @@ DIRS = {
     'knife': f'{LAV}/Micro Pack - Kitchen Knives', 'book': f'{LAV}/bb - Books, Paper, Writing (Jan 2021)', 'fan': f'{LAV}/bb - Fans and Drones (Jul 2021)',
     'saw': f'{LAV}/bb - Japanese Pull Saw (Oct 2021)', 'mech': f'{LAV}/bb - Smol Mechanisms (May 2021)', 'tool': f'{LAV}/bb - Toolbox Rummaging (Sept 2021)',
     'air': f'{LAV}/Micro Pack - Organic Wooshes', 'shop': f'{LAV}/BB_Retail Therapy Sample Pack', 'ncello': f'{LAV}/bb - Novice Cello (Nov 2021)',
+    'casino': f'{LAV}/kenney_casinoaudio', 'pill': f'{LAV}/bb - Pill Bottles (Jun 2021)',  # round 252: dice, a rattle
     'lav': LAV, 'vcsl': 'vcsl', 'vsco': 'vsco-2-ce', 'ork': 'karoryfer.272-merry-orks', 'sax': 'karoryfer.weresax', 'arco': 'karoryfer.meatbass',
 }
 LIB = os.environ.get('SOUND_LIB', '')
