@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '259';
+const BUILD = '260';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,14 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '260': [
+    'WARDENS THAT FIRE A FAN OF SHOTS AIM FIRST AND SHOW WHERE THE SHOTS WILL GO. THEN THE AIM HOLDS.',
+    'THE TIDE-BISHOP\'S WAVES SLOW YOU FOR LESS TIME AND LEAVE A WIDER GAP.',
+    'THE CHARNEL KING LEAVES MORE TIME BETWEEN HIS CHARGES.',
+    'CHAPTERS 2 TO 5 START WITH FEWER FOES NEARBY. ON THE FIRST STATIONS A PACK LEAPS ONE AFTER ANOTHER.',
+    'PEOPLE IN THE REGIONS NO LONGER STAND BEHIND THINGS.',
+    'THE DEATH SCREEN NAMES THE CENSER TITAN\'S CENSERS AND SAYS HOW TO AVOID THEM.',
+  ],
   '259': [
     'THE BELLWRIGHT: EVERY PEAL OF RINGS LEAVES ONE GAP NOW. THE DROWNED ORGANIST DOES THE SAME.',
     'BLOODSMITH: WITHOUT A SET, THE SWORD GIVES BACK MORE HEALTH WHEN YOU ARE HURT.',
@@ -2019,7 +2027,11 @@ function makeRegion(id) {
     if (p) { const done = cacheDone(id); p.open = done; p.frame = done ? 1 : 0; cacheAt = p; lights.push({ x: p.x, y: p.y - 10, r: 60, c: 'gold', a: done ? 0.25 : 0.75 }); interact.push({ x: p.x, y: p.y + 4, r: 26, label: 'OPEN', icon: 'talk', use: () => openCache(p, id) }); } }
   for (const L of REGION_LORE[id] || []) { const m = marks.find((q) => q.kind === L.at); if (!m) continue; const [lx, ly] = nearFree(m.x + 10, m.y + 36); interact.push({ x: lx, y: ly, r: 26, label: 'LOOK', icon: 'talk', lore: L.id, use: () => readLore(L) }); }
   // Round 186: a person never stands on a place's use spot (a chest's OPEN, a door's ENTER).
-  for (const [pid, P] of Object.entries(REGION_NPC)) { if (P.region !== id || P.at === 'camp') continue; const m = marks.find((q) => q.kind === P.at); if (!m) continue; let [nx, ny] = nearFree(m.x - 30, m.y + 20); for (let k = 1; k < 8 && interact.some((q) => Math.hypot(q.x - nx, q.y - ny) < (q.r || 26) + 20); k++) [nx, ny] = nearFree(m.x - 30 - k * 20, m.y + 20 + (k % 2) * 16); const n = { sheet: P.sheet || 'town2', npc: P.npc || 'guard_walk', talk: pid, x: nx, y: ny, face: 1, ph: 0, still: true }; npcs.push(n); interact.push({ x: n.x, y: n.y, r: 34, label: 'TALK', icon: 'talk', who: n, use: () => talk(pid) }); }
+  const propOver = (x, y) => props.some((q) => { if (q.y <= y + 1 || q.flat) return false; const f = frameOf(q.sheet || 'props', q.anim || q.kind, q.frame || 0); if (!f) return false; const ax = f.ax ?? f.w / 2, x0 = q.x - (q.flip ? f.w - ax : ax), y0 = q.y + (q.dy || 0) - (f.ay ?? f.h - 1); return x0 < x + 9 && x0 + f.w > x - 9 && y0 < y - 12; });
+  for (const it of interact) if (it.lore && propOver(it.x, it.y)) for (let k = 1; k < 8; k++) { const q = nearFree(it.x, it.y + k * 14); if (!propOver(q[0], q[1]) && Math.abs(q[0] - it.x) < 50) { it.x = q[0]; it.y = q[1]; break; } } // a building set down lower than its landmark's middle had its LOOK behind it
+  for (const [pid, P] of Object.entries(REGION_NPC)) { if (P.region !== id || P.at === 'camp') continue; const m = marks.find((q) => q.kind === P.at); if (!m) continue; let [nx, ny] = nearFree(m.x - 30, m.y + 20); for (let k = 1; k < 8 && interact.some((q) => Math.hypot(q.x - nx, q.y - ny) < (q.r || 26) + 20); k++) [nx, ny] = nearFree(m.x - 30 - k * 20, m.y + 20 + (k % 2) * 16);
+    for (let k = 0; k < 14 && propOver(nx, ny); k++) { const q = nearFree(nx + (k % 2 ? -1 : 1) * (24 + (k >> 1) * 14), ny + 10 + (k >> 2) * 14); if (!propOver(q[0], q[1])) [nx, ny] = q; } // round 260: never behind a landmark's own piece
+    const n = { sheet: P.sheet || 'town2', npc: P.npc || 'guard_walk', talk: pid, x: nx, y: ny, face: 1, ph: 0, still: true }; npcs.push(n); interact.push({ x: n.x, y: n.y, r: 34, label: 'TALK', icon: 'talk', who: n, use: () => talk(pid) }); }
   if (id === 'moor') side.slice(-3).forEach((r) => { let p = null; for (let t = 0; t < 14 && !p; t++) { const at = near(t < 9 ? r : mains[1 + (t % (mains.length - 1))], 6 + t); p = at && put('moor', 'sheep', at[0], at[1], { frame: 0, block: false }); } /* round 206: always all three */ if (!p) return; const it = { x: p.x, y: p.y + 4, r: 26, label: 'GATHER', icon: 'talk', rk: 'flock', get done() { return p.gone || !rsideWants('flock'); }, use: () => { rsideFind('flock'); p.gone = true; sfx('bleat', { vol: 0.5 }); questBump('sheep'); } }; interact.push(it); });
   // Round 218: four lamps along the quays that nobody lights any more (Bera's errand).
   if (port) [mains[1], mains[Math.round(mains.length * 0.45)], mains[Math.round(mains.length * 0.8)], side.find((q) => !q.mark && !q.plot) || mains[mains.length - 2]].forEach((r, i) => { let p = null; for (let t = 0; t < 16 && !p; t++) { const at = near(t < 11 ? r : mains[1 + ((i * 3 + t) % (mains.length - 1))], 5 + t * 0.6); p = at && put('port', 'lampout', at[0], at[1]); } if (!p) return;
@@ -2064,7 +2076,7 @@ function makeRegion(id) {
   }
   // Round 255: what is only there to fill the ground keeps away from a door, from people and from whatever can be used, and
   // no two of a kind that people would never set side by side (lamps, ropes, anchors) stand together.
-  { const LOOSE = /^(boulder|gorse|thorn|menhir|cairn|drywall|post|reeds|willow|chartree|woodpile|hay|haycock|stook|dory|coil|barrels|netheap|anchor|lamp|loft|bollard|creels|boat|stack|snow_heap|ash_heap|flotsam|sledge|ashcart|candles_step|vigil)$/, APART = { lamp: 104, coil: 72, anchor: 190, barrels: 58, menhir: 90, netheap: 90, dory: 90 }, door = marks.find((m) => m.kind === 'door'), had = {}, out = new Set();
+  { const LOOSE = /^(boulder|gorse|thorn|menhir|cairn|drywall|post|reeds|willow|chartree|woodpile|hay|haycock|stook|dory|coil|barrels|netheap|anchor|capstan|lamp|loft|bollard|creels|boat|stack|snow_heap|ash_heap|flotsam|sledge|ashcart|candles_step|vigil)$/, APART = { lamp: 104, coil: 72, anchor: 190, barrels: 58, menhir: 90, netheap: 90, dory: 90 }, door = marks.find((m) => m.kind === 'door'), had = {}, out = new Set();
     for (const p of props) { if (p.keep || !LOOSE.test(p.anim)) { if (APART[p.anim]) (had[p.anim] = had[p.anim] || []).push(p); continue; } const f = frameOf(p.sheet, p.anim, p.frame || 0), hw = f.w * 0.42, th = f.h > 26, inFront = (x, y, d, r) => p.y - y > 2 && p.y - y < d && Math.abs(p.x - x) < Math.max(r, hw);
       const gone = (door && inFront(door.x, door.y, 118, 80)) || (th && interact.some((i) => inFront(i.x, i.y, 48, 16))) || npcs.some((n) => Math.hypot(p.x - n.x, (p.y - n.y) * 1.4) < 26 || (th && inFront(n.x, n.y, 44, 14))) || (APART[p.anim] && (had[p.anim] || []).some((q) => Math.hypot(q.x - p.x, (q.y - p.y) * 1.2) < APART[p.anim]));
       if (gone) out.add(p); else if (APART[p.anim]) (had[p.anim] = had[p.anim] || []).push(p); }
@@ -3272,7 +3284,8 @@ function populate() {
   // round 212: THE RESTLESS raises the cap too (from Station XII its 40% more foes never came)
   // Round 251: the rooms beside the start hold fewer foes the deeper the Station (up to 45% fewer), and no extra packs: a full crowd met there before the first Wound. What they lack stands further in.
   // Round 258: so does the very first descent; nobody there shoots from afar or comes with a rare pack (two of five new characters had died within 25 s).
-  const first = story && game.run.story === 0, calm = room.region || df.vigil || MX || tutorial ? 0 : first ? 1 : Math.min(1, Math.max(0, (df.n - 5) / 10) + (df.strat > 1 ? 0.4 : 0)), quiet = (q) => calm > 0 && q.depth <= 1, inner = (L) => { const I = L.filter((q) => !quiet(q)); return I.length ? I : L; };
+  // Round 260: chapters 2 to 5 as well, a little less, and no rare pack beside the start (chapter 4 killed two of eight Saints in 40 s).
+  const first = story && game.run.story === 0, calm = room.region || df.vigil || MX || tutorial ? 0 : first ? 1 : story && game.run.story < STORY_MAIN ? 0.7 : Math.min(1, Math.max(0, (df.n - 5) / 10) + (df.strat > 1 ? 0.4 : 0)), quiet = (q) => calm > 0 && q.depth <= 1, inner = (L) => { const I = L.filter((q) => !quiet(q)); return I.length ? I : L; };
   for (const r of room.rooms) {
     if (r.type === 'start') continue;
     const d = Math.min(3, Math.max(0, r.depth - 1) + Math.floor(df.n / 3));
@@ -3285,7 +3298,7 @@ function populate() {
       for (let i = 0; i < n; i++) for (let g = 0; g < per; g++) spawnMonster(id, x + rand(-18, 18), y + rand(-12, 12), { room: r.id });
     }
     if (tutorial || acre) continue;
-    if (r.type === 'combat' && !(first && quiet(r)) && rng() < (story ? 0.55 : 0.35 + df.n * 0.02) * Math.min(1.8, dens)) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(RGP && RGP.rares ? RGP.rares : poolR()), 'rare', x, y, 1 + df.aff + (rng() < 0.4 ? 1 : 0), r.id); }
+    if (r.type === 'combat' && !((first || (story && game.run.story < STORY_MAIN)) && quiet(r)) && rng() < (story ? 0.55 : 0.35 + df.n * 0.02) * Math.min(1.8, dens)) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(RGP && RGP.rares ? RGP.rares : poolR()), 'rare', x, y, 1 + df.aff + (rng() < 0.4 ? 1 : 0), r.id); }
     if (weekRule('court') && r.type === 'combat') { const [x, y] = spawnPoint(r, 120); spawnPack(pick(poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 212
     if (DK && !MX && r.type === 'combat' && !quiet(r) && rng() < DEEP_MAP.rare * DK) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 202: a second rare pack
     if (MX && r.type === 'combat') for (let k = 1; k < (MX.rare || 1); k++) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(RGP.rares || poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 201
@@ -4455,7 +4468,7 @@ function raiseWaystone(x, y) {
 }
 
 function updateFloor(dt) {
-  if (game.toll && !room.told0) { room.told0 = true; if (!room.house) tell('toll'); if (game.run.omens && game.run.omens.length) tell('omen', true); }
+  if (game.toll && !room.told0) { room.told0 = true; if (!room.house && !room.region) tell('toll'); /* round 260: a region has no Toll */ if (game.run.omens && game.run.omens.length) tell('omen', true); }
   if (game.fervor >= 25) tell('zeal');
   game.curRoom = roomOf(player.x, player.y) || game.curRoom;
   const cur = roomOf(player.x, player.y, 1);
@@ -14079,11 +14092,11 @@ const MON = {
   naveEel: { name: 'NAVE EEL', tier: 'common', stratum: 2, hp: 22, speed: 40, r: 6, hy: 6, hr: 11, move: 'chase', fervor: 3, attacks: [A('lunge', { range: 62, windup: 0.55, cd: 2.2, dmg: 10, speed: 210, time: 0.25 })] },
   cantor: { name: 'TIDE CANTOR', tier: 'rare', stratum: 2, hp: 170, speed: 16, r: 9, hy: 24, hr: 13, move: 'kite', keep: 110, fervor: 12, attacks: [A('ring', { n: 14, range: 170, windup: 0.6, cd: 3.5, dmg: 8, speed: 95, shot: 'tear' }), A('lob', { n: 3, spreadR: 40, rad: 20, range: 200, windup: 0.7, cd: 5, dmg: 8, pool: 'frost', poolLife: 4, poolDps: 6 })] },
   tideBishop: { name: 'THE TIDE-BISHOP', tier: 'elite', warden: true, stratum: 2, sheet: 'mon_warden', hp: 2700, speed: 15, r: 16, hy: 38, hr: 24, move: 'chase', fervor: 40, attacks: [
-    A('shockwave', { range: 170, windup: 0.9, cd: 5, dmg: 15, speed: 110, max: 220, slow: 1.2, open: 0.45, big: 1.8 }),
+    A('shockwave', { range: 170, windup: 0.9, cd: 5, dmg: 15, speed: 110, max: 220, slow: 0.9, open: 0.5, big: 1.8 }),
     A('pull', { len: 180, range: 180, windup: 0.85, cd: 6, dmg: 10 }),
     A('pattern', { shape: 'ring', at: 'player', n: 8, radius: 60, rad: 20, delay: 1, range: 250, windup: 0.7, cd: 8, dmg: 12, pool: 'frost' }),
     A('summon', { monster: 'naveEel', n: 3, range: 300, windup: 0.6, cd: 11 })],
-    phases: [[A('leaps', { range: 320, windup: 0.8, cd: 9.5, dmg: 15, big: 2.5 }), A('peal', { range: 210, windup: 0.9, cd: 7, dmg: 14, speed: 110, max: 240, n: 4, gap: 0.4, slow: 1.2, open: 0.45, big: 2.6 })], [A('pattern', { shape: 'cross', at: 'player', n: 13, step: 26, rad: 18, delay: 0.7, range: 260, windup: 0.6, cd: 6, dmg: 16, pool: 'frost' }), A('lob', { n: 6, spreadR: 60, rad: 20, range: 240, windup: 0.6, cd: 4, dmg: 12, pool: 'frost', poolLife: 5, poolDps: 10 })]] },
+    phases: [[A('leaps', { range: 320, windup: 0.8, cd: 9.5, dmg: 15, big: 2.5 }), A('peal', { range: 210, windup: 0.9, cd: 7, dmg: 14, speed: 110, max: 240, n: 4, gap: 0.4, slow: 0.9, open: 0.5, big: 2.6 })], [A('pattern', { shape: 'cross', at: 'player', n: 13, step: 26, rad: 18, delay: 0.7, range: 260, windup: 0.6, cd: 6, dmg: 16, pool: 'frost' }), A('lob', { n: 6, spreadR: 60, rad: 20, range: 240, windup: 0.6, cd: 4, dmg: 12, pool: 'frost', poolLife: 5, poolDps: 10 })]] },
   organist: { name: 'THE DROWNED ORGANIST', tier: 'elite', warden: true, stratum: 2, sheet: 'mon_warden', hp: 2500, speed: 14, r: 15, hy: 36, hr: 22, move: 'kite', keep: 120, fervor: 40, attacks: [
     A('sweep', { beams: 2, dur: 2.5, rate: 0.2, spin: 0.8, len: 230, range: 260, windup: 0.9, cd: 8, dmg: 12 }),
     A('volley', { n: 5, arc: 0.8, shots: 4, rate: 0.3, range: 230, windup: 0.6, cd: 5, dmg: 7, speed: 135, shot: 'violet' }),
@@ -14239,7 +14252,7 @@ const MORE_ATTACKS = {
   siltWretch: [A('blight', { range: 80, windup: 0.6, cd: 8, rad: 16, poolDps: 20, poolLife: 3, pool: 'frost' })],
   naveEel: [A('snipe', { range: 180, windup: 0.25, delay: 0.55, cd: 5, dmg: 10, speed: 300, shot: 'tear' })],
   cantor: [A('sentence', { range: 220, windup: 0.6, cd: 11, dmg: 28, rad: 40, time: 2.4 })],
-  tideBishop: [A('blight', { n: 5, spreadR: 60, range: 260, windup: 0.6, cd: 7, rad: 20, poolDps: 34, poolLife: 5, pool: 'frost' })],
+  tideBishop: [A('blight', { n: 4, spreadR: 60, range: 260, windup: 0.6, cd: 7, rad: 20, poolDps: 34, poolLife: 4, pool: 'frost' })],
   organist: [A('snipe', { n: 5, fan: 0.16, range: 260, windup: 0.3, delay: 0.7, cd: 5, dmg: 14, speed: 380, shot: 'violet' })],
   bellwright: [A('barrage', { n: 12, spread: 80, gap: 0.08, range: 240, windup: 0.6, cd: 7, rad: 18, delay: 0.8, dmg: 18, style: 'bell' })],
   candlemass: [A('blight', { n: 4, spreadR: 60, range: 250, windup: 0.6, cd: 6, rad: 20, poolDps: 36, poolLife: 4, pool: 'fire' })],
@@ -14378,6 +14391,10 @@ function updateWalls(dt) {
 // ran on the slow clock and a fast foe's blow landed before its mark was full. A Warden's blows that land at once keep 0.6 s.
 const AT_ONCE = new Set(['slam', 'snip', 'pull', 'lunge', 'multidash', 'swipe', 'cone', 'beam', 'shockwave', 'nova']);
 const windOf = (e) => { const w = e.atk.windup, f = w * (e.cdK < 1 ? 0.8 : 1); if (e.boss && AT_ONCE.has(e.atk.type)) return Math.max(f, Math.min(w, (e.def.stratum || 1) > 2 ? 0.82 : 0.65)); return e.atk.type === 'cone' ? Math.max(f, Math.min(w, 0.74)) : f; }; // round 248: a late Warden's mark lies there for 0.82 s at least, in its last phase too
+// Round 260: a Warden's fan of shots is aimed before it is loosed, and the fans that follow turn after the Saint only a little: close by, three or four fans in a row had no
+// gap to stand in and followed every step, so beside the Warden they could not be dodged.
+const CHAIN_WAIT = 0.5, CHAIN_SET = 0.32; // seconds between the charges of a chain, and how long before each one its line is set (0.42 and 0.24 before round 260: five charges against two dashes, and too short to walk off the line)
+const FANS = new Set(['spread', 'volley']), FAN_TURN = 0.55 /* radians a second */, fanAim = (e) => Math.atan2(player.y - 16 - (e.y - e.hy), player.x - e.x);
 const aimedBy = (e) => { const w = windOf(e); return e.boss ? Math.min(w * 0.6, Math.max(0.1, w - 0.34)) : w * 0.6; }; // from here on it no longer follows the Saint
 function updateEnemy(e, dt) {
   const d = e.def;
@@ -14398,7 +14415,7 @@ function updateEnemy(e, dt) {
   if (e.under && e.state !== 'act') e.under = false;
   // Affix timers.
   if (!e.illusion) for (const a of e.affixes) { const af = AFFIX[a]; if (!af.tick) continue; e.affT[a] -= dt; if (e.affT[a] <= 0) { e.affT[a] = af.every * rand(0.85, 1.15); af.tick(e); } }
-  if (d.orbit) { e.orbA += d.orbit.speed * dt; for (let k = 0; k < d.orbit.n; k++) { const a = e.orbA + k * Math.PI * 2 / d.orbit.n, ox = e.x + Math.cos(a) * d.orbit.r, oy = e.y - 10 + Math.sin(a) * d.orbit.r * 0.6; if (Math.hypot(ox - player.x, oy - (player.y - 16)) < 10 && (e.orbHit || 0) <= game.time) { e.orbHit = game.time + 0.6; damagePlayer(e, d.orbit.dmg * e.dmgK, [[player.x, player.y]]); } if (rng() < dt * 8) parts.push({ kind: 'spark', x: ox, y: oy, z: 0, vx: rand(-10, 10), vy: rand(5, 20), vz: 0, c: PAL.ember1, life: 0.3 }); } }
+  if (d.orbit) { e.orbA += d.orbit.speed * dt; for (let k = 0; k < d.orbit.n; k++) { const a = e.orbA + k * Math.PI * 2 / d.orbit.n, ox = e.x + Math.cos(a) * d.orbit.r, oy = e.y - 10 + Math.sin(a) * d.orbit.r * 0.6; if (Math.hypot(ox - player.x, oy - (player.y - 16)) < 10 && (e.orbHit || 0) <= game.time) { e.orbHit = game.time + 0.9; damagePlayer(e, d.orbit.dmg * e.dmgK, [[player.x, player.y]], 'censers'); } if (rng() < dt * 8) parts.push({ kind: 'spark', x: ox, y: oy, z: 0, vx: rand(-10, 10), vy: rand(5, 20), vz: 0, c: PAL.ember1, life: 0.3 }); } }
   if (e.bound > 0 && !wardenLoose(e)) return;
   if (e.lure) { const L = e.lure, lx = L.x - e.x, ly = L.y - e.y, ld = Math.hypot(lx, ly) || 1; if (L.t >= L.max || L.hp <= 0) e.lure = null; else { // round 232: it goes for the Bloodsmith's empty shape
     e.state = 'move'; e.t = 0; moveEnemy(e, dt, lx, ly, ld); if (ld < e.r + 22 && (e.lureT || 0) <= game.time) { e.lureT = game.time + 0.9; L.hp -= player.maxHp * 0.03; e.face = lx < 0 ? -1 : 1; sfxAt('mswing', e.x, e.y, { gap: 0.15, vol: 0.6 }); } return; } }
@@ -14415,6 +14432,7 @@ function updateEnemy(e, dt) {
       for (let i = 0; i < d.attacks.length; i++) {
         const a = d.attacks[i];
         if (e.cds[i] > 0 || dist > a.range || dist < (a.min || 0)) continue;
+        if (a.type === 'lunge' && d.tier === 'common') { const w = LEAP_GAP * (1 - leadK()); if (w > 0) { if (game.time < (room.leapT || 0)) continue; room.leapT = game.time + w; } } // round 260: the leaps of a pack take turns on the first Stations
         if (a.big) { if ((e.bigT || 0) > game.time) continue; e.bigT = game.time + a.big; } // round 200: marks that cover the room take turns
         e.state = 'windup'; e.t = 0; e.atk = a; e.cds[i] = a.cd * rand(0.85, 1.2); if (a.open) e.openA = openWay(e.x, e.y);
         e.ang = Math.atan2(player.y - e.y, player.x - e.x); e.tx = player.x; e.ty = player.y; e.face = dx < 0 ? -1 : 1; e.hitDone = false; if (a.windup >= 0.3) { if (e.boss) { if (a.windup > 0.45) sfxAt('growl', e.x, e.y, { gap: 2.2, vol: 1.1, rate: 0.72 }); } else cryOut(e, 'atk'); }
@@ -14423,6 +14441,7 @@ function updateEnemy(e, dt) {
       break;
     }
     case 'windup':
+      if (e.boss && FANS.has(e.atk.type) && e.t < aimedBy(e)) e.fanA = fanAim(e);
       if (['lunge', 'multidash', 'beam', 'pull', 'cone', 'sweep'].includes(e.atk.type) && e.t < aimedBy(e)) { const [ax, ay] = e.atk.type === 'lunge' || e.atk.type === 'multidash' ? aheadOf(e, windOf(e) - aimedBy(e) + Math.min(0.3, dist / (e.atk.speed || 300))) : [player.x, player.y]; e.ang = Math.atan2(ay - e.y, ax - e.x); } // tracks until it commits; round 248: a charge goes where the Saint is going
       stepIn(e, dt, dx, dy, dist); // round 248
       if (e.t >= windOf(e)) performAttack(e);
@@ -14442,6 +14461,7 @@ const SPRINT = { rat: [172, 0.9, 1.1], bogHound: [182, 1.5, 1.3], crawler: [154,
 const CHARGE = { wait: 2.2, sp: 168, t: 1.1, rest: 3, far: 84 }, paceK = () => { const d = curDiff(); return (Math.min(1.12, 0.64 + 0.08 * d.n) + Math.max(0, Math.min(14, d.n - 6)) * 0.012) * (d.strat ? 1 + 0.03 * (d.strat - 1) : 1); };
 // Where the Saint will be: a charge and most shots are aimed there instead of where they stood, so running on in a circle no longer
 // beats everything (a turn, a stop or a dash does). `sec` is how far ahead; on the first Stations hardly at all.
+const LEAP_GAP = 0.45; // seconds between two leaps of common foes at Station I, none from VI on
 const leadK = () => (tut.on ? 0 : Math.max(0, Math.min(1, (curDiff().n - 1) / 5)));
 const aheadOf = (e, sec) => { const k = sec * leadK() * (e.boss ? 0.5 : 0.55 + 0.45 * ownK(e)); return [player.x + (player.vx || 0) * k, player.y + (player.vy || 0) * k]; };
 const STEP_IN = new Set(['swipe', 'cone', 'lunge', 'explode']); // blows a foe walks into: it follows the Saint until it commits
@@ -14544,7 +14564,7 @@ function performAttack(e) {
       e.state = 'act'; e.t = 0; e.dashes = a.type === 'multidash' ? a.n : 1; e.actT = a.time; e.hitDone = false; e.subWind = 0;
       break;
     case 'shot': { const [ax, ay] = aheadOf(e, Math.min(0.9, Math.hypot(player.x - e.x, player.y - e.y) / (a.speed * SHOT_K)) * 0.8); shotAt(e, Math.atan2(ay - 16 - (e.y - e.hy), ax - e.x), a); break; }
-    case 'spread': { const base = Math.atan2(player.y - 16 - (e.y - e.hy), player.x - e.x); for (let i = 0; i < a.n; i++) shotAt(e, base + (i - (a.n - 1) / 2) * (a.arc / Math.max(1, a.n - 1)), a); break; }
+    case 'spread': { const base = e.boss && e.fanA != null ? e.fanA : fanAim(e); for (let i = 0; i < a.n; i++) shotAt(e, base + (i - (a.n - 1) / 2) * (a.arc / Math.max(1, a.n - 1)), a); break; }
     case 'ring': { const off = rng() * Math.PI; for (let i = 0; i < a.n; i++) shotAt(e, off + i * Math.PI * 2 / a.n, a); break; }
     case 'spiral': e.state = 'act'; e.t = 0; e.actT = a.dur; e.spinA = rng() * 6; e.fireT = 0; break;
     case 'lob': for (let i = 0; i < (a.n || 1); i++) { const ox = i ? rand(-a.spreadR, a.spreadR) : 0, oy = i ? rand(-a.spreadR, a.spreadR) * 0.7 : 0; hazards.push({ kind: 'circle', x: e.tx + ox, y: e.ty + oy, r: a.rad, t: 0, delay: 0.62, dmg: a.dmg * k, pool: a.pool, poolLife: a.poolLife, poolDps: a.poolDps, from: [e.x, e.y - e.hy], shot: a.shot, src: e }); } break;
@@ -14604,7 +14624,7 @@ function performAttack(e) {
 function actUpdate(e, dt) {
   const a = e.atk;
   if (a.type === 'lunge' || a.type === 'multidash') {
-    if (e.subWind > 0) { e.subWind -= dt; if (!e.boss || e.subWind > 0.24) e.ang = Math.atan2(player.y - e.y, player.x - e.x); return; } // round 221: a Warden's next charge is marked too, and set before it comes
+    if (e.subWind > 0) { e.subWind -= dt; if (!e.boss || e.subWind > CHAIN_SET) e.ang = Math.atan2(player.y - e.y, player.x - e.x); return; } // round 221: a Warden's next charge is marked too, and set before it comes
     e.actT -= dt;
     const bumped = moveCircle(e, Math.cos(e.ang) * a.speed * dt, Math.sin(e.ang) * a.speed * dt, walkR(e));
     if (!e.hitDone && Math.hypot(player.x - e.x, player.y - e.y) < e.r + 10) { e.hitDone = true; damagePlayer(e, a.dmg * e.dmgK, [[player.x, player.y]], 'lunge'); }
@@ -14612,12 +14632,12 @@ function actUpdate(e, dt) {
     if (e.actT <= 0 || bumped) {
       if (bumped && e.def.tier === 'elite') { game.shake = 4; e.flash = 0.1; }
       e.dashes--;
-      if (e.dashes > 0) { e.actT = a.time; e.hitDone = false; e.subWind = e.boss ? 0.42 : 0.32; e.face = player.x < e.x ? -1 : 1; }
+      if (e.dashes > 0) { e.actT = a.time; e.hitDone = false; e.subWind = e.boss ? CHAIN_WAIT : 0.32; e.face = player.x < e.x ? -1 : 1; }
       else { e.state = 'recover'; e.t = 0; }
     }
   } else if (a.type === 'volley') {
     e.fireT -= dt;
-    if (e.fireT <= 0) { e.fireT = a.rate; e.vLeft--; const base = Math.atan2(player.y - 16 - (e.y - e.hy), player.x - e.x) + (a.n > 3 && e.vLeft % 2 ? a.arc / (a.n - 1) / 2 : 0) /* round 244: every other fan has its gap where the last had a shot */; for (let i = 0; i < a.n; i++) shotAt(e, base + (i - (a.n - 1) / 2) * (a.arc / Math.max(1, a.n - 1)), a); }
+    if (e.fireT <= 0) { e.fireT = a.rate; if (!e.boss || e.fanA == null) e.fanA = fanAim(e); else if (e.vLeft < a.shots) { const d = fanAim(e) - e.fanA; e.fanA += Math.max(-FAN_TURN * a.rate, Math.min(FAN_TURN * a.rate, Math.atan2(Math.sin(d), Math.cos(d)))); } e.vLeft--; const base = e.fanA + (a.n > 3 && e.vLeft % 2 ? a.arc / (a.n - 1) / 2 : 0) /* round 244: every other fan has its gap where the last had a shot */; for (let i = 0; i < a.n; i++) shotAt(e, base + (i - (a.n - 1) / 2) * (a.arc / Math.max(1, a.n - 1)), a); }
     if (e.vLeft <= 0) { e.state = 'recover'; e.t = 0; }
   } else if (a.type === 'sweep') {
     // Rotating beams, each one shown as a warning line just before it burns.
@@ -14880,7 +14900,7 @@ function updateHazards(dt) {
       if (h.wait > 0) { h.wait -= dt; continue; }
       h.R += h.speed * dt;
       const dd = Math.hypot(px - h.x, (py - h.y) / 0.6);
-      if (!h.hit && Math.abs(dd - h.R) < 7 && !inOpen(h, px, py)) { h.hit = true; if (h.root && (player.pealT || 0) > game.time) continue; /* round 243: whoever a ring holds fast is spared by the rest of the peal */ if (h.root && openTo()) player.pealT = game.time + Math.max(1.5, h.root + 0.5); const was = player.hp; damagePlayer(h.src, h.dmg, [[px, py]], 'ring'); if (h.root && player.hp < was) player.rootT = h.root; if (h.slow && player.hp < was) player.slowT = h.slow; }
+      if (!h.hit && Math.abs(dd - h.R) < 7 && !inOpen(h, px, py)) { h.hit = true; if ((h.root || h.slow) && (player.pealT || 0) > game.time) continue; /* round 243: whoever a ring holds fast (round 260: or slows) is spared by the rest of the peal */ if ((h.root || h.slow) && openTo()) player.pealT = game.time + Math.max(1.5, (h.root || h.slow) + 0.5); const was = player.hp; damagePlayer(h.src, h.dmg, [[px, py]], 'ring'); if (h.root && player.hp < was) player.rootT = h.root; if (h.slow && player.hp < was) player.slowT = h.slow; }
       if (h.R > h.max || h.R < (h.min || 0)) h.dead = true;
     } else if (h.kind === 'quill') { // it writes where the Saint has just been
       const u = Math.min(1, dt * 10), at = h.last || [px, py]; h.x += (at[0] - h.x) * u; h.y += (at[1] - h.y) * u; if (h.src.dead) h.dead = true;
@@ -14957,8 +14977,9 @@ function noteHurt(src, how, dmg) {
   const R = game.run; if (!R || game.scene !== 'wound') return;
   const key = `${(src && src.type) || '-'}|${how || 'hit'}`; (R.hurt = R.hurt || {})[key] = (R.hurt[key] || 0) + dmg;
 }
-const HURT_HOW = { halves: 'THE BURNING HALF', compass: 'THE WALKING SHEARS', years: 'RINGS OF ROOTS', leap: 'LEAPING EELS', stave: 'ROLLING NOTES', ribs: 'CLOSING RIBS', veil: 'FALLING VEILS', doors: 'LIGHT FROM THE DOORS', swing: 'THE GREAT BELL', fuse: 'BURNING WAX', walls: 'RED WALLS', grasp: 'HANDS IN THE FLOOR', orbit: 'CIRCLING NAILS', anchor: 'THE ANCHOR', hook: 'SWINGING HOOKS', zone: 'ROOM ATTACKS', wave: 'WAVES', steps: 'WHAT WALKED IN YOUR STEPS', door: 'THE OPEN DOOR', swipe: 'SWINGS', cone: 'CONE ATTACKS', lunge: 'CHARGES', circle: 'SLAMS', ring: 'RINGS', line: 'AIMED SHOTS', shot: 'SHOTS', homing: 'HOMING SHOTS', pool: 'POOLS', chain: 'CHAINS', reflect: 'REFLECTED DAMAGE', sentence: 'SENTENCE', hit: 'HITS', hands: 'HANDS IN THE DARK', tide: 'THE TIDE', tenant: 'ITS HANDS', seam: 'THE CLOSING SEAM' };
+const HURT_HOW = { censers: 'CIRCLING CENSERS', halves: 'THE BURNING HALF', compass: 'THE WALKING SHEARS', years: 'RINGS OF ROOTS', leap: 'LEAPING EELS', stave: 'ROLLING NOTES', ribs: 'CLOSING RIBS', veil: 'FALLING VEILS', doors: 'LIGHT FROM THE DOORS', swing: 'THE GREAT BELL', fuse: 'BURNING WAX', walls: 'RED WALLS', grasp: 'HANDS IN THE FLOOR', orbit: 'CIRCLING NAILS', anchor: 'THE ANCHOR', hook: 'SWINGING HOOKS', zone: 'ROOM ATTACKS', wave: 'WAVES', steps: 'WHAT WALKED IN YOUR STEPS', door: 'THE OPEN DOOR', swipe: 'SWINGS', cone: 'CONE ATTACKS', lunge: 'CHARGES', circle: 'SLAMS', ring: 'RINGS', line: 'AIMED SHOTS', shot: 'SHOTS', homing: 'HOMING SHOTS', pool: 'POOLS', chain: 'CHAINS', reflect: 'REFLECTED DAMAGE', sentence: 'SENTENCE', hit: 'HITS', hands: 'HANDS IN THE DARK', tide: 'THE TIDE', tenant: 'ITS HANDS', seam: 'THE CLOSING SEAM' };
 const HURT_TIP = {
+  censers: 'THE CENSERS CIRCLE THE TITAN AT ONE DISTANCE. FIGHT IT FROM FURTHER OUT, OR FROM RIGHT BESIDE IT.', // round 260
   swing: 'STEP OFF ITS PATH. IT TURNS TOWARD YOU AT THE END OF EACH SWING.', fuse: 'STAY OFF THE WAX ONCE IT BURNS, AND LEAVE THE PLACE WHERE IT ENDS.', walls: 'THE WALLS STRIKE ONE AFTER ANOTHER. LEAVE THROUGH THE FIRST ONE.', grasp: 'HANDS HOLD YOU. STAND BETWEEN THEM.', orbit: 'THE NAILS HAVE TWO GAPS. LET ONE PASS OVER YOU.', // round 239
   leap: 'AN EEL FLIES OVER YOU. IT HURTS WHERE IT COMES UP AND WHERE IT LANDS.', stave: 'ONE LINE IN EACH ROW HAS NO NOTE. STEP ONTO IT.', ribs: 'THE RIBS SHUT FROM ONE END TO THE OTHER. LEAVE TO THE SIDE.', veil: 'STAND IN A HOLE OF THE VEIL AS IT LANDS.', doors: 'A DOOR AIMS WHERE YOU STAND WHEN IT LIGHTS UP. MOVE THEN.', // round 240
   halves: 'CROSS THE SEAM TO THE HALF WITHOUT ROBES. THEN CROSS BACK.', compass: 'ONE POINT STANDS WHILE THE OTHER SWEEPS. STEP TO THE SIDE IT DOES NOT SWEEP.', years: 'EVERY OTHER RING IS STRUCK, THEN THE RINGS BETWEEN. CHANGE RINGS EACH TIME.', // round 241
@@ -15207,7 +15228,7 @@ function drawTelegraphs() {
   // Windup tells on the monsters themselves.
   for (const e of enemies) {
     const again = e.state === 'act' && e.subWind > 0; if (e.dead || (e.state !== 'windup' && !again)) continue;
-    const a = e.atk, k = again ? Math.min(1, 1 - e.subWind / 0.42) : Math.min(1, e.t / windOf(e));
+    const a = e.atk, k = again ? Math.min(1, 1 - e.subWind / CHAIN_WAIT) : Math.min(1, e.t / windOf(e));
     if (a.type === 'swipe' || a.type === 'cone') hzSector(e.x, e.y - 6, a.type === 'cone' ? a.len : a.reach, e.ang, a.type === 'cone' ? a.arc : 1.6, k, '224,32,46', 0.1 + 0.14 * k);
     else if (a.type === 'lunge' || a.type === 'multidash') {
       // Hooked marks running along the charge path.
@@ -15220,6 +15241,7 @@ function drawTelegraphs() {
       const len = a.len || a.speed * a.time, n = a.n && a.type === 'beam' ? a.n : 1, R = a.type === 'beam' ? HZ.beam : HZ.blood;
       for (let i = 0; i < n; i++) { const an = e.ang + (i - (n - 1) / 2) * (a.fan || 0); hardLine(e.x, e.y - e.hy, an, len, (k > 0.7 ? 2 : 1) + (e.boss ? 1 : 0), R[k > 0.7 ? 0 : 1], k > 0.7 ? 0 : 5, k > 0.7 ? 0 : Math.floor(game.real * 40)); }
     } else if (a.type === 'sweep') { const R = HZ[hzMat({ src: e })]; for (let b = 0; b < a.beams; b++) hardLine(e.x, e.y - e.hy, e.ang + a.spin * a.rate * 1.6 + b * Math.PI * 2 / a.beams, a.len * (0.35 + 0.65 * k), 2, R[k > 0.7 ? 0 : 1], k > 0.7 ? 4 : 6, Math.floor(game.real * 24), 0.8); // round 221: where its beams will start
+    } else if (e.boss && FANS.has(a.type)) { if (e.fanA != null) { const R = HZ[hzMat({ src: e })], on = e.t >= aimedBy(e); for (let i = 0; i < a.n; i++) { const an = e.fanA + (i - (a.n - 1) / 2) * (a.arc / Math.max(1, a.n - 1)); const x = e.x + Math.cos(an) * 14, y = e.y - e.hy + Math.sin(an) * 14, L = 34 + 62 * k; hardLine(x, y, an, L, on ? 3 : 1, on ? '150,16,30' : '190,30,42', on ? 0 : 5, on ? 0 : Math.floor(game.real * 30), 0.85); if (on) hardLine(x, y, an, L, 1, R[0], 0, 0, 0.9); } } // round 260: where its fan will go; the lines stand still once it is aimed
     } else if (a.type === 'slam') hzMark(hzMat({ src: e }), e.x + Math.cos(e.ang) * 22, e.y + Math.sin(e.ang) * 14, a.rad, k);
     else if (a.type === 'explode' || a.type === 'shockwave') {
       hzRim(e.x, e.y, (a.rad || 30) * (a.type === 'shockwave' ? k : 1), 0.7, HZ[hzMat({ src: e })], pulse > 0.5 ? 0 : 1, 0.8); if (a.open) openLane({ x: e.x, y: e.y, open: a.open, openA: e.openA, src: e }, k);
@@ -15483,7 +15505,7 @@ const deepGuardK = (id) => 1 - (1 - (SETK.deepGuard[id] || 1)) * Math.max(0, (cu
 const deepCap = () => { let k = 1; for (const id in SETK.deepGuard) if (sb(id, 6)) k = Math.min(k, deepGuardK(id)); return k; };
 // Round 253: what six pieces add the deeper it goes (SETK.deep6 by Stratum, late6 by Station from XII to XX; the larger).
 const deepSetK = (id) => { const D = curDiff(); return Math.max(1 + ((SETK.deep6[id] || 1) - 1) * ((D.strat || 1) - 1) / 4, 1 + ((SETK.late6[id] || 1) - 1) * Math.max(0, Math.min(1, (D.n - 12) / 8))); };
-const BARE = { saint: [1, 2.3], anchoress: [1.15, 2.5], sling: [1.1, 1.8] };
+const BARE = { saint: [1, 2.3], anchoress: [1.15, 2.5], sling: [1.1, 1.8] }; // round 260: measured on ten maps at XII all five are level (2.9 to 4.2 kills a second); four maps are luck
 // Round 258: the Vesper and the Bloodsmith hit hard enough without a set, but stand closest to everything: they take less instead.
 const BARE_GUARD = { mendicant: 0.78, smith: 0.82 }, isBare = () => { if (G.bare === undefined) G.bare = !wornSets().some((id) => sb(id, 4) && !(VSETS[id].starter && !isSling())); return G.bare; };
 const bareGuard = () => { const g = BARE_GUARD[heroId()]; return g && isBare() ? 1 - (1 - g) * Math.max(0, Math.min(1, (curDiff().n - 4) / 6)) : 1; };
@@ -24070,6 +24092,9 @@ function autoPilot(dt) {
   // Round 259: off the mark of a slam before it lands (it knew every circle on the floor but not this one, so Wardens' slams hit whoever fights beside them).
   for (const e of enemies) { if (e.dead || e.state !== 'windup' || !e.atk || e.atk.type !== 'slam' || !(e.boss || e.tier === 'elite' || hurt)) continue; const left = windOf(e) - e.t, r = (e.atk.rad || 30) + 9, dx = p.x - e.x - Math.cos(e.ang) * 22, dy = p.y - e.y - Math.sin(e.ang) * 14, d = Math.hypot(dx, dy); if (d > r || left > (r - d) / 60 + 0.2) continue;
     let a = d > 3 ? Math.atan2(dy, dx) : Math.atan2(p.y - e.y, p.x - e.x); for (let k = 0; k < 6 && boxSolid(p.x + Math.cos(a) * 26, p.y + Math.sin(a) * 26, p.r + 2); k++) a += (k % 2 ? 1 : -1) * (k + 1) * 0.6; mx = Math.cos(a) * 2; my = Math.sin(a) * 2; if (left < 0.24 && r - d > 12 && p.charges > 0 && p.dashT <= 0 && (AP.dashT || 0) <= 0) { input.mx = Math.cos(a); input.my = Math.sin(a); input.dash = true; AP.dashT = 0.5; } }
+  // Round 260: beside a Warden that has aimed a fan: out past its nearer edge.
+  for (const e of enemies) { if (e.dead || !e.boss || !e.atk || !FANS.has(e.atk.type) || e.fanA == null || !(e.state === 'windup' ? e.t >= aimedBy(e) : e.state === 'act' && e.atk.type === 'volley')) continue; const dx = p.x - e.x, dy = p.y - 12 - (e.y - e.hy), d = Math.hypot(dx, dy); if (d > 90 || d < 4) continue;
+    const q = Math.atan2(dy, dx) - e.fanA, o = Math.atan2(Math.sin(q), Math.cos(q)), half = e.atk.arc / 2 + 12 / d; if (Math.abs(o) > half || (half - Math.abs(o)) * d > 58) continue; const sd = Math.abs(o) > 0.05 ? Math.sign(o) : AP.strafe || 1; mx = -dy / d * sd * 1.6; my = dx / d * sd * 1.6; }
   for (const e of enemies) { if (e.dead || e.state !== 'windup' || !e.atk || !['swipe', 'cone', 'lunge', 'multidash', 'beam', 'pull'].includes(e.atk.type)) continue;
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d > (e.atk.range || 60) + 40 || d < 1) continue;
     const ax = Math.cos(e.ang), ay = Math.sin(e.ang), off = dx * -ay + dy * ax, sd = Math.abs(off) > 3 ? Math.sign(off) : AP.strafe, k = e.boss ? 2 : 1.3;

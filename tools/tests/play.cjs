@@ -5,6 +5,7 @@
 // often it would have died, share of the time in a Reckoning, middle health, seconds a Warden takes (deaths), and what did the damage.
 // SETS=vaultcoat,vaultcoat+m1:vault (round 254): a set with another rite in one place (m1, m2, pen).
 // SETS=best (round 248): the strongest whole build of the class (BEST in index.html).
+// PIECES=4 (round 260): only that many pieces of each set, without its arms: is putting it on ever worse than SETS=none?
 // HOW=1 (round 256): what took the health in the Warden fights.
 // WALK=1 (round 248): it never dashes, as a player who does not see the blow coming.
 // STRATUM=2..5 (round 248): in that stratum, with its own rules; the toll's length and the floor's share of the health lost are shown.
@@ -14,14 +15,14 @@ const HERO = process.env.HERO || 'saint', ST = +(process.env.STATION || 12), SEC
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?run&plain`); await p.waitForFunction(() => window.HS && HS.room && HS.room.props, null, { timeout: 30000 }); await p.waitForTimeout(300);
-  await p.evaluate(`SAVE.hero = '${HERO}'; persist = () => {}; tut.on = false; SAVE.story = 10; SAVE.opts = { ...(SAVE.opts || {}), gore: 'off' }; ${process.env.STORY ? `window.STORYK = ${process.env.STORY};` : ''} window.TALK = ${process.env.TALK ? 1 : 0}; window.STRK = ${+(process.env.STRATUM || 1)}; ${process.env.WALK ? 'startDash = () => {};' : ''} var NORITE = ${process.env.NORITE ? 1 : 0}; ${process.env.JS || ''}; 0`);
+  await p.evaluate(`SAVE.hero = '${HERO}'; persist = () => {}; tut.on = false; SAVE.story = 10; SAVE.opts = { ...(SAVE.opts || {}), gore: 'off' }; ${process.env.STORY ? `window.STORYK = ${process.env.STORY};` : ''} window.TALK = ${process.env.TALK ? 1 : 0}; window.PIECESN = ${+(process.env.PIECES || 0)}; window.STRK = ${+(process.env.STRATUM || 1)}; ${process.env.WALK ? 'startDash = () => {};' : ''} var NORITE = ${process.env.NORITE ? 1 : 0}; ${process.env.JS || ''}; 0`);
   const sets = process.env.SETS ? process.env.SETS.split(',') : [...await p.evaluate('mySets()'), 'none'];
   for (const set of sets) { const R = [], W = [];
     for (const seed of SEEDS) for (const wid of [null, ...WD]) { const r = await p.evaluate(`(${((set, seed, st, wid, secs, gst) => { const swap = set.split('+').slice(1).map((q) => q.split(':')); set = set.split('+')[0];
       let z = 991 * seed + 7; Math.random = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 4294967296; };
       const own = (s) => (riteList(s).find((q) => q.set === (VSETS[set] ? set : VSET_START())) || riteList(s)[0]).id; function VSET_START() { return starterSet(); }
       SAVE.riteGot = NORITE ? {} : { blossom: 1, shearing: 1, swarm: 1, deeproots: 1, redseed: 1 }; SAVE.cleared = st - 1; SAVE.lvl = 60; SAVE.talents = {}; SAVE.passives = []; for (const sl of SLOT_ORDER) SAVE.equip[sl] = makeItem(sl, 2, 'X', undefined, gst);
-      if (VSETS[set]) { for (const sl of VSETS[set].slots.slice(0, 6)) { const it = makeItem(sl, 4, 'X', undefined, gst); it.set = set; SAVE.equip[sl] = it; } if (ARMS[set]) for (const sl of ['bow', 'quiver']) SAVE.equip[sl] = armsItem(set, sl, gst); }
+      if (VSETS[set]) { for (const sl of VSETS[set].slots.slice(0, window.PIECESN || 6)) { const it = makeItem(sl, 4, 'X', undefined, gst); it.set = set; SAVE.equip[sl] = it; } if (ARMS[set] && !window.PIECESN) for (const sl of ['bow', 'quiver']) SAVE.equip[sl] = armsItem(set, sl, gst); }
       if (window.TALK) { SAVE.lvl = Math.min(100, Math.round(st * 2.6)); const N = TALENT_TREES.flatMap((T) => T.nodes); for (let g = 0; talPts() > 0 && g < 900; g++) { const O = N.filter((n) => (SAVE.talents[n.id] || 0) < n.max && talOpen(n)); if (!O.length) break; const n = O[Math.floor(Math.random() * O.length)]; SAVE.talents[n.id] = (SAVE.talents[n.id] || 0) + 1; } SAVE.passives = myPass().filter((q) => !q.stat).slice(0, 4).map((q) => q.id); }
       const R0 = { m1: own('m1'), m2: own('m2'), pen: own('pen') }; for (const [k, v] of swap) R0[k] = v; SAVE[{ saint: 'rites', mendicant: 'mrites', anchoress: 'arites', smith: 'srites', sling: 'lrites' }[heroId()]] = R0; if (set === 'best') { bestWear(BEST[heroId()]); SAVE.cleared = st - 1; }
       game.nextDiff = st - 1; game.nextStratum = window.STRK || 1; game.nextOmens = []; game.nextSeed = 40 + seed; game.nextMap = 'open'; if (wid) game.nextArena = wid; newRun(); tut.on = false; SAVE.autoW = { on: true, off: 2, def: 2, util: 0 }; game.run.auto = true; game.state = 'play';
