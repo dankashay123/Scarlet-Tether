@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-29, after round 254 (build 254 on `master`). Read
+Last updated 2026-12-29, after round 255 (build 255 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -32,6 +32,8 @@ is not harder for the Anchoress, and the Bloodsmith does not run ahead at Statio
 **Round 243** ("All"): the Muster (every Warden back to back, before the empty church), a second Red Orchard story (the First Tree grew from Osanne's walking stick), four sets that were slow without
 their own rites, the Vesper's near deaths deep down, and shorter texts in chapters 7 to 10. The owner has not played it yet.
 **Round 244** (the first of the polish rounds; the owner took all eight ideas: "Ideally all of them"): done are the play-through of new characters, the deep Warden fights, the two weakest sets, memory, and the side-by-side look at the art, and the dev BUILD tab puts on single parts of a build (the owner's wish).
+**Round 255** (all five suggestions and a wish: "objective markers on the map for quests in the different regions"): quests have marks on the regions' maps, minimaps and the travel map, the regions are tidied like Vael, slow sets are lifted in crowds and against the Wardens of the deeper Strata, and the
+level-up, chapter and Muster cards fit the smallest phone. The owner has not played it yet.
 **Round 254** (all five suggestions and two wishes sent meanwhile): each set's own rites are its best, Relic Swap is worth picking, the open world keeps up with the strongest characters, the rest of Vael is as tidy as the gate court, the dev BUILD page can fit a build to the
 character's own level, and the card after the Gaol fits its text. The owner has not played it yet.
 **Round 253** (the owner: "I want all classes to be more or less equal and balanced"): every set of all five classes measured from Station VI to XXX and in Stratum V and levelled, the best builds level, Wardens of the deeper Strata evened out for the
