@@ -15304,7 +15304,7 @@ function drawShots() {
 const perfWin = () => T.dash.perfectWindow * (pas('deft') ? 1.5 : 1) * (1 + ts('deft') / 100);
 // One Warden blow takes at most this share of the Saint's health, so deep
 // Stations stay heavy but a single mistake is not death from full health.
-const WARDEN_BLOW = 0.4, FOE_BLOW = 0.35, SMALL_BLOW = 0.25; // round 247: a rare or an elite, and a common foe, have a limit too
+const WARDEN_BLOW = 0.4, FOE_BLOW = 0.35, SMALL_BLOW = 0.25, STORY_BLOW = 0.28 /* round 261: a Warden's in the first five chapters */; // round 247: a rare or an elite, and a common foe, have a limit too
 // Round 247: what comes many at a time (one shot of a fan, one beam, one ring) takes less than the great blow that was marked on the floor.
 const HOW_SHARE = { shot: 0.6, homing: 0.6, line: 0.8, ring: 0.8 };
 // Round 247: a blow that costs much gives a longer breath before the next one can land (0.4 s, up to 0.9 s from a third of the health):
@@ -15336,7 +15336,7 @@ function damagePlayer(src, dmg, contacts, how) {
   dmg = gemGuard(src, dmg, how); if (dmg && rareGot('worn') && Math.random() * 100 < WORN.miss) dmg = 0; if (src && (src.blindT || 0) > game.time && rng() < (src.boss ? 0.2 : 0.5)) dmg = 0; // round 238; round 252: blinded by bone dust
   if (!dmg) { player.iframes = T.hurtIframes * 0.6; nums.push({ x: player.x, y: player.y - 56, v: 'MISSED', t: 0, color: PAL.flame1, small: true }); sfx('swing', { vol: 0.4, rate: 1.5 }); return; } // round 209, a graveglass
   dmg = Math.max(1, Math.round(dmg * G.armorK * setGuard()));
-  dmg = Math.min(dmg, Math.ceil(player.maxHp * (isWardenSrc(src) || !src || !src.tier ? WARDEN_BLOW : src.tier === 'common' || src.minion ? SMALL_BLOW : FOE_BLOW) * (HOW_SHARE[how] || 1) * deepCap()));
+  dmg = Math.min(dmg, Math.ceil(player.maxHp * (isWardenSrc(src) || !src || !src.tier ? (storyRun() && game.run.story < STORY_MAIN ? STORY_BLOW : WARDEN_BLOW) : src.tier === 'common' || src.minion ? SMALL_BLOW : FOE_BLOW) * (HOW_SHARE[how] || 1) * deepCap()));
   if (tal('unbroken')) dmg = Math.min(dmg, Math.ceil(player.maxHp * 0.3));
   dmg = ribsTake(dmg); if ((dmg = gemVeil(dmg)) <= 0) { player.iframes = T.hurtIframes; return; }
   if (isSmith() && (dmg = smithTake(dmg, src)) <= 0) { player.iframes = T.hurtIframes; petStruck(); return; } // round 232: Iron took it
@@ -15517,7 +15517,7 @@ const deepCap = () => { let k = 1; for (const id in SETK.deepGuard) if (sb(id, 6
 const deepSetK = (id) => { const D = curDiff(); return Math.max(1 + ((SETK.deep6[id] || 1) - 1) * ((D.strat || 1) - 1) / 4, 1 + ((SETK.late6[id] || 1) - 1) * Math.max(0, Math.min(1, (D.n - 12) / 8))); };
 const BARE = { saint: [1, 2.3], anchoress: [1.15, 2.5], sling: [1.1, 1.8] }; // round 260: measured on ten maps at XII all five are level (2.9 to 4.2 kills a second); four maps are luck
 // Round 258: the Vesper and the Bloodsmith hit hard enough without a set, but stand closest to everything: they take less instead.
-const BARE_GUARD = { mendicant: 0.78, smith: 0.82 }, isBare = () => { if (G.bare === undefined) G.bare = !wornSets().some((id) => sb(id, 4) && !(VSETS[id].starter && !isSling())); return G.bare; };
+const BARE_GUARD = { mendicant: 0.78, smith: 0.82, saint: 0.84, anchoress: 0.84 /* round 261 */ }, isBare = () => { if (G.bare === undefined) G.bare = !wornSets().some((id) => sb(id, 4) && !(VSETS[id].starter && !isSling())); return G.bare; };
 const bareGuard = () => { const g = BARE_GUARD[heroId()]; return g && isBare() ? 1 - (1 - g) * Math.max(0, Math.min(1, (curDiff().n - 4) / 6)) : 1; };
 const bareK = () => { const B = BARE[heroId()], f = Math.max(0, Math.min(1, (curDiff().n - 4) / 8)); return B[0] + (B[1] - B[0]) * f; };
 // Round 253: whoever fights with a blade has to step back from the deeper Wardens again and again, and took up to twice as long as those who throw or shoot
