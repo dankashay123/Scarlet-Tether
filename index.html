@@ -12766,7 +12766,7 @@ function questTargets() {
 // Round 255: where every goal of a quest lies in this region, for both maps: [{ x, y, icon, ramp, id, label }], the icon a gold ! (something to do or a
 // new quest), a blue ? (hand it in) or a red ! (something to kill). Goals without one place (kill anything, use your rites) show the nearest pack.
 function regionGoals() {
-  if (!room || !room.region || !room.interact) return []; const G = room.goalPins; if (G && game.real - G.t < 0.3 && game.real >= G.t) return G.L;
+  if (!room || !room.interact) return []; const G = room.goalPins; if (G && game.real - G.t < 0.3 && game.real >= G.t) return G.L; if (!room.region) { const L = downGoals(); room.goalPins = { t: game.real, L }; return L; }
   const L = [], rg = room.region, add = (id, x, y, icon = 'bang', ramp = 'gold', label = qDef(id).title) => L.push({ id, x, y, icon, ramp, label }), dist = (a) => Math.hypot(a.x - player.x, a.y - player.y);
   const packs = (id, ok, n) => { const P = []; for (const e of enemies) { if (e.dead || e.boss || e.minion || e.past || !ok(e)) continue; const q = e.arr && e.spawnDelay > 0 && e.arr.p ? e.arr.p : e; if (!P.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < 130)) P.push(q); } P.sort((a, b) => dist(a) - dist(b)); for (const q of P.slice(0, n)) add(id, q.x, q.y, 'bang', 'blood'); };
   const byKey = (id, g, left) => { // the goals several quests share
@@ -12786,6 +12786,26 @@ function regionGoals() {
   for (const M of room.seeks || []) if (!M.done) add(`side_${M.k}`, M.x, M.y); // round 209
   if (rg === 'salt' && regionQuests('isle').length) { const f = room.interact.find((it) => it.label === 'SAIL'); if (f) add('isle', f.x, f.y, 'bang', 'gold', 'BOAT TO THE ISLE'); }
   room.goalPins = { t: game.real, L }; return L;
+}
+// Round 256: the same list for a descent and a chapter's dungeon: what an errand asks for, a chapter's writing and bells, the quarry of a quest, and who
+// below has a quest to give or waits for one. What every descent holds anyway (foes to kill, rites to use) has no mark. A pack nobody has seen come out of
+// its hiding place is never given away. A new kind of goal down there needs its case here (round256.cjs, part goals).
+function downGoals() {
+  const R0 = game.run, L = []; if (!R0 || !room.rooms || game.scene !== 'wound' || tut.on || R0.yard || R0.cell || (R0.hall && !inSeam()) || (room.hall && !inSeam())) return L;
+  const add = (id, x, y, icon = 'bang', ramp = 'gold', label = qDef(id).title) => L.push({ id, x, y, icon, ramp, label }), dist = (a) => Math.hypot(a.x - player.x, a.y - player.y), near = (A) => A.sort((a, b) => dist(a) - dist(b))[0];
+  const elite = (tier) => near(enemies.filter((e) => !e.dead && !e.boss && !e.minion && !e.past && !e.illusion && !(e.arr && e.spawnDelay > 0) && (e.tier === 'elite' || (tier && e.tier === 'rare')))), chest = () => near(room.rooms.filter((r) => r.chest && !r.chest.open).map((r) => r.chest)), W0 = game.warden && !game.warden.dead ? game.warden : null;
+  const byKey = (id, g) => { let o = null; if (g === 'elites' && (o = elite(!/^(daily|weekly|story)/.test(id)))) add(id, o.x, o.y, 'bang', 'blood'); else if (g === 'chest' && (o = chest())) add(id, o.x, o.y); else if (/^(warden|tallyman|ilseglass)$/.test(g) && W0) add(id, W0.x, W0.y, 'warden', 'blood'); };
+  if (R0.story != null) { const id = `story${R0.story}`, q = qOf(id); if (!q || q.st !== 'active') return L; const F = game.storyFind; if (F && !F.read) { add(id, F.x, F.y); L[L.length - 1].tell = 'letter'; } for (const it of room.interact) if (it.label === 'SILENCE' && !it.done) add(id, it.x, it.y); for (const [g, m] of STORY[R0.story].goals) if ((q.c[g] || 0) < m) byKey(id, g); return L; }
+  if (inSeam()) { const id = ['side_seam0', 'side_seam1', 'side_seam2'].find((k, i) => SEAM_ON(i)); if (id) { const I = room.interact.filter((it) => it.hunt && !it.done); for (const it of I) add(id, it.x, it.y); if (!I.length && id !== 'side_seam1') { const e = enemies.find((o) => !o.dead && o.boss); if (e) add(id, e.x, e.y, 'bang', 'blood'); } } return L; }
+  for (const M of room.seeks || []) if (!M.done) add(`side_${M.k}`, M.x, M.y);
+  for (const id in QS()) { const q = QS()[id]; if (q.st !== 'active' || id.startsWith('story')) continue; const d = qDef(id); if (d.rside || d.site || d.walk) continue;
+    if (/^side_sn_.*_2$/.test(id)) { const e = enemies.find((o) => !o.dead && o.def.season === id.split('_')[2]), a = e && (e.arr && e.spawnDelay > 0 && e.arr.p ? e.arr.p : e); if (a) add(id, a.x, a.y, 'bang', 'blood'); continue; }
+    if (q.step === 1) continue; if (id === 'side_leech' && room.fed && !room.fed.done) add(id, room.fed.x, room.fed.y); if (/^side_seam/.test(id) && room.seam && room.seam.st !== 'shut') add(id, room.seam.x, room.seam.y);
+    if (id === 'side_rv_ilse') for (const it of room.interact) if (it.label === 'TAKE THE GLASS' && !it.done) add(id, it.x, it.y); for (const [g, m] of d.goals || []) if ((q.c[g] || 0) < m) byKey(id, g); }
+  const who = (id, x, y) => { const q = qOf(id); if (q && q.st === 'offer') add(id, x, y, 'bang', 'gold', 'NEW QUEST'); else if (q && q.st === 'active' && q.step === 1) add(id, x, y, 'ask', 'holy'); };
+  if (room.trade && !room.trade.gone) who('side_leech', room.trade.p.x, room.trade.p.y);
+  for (const A of [game.rival, game.rival2]) if (A && !['gone', 'foe', 'flee'].includes((A.Q || {}).st)) for (const k of RV_SIDE[A.id] || []) who(`side_${k}`, A.x, A.y);
+  return L;
 }
 // The quests that have something to do in a region: ids, the chapter first, then what can be handed in. `rsideOffer` ones count too (offer: true).
 function regionQuests(rg) {
@@ -21816,6 +21836,7 @@ function render() {
   if (game.scene === 'house') drawQuestMarks(cx, cy);
   if (game.scene === 'town') { drawTownForeground(cx, cy); if (!sceneUp()) { drawSiteMarkers(cx, cy); drawQuestMarks(cx, cy); drawCrierPlates(cx, cy); } }
   else if (room.region) drawRegionMarks(cx, cy); // round 171
+  else for (const it of room.interact) if (it.hunt && !it.done && !(game.interact && game.interact.x === it.x && game.interact.y === it.y) && !sceneUp()) questMark(Math.round(it.x - cx) - 1, Math.round(it.y - cy) - Math.max(44, (it.lift || 0) + 12), '!'); // round 256
 
   // Additive glow (VFX layer). Soft glows go to a half-size layer that is
   // added to the screen once; additive blending does not care about order.
@@ -23090,8 +23111,6 @@ function mapMarks() {
   for (const it of room.interact) if (it.label === 'SILENCE' && !it.done) out.push(['bell', it.x, it.y, 0, 'BELL']); // round 174
   for (const d of drops) if (d.kind === 'item' && d.item.ri >= 3) out.push(['gem', d.x, d.y, d.item.ri > 3 ? 'flame' : 'gold', d.item.ri > 3 ? 'SET PIECE' : 'HALLOWED PIECE']);
   if (room.trade && !room.trade.gone && (room.trade.met || seen(room.trade.p.x, room.trade.p.y))) out.push(['trade', room.trade.p.x, room.trade.p.y, 0, 'LEECHWIFE']);
-  if (room.fed && !room.fed.done && seen(room.fed.x, room.fed.y)) out.push(['bang', room.fed.x, room.fed.y, 0, 'THE THIRSTY ONE']);
-  if (!room.region) for (const M of room.seeks || []) if (!M.done && seen(M.x, M.y)) out.push(['bang', M.x, M.y, 0, 'FOR AN ERRAND']); // round 209
   if (room.house && !room.house.over) for (const q of room.house.c) if (!q.lit) out.push(['g_zeal', q.x, q.y - 4, 'gold', 'UNLIT CANDLE']);
   if (room.seam && room.seam.met && room.seam.st !== 'shut') out.push(['seam', room.seam.x, room.seam.y, 0, room.seam.st === 'open' ? 'OPEN SEAM' : 'SEAM', room.seam.st === 'open' ? PAL.violet1 : 0]);
   if (room.rare && room.rare.met && room.rare.st !== 'done') out.push(['rare', room.rare.x, room.rare.y, 0, 'RARE ROOM']);
@@ -23102,10 +23121,10 @@ function mapMarks() {
   if (room.captive && room.captive.st === 'bound' && (room.captive.met || seen(room.captive.x, room.captive.y))) out.push(['captive', room.captive.x, room.captive.y, 0, 'PRISONER']);
   if (room.odd && room.odd.met && room.odd.st !== 'done') out.push(['odd', ...(room.odd.st === 'walk' ? [room.odd.g.x, room.odd.g.y] : room.odd.st === 'open' ? [room.odd.punt.x, room.odd.punt.y] : [room.odd.x, room.odd.y]), 0, 'STRANGE PLACE']);
   if (room.night && room.night.met && room.night.st !== 'done') out.push(['walk', room.night.x, room.night.y, 0, 'PROCESSION']);
-  if (game.storyFind && !game.storyFind.read) out.push(['letter', game.storyFind.x, game.storyFind.y, 0, 'MESSAGE', PAL.rose3]);
+  if (game.storyFind && !game.storyFind.read && !regionGoals().length) out.push(['letter', game.storyFind.x, game.storyFind.y, 0, 'MESSAGE', PAL.rose3]);
   if (room.region && room.start) out.push(['start', (room.start.cx + 0.5) * TILE, (room.start.cy + 0.5) * TILE, 0, 'CAMP']);
   if (room.portal) out.push(['portal', room.portal.x, room.portal.y - 8, 0, 'PORTAL']);
-  for (const q of regionGoals().slice().reverse()) out.push([q.icon, q.x, q.y - 6, q.ramp, q.label, 0, 'bang', q.id]); // round 255
+  for (const q of regionGoals().slice().reverse()) out.push([q.icon, q.x, q.icon === 'warden' ? q.y : q.y - 6, q.ramp, q.label, 0, q.icon === 'warden' ? 'warden' : q.tell || 'bang', q.id]); // round 255
   if (game.waystone) out.push(['start', game.waystone.x, game.waystone.y, 0, 'WAYSTONE', PAL.teal3]);
   if (game.warden && !game.warden.dead) out.push(['warden', game.warden.x, game.warden.y, Math.floor(game.real * 4) % 2 ? 'blood' : 'gold', 'THE WARDEN', PAL.blood2]);
   return out;
@@ -23267,7 +23286,7 @@ function renderMinimap() {
       if (lairShown()) pip(room.arena.x, room.arena.y, 'treasury'); // round 195
       for (const [name, x, y, ramp, , , about] of mapMarks()) if (!about && !['warden', 'start', 'gem', 'mark', 'door'].includes(name)) pip(x, y, name, ramp);
       // Round 255: the nearest goal of each quest stands on the edge as its own sign, so the way to it can be read at a glance.
-      const had = new Set(), put = []; for (const q of regionGoals().slice().sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))) { const key = q.id + q.icon; if (had.has(key)) continue; had.add(key); const dx = ox + q.x / TILE * K - cx, dy = oy + (q.y - 6) / TILE * K - cy; if (Math.abs(dx) <= ex + 2 && Math.abs(dy) <= ey + 2) continue;
+      const had = new Set(), put = []; for (const q of regionGoals().slice().sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))) { const key = q.id + q.icon; if (had.has(key) || q.icon === 'warden') continue; had.add(key); const dx = ox + q.x / TILE * K - cx, dy = oy + (q.y - 6) / TILE * K - cy; if (Math.abs(dx) <= ex + 2 && Math.abs(dy) <= ey + 2) continue;
         const k = Math.min((ex - 1) / Math.max(0.01, Math.abs(dx)), (ey - 1) / Math.max(0.01, Math.abs(dy))), X = Math.round(cx + dx * k), Y = Math.round(cy + dy * k); if (put.length > 4 || put.some((o) => Math.abs(o[0] - X) < 9 && Math.abs(o[1] - Y) < 9)) continue; put.push([X, Y]); stampIcon(q.icon, X, Y, q.ramp); } }
     mapYou(ox + px, oy + py);
     HUD.minimap = { x: mx, y: my, w: mw, h: mh };
@@ -23339,7 +23358,7 @@ function renderDungeonMap() {
     for (const [i, l] of wrapW(label, lw - 18, true).slice(0, 2).entries()) { text(l, lx + 17, y - 4 + i * 9, INK.line, { small: true, outline: null }); if (i) y += 7; } y += 15; }
   if (y < S.y + S.h - 38) compass(lx + lw / 2, S.y + S.h - 24);
   const T0 = game.toll, line = game.waystone ? 'THE WARDEN IS DEAD. FIND THE WAYSTONE.' : game.warden ? 'THE WARDEN IS HERE.' : T0 ? `THE TOLL IS AT ${Math.floor(T0.v / T0.max * 100)}%.` : '';
-  const goal = room.region ? questGoal(game.mapPick) : ''; text(goal ? fitLines(goal, B.w, 1)[0] : line, S.x, S.y + S.h - 14, goal ? INK.red : INK.soft, { small: true, outline: null });
+  const goal = regionGoals().some((q) => q.id === game.mapPick) ? questGoal(game.mapPick) : ''; text(goal ? fitLines(goal, B.w, 1)[0] : line, S.x, S.y + S.h - 14, goal ? INK.red : INK.soft, { small: true, outline: null });
 }
 // Round 255: what is to be done next for a quest, in one line.
 function questGoal(id) {
