@@ -6245,12 +6245,12 @@ function cardPlate(it, C) {
 function cmpArrow(x, y, up) { ctx.fillStyle = up ? PAL.flame2 : PAL.blood1; for (let k = 0; k < 3; k++) ctx.fillRect(x + k, y + (up ? 2 - k : k) + 2, 5 - k * 2, 1); }
 // Graven and Beatified lines on a card: a small diamond in the tier's colour,
 // the line, and the tier's name on the right when there is room.
-function affixLines(it, x, y, w, label = true) {
+function affixLines(it, x, y, w, label = true, step = 10) {
   for (const tier of ['adv', 'ult']) for (const q of it[tier] || []) {
     const A = AFF_TIER[tier]; affixGem(x + 2, y + 4, A.col);
     const cap = affCapped(tier, q[0]); text(affixLine(tier, q), x + 7, y, cap ? PAL.stone2 : A.col, { small: true, outline: null });
     if (cap) text('CAPPED', x + w, y, PAL.stone2, { small: true, outline: null, align: 'right' }); else if (label && textW(affixLine(tier, q), 1, true) + textW(A.name, 1, true) + 16 < w) text(A.name, x + w, y, A.col, { small: true, outline: null, align: 'right' });
-    y += 10;
+    y += step;
   }
   return y;
 }
@@ -20043,7 +20043,7 @@ function winPictures(L) {
   const C = L.C, S0 = game.winP, small = { small: true, outline: null }, ids = Object.keys(WIN_PIC), sel = S0.ps ?? Math.max(0, ids.findIndex((id) => winPic(id) || picHave(id))); S0.ps = sel; text('PICTURES', C.x + 8, C.y + 6, INK.red, { ...small, bold: true });
   const n = ids.length, tw = Math.floor((C.w - 14) / n), th = Math.min(tw - 3, 34), y0 = C.y + 21; S0.pr = []; ids.forEach((id, i) => { const x = C.x + 7 + i * tw, w = tw - 3, f = frameOf('window', 'pic', i), have = picHave(id), k = Math.max(w, th), own = new Set(winPanes().filter((p) => p.m === id).map((p) => p.k)); ctx.fillStyle = i === sel ? INK.red : INK.line; ctx.fillRect(x - 1, y0 - 1, w + 2, th + 2); ctx.fillStyle = '#17131d'; ctx.fillRect(x, y0, w, th);
     const s = 92 / k, sx = f.x + 64 - w * s / 2, sy = f.y + 60 - th * s / 2; ctx.imageSmoothingEnabled = false; for (let q = 0; q < 4; q++) { const hw = w / 2, hh = th / 2, a = q % 2, b = q >> 1; ctx.globalAlpha = own.has(q) ? 1 : 0.13; ctx.drawImage(IMG.window, sx + a * hw * s, sy + b * hh * s, hw * s, hh * s, x + a * hw, y0 + b * hh, hw, hh); } ctx.globalAlpha = 1; if (winPic(id)) { ctx.fillStyle = PAL.gold1; ctx.fillRect(x, y0, w, 1); ctx.fillRect(x, y0 + th - 1, w, 1); ctx.fillRect(x, y0, 1, th); ctx.fillRect(x + w - 1, y0, 1, th); } void have; S0.pr.push({ x, y: y0, w, h: th }); });
-  const P = WIN_PIC[ids[sel]], h = picHave(ids[sel]), bot = C.y + C.h - 6; let y = y0 + th + 5; const rows = [[P.name, INK.red, true], [heroText(P.text), INK.line], [winPic(ids[sel]) ? 'IT IS WHOLE.' : h === 4 ? 'YOU HAVE ALL FOUR PIECES. LAY THEM SIDE BY SIDE.' : `${h} OF 4. FROM WARDENS, STATION ${ROMAN[WIN_PIC_FROM - 1]}+.`, winPic(ids[sel]) ? INK.green : INK.soft]].map(([t, c, b]) => [wrapW(t, C.w - 18, true), c, b]), m = rows.reduce((a, q) => a + q[0].length, 0), lh = Math.max(8, Math.min(11, Math.floor((bot - y) / m)));
+  const P = WIN_PIC[ids[sel]], h = picHave(ids[sel]), bot = C.y + C.h - 6; let y = y0 + th + 5; const rows = [[P.name, INK.red, true], [heroText(P.text), INK.line], [winPic(ids[sel]) ? 'IT IS WHOLE.' : h === 4 ? 'YOU HAVE ALL FOUR. LAY THEM SIDE BY SIDE.' : `${h} OF 4. FROM WARDENS, STATION ${ROMAN[WIN_PIC_FROM - 1]}+.`, winPic(ids[sel]) ? INK.green : INK.soft]].map(([t, c, b]) => [wrapW(t, C.w - 18, true), c, b]), m = rows.reduce((a, q) => a + q[0].length, 0), lh = Math.max(8, Math.min(11, Math.floor((bot - y) / m)));
   for (const [ls, c, b] of rows) for (const l of ls) { if (y < bot - 5) text(l, C.x + 9, y, c, { ...small, bold: !!b }); y += lh; }
 }
 // What the whole window gives: the four colours and their lights, then the sums.
@@ -25732,7 +25732,7 @@ function renderInventory() {
     return;
   }
   // The card.
-  const C = L.card; game.inv.setTap = null;
+  const C = L.card; game.inv.setTap = game.inv.pgTap = null;
   if (L.narrow && !it) { // round 107: nothing chosen on a narrow phone: the strip beside the bag lists the sets worn
     const D = L.side; if (!D) return; const sm = { small: true, outline: null }, worn = wornSets().filter((id) => setCount(id) > 0);
     parchment(D.x, D.y, D.w, D.h, { torn: 3, seed: 13, folds: false }); text('SETS WORN', D.x + 8, D.y + 6, INK.red, { outline: null, title: true, sc: 1 }); inkRule(D.x + 6, D.y + 19, D.w - 12); let y = D.y + 25;
@@ -25755,7 +25755,15 @@ function renderInventory() {
   const worn = game.inv.sel.from === 'bag' ? SAVE.equip[it.slot] : null; y += pieceGives(it, worn, C.x + 6, y, C.w - 12);
   const nSt = it.stats.length + (worn ? worn.stats.filter((st) => !it.stats.some((q) => q[0] === st[0])).length : 0), nPw = it.power ? wrapW(heroText(POWERS[it.power].text), C.w - 12, true).length : 0;
   const known = it.power && legendMine(it.power) && altar().known.includes(it.power), room0 = (worn ? C.y + C.h - 45 : L.btnA.y - 4) - y - 3 - ((it.adv || []).length + (it.ult || []).length) * 10 - (it.shards ? 12 : 0), tight = (a, b) => nPw && nSt * a + (nPw + (known ? 1 : 0)) * b > room0;
-  const stS = tight(10, 9) ? (tight(9, 9) ? 8 : 9) : 10, pwS = tight(9, 9) ? 8 : 9; // round 247: a long power sets the lines above it closer; round 250: and its own
+  // Round 257: a piece with everything on it does not fit one card: then what the piece is (stats and cut lines) stands on its first page, what it does (power, enchant, graft, set) on the second.
+  const wl = (t) => wrapW(t, C.w - 12, true).length, nAf = (it.adv || []).length + (it.ult || []).length, foot = (worn ? C.y + C.h - 45 : L.narrow ? L.btnA.y - 14 : L.btnA.y - 4), sr = it.set || it.wset ? setLines(it) : null;
+  const blk = [['POWER', it.power ? 3 + (nPw + (known ? 1 : 0)) * 8 : 0], ['ENCHANT', it.ench && ENCH_BY[it.ench] ? 3 + wl(heroText(enchLine(it))) * 8 : 0], ['GRAFT', it.graft ? 3 + graftLines(it, C.w - 12).length * 8 : 0], ['SET', sr ? 3 + (wrap(heroText(sr[0][0]), Math.floor((C.w - 12) / 6)).length + 1) * 8 : 0]].filter((q) => q[1]), does = blk.reduce((a, q) => a + q[1], 0);
+  const leafs = does && y + nSt * (it.power ? 8 : 10) + nAf * 10 + (it.shards ? 12 : 0) + does * 1.1 > foot + 2, three = leafs && nAf && y + (nSt + nAf) * 8 + (it.shards ? 12 : 0) > foot - 9;
+  const leaf = leafs ? [three ? ['STATS'] : ['STATS', 'CUT LINES'], ...(three ? [['CUT LINES']] : [])] : []; if (leafs) { let h = 1e9; for (const [k, v] of blk) { if (h + v > foot - 10 - y) { leaf.push([]); h = 0; } leaf[leaf.length - 1].push(k); h += v; } }
+  const at = leafs ? (game.inv.sel.pg || 0) % leaf.length : 0, on = (k) => !leafs || leaf[at].includes(k), roomy = !leafs || blk.reduce((a, q) => a + (on(q[0]) ? q[1] : 0), 0) * 1.13 < foot - 10 - y, nHere = (on('STATS') ? nSt : 0) + (on('CUT LINES') ? nAf : 0); game.inv.pgTap = leafs ? { x: C.x, y: foot - 13, w: C.w, h: 16 } : null; const eS = roomy ? 9 : 8;
+  const stS = leafs ? Math.max(8, Math.min(10, Math.floor((foot - 10 - y - (it.shards ? 12 : 0)) / Math.max(1, nHere)))) : tight(10, 9) ? (tight(9, 9) ? 8 : 9) : 10, pwS = leafs ? eS : tight(9, 9) ? 8 : 9; // round 247: a long power sets the lines above it closer; round 250: and its own
+  if (leafs) text(at === leaf.length - 1 ? 'BACK TO THE STATS' : `MORE: ${leaf[at + 1].join(', ')}`, C.x + 6, foot - 8, PAL.gold1, { small: true, outline: null });
+  if (on('STATS')) {
   for (const st of it.stats) {
     if (STAT_TIP[st[0]]) TIPS.push({ k: st[0], x: C.x + 3, y: y - 1, w: C.w - 6, h: 10 }); // round 97: tap a stat line for what it does
     text(statLine(st, it), C.x + 6, y, statCol(st), { small: true, outline: null });
@@ -25763,21 +25771,22 @@ function renderInventory() {
     y += stS;
   }
   if (worn) for (const st of worn.stats) if (!it.stats.some((q) => q[0] === st[0])) { text(`-${statV(st[0], st[1], worn)}${STAT[st[0]].pct ? '%' : ''} ${STAT[st[0]].label}`, C.x + 6, y, PAL.blood0, { small: true, outline: null }); y += stS; }
-  y = affixLines(it, C.x + 6, y, C.w - 12, !worn);
-  if (it.shards) { y += 3; text(`+${it.shards} RELIQUARY SHARD${it.shards > 1 ? 'S' : ''}`, C.x + 6, y, '#d4b0ff', { small: true, outline: null }); y += 9; }
-  if (it.power) { y += 3; for (const l of wrapW(heroText(POWERS[it.power].text), C.w - 12, true)) { text(l, C.x + 6, y, PAL.ember1, { small: true, outline: null }); y += pwS; } if (legendMine(it.power) && altar().known.includes(it.power)) { text('ALREADY LEARNED AT THE ALTAR.', C.x + 6, y, PAL.stone1, { small: true, outline: null }); y += pwS; } }
-  if (it.ench && ENCH_BY[it.ench]) { y += 3; const E = ENCH_BY[it.ench]; for (const l of wrapW(heroText(enchLine(it)), C.w - 12, true)) { text(l, C.x + 6, y, E.col, { small: true, outline: null }); y += 9; } }
-  if (it.graft) { y += 3; for (const [l, c] of graftLines(it, C.w - 12)) { text(l, C.x + 6, y, c, { small: true, outline: null }); y += 9; } } // round 216
-  if (it.set || it.wset) {
+  }
+  if (on('CUT LINES')) y = affixLines(it, C.x + 6, y, C.w - 12, !worn || three, leafs ? stS : 10);
+  if (it.shards && on('CUT LINES')) { y += 3; text(`+${it.shards} RELIQUARY SHARD${it.shards > 1 ? 'S' : ''}`, C.x + 6, y, '#d4b0ff', { small: true, outline: null }); y += 9; }
+  if (it.power && on('POWER')) { y += 3; for (const l of wrapW(heroText(POWERS[it.power].text), C.w - 12, true)) { text(l, C.x + 6, y, PAL.ember1, { small: true, outline: null }); y += pwS; } if (legendMine(it.power) && altar().known.includes(it.power)) { text('ALREADY LEARNED AT THE ALTAR.', C.x + 6, y, PAL.stone1, { small: true, outline: null }); y += pwS; } }
+  if (it.ench && ENCH_BY[it.ench] && on('ENCHANT')) { y += 3; const E = ENCH_BY[it.ench]; for (const l of wrapW(heroText(enchLine(it)), C.w - 12, true)) { text(l, C.x + 6, y, E.col, { small: true, outline: null }); y += eS; } }
+  if (it.graft && on('GRAFT')) { y += 3; for (const [l, c] of graftLines(it, C.w - 12)) { text(l, C.x + 6, y, c, { small: true, outline: null }); y += eS; } } // round 216
+  if ((it.set || it.wset) && on('SET')) {
     // Set lines down to the buttons. If they do not fit, the lowest tiers go first, whole: never cut mid-word.
-    y += 3; const stop = (worn ? C.y + C.h - 42 : L.narrow ? L.btnA.y - 14 : L.btnA.y - 4), cols = Math.floor((C.w - 12) / 6);
-    const all = setLines(it); let lines = all.map(([t, col]) => [wrap(heroText(t), cols), col, t]); const fits = (ls) => y + ls.reduce((a, [w]) => a + w.length * 9, 0) <= stop;
+    y += 3; const stop = leafs ? foot - 9 : (worn ? C.y + C.h - 42 : L.narrow ? L.btnA.y - 14 : L.btnA.y - 4), cols = Math.floor((C.w - 12) / 6);
+    const all = setLines(it); let lines = all.map(([t, col]) => [wrap(heroText(t), cols), col, t]); const fits = (ls) => y + ls.reduce((a, [w]) => a + w.length * eS, 0) <= stop;
     // Dropped tiers leave one gold line that opens them all (renderSetPop).
     const gone = [], note = () => [wrap(`${gone.join(' AND ')} PIECES: TAP HERE`, cols), PAL.gold1, null, true];
     while (!fits(gone.length ? [lines[0], note(), ...lines.slice(1)] : lines) && lines.length > 2) gone.push(lines.splice(1, 1)[0][2].split(':')[0]);
     if (gone.length) lines.splice(1, 0, note());
     game.inv.setTap = null;
-    for (const [ws, col, , tap] of lines) { const y0 = y; for (const l of ws) { if (y + 9 > stop) break; text(l, C.x + 6, y, col, { small: true, outline: null }); y += 9; } if (tap) game.inv.setTap = { x: C.x, y: y0 - 3, w: C.w, h: y - y0 + 6, it }; }
+    for (const [ws, col, , tap] of lines) { const y0 = y; for (const l of ws) { if (y + eS > stop) break; text(l, C.x + 6, y, col, { small: true, outline: null }); y += eS; } if (tap) game.inv.setTap = { x: C.x, y: y0 - 3, w: C.w, h: y - y0 + 6, it }; }
   }
   // Round 141: the verdict comes from your Sanctity with and without the piece (gear times Might), and says both.
   if (worn) sanctPill(it, worn, C.x + 6, C.y + C.h - 43, C.w - 12 - (L.narrow ? textW('TAP TO GO BACK', 1, true) + 10 : 0) - 16);
@@ -26034,6 +26043,7 @@ function onTap(x, y) {
   if (game.itemPop) return true;
   if (game.statTip) { game.statTip = null; sfx('tap', { vol: 0.4 }); return true; }
   if (game.state !== 'play' && tipAt(x, y)) return true; // round 98: a stat line in any window
+  if (game.state === 'inv' && game.inv && game.inv.sel && game.inv.pgTap && inRect(game.inv.pgTap, x, y)) { game.inv.sel.pg = (game.inv.sel.pg || 0) + 1; sfx('tap', { vol: 0.5 }); return true; } // round 257: the card's other page
   if (game.state === 'inv' && game.inv && game.inv.setTap && inRect(game.inv.setTap, x, y)) { game.setPop = game.inv.setTap.it; sfx('tap', { vol: 0.5 }); return true; }
   switch (game.state) {
     case 'title': case 'chars': case 'create': frontTap(x, y); return true;
