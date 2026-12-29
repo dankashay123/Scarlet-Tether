@@ -5144,7 +5144,7 @@ function newRun() {
   R0.mix = R0.under ? (resume && resume.mix) || underMix(seed) : null; // round 201
   R0.hall = hallRun ? hallRun.id : null; R0.yard = !!game.nextYard && !hallRun; game.nextYard = false;
   if (!R0.yard) game.lvStart = resume && game.lvStart ? game.lvStart : saintLv(); // round 169: for the level summary back in Vael
-  R0.auto = !!(resume ? resume.auto : game.nextAuto) && !bare && !R0.vigil && !R0.cell && !R0.yard && !R0.hall; game.nextAuto = false; AP.field = null; AP.goal = ''; AP.used = new WeakSet(); AP.step = null; AP.page = 0; AP.pushT = 0;
+  R0.auto = !!(resume ? resume.auto : game.nextAuto) && !bare && !R0.vigil && !R0.cell && !R0.yard && !R0.hall; game.nextAuto = false; AP.field = null; AP.goal = ''; AP.used = new WeakSet(); AP.told = false; AP.left = []; AP.pushN = 0; AP.step = null; AP.page = 0; AP.pushT = 0;
   // The Martyr's vow is spent on the descent it was taken for.
   R0.martyr = !!game.nextMartyr && !R0.vigil && !R0.cell && !R0.yard && !R0.hall && !tut.on; if (!R0.hall) game.nextMartyr = false;
   if (R0.martyr && !resume) { SAVE.vow = false; persist(); setTimeout(() => { game.banner = { text: "THE MARTYR'S VOW", sub: 'ONE LIFE. DOUBLE GOLD AND GEAR.', t: 0, color: PAL.blood0 }; }, 1500); }
@@ -14434,7 +14434,7 @@ function updateEnemy(e, dt) {
       for (let i = 0; i < d.attacks.length; i++) {
         const a = d.attacks[i];
         if (e.cds[i] > 0 || dist > a.range || dist < (a.min || 0)) continue;
-        if (!e.boss && BY_HAND.has(a.type) && !walkClear(e.x, e.y, player.x, player.y, 3)) { e.cds[i] = 0.12; continue; } // round 260: not through a wall: it goes round first (moths leapt into the stone for ever)
+        if (!e.boss && !AT_WILL.has(a.type) && !(BY_HAND.has(a.type) || SHOOTS.has(a.type) ? walkClear(e.x, e.y, player.x, player.y, 3) : sightClear(e.x, e.y, player.x, player.y))) { e.cds[i] = 0.12; continue; } // round 260: not through a wall: it goes round first (moths leapt into the stone for ever); round 261: shots, beams and spells as well
         if (a.type === 'lunge' && d.tier === 'common') { const w = LEAP_GAP * (1 - leadK()); if (w > 0) { if (game.time < (room.leapT || 0)) continue; room.leapT = game.time + w; } } // round 260: the leaps of a pack take turns on the first Stations
         if (a.big) { if ((e.bigT || 0) > game.time) continue; e.bigT = game.time + a.big; } // round 200: marks that cover the room take turns
         e.state = 'windup'; e.t = 0; e.atk = a; e.cds[i] = a.cd * rand(0.85, 1.2); if (a.open) e.openA = openWay(e.x, e.y);
@@ -14465,6 +14465,12 @@ const CHARGE = { wait: 2.2, sp: 168, t: 1.1, rest: 3, far: 84 }, paceK = () => {
 // Where the Saint will be: a charge and most shots are aimed there instead of where they stood, so running on in a circle no longer
 // beats everything (a turn, a stop or a dash does). `sec` is how far ahead; on the first Stations hardly at all.
 const BY_HAND = new Set(['swipe', 'cone', 'lunge', 'multidash']);
+// Round 261: nothing is loosed at a Saint behind a wall. SHOOTS fly along the floor's line and stop at furniture too; the rest asks only for walls. AT_WILL needs no sight.
+const SHOOTS = new Set(['shot', 'spread', 'snipe', 'volley', 'eels', 'sickles', 'roots']), AT_WILL = new Set(['blink', 'summon', 'burrow']);
+// The walls alone, without the furniture that stands on the floor (its tiles are solid too).
+function wallTile(tx, ty) { if (!room.isSolid(tx, ty)) return false; if (!room.stood) { room.stood = new Set(); for (const q of room.props) if (q.tiles) for (const [x, y] of q.tiles) room.stood.add(y * 4096 + x); } return !room.stood.has(ty * 4096 + tx); }
+function wallLen(x, y, ang, len) { const c = Math.cos(ang), s = Math.sin(ang); let n = 0; for (let L = 6; L < len; L += 6) { if (wallTile(Math.floor((x + c * L) / TILE), Math.floor((y + s * L) / TILE))) { if (++n > 1) return L; } else n = 0; } return len; } // how far a beam gets
+const sightClear = (x0, y0, x1, y1) => { const d = Math.hypot(x1 - x0, y1 - y0); return d < 12 || wallLen(x0, y0, Math.atan2(y1 - y0, x1 - x0), d) >= d; };
 const LEAP_GAP = 0.45; // seconds between two leaps of common foes at Station I, none from VI on
 const leadK = () => (tut.on ? 0 : Math.max(0, Math.min(1, (curDiff().n - 1) / 5)));
 const aheadOf = (e, sec) => { const k = sec * leadK() * (e.boss ? 0.5 : 0.55 + 0.45 * ownK(e)); return [player.x + (player.vx || 0) * k, player.y + (player.vy || 0) * k]; };
@@ -14499,7 +14505,7 @@ function moveEnemy(e, dt, dx, dy, dist) {
   let vx = 0, vy = 0;
   if (run) { e.animT += dt * Math.min(1.4, run / 90); if (!LOWFX && rng() < dt * 9) kickDust(e.x, e.y, -Math.sign(e.vx || 0), 0, 1); const L = Math.min(0.9, dist / run) * (dist > 60 ? 0.55 + 0.45 * own : 0.3); dx += (player.vx || 0) * L; dy += (player.vy || 0) * L; dist = Math.hypot(dx, dy) || 1; } // it runs for where the Saint will be
   if (e.boss && dy > 0 && (mv === 'kite' || mv === 'fly')) { const q = Math.hypot(dx, dy * 2) / dist; dist *= q; dx *= q; dy *= q; } // round 221: a Warden that keeps its distance keeps less of it straight above the Saint, where the screen ends
-  const way = !d.fly && d.move !== 'flee' ? foeWay(e, dt, dist) : null; // round 202: round a corner; round 210: as soon as something stands between
+  const way = d.move !== 'flee' && d.move !== 'static' ? foeWay(e, dt, dist) : null; // round 202: round a corner; round 210: as soon as something stands between
   const to = (k) => { if (way && k > 0) { vx = way[0] * sp * k; vy = way[1] * sp * k; return; } vx = dx / dist * sp * k; vy = dy / dist * sp * k; };
   if (com && !way && mv === 'chase' && dist > 70) { const a = Math.atan2(dy, dx) + (own - 0.5) * (run ? 1.9 : 1.3) * Math.min(1, (dist - 70) / 130); vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; } // round 220: a crowd comes on in a loose line, each a little to its own side, and closes in at the end
   else if (mv === 'chase' || (way && mv === 'circle')) to(1);
@@ -14544,7 +14550,7 @@ function performAttack(e) {
   switch (a.type) {
     case 'swipe': {
       const hx = e.x + Math.cos(ang) * a.reach * 0.6, hy = e.y + Math.sin(ang) * a.reach * 0.6;
-      const near2 = (x, y) => Math.hypot(x - hx, y - hy) < a.reach * 0.7;
+      const near2 = (x, y) => Math.hypot(x - hx, y - hy) < a.reach * 0.7 && sightClear(e.x, e.y, x, y);
       addPfx({ kind: 'smear', x: e.x, y: e.y - e.hy * 0.6, a: ang, arc: 1.1, r: a.reach * 0.85, max: 0.22, ramp: e.tier === 'elite' ? 'gold' : 'blood' });
       damagePlayer(e, a.dmg * k, [[player.x, player.y], [player.dashX ?? player.x, player.dashY ?? player.y]].filter(([x, y]) => near2(x, y)), 'swipe');
       break;
@@ -14553,7 +14559,7 @@ function performAttack(e) {
       const pdx = player.x - e.x, pdy = player.y - e.y, pd = Math.hypot(pdx, pdy);
       addPfx({ kind: 'smear', x: e.x, y: e.y - 6, a: ang, arc: Math.min(1.4, a.arc / 2), r: a.len * 0.75, max: 0.24, ramp: a.slow ? 'frost' : e.tier === 'elite' ? 'gold' : 'blood' });
       let da = Math.atan2(pdy, pdx) - ang; da = Math.atan2(Math.sin(da), Math.cos(da));
-      if (pd < a.len && Math.abs(da) < a.arc / 2) { if (a.slow && openTo()) player.slowT = a.slow; damagePlayer(e, a.dmg * k, [[player.x, player.y]], 'cone'); }
+      if (pd < a.len && Math.abs(da) < a.arc / 2 && sightClear(e.x, e.y, player.x, player.y)) { if (a.slow && openTo()) player.slowT = a.slow; damagePlayer(e, a.dmg * k, [[player.x, player.y]], 'cone'); }
       else if (game.time - player.dashStart < perfWin() + 0.05 && player.dashX !== undefined && Math.hypot(player.dashX - e.x, player.dashY - e.y) < a.len) damagePlayer(e, a.dmg * k, [[player.dashX, player.dashY]], 'cone');
       hazards.push({ kind: 'flash', x: e.x, y: e.y - 6, ang, len: a.len, arc: a.arc, t: 0, dur: 0.18, color: a.slow ? '200,240,255' : '255,90,74' });
       break;
@@ -14575,8 +14581,8 @@ function performAttack(e) {
     case 'sew': { const S = seamStitch(e, a); for (const [x, y, w] of S) hazards.push({ kind: 'circle', x, y, r: a.rad, t: 0, delay: a.delay + w, dmg: a.dmg * k, mat: 'nail', src: e }); break; } // round 216
     case 'spikes': for (let i = 0; i < a.n; i++) hazards.push({ kind: 'circle', x: player.x + (i ? rand(-40, 40) : 0), y: player.y + (i ? rand(-28, 28) : 0), r: a.rad, t: 0, delay: a.delay, dmg: a.dmg * k, style: 'thorn', src: e }); break;
     case 'shockwave': if (a.open) e.openA ??= openWay(e.x, e.y); addPfx({ kind: 'quake', x: e.x, y: e.y, r: (a.max || 120) * 0.5, max: 0.45, ramp: e.boss ? 'gold' : 'blood', ground: true }); hazards.push({ kind: 'ring', x: e.x, y: e.y, R: 6, speed: a.speed, max: a.max, dmg: a.dmg * k, src: e, t: 0, slow: a.slow, open: a.open, openA: e.openA }); game.shake = Math.max(game.shake, 3); break;
-    case 'beam': for (let i = 0; i < (a.n || 1); i++) hazards.push({ kind: 'line', x: e.x, y: e.y - e.hy, ang: ang + (i - ((a.n || 1) - 1) / 2) * (a.fan || 0), len: a.len, w: 10, t: 0, delay: 0, dur: 0.3, dmg: a.dmg * k, src: e, style: 'beam' }); break;
-    case 'pull': hazards.push({ kind: 'line', x: e.x, y: e.y - e.hy, ang, len: a.len, w: 12, t: 0, delay: 0, dur: 0.12, dmg: a.dmg * k, pull: e, src: e, style: 'chain' }); break;
+    case 'beam': for (let i = 0; i < (a.n || 1); i++) hazards.push({ kind: 'line', x: e.x, y: e.y - e.hy, ang: ang + (i - ((a.n || 1) - 1) / 2) * (a.fan || 0), len: wallLen(e.x, e.y, ang + (i - ((a.n || 1) - 1) / 2) * (a.fan || 0), a.len), w: 10, t: 0, delay: 0, dur: 0.3, dmg: a.dmg * k, src: e, style: 'beam' }); break;
+    case 'pull': hazards.push({ kind: 'line', x: e.x, y: e.y - e.hy, ang, len: wallLen(e.x, e.y, ang, a.len), w: 12, t: 0, delay: 0, dur: 0.12, dmg: a.dmg * k, pull: e, src: e, style: 'chain' }); break;
     case 'summon': {
       const alive = enemies.filter((o) => !o.dead).length;
       for (let i = 0; i < a.n && alive + i < 55; i++) { const m = spawnMonster(a.monster, e.x + rand(-30, 30), e.y + rand(-20, 20), { room: e.room, minion: true }); if (!roomOf(m.x, m.y)) { m.x = e.x; m.y = e.y; } }
@@ -14646,7 +14652,7 @@ function actUpdate(e, dt) {
   } else if (a.type === 'sweep') {
     // Rotating beams, each one shown as a warning line just before it burns.
     e.actT -= dt; e.fireT -= dt;
-    if (e.fireT <= 0) { e.fireT = a.rate; e.spinA += a.spin * a.rate * 1.6; for (let b = 0; b < a.beams; b++) hazards.push({ kind: 'line', x: e.x, y: e.y - e.hy, ang: e.spinA + b * Math.PI * 2 / a.beams, len: a.len, w: 10, t: 0, delay: 0.5, dur: 0.16, dmg: a.dmg * e.dmgK, src: e, style: 'beam' }); }
+    if (e.fireT <= 0) { e.fireT = a.rate; e.spinA += a.spin * a.rate * 1.6; for (let b = 0; b < a.beams; b++) hazards.push({ kind: 'line', x: e.x, y: e.y - e.hy, ang: e.spinA + b * Math.PI * 2 / a.beams, len: wallLen(e.x, e.y, e.spinA + b * Math.PI * 2 / a.beams, a.len), w: 10, t: 0, delay: 0.5, dur: 0.16, dmg: a.dmg * e.dmgK, src: e, style: 'beam' }); }
     if (e.actT <= 0) { e.state = 'recover'; e.t = 0; }
   } else if (a.type === 'spiral') {
     e.actT -= dt; e.fireT -= dt; e.spinA += dt * 1.7; // round 244: slow enough to walk round with, and every arm has holes to slip through
@@ -14904,7 +14910,7 @@ function updateHazards(dt) {
       if (h.wait > 0) { h.wait -= dt; continue; }
       h.R += h.speed * dt;
       const dd = Math.hypot(px - h.x, (py - h.y) / 0.6);
-      if (!h.hit && Math.abs(dd - h.R) < 7 && !inOpen(h, px, py)) { h.hit = true; if ((h.root || h.slow) && (player.pealT || 0) > game.time) continue; /* round 243: whoever a ring holds fast (round 260: or slows) is spared by the rest of the peal */ if ((h.root || h.slow) && openTo()) player.pealT = game.time + Math.max(1.5, (h.root || h.slow) + 0.5); const was = player.hp; damagePlayer(h.src, h.dmg, [[px, py]], 'ring'); if (h.root && player.hp < was) player.rootT = h.root; if (h.slow && player.hp < was) player.slowT = h.slow; }
+      if (!h.hit && Math.abs(dd - h.R) < 7 && !inOpen(h, px, py) && sightClear(h.x, h.y, px, py)) { h.hit = true; if ((h.root || h.slow) && (player.pealT || 0) > game.time) continue; /* round 243: whoever a ring holds fast (round 260: or slows) is spared by the rest of the peal */ if ((h.root || h.slow) && openTo()) player.pealT = game.time + Math.max(1.5, (h.root || h.slow) + 0.5); const was = player.hp; damagePlayer(h.src, h.dmg, [[px, py]], 'ring'); if (h.root && player.hp < was) player.rootT = h.root; if (h.slow && player.hp < was) player.slowT = h.slow; }
       if (h.R > h.max || h.R < (h.min || 0)) h.dead = true;
     } else if (h.kind === 'quill') { // it writes where the Saint has just been
       const u = Math.min(1, dt * 10), at = h.last || [px, py]; h.x += (at[0] - h.x) * u; h.y += (at[1] - h.y) * u; if (h.src.dead) h.dead = true;
@@ -15243,7 +15249,7 @@ function drawTelegraphs() {
       }
     } else if (a.type === 'beam' || a.type === 'pull') {
       const len = a.len || a.speed * a.time, n = a.n && a.type === 'beam' ? a.n : 1, R = a.type === 'beam' ? HZ.beam : HZ.blood;
-      for (let i = 0; i < n; i++) { const an = e.ang + (i - (n - 1) / 2) * (a.fan || 0); hardLine(e.x, e.y - e.hy, an, len, (k > 0.7 ? 2 : 1) + (e.boss ? 1 : 0), R[k > 0.7 ? 0 : 1], k > 0.7 ? 0 : 5, k > 0.7 ? 0 : Math.floor(game.real * 40)); }
+      for (let i = 0; i < n; i++) { const an = e.ang + (i - (n - 1) / 2) * (a.fan || 0); hardLine(e.x, e.y - e.hy, an, wallLen(e.x, e.y, an, len), (k > 0.7 ? 2 : 1) + (e.boss ? 1 : 0), R[k > 0.7 ? 0 : 1], k > 0.7 ? 0 : 5, k > 0.7 ? 0 : Math.floor(game.real * 40)); }
     } else if (a.type === 'sweep') { const R = HZ[hzMat({ src: e })]; for (let b = 0; b < a.beams; b++) hardLine(e.x, e.y - e.hy, e.ang + a.spin * a.rate * 1.6 + b * Math.PI * 2 / a.beams, a.len * (0.35 + 0.65 * k), 2, R[k > 0.7 ? 0 : 1], k > 0.7 ? 4 : 6, Math.floor(game.real * 24), 0.8); // round 221: where its beams will start
     } else if (e.boss && FANS.has(a.type)) { if (e.fanA != null) { const R = HZ[hzMat({ src: e })], on = e.t >= aimedBy(e); for (let i = 0; i < a.n; i++) { const an = e.fanA + (i - (a.n - 1) / 2) * (a.arc / Math.max(1, a.n - 1)); const x = e.x + Math.cos(an) * 14, y = e.y - e.hy + Math.sin(an) * 14, L = 34 + 62 * k; hardLine(x, y, an, L, on ? 3 : 1, on ? '150,16,30' : '190,30,42', on ? 0 : 5, on ? 0 : Math.floor(game.real * 30), 0.85); if (on) hardLine(x, y, an, L, 1, R[0], 0, 0, 0.9); } } // round 260: where its fan will go; the lines stand still once it is aimed
     } else if (a.type === 'slam') hzMark(hzMat({ src: e }), e.x + Math.cos(e.ang) * 22, e.y + Math.sin(e.ang) * 14, a.rad, k);
@@ -18571,15 +18577,18 @@ function boltStrike(b, e) {
   if (b.split && !b.splitDone && !e.dead) { b.splitDone = true; for (let k = 0; k < b.split; k++) spawnBolt(e.x, e.y - (e.hy || 10), Math.atan2(b.vy, b.vx) + (k - (b.split - 1) / 2) * 0.7 + 0.35, false, { z: e.hy || 10, shard: true, dmgK: (b.dmgK || 1) * 0.6, hit: new Set([e]) }); }
 }
 function updateBolts(dt) {
+  if (!bolts.length) return; // round 261: only what lies near the bolts is looked at (every shard asked every foe and every prop of the map, three times a frame)
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const b of bolts) { x0 = Math.min(x0, b.x); x1 = Math.max(x1, b.x); y0 = Math.min(y0, b.y); y1 = Math.max(y1, b.y); }
+  const M = 90, foes = enemies.filter((e) => !e.dead && e.x > x0 - M && e.x < x1 + M && e.y > y0 - M && e.y < y1 + M), frail = room.props.filter((q) => q.breakable && q.x > x0 - M && q.x < x1 + M && q.y > y0 - M && q.y < y1 + M);
   for (const b of bolts) {
     b.life -= dt;
     b.trail.unshift([b.x, b.y]); if (b.trail.length > 6) b.trail.pop();
     for (let s = 0; s < 3 && b.life > 0; s++) {
       b.x += b.vx * dt / 3; b.y += b.vy * dt / 3;
-      if (room.props.some((q) => q.breakable && Math.hypot(q.x - b.x, q.y - 8 - b.y) < 9)) { hitBreakables(b.x, b.y + 2, 4); b.life = 0; break; }
+      if (frail.some((q) => q.breakable && Math.hypot(q.x - b.x, q.y - 8 - b.y) < 9)) { hitBreakables(b.x, b.y + 2, 4); b.life = 0; break; }
       b.z = Math.max(4, (b.z ?? 10) + (b.zv || 0) * dt / 3);
       if (solidAt(b.x, b.y + b.z)) { b.life = 0; sfxAt(b.shard ? 'bolt_glass' : 'thunk', b.x, b.y, { gap: 0.08 }); sparks(b.x, b.y, PAL.iron0, 4); playFx('fx', 'impact', b.x, b.y, 30, { small: true }); break; }
-      for (const e of enemies) {
+      for (const e of foes) {
         if (e.dead || e.state === 'spawn' || b.hit.has(e)) continue;
         const hy = e.y - e.hy, hr = e.hr;
         if (Math.abs(b.x - e.x) < hr && Math.abs(b.y - hy) < hr + 2) {
@@ -18702,10 +18711,10 @@ function fontShare(e, dt) {
 }
 
 function bestCluster(R) {
-  let best = null, bn = -1;
-  for (const e of enemies) {
+  let best = null, bn = -1; const L = enemies.filter((e) => !e.dead && Math.abs(e.x - player.x) < R + 34 && Math.abs(e.y - player.y) < R + 34); // round 261: the rest of the map is left out
+  for (const e of L) {
     if (!inRange(e, R)) continue;
-    let n = 0; for (const o of enemies) if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 34) n++;
+    let n = 0; for (const o of L) if (Math.hypot(o.x - e.x, o.y - e.y) < 34) n++;
     if (e === player.lock) n += 100;
     if (n > bn) { bn = n; best = e; }
   }
@@ -21005,9 +21014,10 @@ function fireShard(s, t, n, o = {}) {
 }
 const shardRamp = () => (pskin() ? shotRamp() : 'holy'); // a premium skin's shards leave its own colour
 // A shard flying through foes cuts them (Shard Ward, Reliquary Nova, the Cathedral, the Walled Cell's mantle).
+const CUT = { t: -1, l: [] }; // round 261: the foes the shards can reach this frame, looked up once for all of them
 function shardCut(s, n, k) {
-  const sy = s.y;
-  for (const e of enemies) {
+  const sy = s.y; if (CUT.t !== game.time) { CUT.t = game.time; CUT.l = enemies.filter((e) => !e.dead && Math.abs(e.x - player.x) < 320 && Math.abs(e.y - player.y) < 260); }
+  for (const e of CUT.l) {
     if (e.dead || e.state === 'spawn' || e.under) continue;
     const dx = e.x - s.x; if (dx > 30 || dx < -30) continue;
     if (Math.hypot(dx, (e.y - sy) / 0.8) > 12 + (e.r || 8) || (e.cutT || 0) > game.time) continue;
@@ -24027,13 +24037,14 @@ function autoPilot(dt) {
       else if (tgt.x != null) { AP.goal = 'thing'; autoField([{ x: tgt.x, y: tgt.y }]); went = true; } }
     else if (all && !boss && !inSeam() && nd > 90 && nearA > 150) { const L = AP.L = autoThings(AP.wait); if (L.length) { AP.goal = 'thing'; autoField(L.map((q) => q.it || q)); const f = AP.field[Math.floor(p.y / TILE) * AP.w + Math.floor(p.x / TILE)]; if (f >= 0) { went = true; AP.step = { any: L };
         // Too long on the way to one thing without getting there: leave it.
-        if ((AP.pushT = (AP.pushT || 0) + 0.35) > 24) { AP.pushT = 0; const q = L.slice().sort((a, b) => Math.hypot((a.it || a).x - p.x, (a.it || a).y - p.y) - Math.hypot((b.it || b).x - p.x, (b.it || b).y - p.y))[0]; AP.used.add(q.it || q.mark || q.nest || q); (AP.left ||= []).push(q.it ? q.it.label : 'place'); } } } }
+        if (AP.pushN !== L.length || f < AP.pushF) { AP.pushN = L.length; AP.pushF = f; AP.pushT = 0; } // round 261: as long as it comes nearer it does not give up
+        if ((AP.pushT = (AP.pushT || 0) + 0.35) > 24) { AP.pushN = 0; AP.pushT = 0; const q = L.slice().sort((a, b) => Math.hypot((a.it || a).x - p.x, (a.it || a).y - p.y) - Math.hypot((b.it || b).x - p.x, (b.it || b).y - p.y))[0]; AP.used.add(q.it || q.mark || q.nest || q); (AP.left ||= []).push(q.it ? q.it.label : 'place'); } } } }
     if (went) { /* the goal is set */ }
     else if (all && game.waystone && !boss && !inSeam() && nearA <= 260 && autoStrong(0.3) && autoThings(AP.wait).length) { AP.goal = 'foe'; autoField(awake); } // the Warden is dead and things still wait: first whoever is at its heels, not the way out
     else if (chest && (!near || nd > 90)) { AP.goal = 'chest'; autoField([{ x: chest.x, y: chest.y + 14 }]); }
     else if (regionRun() && room.marks && !boss && (!near || nd > 170) && autoRegionGoal()) { AP.goal = 'mark'; autoField([autoRegionGoal()]); } // round 179: out in a region, the day's cache and unfound landmarks
     else if (loot.length) { AP.goal = 'loot'; autoField(loot); } else if (game.waystone) { AP.goal = 'stone'; autoField([game.waystone]); }
-    else if (boss) { AP.goal = 'foe'; autoField([boss]); } else if (foes.length) { AP.goal = 'foe'; autoField(foes); } else { AP.goal = ''; AP.field = null; }
+    else if (boss) { AP.goal = 'foe'; autoField([boss]); } else if (foes.length) { AP.goal = 'foe'; autoField(foes); } else { AP.goal = ''; AP.field = null; const back = all && regionRun() && autoFind('RETURN'); if (back) { if (!AP.told) { AP.told = true; toast('AUTO PLAY: NOTHING IS LEFT HERE', 2.6); } if (Math.hypot(back.x - p.x, back.y - p.y) > 44) { AP.goal = 'camp'; autoField([back]); } } } // round 261: an empty region: back to the camp, and it says why it stops there
     // Stuck against something: step aside for a moment and strafe the other way.
     const want = AP.goal && !(AP.goal === 'foe' && near && nd < 60 && autoSees(p.x, p.y - 4, near.x, near.y - 4));
     if (want && Math.hypot(p.x - AP.lastX, p.y - AP.lastY) < 3) { if ((AP.stuckT += 0.35) > 1) { AP.stuckT = 0; AP.jit = 0.5; AP.ja = Math.random() * Math.PI * 2; AP.strafe = -AP.strafe; } } else AP.stuckT = 0;
@@ -24099,7 +24110,7 @@ function autoPilot(dt) {
   // Round 260: beside a Warden that has aimed a fan: out past its nearer edge.
   for (const e of enemies) { if (e.dead || !e.boss || !e.atk || !FANS.has(e.atk.type) || e.fanA == null || !(e.state === 'windup' ? e.t >= aimedBy(e) : e.state === 'act' && e.atk.type === 'volley')) continue; const dx = p.x - e.x, dy = p.y - 12 - (e.y - e.hy), d = Math.hypot(dx, dy); if (d > 90 || d < 4) continue;
     const q = Math.atan2(dy, dx) - e.fanA, o = Math.atan2(Math.sin(q), Math.cos(q)), half = e.atk.arc / 2 + 12 / d; if (Math.abs(o) > half || (half - Math.abs(o)) * d > 58) continue; const sd = Math.abs(o) > 0.05 ? Math.sign(o) : AP.strafe || 1; mx = -dy / d * sd * 1.6; my = dx / d * sd * 1.6; }
-  for (const e of enemies) { if (e.dead || e.state !== 'windup' || !e.atk || !['swipe', 'cone', 'lunge', 'multidash', 'beam', 'pull'].includes(e.atk.type) || (!e.boss && BY_HAND.has(e.atk.type) && !walkClear(e.x, e.y, p.x, p.y, 3))) continue;
+  for (const e of enemies) { if (e.dead || e.state !== 'windup' || !e.atk || !['swipe', 'cone', 'lunge', 'multidash', 'beam', 'pull'].includes(e.atk.type) || ((e.atk.type === 'beam' || e.atk.type === 'pull') && !sightClear(e.x, e.y, p.x, p.y)) || (!e.boss && BY_HAND.has(e.atk.type) && !walkClear(e.x, e.y, p.x, p.y, 3))) continue;
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d > (e.atk.range || 60) + 40 || d < 1) continue;
     const ax = Math.cos(e.ang), ay = Math.sin(e.ang), off = dx * -ay + dy * ax, sd = Math.abs(off) > 3 ? Math.sign(off) : AP.strafe, k = e.boss ? 2 : 1.3;
     mx += (-ay * sd * 1.2 + dx / d * 0.6) * k; my += (ax * sd * 1.2 + dy / d * 0.6) * k;
