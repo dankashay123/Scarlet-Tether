@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '257';
+const BUILD = '258';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,12 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '258': [
+    'WARDENS OF STRATUM III TO V HIT MORE EVENLY. THE OSSUARCH, THE HOLLOW SAINT, THE PRUNER AND THE FIRST TREE HURT LESS, THE ASH WIDOW HURTS MORE.',
+    'THE VESPER AND THE BLOODSMITH TAKE LESS DAMAGE FROM STATION IV ON WHILE THEY WEAR FEWER THAN FOUR PIECES OF A SET.',
+    'THE FIRST ROOMS OF THE FIRST CHAPTER ARE CALMER.',
+    'ODILE HAS A MARK IN VAEL WHILE A GIFT OF HERS WAITS.',
+    'TIDIER ROOMS UNDER THE SIXTH GRAVE, IN THE RED ORCHARD, IN THE MUSTER AND IN THOSE BEFORE YOU.'],
   '257': [
     'WARDENS OF THE SECOND STRATUM LAST LONGER AGAINST STRONG BUILDS. NO WARDEN FALLS IN A FEW SECONDS ANY MORE, HOWEVER STRONG YOU ARE.',
     'NIGHTBLADE AND NAILS TAKE LESS DAMAGE FROM STRATUM III DOWN. NAILS HITS WARDENS HARDER.',
@@ -2817,6 +2823,13 @@ function makeDungeon() {
   { const kept = []; for (const p of props) if (p.keep == null) { p.keep = /^(shrine|chest|r_|u_)/.test(p.kind) ? 2 : /^(pillar|column|statue|torch|altar)/.test(p.kind) ? 1 : 0; kept.push(p); } clearWays(w, h, baseSolid, solid, props, start.cx, start.cy); for (const p of kept) delete p.keep; }
   for (let i = decals.length - 1; i >= 0; i--) { const d = decals[i]; if (/^(bonestrew|bonepile|weedmat|robe|skullcandle)$/.test(d.kind) && props.some((p) => Math.abs(p.x - d.x) < 18 && d.y < p.y + 4 && d.y > p.y - 52)) decals.splice(i, 1); } // round 203: no litter half behind what stands there
   if (SK) for (const p of props) { const u = p.sheet !== SKS && SK[p.kind]; if (!u) continue; delete p.flip; Object.assign(p, { sheet: SKS, anim: u[0] }, u[1] ? { frame: u[1][Math.floor(whash(p.x, p.y, 91) * u[1].length)] } : null); if (u[1] == null && u[0] !== 'lamp') p.frame = 0; } // round 201
+  // Round 258: torches and candelabra are both lamps here, so a wall got six in a row: two that stand close along one wall become one between them.
+  if (SK) for (let guard = 0; guard < 200; guard++) {
+    const L = props.filter((p) => p.sheet === SKS && p.anim === 'lamp'); let best = null;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], d = Math.abs(a.x - b.x), m = (a.x + b.x) / 2; if (Math.abs(a.y - b.y) > 10 || d > 72 || (best && d >= best[0])) continue; const R = picRect('lamp', m, a.y, { sheet: SKS, anim: 'lamp' }); if (R && props.some((q) => { if (q === a || q === b) return false; const Q = picRect(q.kind, q.x, q.y, q); if (!Q) return false; const ox = Math.min(R.x + R.w, Q.x + Q.w) - Math.max(R.x, Q.x), oy = Math.min(R.y + R.h, Q.y + Q.h) - Math.max(R.y, Q.y); return ox > 3 && oy > 3 && (Math.abs(q.y - a.y) < 26 || Q.h >= 40); })) continue; best = [d, a, b, m]; }
+    if (!best) break; const [, a, b, m] = best, ty = Math.floor((a.y - 1) / TILE), tx = Math.floor(m / TILE); for (const q of [a, b]) for (const [x, y] of q.tiles || []) if (!baseSolid[y * w + x]) solid[y][x] = false;
+    props.splice(props.indexOf(b), 1); a.x = m; if (a.tiles) { a.tiles = [[tx, ty]]; solid[ty][tx] = true; }
+  }
   for (const p of props) if (p.kind === 'candelabra') lights.push({ x: p.x + (OR ? 5 : 0), y: p.y - 38, gy: p.y, r: 72, c: 'flame', a: 0.95, flick: rng() * 9 });
   for (const p of props) if (p.kind === 'torch') lights.push({ x: p.x + (OR ? 5 : 0), y: p.y - (OR ? 42 : 58), gy: p.y, r: 110, c: 'ember', a: 1, flick: rng() * 9, torch: true });
   for (const d of decals) if (d.kind === 'skullcandle') lights.push({ x: d.x, y: d.y - 14, r: 36, c: 'ember', a: 0.7, flick: rng() * 9 });
@@ -3129,7 +3142,7 @@ function bakeRock(rc, w, h, isFloor) {
   return d;
 }
 function bakeWallEdges(rc, w, h, isFloor) {
-  const P = strataPal(), solid = (x, y) => !isFloor(x, y), TT = !isUnder() && game.buildStratum !== 5 && SPR.hall.anims.walltop && SPR.hall.anims.walltop[0], E = TT ? ['stone1', 'stone1h', 'stone2', 'stone2h', 'stone3', 'stone3h', 'stone4'].map((n) => P[n]) : ['brick0', 'brick1', 'brick1h', 'brick2', 'brick3', 'brick3h', 'brick4'].map((n) => P[n]);
+  const P = strataPal(), solid = (x, y) => !isFloor(x, y), TT = !game.buildUnder /* round 258: not isUnder(): the run is not begun yet, so its side walls were another place's blue stone */ && game.buildStratum !== 5 && SPR.hall.anims.walltop && SPR.hall.anims.walltop[0], E = TT ? ['stone1', 'stone1h', 'stone2', 'stone2h', 'stone3', 'stone3h', 'stone4'].map((n) => P[n]) : ['brick0', 'brick1', 'brick1h', 'brick2', 'brick3', 'brick3h', 'brick4'].map((n) => P[n]);
   const face = (x, y) => solid(x, y) && [1, 2, 3, 4].some((k) => isFloor(x, y + k));
   const hh = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0) % 1000 / 1000;
   const px = (x, y, c, ww = 1, hgt = 1) => { rc.fillStyle = c; rc.fillRect(x, y, ww, hgt); };
@@ -3251,11 +3264,12 @@ function populate() {
   const DK = room.region || df.vigil ? 0 : deepK(df.n), cap = MAX_FOES * (MX ? Math.min(1, 0.8 * (MX.k || 1)) : 1) * (1 - (1 - DEEP_MAP.foes) * DK) * (df.vigil || room.region ? 1 : Math.min(df.strat ? 1.6 : 1.4, Math.max(1, df.dens || 1)) * (df.strat ? 1 + STRAT[df.strat].rooms * 0.05 : 1)); // round 248: a deeper stratum's rooms hold their share too
   // round 212: THE RESTLESS raises the cap too (from Station XII its 40% more foes never came)
   // Round 251: the rooms beside the start hold fewer foes the deeper the Station (up to 45% fewer), and no extra packs: a full crowd met there before the first Wound. What they lack stands further in.
-  const calm = room.region || df.vigil || MX || tutorial ? 0 : Math.min(1, Math.max(0, (df.n - 5) / 10) + (df.strat > 1 ? 0.4 : 0)), quiet = (q) => calm > 0 && q.depth <= 1, inner = (L) => { const I = L.filter((q) => !quiet(q)); return I.length ? I : L; };
+  // Round 258: so does the very first descent; nobody there shoots from afar or comes with a rare pack (two of five new characters had died within 25 s).
+  const first = story && game.run.story === 0, calm = room.region || df.vigil || MX || tutorial ? 0 : first ? 1 : Math.min(1, Math.max(0, (df.n - 5) / 10) + (df.strat > 1 ? 0.4 : 0)), quiet = (q) => calm > 0 && q.depth <= 1, inner = (L) => { const I = L.filter((q) => !quiet(q)); return I.length ? I : L; };
   for (const r of room.rooms) {
     if (r.type === 'start') continue;
     const d = Math.min(3, Math.max(0, r.depth - 1) + Math.floor(df.n / 3));
-    const acre = room.region === 'acre', RGP = MX && MX.commons ? { pool: MX.commons().filter(([, m]) => m <= d).map(([id]) => id), rares: MX.rares() } : five ? REGIONS[five[room.rooms.indexOf(r) % five.length]] : room.region && REGIONS[room.region], commons = acre ? ['risen'] : tutorial ? ['risen', 'crawler'] : RGP && RGP.pool ? RGP.pool : poolC().filter(([, min]) => min <= d).map(([id]) => id);
+    const acre = room.region === 'acre', RGP = MX && MX.commons ? { pool: MX.commons().filter(([, m]) => m <= d).map(([id]) => id), rares: MX.rares() } : five ? REGIONS[five[room.rooms.indexOf(r) % five.length]] : room.region && REGIONS[room.region], commons = acre ? ['risen'] : tutorial ? ['risen', 'crawler'] : RGP && RGP.pool ? RGP.pool : poolC().filter(([id, min]) => min <= d && !(first && quiet(r) && id === 'acolyte')).map(([id]) => id);
     const clusters = acre ? 1 : tutorial ? 2 : Math.round((3 + r.ak * 2.4) * Math.pow(dens, 0.6) * (quiet(r) ? 1 - 0.45 * calm : 1) * (room.region ? 0.6 : 1) * (MX && MX.k || 1)) - (r.type === 'shrine' || r.type === 'treasury' ? 2 : 0); // round 170: a region is roomier
     for (let k = 0; k < clusters; k++) {
       if (enemies.length - before > cap * (room.rooms.indexOf(r) + 1) / room.rooms.length) break; // a cap so phones stay smooth; round 201: shared out over the rooms (from Station XIV the first half of a map used to take it all and the rest stood empty)
@@ -3264,7 +3278,7 @@ function populate() {
       for (let i = 0; i < n; i++) for (let g = 0; g < per; g++) spawnMonster(id, x + rand(-18, 18), y + rand(-12, 12), { room: r.id });
     }
     if (tutorial || acre) continue;
-    if (r.type === 'combat' && rng() < (story ? 0.55 : 0.35 + df.n * 0.02) * Math.min(1.8, dens)) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(RGP && RGP.rares ? RGP.rares : poolR()), 'rare', x, y, 1 + df.aff + (rng() < 0.4 ? 1 : 0), r.id); }
+    if (r.type === 'combat' && !(first && quiet(r)) && rng() < (story ? 0.55 : 0.35 + df.n * 0.02) * Math.min(1.8, dens)) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(RGP && RGP.rares ? RGP.rares : poolR()), 'rare', x, y, 1 + df.aff + (rng() < 0.4 ? 1 : 0), r.id); }
     if (weekRule('court') && r.type === 'combat') { const [x, y] = spawnPoint(r, 120); spawnPack(pick(poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 212
     if (DK && !MX && r.type === 'combat' && !quiet(r) && rng() < DEEP_MAP.rare * DK) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 202: a second rare pack
     if (MX && r.type === 'combat') for (let k = 1; k < (MX.rare || 1); k++) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(RGP.rares || poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 201
@@ -10524,7 +10538,7 @@ function tradeBuild(seed, S) {
   const p = quietSpot(seed, 72, S, (x, y, dx) => ({ kind: 'leechwife', sheet: 'trade', anim: 'wife', x, y, flip: dx > 0, solid: true })); if (!p) return;
   room.lights.push(p.light = { x: p.x + (p.flip ? -18 : 18), y: p.y - 26, r: 74 * WS, c: 'rose', a: 0.5, flick: 0.7 });
   room.trade = { p, room: p.room0, met: !!(S && S.trade) }; if (S && S.trade) R0.trade = S.trade; if (R0.trade && R0.trade.done.every(Boolean)) { p.anim = 'left'; room.trade.gone = true; p.light.a = 0; if (!leechCalls()) return; }
-  room.interact.push({ x: p.x, y: p.y + 12, r: 40, lift: 78, get label() { return leechCalls() ? 'TALK' : 'TRADE'; }, icon: 'talk', get done() { return !!room.trade.gone && !leechCalls(); }, get hunt() { return leechCalls(); }, use: () => { if (!questTalk('leechwife')) openTrade(); } });
+  room.interact.push({ x: p.x, y: p.y + 12, r: 40, lift: 78, get label() { return leechCalls() ? 'TALK' : 'TRADE'; }, icon: 'talk', get done() { return !room.trade || (!!room.trade.gone && !leechCalls()); }, get hunt() { return leechCalls(); }, use: () => { if (!questTalk('leechwife')) openTrade(); } });
 }
 // Round 202: a quiet place for somebody met on the way down: a fight room other than the Warden's, on clear floor three
 // tiles either side, away from anything that can be used (salt: which hash orders the rooms, so two visitors never share
@@ -12794,6 +12808,7 @@ function questTargets() {
     if (qPlace(who)) { const H = room.home, w = H && H.who && H.who.find((m) => m.anim === who); if (w) out.push({ x: w.x, y: w.y, ch: q.st === 'offer' ? '!' : '?', n: w }); else if (game.scene === 'town' && !out.some((t) => t.lodge)) out.push({ x: HOME_DOOR.lodge.x, y: HOME_DOOR.lodge.y - 34, ch: q.st === 'offer' ? '!' : '?', door: true, lodge: true }); continue; } // round 209
     const n = room.npcs.find((m) => (m.talk || m.npc) === who); if (n) out.push({ x: n.x, y: n.y, ch: q.st === 'offer' ? '!' : '?', n });
   }
+  if (game.scene === 'town' && (SAVE.gifts || 0) > 0) { const n = room.npcs.find((m) => (m.talk || m.npc) === 'odile'); if (n && !out.some((t) => t.n === n)) out.push({ x: n.x, y: n.y, ch: '!', n }); } // round 258: one of her gifts waits
   return out;
 }
 // Round 255: where every goal of a quest lies in this region, for both maps: [{ x, y, icon, ramp, id, label }], the icon a gold ! (something to do or a
@@ -14076,15 +14091,15 @@ const MON = {
   ossuarch: { name: 'THE OSSUARCH', tier: 'elite', warden: true, stratum: 3, sheet: 'mon_warden', hp: 2800, speed: 14, r: 18, hy: 36, hr: 26, move: 'chase', fervor: 40, attacks: [
     A('slam', { range: 52, rad: 38, windup: 0.95, cd: 2.8, dmg: 22 }),
     A('pattern', { shape: 'cross', at: 'self', n: 13, step: 26, rad: 18, delay: 0.8, range: 220, windup: 0.8, cd: 7, dmg: 16 }),
-    A('spread', { n: 7, arc: 0.9, range: 190, windup: 0.6, cd: 3.5, dmg: 9, speed: 120, shot: 'bone' }),
+    A('spread', { n: 7, arc: 1, range: 190, windup: 0.6, cd: 4.2, dmg: 6, speed: 120, shot: 'bone' }),
     A('summon', { monster: 'gleaner', n: 3, range: 300, windup: 0.6, cd: 11 })],
     phases: [[A('ribs', { range: 320, windup: 0.8, cd: 9.5, dmg: 17, big: 2.5 }), A('shockwave', { range: 180, windup: 0.9, cd: 6, dmg: 15, speed: 115, max: 230 })], [A('pattern', { shape: 'ring', at: 'player', n: 10, radius: 74, rad: 20, delay: 0.85, range: 260, windup: 0.6, cd: 6, dmg: 16 }), A('barrage', { n: 8, range: 240, windup: 0.6, cd: 5, dmg: 14, rad: 20 })]] },
   ashWidow: { name: 'THE ASH WIDOW', tier: 'elite', warden: true, stratum: 3, sheet: 'mon_warden', hp: 2500, speed: 15, r: 14, hy: 40, hr: 21, move: 'kite', keep: 110, fervor: 40, attacks: [
-    A('spiral', { streams: 2, dur: 2.4, rate: 0.14, range: 210, windup: 0.8, cd: 7, dmg: 8, speed: 95, shot: 'ember' }),
-    A('lob', { n: 4, spreadR: 50, rad: 20, range: 220, windup: 0.7, cd: 4.5, dmg: 11, pool: 'ember', poolLife: 5, poolDps: 22 }),
-    A('pull', { len: 190, range: 190, windup: 1, cd: 6, dmg: 10 }),
+    A('spiral', { streams: 3, dur: 2.4, rate: 0.14, range: 230, windup: 0.8, cd: 6.5, dmg: 10, speed: 95, shot: 'ember' }),
+    A('lob', { n: 4, spreadR: 50, rad: 20, range: 220, windup: 0.7, cd: 4, dmg: 15, pool: 'ember', poolLife: 5, poolDps: 22 }),
+    A('pull', { len: 190, range: 190, windup: 1, cd: 6, dmg: 13 }),
     A('summon', { monster: 'cinderMoth', n: 4, range: 300, windup: 0.6, cd: 12 })],
-    phases: [[A('veils', { range: 320, windup: 0.8, cd: 10, dmg: 16, big: 2.5 }), A('ring', { n: 24, range: 220, windup: 0.6, cd: 4.5, dmg: 9, speed: 100, shot: 'ember' })], [A('spiral', { streams: 4, dur: 3, rate: 0.12, range: 240, windup: 0.8, cd: 8, dmg: 9, speed: 100, shot: 'ember' }), A('pattern', { shape: 'ring', at: 'self', n: 14, radius: 105, rad: 18, delay: 0.9, range: 260, windup: 0.7, cd: 7, dmg: 14, pool: 'ember' })]] },
+    phases: [[A('veils', { range: 320, windup: 0.8, cd: 10, dmg: 16, big: 2.5 }), A('ring', { n: 24, range: 220, windup: 0.6, cd: 4.5, dmg: 11, speed: 100, shot: 'ember' })], [A('spiral', { streams: 4, dur: 3, rate: 0.12, range: 240, windup: 0.8, cd: 8, dmg: 9, speed: 100, shot: 'ember' }), A('pattern', { shape: 'ring', at: 'self', n: 14, radius: 105, rad: 18, delay: 0.9, range: 260, windup: 0.7, cd: 7, dmg: 14, pool: 'ember' })]] },
   // Round 182: the Doorkeeper, what knocks below the thirtieth Station (chapter 9 only: `story` keeps it out of the
   // Stations' Warden list). Its knock is a slam; three knocks come as crosses of blows round the Saint.
   doorkeeper: { name: 'THE DOORKEEPER', tier: 'elite', warden: true, story: true, stratum: 3, sheet: 'mon_warden', hp: 2600, speed: 14, r: 16, hy: 44, hr: 24, move: 'chase', fervor: 40, attacks: [
@@ -14097,11 +14112,11 @@ const MON = {
   // the Saint's body in ink and violet at model scale 2).
   // It fights as he does: aimed bolts, a spread, a rain from above, a dash; later a ring and a spiral.
   hollowSaint: { name: 'THE HOLLOW SAINT', tier: 'elite', warden: true, story: true, storyTitle: 'PAST THE DOOR', stratum: 4, sheet: 'mon_warden', hp: 2300, speed: 18, r: 16, hy: 40, hr: 24, move: 'kite', keep: 100, fervor: 40, attacks: [
-    A('snipe', { n: 3, fan: 0.18, range: 280, windup: 0.4, delay: 0.6, cd: 3.5, dmg: 15, speed: 420, shot: 'violet' }),
-    A('spread', { n: 7, arc: 0.8, range: 220, windup: 0.6, cd: 4, dmg: 10, speed: 130, shot: 'violet' }),
+    A('snipe', { n: 3, fan: 0.18, range: 280, windup: 0.4, delay: 0.6, cd: 4, dmg: 11, speed: 400, shot: 'violet' }),
+    A('spread', { n: 7, arc: 0.9, range: 220, windup: 0.6, cd: 4.5, dmg: 7.5, speed: 130, shot: 'violet' }),
     A('barrage', { n: 8, range: 240, windup: 0.6, cd: 6, dmg: 14, rad: 20 }),
     A('lunge', { range: 160, windup: 0.6, cd: 5, dmg: 18, speed: 380 })],
-    phases: [[A('halves', { range: 320, windup: 0.8, cd: 9.5, dmg: 16, big: 2.5 }), A('ring', { n: 20, range: 220, windup: 0.6, cd: 5, dmg: 9, speed: 100, shot: 'violet' })], [A('spiral', { streams: 3, dur: 2.4, rate: 0.13, range: 230, windup: 0.8, cd: 8, dmg: 8, speed: 100, shot: 'violet' })]] },
+    phases: [[A('halves', { range: 320, windup: 0.8, cd: 9.5, dmg: 16, big: 2.5 }), A('ring', { n: 20, range: 220, windup: 0.6, cd: 5.5, dmg: 7, speed: 100, shot: 'violet' })], [A('spiral', { streams: 3, dur: 2.4, rate: 0.13, range: 230, windup: 0.8, cd: 8, dmg: 6.5, speed: 100, shot: 'violet' })]] },
   // Round 236: Stratum V, the Red Orchard: the dead that were planted, and what looks after them.
   picker: { name: 'PICKER', tier: 'common', stratum: 5, hp: 36, speed: 22, r: 6, hy: 20, hr: 10, move: 'chase', fervor: 3, attacks: [A('swipe', { range: 30, reach: 30, windup: 0.6, cd: 1.9, dmg: 11 })] },
   windfall: { name: 'WINDFALL', tier: 'common', stratum: 5, hp: 22, speed: 34, r: 6, hy: 12, hr: 9, move: 'chase', fervor: 3, attacks: [A('explode', { range: 20, rad: 30, windup: 0.75, cd: 9, dmg: 13, pool: 'poison' })] },
@@ -14109,17 +14124,17 @@ const MON = {
   beekeeper: { name: 'BEEKEEPER', tier: 'rare', stratum: 5, hp: 185, speed: 16, r: 8, hy: 34, hr: 14, move: 'kite', keep: 115, fervor: 12, attacks: [A('spread', { n: 5, arc: 1.3, range: 210, windup: 0.6, cd: 4, dmg: 7, speed: 92, home: 1.7, shot: 'bee' }), A('blight', { n: 3, spreadR: 40, range: 200, windup: 0.6, cd: 7, rad: 20, poolDps: 26, poolLife: 4, pool: 'poison' })] },
   tiedOne: { name: 'THE TIED', tier: 'rare', stratum: 5, hp: 220, speed: 15, r: 9, hy: 36, hr: 14, move: 'chase', fervor: 12, attacks: [A('roots', { n: 8, range: 180, windup: 0.7, cd: 4, dmg: 12, at: 0.5 }), A('swipe', { range: 38, reach: 38, windup: 0.6, cd: 2.2, dmg: 14 }), A('pull', { len: 150, range: 150, windup: 0.6, cd: 7, dmg: 8 })] },
   pruner: { name: 'THE PRUNER', tier: 'elite', warden: true, stratum: 5, sheet: 'mon_warden', hp: 2600, speed: 16, r: 16, hy: 46, hr: 24, move: 'chase', fervor: 40, attacks: [
-    A('snip', { range: 170, len: 200, windup: 0.9, cd: 4, dmg: 14 }),
+    A('snip', { range: 170, len: 200, windup: 0.9, cd: 4.5, dmg: 11 }),
     A('cone', { range: 58, len: 66, arc: 1.3, windup: 0.9, cd: 3, dmg: 21 }),
     A('spread', { n: 7, arc: 0.95, range: 220, windup: 0.6, cd: 4.5, dmg: 9, speed: 120, shot: 'rleaf' }),
     A('summon', { monster: 'picker', n: 3, range: 300, windup: 0.6, cd: 12 })],
-    phases: [[A('compass', { range: 320, windup: 0.8, cd: 9.5, dmg: 15, big: 2.5 }), A('crop', { range: 280, windup: 0.7, cd: 7, dmg: 13 })], [A('multidash', { n: 3, range: 220, min: 0, windup: 0.6, cd: 8, dmg: 17, speed: 300, time: 0.28 }), A('snip', { twice: true, range: 260, len: 250, windup: 0.92, cd: 7.5, dmg: 13 })]] },
+    phases: [[A('compass', { range: 320, windup: 0.8, cd: 9.5, dmg: 15, big: 2.5 }), A('crop', { range: 280, windup: 0.8, cd: 7.5, dmg: 10 })], [A('multidash', { n: 3, range: 220, min: 0, windup: 0.6, cd: 8, dmg: 17, speed: 300, time: 0.28 }), A('snip', { twice: true, range: 260, len: 250, windup: 0.92, cd: 7.5, dmg: 10 })]] },
   firstTree: { name: 'THE FIRST TREE', tier: 'elite', warden: true, stratum: 5, sheet: 'mon_warden', hp: 2700, speed: 11, r: 19, hy: 54, hr: 28, move: 'chase', fervor: 40, attacks: [
     A('slam', { range: 58, rad: 42, windup: 1, cd: 2.9, dmg: 23 }),
     A('roots', { n: 13, fan: 3, range: 260, windup: 0.8, cd: 4.2, dmg: 17, at: 0.55 }),
     A('lob', { n: 5, spreadR: 58, rad: 20, range: 240, windup: 0.7, cd: 4.6, dmg: 13, shot: 'fruit', pool: 'fire', poolLife: 4, poolDps: 20 }),
     A('summon', { monster: 'windfall', n: 4, range: 300, windup: 0.6, cd: 12 })],
-    phases: [[A('years', { range: 320, windup: 0.9, cd: 10, dmg: 16, big: 2.5 }), A('leaves', { n: 12, radius: 66, range: 280, windup: 0.7, cd: 6.5, dmg: 9, speed: 200, shot: 'rleaf' })], [A('spiral', { streams: 3, dur: 2.6, rate: 0.13, range: 250, windup: 0.8, cd: 8, dmg: 8, speed: 95, shot: 'rleaf' }), A('pattern', { shape: 'ring', at: 'player', n: 11, radius: 72, rad: 19, delay: 0.9, range: 280, windup: 0.6, cd: 6, dmg: 15, style: 'root' })]] },
+    phases: [[A('years', { range: 320, windup: 0.9, cd: 10, dmg: 16, big: 2.5 }), A('leaves', { n: 12, radius: 66, range: 280, windup: 0.7, cd: 6.5, dmg: 7.5, speed: 200, shot: 'rleaf' })], [A('spiral', { streams: 3, dur: 2.6, rate: 0.13, range: 250, windup: 0.8, cd: 8, dmg: 7, speed: 95, shot: 'rleaf' }), A('pattern', { shape: 'ring', at: 'player', n: 11, radius: 72, rad: 19, delay: 0.9, range: 280, windup: 0.6, cd: 6, dmg: 15, style: 'root' })]] },
   // Round 200: the Tallyman, only under the sixth grave (`grave` keeps it out of every Warden list). It counted the dead for the
   // Choir and sold the five hunts' graves; at each phase it calls them, and fights with what each of them does at half health.
   tallyman: { name: 'THE TALLYMAN', tier: 'elite', warden: true, story: true, grave: true, sheet: 'mon_warden', hp: 2200, speed: 15, r: 16, hy: 44, hr: 24, move: 'chase', fervor: 40, attacks: [
@@ -14223,7 +14238,7 @@ const MORE_ATTACKS = {
   charnelKing: [A('nova', { range: 70, windup: 0.6, cd: 6, rad: 80, delay: 1, dmg: 30, pool: 'poison', poolDps: 34 })],
   ladyOfNails: [A('snipe', { n: 3, fan: 0.2, range: 260, windup: 0.3, delay: 0.7, cd: 5, dmg: 11, speed: 380, shot: 'bone' })], // round 257: her nails took two to three times what any other Warden of the first Stratum takes
   ossuarch: [A('barrage', { n: 12, spread: 80, gap: 0.08, range: 240, windup: 0.7, cd: 7, rad: 18, delay: 0.7, dmg: 18, style: 'thorn' })],
-  ashWidow: [A('snipe', { n: 3, fan: 0.22, range: 260, windup: 0.3, delay: 0.65, cd: 5, dmg: 15, speed: 380, shot: 'ember' })],
+  ashWidow: [A('snipe', { n: 3, fan: 0.22, range: 260, windup: 0.3, delay: 0.65, cd: 4.5, dmg: 18, speed: 380, shot: 'ember' })],
 };
 // Round 171 (the owner: everything in proportion to the Saint, about 52 px head to feet): person-sized commons are
 // drawn bigger (MODEL_K in tools/sprites.mjs, same numbers), so their body, hit and push radii grow with them; a
@@ -14912,7 +14927,7 @@ function segDist(px, py, x0, y0, x1, y1) {
 function setGuard() {
   let k = isMelee() ? MELEE.guard : isSmith() ? SMITH.guard : isSling() ? SLING.guard * slingGuard() : 1;
   if (G.still && Math.hypot(input.mx, input.my) < 0.2 && !(player.dashT > 0)) k *= 1 - G.still / 100; // round 199, Held Breath
-  k *= 1 - 0.06 * wound('mUnbowed'); // round 80 (6% from round 91)
+  k *= bareGuard() * (1 - 0.06 * wound('mUnbowed')); // round 80 (6% from round 91)
   if (isAnch() && (player.swardT || 0) > game.time) k *= aSyn('sward') ? 0.5 : 0.6; // Shard Ward
   if (isAnch() && G.powers.has('shardGuard')) k *= 1 - Math.min(0.2, shardCount() * 0.02); // round 124, the Reliquary Girdle
   if (sb('nails', 4)) k *= 1 - Math.min(50, player.nails || 0) / 100;
@@ -15460,6 +15475,9 @@ const deepCap = () => { let k = 1; for (const id in SETK.deepGuard) if (sb(id, 6
 // Round 253: what six pieces add the deeper it goes (SETK.deep6 by Stratum, late6 by Station from XII to XX; the larger).
 const deepSetK = (id) => { const D = curDiff(); return Math.max(1 + ((SETK.deep6[id] || 1) - 1) * ((D.strat || 1) - 1) / 4, 1 + ((SETK.late6[id] || 1) - 1) * Math.max(0, Math.min(1, (D.n - 12) / 8))); };
 const BARE = { saint: [1, 2.3], anchoress: [1.15, 2.5], sling: [1.1, 1.8] };
+// Round 258: the Vesper and the Bloodsmith hit hard enough without a set, but stand closest to everything: they take less instead.
+const BARE_GUARD = { mendicant: 0.78, smith: 0.82 }, isBare = () => { if (G.bare === undefined) G.bare = !wornSets().some((id) => sb(id, 4) && !(VSETS[id].starter && !isSling())); return G.bare; };
+const bareGuard = () => { const g = BARE_GUARD[heroId()]; return g && isBare() ? 1 - (1 - g) * Math.max(0, Math.min(1, (curDiff().n - 4) / 6)) : 1; };
 const bareK = () => { const B = BARE[heroId()], f = Math.max(0, Math.min(1, (curDiff().n - 4) / 8)); return B[0] + (B[1] - B[0]) * f; };
 // Round 253: whoever fights with a blade has to step back from the deeper Wardens again and again, and took up to twice as long as those who throw or shoot
 // (each Warden, three sets a class). What a class deals more to a Warden, by Stratum.
@@ -15478,7 +15496,7 @@ function setFoeK(e, kind) {
   // Round 129: low-Station evening. At Station VI and below each set's damage takes SETK.low (4-5 pieces) or SETK.low6
   // (six), fading to nothing by Station XII, where the sets are already even. VI spread 9-22 kills a second before.
   { const f = Math.max(0, Math.min(1, (12 - curDiff().n) / 6)); if (f > 0) for (const id of LOW_SETS) if (sb(id, 4)) { const m = sb(id, 6) ? SETK.low6[id] : SETK.low[id]; if (m) k *= Math.pow(m, f); } }
-  if (BARE[heroId()]) { if (G.bare === undefined) G.bare = !wornSets().some((id) => sb(id, 4) && !(VSETS[id].starter && !isSling())); /* round 254: a starter set is worn on top of it, or putting it on made you weaker */ if (G.bare) k *= e.boss ? isSling() ? 1 : Math.pow(bareK(), 0.35) : bareK(); }
+  if (BARE[heroId()]) { /* round 254: a starter set is worn on top of it, or putting it on made you weaker */ if (isBare()) k *= e.boss ? isSling() ? 1 : Math.pow(bareK(), 0.35) : bareK(); }
   // Four pieces give a smaller form of each set's six-piece damage; six pieces replace it.
   // Round 213: with two sets at four pieces the stronger bonus counts in full, the other half (`F`): they multiplied each other.
   const s6 = (id) => sb(id, 6), s4 = (id) => sb(id, 4) && !sb(id, 6), F = [], set = (id, v) => { if (sb(id, 6)) k *= v; else F.push(v); };
@@ -20134,7 +20152,7 @@ const HALL = {
     lay(o) {
       for (const d of [-13, 13]) o.lights.push({ x: (o.r.cx + 0.5 + d) * TILE, y: (o.r.cy + 1) * TILE, r: 170, c: 'violet', a: 0.4, flick: d });
       const { r, place, lights } = o, { cx, y0, y1 } = r; hallWall(o, r, [-21, -15, -9, -3, 3, 9, 15, 21]);
-      for (const y of [y0 + 6, y0 + 11, y1 - 4]) for (const d of [-18, 18]) place(r, 'pillar', cx + d, y, 1, 1, { sheet: 'hall', anim: 'pillar', frame: 1 });
+      for (const y of [y0 + 5, y0 + 11, y0 + 17]) for (const d of [-18, 18]) place(r, 'pillar', cx + d, y, 1, 1, { sheet: 'hall', anim: 'pillar', frame: 1 });
       for (let k = 0; k < 10; k++) { const a = (k + 0.5) / 10 * Math.PI * 2, x = Math.round(cx + Math.cos(a) * 10.4), y = Math.round(r.cy + 1 + Math.sin(a) * 6.2); place(r, 'g_lamp', x, y, 1, 1, { sheet: 'past', anim: 'lamp', frame: 0, lampK: k }); lights.push({ x: (x + 0.5) * TILE, y: (y + 1) * TILE - 30, gy: (y + 1) * TILE, r: 54, c: 'violet', a: 0, flick: k * 1.7, lampK: k }); }
       for (const d of [-18, 18]) lights.push({ x: (cx + 0.5 + d) * TILE, y: y0 * TILE - 34, r: 74, c: 'holy', a: 0.8 });
       for (const d of [-12, -6, 0, 6, 12]) lights.push({ x: (cx + 0.5 + d) * TILE, y: y0 * TILE - 12, r: 60, c: 'flame', a: 0.7, flick: d + 13 });
@@ -20637,7 +20655,7 @@ function musterTap(x, y) {
   if (inRect(G0.go, x, y)) { if (!musterList().length) return sfx('deny'); openHall('muster', {}); game.nextDiff = M.st; }
 }
 function musterStart(H) {
-  H.list = musterList(); H.won = 0; H.clock = 0; H.at = 0; H.i = -1; H.props = []; H.base = room.lights.slice(); H.bells = MUSTER.order.map((id, i) => ({ id, x: hallX(0) + (i - 6.5) * 38, has: H.list.includes(id), t: -9, down: 0 })); H.rope = room.props.find((p) => p.kind === 'm_pull'); hallWounds(MUSTER.wounds); for (const id of H.list.slice(0, 2)) wardenArt(id);
+  H.list = musterList(); H.won = 0; H.clock = 0; H.at = 0; H.i = -1; H.props = []; H.base = room.lights.slice(); H.bells = MUSTER.order.map((id, i) => ({ id, x: hallX(0) + (i - 6.5) * 35, has: H.list.includes(id), t: -9, down: 0 })); H.rope = room.props.find((p) => p.kind === 'm_pull'); hallWounds(MUSTER.wounds); for (const id of H.list.slice(0, 2)) wardenArt(id);
   { const c = document.createElement('canvas'), r = room.start; c.width = (r.x1 - r.x0 + 1) * TILE; c.height = (r.y1 - r.y0 + 1) * TILE; c.getContext('2d').drawImage(sctxStain.canvas, r.x0 * TILE, r.y0 * TILE, c.width, c.height, 0, 0, c.width, c.height); H.floor = c; } // the floor as it was laid: each Warden's mark goes with it
   const p = H.rope; room.interact.push({ x: p.x, y: p.y + 8, r: 40, lift: 44, label: 'RING', icon: 'talk', use() { this.done = true; H.st = 'fight'; H.gap = 1.7; p.frame = 1; later(0.45, () => { p.frame = 2; }); later(1.5, () => { p.frame = 0; }); for (const [i, b] of H.bells.filter((q) => q.has).entries()) later(0.2 + i * 0.09, () => { b.t = H.t; sfx('knell', { vol: 0.45, rate: 1.5 - i * 0.05, gap: 0 }); }); game.shake = Math.max(game.shake, 4); } });
 }
@@ -20673,7 +20691,7 @@ function renderMusterEnd() {
   endCard(r.card);
 }
 function drawMuster(H) {
-  const y = hallY(), x0 = hallX(0) - 14 * 19 - 22; for (let k = 0; k < 6; k++) spr('muster', 'beam', 0, x0 + 48 + k * 96, y - 50, { alpha: 1 });
+  const y = hallY(); for (let k = 0; k < 5; k++) spr('muster', 'beam', 0, hallX(0) + (k - 2) * 100, y - 50, { alpha: 1 }); // round 258: bells and beam stay clear of the two stairs
   for (const b of H.bells || []) { const t = H.t - b.t, ring = t < 2.6 && b.has; if (ring) glowRGB(b.x, y - 30, 40, '255,200,90', 0.5 * (1 - t / 2.6)); const q = ring ? Math.sin(t * 8.5) * (1 - t / 2.9) : 0; spr('muster', 'bell', !b.has ? 0 : b.down ? 6 : q > 0.5 ? 4 : q > 0.12 ? 5 : q < -0.5 ? 2 : q < -0.12 ? 3 : 1, b.x, y - 4); }
 }
 function musterHud(cx, y) { const H = room.hall; if (!H || H.id !== 'muster') return; const small = { small: true, align: 'center' }, b = musterBest(heroId(), game.run.diff + 1); if (H.st === 'wait') { text(`${H.list.length} ${H.list.length === 1 ? 'WARDEN' : 'WARDENS'}`, cx, y, PAL.gold1, { align: 'center' }); text(b ? `BEST: ${b[0]} IN ${clockOf(b[1])}` : 'PULL THE ROPE TO BEGIN', cx, y + 12, PAL.cloth1, small); return; } text(`${Math.min(H.list.length, H.won + 1)} OF ${H.list.length}  ·  ${clockOf(H.clock)}`, cx, y, PAL.gold1, small); }
@@ -23841,7 +23859,7 @@ function autoRegionGoal() {
 // Round 232: the pilot pays for rites only while it has the blood for them, keeps Boiling Stride on in a crowd and turns it off
 // when it runs low.
 function smithPilot(near, nd, crowd, boss) {
-  const p = player, s = SM(), k = p.hp / p.maxHp, free = smFree() || (s.frenzyT || 0) > game.time, low = sb('cinder', 2) || pas('doorstep') ? 0.2 : 0.34, ok = free || k + s.iron / p.maxHp * 0.5 > low, m1 = riteOf('m1').id;
+  const p = player, s = SM(), k = p.hp / p.maxHp, free = smFree() || (s.frenzyT || 0) > game.time, low = sb('cinder', 2) || pas('doorstep') ? 0.2 : isBare() ? 0.44 : 0.34, ok = free || k + s.iron / p.maxHp * 0.5 > low, m1 = riteOf('m1').id;
   if (m1 === 'boilstride') { const on = near && nd < 150 && crowd >= 3 && (s.stride ? k > low * 0.8 : k > low + 0.12); if (p.m1cd <= 0 && !!on !== !!s.stride) input.m1 = true; }
   else if (near && ok && p.m1cd <= 0 && nd < ({ anvilrush: 170, redrush: 130, redhook: 175, dropham: 70, effigy: 60 }[m1] || 100) && (m1 !== 'effigy' || k < 0.6 || crowd > 6)) input.m1 = true;
   if (near && ok && p.m2cd <= 0 && nd < (riteOf('m2').id === 'lance' ? 180 : 80)) input.m2 = true;
