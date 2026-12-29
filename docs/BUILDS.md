@@ -160,6 +160,31 @@ By the score it lies level with the Saint's best build. The window of the Anchor
 - **Legendary talents:** Offence: Long Reach, Great Blow, The Mark, Blood Frenzy, The Cull. Rites: Cadence. Calling: Red-Hot Edge, Double Plate, Forced Draught, Rusted Nails
 - **Runners-up:** the Last Ember with two pieces of the Choir's Anvil or the Cracked Furnace, within a few percent
 
+## The Ossuarist (round 252)
+
+Lead ball and ribcage do the work: the Great Ribcage closes round a pack or a Warden, and inside it every bounce of the Inscribed Lead finds somebody to hit. Six pieces of the Stolen Lights
+make each held hood-light worth 6% damage. The search was shorter than for the other classes (one seed a try), and the build is the weakest of the five: played by the pilot at Vigil 200 against
+foes with forty times the health it kills 9 to 10 a second, where the Saint and the Vesper do 17 to 18 and the Bloodsmith 15.
+
+| Slot | Piece | Enchant (tier II) |
+|---|---|---|
+| Hood | The Stolen Lights | Reaper's Mark |
+| Mantle | The Stolen Lights | The Hunger |
+| Gloves | The Stolen Lights | Frostbite |
+| Girdle | Cincture of Embers (Hallowed) | Stormlink |
+| Pendant | The Stolen Lights | Drawn Lots |
+| Seal | The `seal` piece (Hallowed) | Relentless |
+| Charm | The Stolen Lights | Marrow Wax |
+| Greaves | The Stolen Lights | Bone Choir |
+| Sling, pouch | The Stolen Lights | The Collection Plate, The Stopped Clock |
+
+- **Altar:** the powers `cruelQuiver`, `hood`, `bow` (ids in `LEGENDS`)
+- **Grafts:** Hanged Spine, Thorn Crown, Spare Ribs
+- **Rites, each with Might, Swiftness and Echo:** Relic Swap, the Inscribed Lead, the Great Ribcage
+- **Passives:** Lead Core, Gathering Speed, Polished Ivory, Crowded Halo
+- **Pets:** Ember Imp, Jackdaw, and for finding Tithe Cat, Ember Fox
+- Gems and Window as the Bloodsmith's.
+
 ## Doing it again
 
 Serve a frozen copy of the repo on another port (the search takes about an hour and a half a class), then for each class:

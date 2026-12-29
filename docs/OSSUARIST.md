@@ -31,7 +31,7 @@ the hood-lights circle behind the hood (drawn by the game).
 One metre of the document is 20 px. Base damage as for all classes; a share in percent is of the base throw.
 
 - **Throw:** by itself at the nearest foe in 140 px (the one ahead of you first), every 0.83 s. The bone hits, then bounces to 2 more foes within 70 px.
-  With nobody to bounce to it jumps up and falls on the same foe for less. The last hit lays 1 SLIVER.
+  With nobody to bounce to it jumps up and falls on the same foe for less. Each bounce left over past two makes that fall 25% harder. The last hit lays 1 SLIVER.
 - **Slivers:** up to 5 on a foe for 5 s, each +3% damage from everything you do.
 - **Hood-lights:** up to 6. A foe that dies with a sliver leaves one (elites always, others 35%, at the latest every 4th). A last bounce on a foe with
   full slivers knocks one loose (every 2 s a foe). They stay 12 s, then go out one by one. A Slot 2 rite makes each held light shoot once (15%).

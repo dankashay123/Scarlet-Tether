@@ -307,3 +307,20 @@ Its pools now deal X2 at four pieces (was X1.5) and X4 at six (was X2.5):
 6.6 kills a second, beside Nails 7.6, Stride 7.7, Confessor 9.1 and Choir
 5.9 (`setbal.cjs 20 10`, two seeds). With ten tier II enchants the sets sit
 at 11.6-15.5 (`ENCH=`), so enchants do not make one set run away.
+
+## Round 252: the Ossuarist's sets
+
+| Set | What it wants from you | XII: kills a second | XII: s a Warden | Stratum V, XVI: kills a second |
+|---|---|---|---|---|
+| The Staked Ground (`stakes`) | fight between stakes; bones off them hit harder | 6.4 to 6.7 | 18 | 3.4 |
+| The Stolen Lights (`lights`) | hoard hood-lights, burn them through the glass | 5.9 to 7.6 | 25 | 5.3 |
+| The Charnel Wall (`bonewall`) | stand behind a wall of bones and throw through it | 6.1 to 7.2 | 22 | 2.6 |
+| The Restless Bones (`rattle`) | keep moving; bones fly out of the box by themselves | 6.4 to 8.1 | 21 | 2.9 |
+| The Loaded Hand (`dice`) | dice every few seconds, bones that split | 6.4 to 7.5 | 24 | 3.2 |
+| The Red Sowing (`sowing`, Red Orchard) | seeds grow into trees that throw bones back | 6.0 | 20 | 3.9 |
+| no set | | 2.5 | 103 | |
+
+(`play.cjs`, 25 to 30 s, two or three seeds; in the same runs the Hundred Nails did 1.9 and the Burning Choir 3.7 in Stratum V.) Four-piece mixes are lifted through `SETK.fourBy`; they play 4.7 to 7.6 in `setbal.cjs`.
+
+What counts as strength for this class: a bounce that finds nobody makes the bone's last fall 25% harder (past the two every bone has), so Wounds and pieces that add bounces also work against a lone Warden.
+A bone off a red tree (`pip`) never splits at a tree again.

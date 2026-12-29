@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-28, after round 251 (build 251 on `master`). Read
+Last updated 2026-12-29, after round 252 (build 252 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -32,6 +32,8 @@ is not harder for the Anchoress, and the Bloodsmith does not run ahead at Statio
 **Round 243** ("All"): the Muster (every Warden back to back, before the empty church), a second Red Orchard story (the First Tree grew from Osanne's walking stick), four sets that were slow without
 their own rites, the Vesper's near deaths deep down, and shorter texts in chapters 7 to 10. The owner has not played it yet.
 **Round 244** (the first of the polish rounds; the owner took all eight ideas: "Ideally all of them"): done are the play-through of new characters, the deep Warden fights, the two weakest sets, memory, and the side-by-side look at the art, and the dev BUILD tab puts on single parts of a build (the owner's wish).
+**Round 252 added the fifth class, the Ossuarist** (id `sling`), from the owner's own document (`docs/OSSUARIST_SPEC.md`; how it was fitted to the game in `docs/OSSUARIST.md`, code notes in `CLAUDE.md` under round 252). That request lifted the
+polish-only rule for this class alone. The owner has not played it yet: expect wishes about how the throw feels, how readable the bones are in a crowd, and its strength against the others. Its sounds were checked by measurement only.
 **Round 251** (all five suggestions and a NEVER PICK list for Auto Wounds): calmer first rooms deep down, slow sets lifted in the deeper Strata, better stat rolls on deeper gear, every foe and Warden looked at facing left, dash poses. The owner has not played it yet.
 **Round 250** (all five suggestions and seven wishes sent meanwhile): Auto Play uses everything it finds, gear cards show the damage and health a piece gives, end cards, charge warnings, the dev menu undoes builds fully and calls up any event, grafts are off the body, left-facing figures stand where they should. The owner has not played it yet.
 **Round 249** (the owner: "not everything gives the same rewards"): each mode and event is the home of one kind of reward and holds one Hallowed piece found nowhere else; plain descents hand out the way into them. The owner has not played it yet.
@@ -1095,6 +1097,10 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 252 (build 252), the Ossuarist:** a whole class. A sling throws bones that bounce from foe to foe and off stakes; the last hit leaves slivers (+3% damage each), foes with slivers leave hood-lights,
+  Tithe takes the place of Zeal. 19 rites (one of them the Red Orchard's), 24 passives of its own, five sets, a starter and an orchard set with arms and looks, 11 Hallowed pieces, 7 Wounds, 2 mythic ones and one a rite, a Calling, two enchants, two pets
+  (Crypt Spider, Jackdaw: any class), premium looks, its own sounds, a pilot, an echo in Those Before You, a Mirror Warden, lines in Vael, a best build. Changed from the document: the name (Stratum III is already the Ossuary Spire), hood-lights and slivers for Vigil-Motes and Splinter-Marks, stakes slow
+  instead of blocking, bounces off stakes are free, at most 36 bones in the air. Tests mended on the way: `dev.cjs` pressed the wrong tabs since round 250, `round205` checks all classes' packs and fights, `round229` counts 28 pets.
 - **Round 251 (build 251):** (1) First rooms (`calm`). (2) Auto Play in Stratum V: it took crossbow Wounds although rites did the killing (`autoFits`), and twelve sets were slow there (`SETK.deep6`); a descent at XVI took 218 to 326 s for the Choir, now about 170 to 270 s for the three slowest Saint sets. (3) `ROLL_DEEP`. (4) `round251.cjs` both and die: only the swings' direction and the Ossuarch's heap were wrong. (5) Halo and daggers in a dash. (6) NEVER PICK.
 - **Round 250 (build 250):** (1) Reward pace: Those Before You, the Muster and Seams changed (`HOME`, `SEAM`); the eight one-place pieces measured with `powers.cjs`. (2) End cards for everything that pays outside a plain descent (`endCard`). (3) Foes that run or charge show it (`runMarks`, sounds `rush`, `charge`). (4) GUIDE: GETTING THERE.
   (5) Auto Play plays rare rooms, strange places, processions, seams, prisoners, the Leechwife, other Saints, pets' cages and nests, the Reliquary, the sixth grave's rooms, chests, shrines and landmarks (`pilot.cjs`); a descent at XII still takes 80 to 160 s. In Stratum V with gear below the Station the Saint sometimes dies in the first seconds, with the older pilot too.

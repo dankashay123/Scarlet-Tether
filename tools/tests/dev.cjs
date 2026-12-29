@@ -19,7 +19,8 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
     const c = HS.devCells(HS.devLayout()).find((q) => !q.it.lab && q.it.t.startsWith(label)); if (!c) return `missing ${label}`;
     HS.devTap(dir < 0 ? c.x + 2 : c.x + c.w - 2, c.y + 5); return 'ok';
   }, [label, dir]);
-  const tab = (i) => p.evaluate((i) => { const L = HS.devLayout(); HS.devTap(L.x0 + 12 + i * L.tabW + 5, L.tabY + 5); }, i);
+  // i counts the tabs without EVENTS (round 250 put it fifth)
+  const tab = (i) => p.evaluate((i) => { const L = HS.devLayout(); if (i >= 4) i++; HS.devTap(L.x0 + 12 + i * L.tabW + 5, L.tabY + 5); }, i);
   const log = [];
   const shotTab = async (i, n) => { await tab(i); await p.waitForTimeout(120); await p.screenshot({ path: `${S}/shots/d${i + 1}-${n}.png` }); };
   // Every tab renders, with no label run past its cell.
@@ -69,7 +70,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
     HS.bestBareTap(); if (JSON.stringify([S.equip, S.talents || {}, S.win, S.gsock || {}, S.passives || []]) !== own) out.push('OWN BUILD NOT BACK'); for (const k of ['win', 'tal', 'rites']) HS.bestPart(k); out.push('three on ' + Object.entries(look()).filter((q) => q[1]).map((q) => q[0])); return out.join(' | '); }));
   await p.waitForTimeout(150); await p.screenshot({ path: `${S}/shots/d10c-build-parts.png` }); await press('PUT MINE BACK'); log.push('back again ' + (was === await p.evaluate(() => JSON.stringify([HS.SAVE.equip, HS.SAVE.talents || {}]))));
   await p.evaluate(() => { HS.SAVE.bag = []; }); await press('PUT IT IN THE BAG'); log.push('taken ' + await p.evaluate(() => HS.SAVE.bag.length));
-  for (let i = 0; i < 4; i++) { await press('< ', 1); await p.waitForTimeout(120); await p.screenshot({ path: `${S}/shots/d10-build${i}.png` }); if (i < 3) { await press('WEAR IT ALL'); log.push('other class ' + await p.evaluate(() => (HS.game.ask ? HS.game.ask.msg : 'no question'))); await p.evaluate(() => { HS.game.ask = null; }); } }
+  for (let i = 0; i < 5; i++) { await press("< ", 1); await p.waitForTimeout(120); await p.screenshot({ path: `${S}/shots/d10-build${i}.png` }); if (i < 4) { await press("WEAR IT ALL"); log.push('other class ' + await p.evaluate(() => (HS.game.ask ? HS.game.ask.msg : 'no question'))); await p.evaluate(() => { HS.game.ask = null; }); } }
   // Every button label fits its button.
   log.push('overflow ' + await p.evaluate(() => { const bad = []; for (let t = 0; t < HS.DEV_HELP.length; t++) { HS.DEV.tab = t; for (const c of HS.devCells(HS.devLayout())) if (!c.it.lab && HS.textW(c.it.t) > c.w - 6) bad.push(c.it.t); } return JSON.stringify(bad); }));
   await p.evaluate(() => HS.closeDev()); await p.waitForTimeout(500); await p.screenshot({ path: `${S}/shots/d7-boxes.png` });
