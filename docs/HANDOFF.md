@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-29, after round 256 (build 256 on `master`). Read
+Last updated 2026-12-29, after round 257 (build 257 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
