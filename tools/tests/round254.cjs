@@ -2,6 +2,8 @@
 // Usage: HERO=saint node tools/tests/round254.cjs <outDir> [WxH] [parts]
 //   level   the dev BUILD page AT MY LEVEL: at Saint level 1, 12, 30, 60, 100 what is put on is what such a character can have; the HERO page's level
 //           fits it anew; each part alone; PUT MINE BACK leaves the save as it was; the page's text fits
+//   end     the end cards: every line of the card and of WHAT KILLED YOU lies inside its own frame, after a win and a death, with one to three foes in
+//           the list and every tip there is, for every Hallowed piece and set the class can bring home (TEXT=large)
 const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })(); const fs = require('fs');
 const OUT = process.argv[2] || '/tmp', [W, H] = (process.argv[3] || '844x390').split('x').map(Number), PARTS = (process.argv[4] || 'level').split(','), HERO = process.env.HERO || 'saint'; fs.mkdirSync(`${OUT}/shots`, { recursive: true });
 (async () => {
@@ -20,5 +22,16 @@ const OUT = process.argv[2] || '/tmp', [W, H] = (process.argv[3] || '844x390').s
       bestGo('${HERO}', 'wear'); game.state = 'dev'; DEV.tab = DEV_TABS.indexOf('BUILD'); return { say, out }; })()`); await p.waitForTimeout(250);
     const T = []; for (const k of ['gear', 'ench', 'graft', 'win', 'rubs', 'pas', 'call']) { await p.evaluate(`DEV.part = '${k}'; game.toast = null; 0`); await p.waitForTimeout(60); T.push(...(await p.evaluate('HS.textProblems()')).map((q) => `${k}: ${JSON.stringify(q)}`)); } await p.screenshot({ path: `${OUT}/shots/level-${HERO}-${lvl}.png` });
     bad += r.out.length + T.length; console.log(`level ${lvl}, ${cl} Stations: ${r.say}`, r.out, T.slice(0, 3)); await p.evaluate('bestBack(); game.state = "play"; 0'); }
+  if (PARTS.includes('end')) {
+    const r = await p.evaluate(`(() => { SAVE.hero = '${HERO}'; SAVE.opts = { ...(SAVE.opts || {}), text: '${process.env.TEXT || 'normal'}' }; persist = () => {}; const t0 = text, g0 = gild, r0 = renderRecap, out = {}; let B = null, n = 0;
+      gild = (x, y, w, h, ...a) => { if (!B || B.fresh) B = { x, y, w, h }; return g0(x, y, w, h, ...a); };
+      text = (s, x, y, c, o = {}) => { const q = caseOf(String(s)), W0 = textW(q, o.sc || 1, !!o.small, isBold(o, q)), l = o.align === 'center' ? x - W0 / 2 : o.align === 'right' ? x - W0 : x; if (B) { n++; const over = Math.max(l + W0 - B.x - B.w + 3, B.x + 3 - l, y + 8 - B.y - B.h + 2, B.y - y); if (over > 0) { const k = q.slice(0, 50); out[k] = Math.max(out[k] || 0, Math.round(over)); } } return t0(s, x, y, c, o); };
+      renderRecap = (R, x, y, w, h) => { const was = B; B = { x, y, w, h }; r0(R, x, y, w, h); B = was; };
+      const show = (card) => { B = { fresh: true }; game.deathT = 99; card.heard = 99; card.rang = true; const G = Math.floor; game.real = 0.1; endCard(card); };
+      const tips = [...new Set([...Object.values(HURT_TIP), 'YOUR GEAR IS BELOW THIS STATION. TRY AN EASIER ONE.'])].filter((t) => typeof t === 'string'), names = Object.values(MON).map((m) => m.name).filter(Boolean).sort((a, b) => b.length - a.length).slice(0, 6), recap = (k, tip) => ({ top: names.slice(0, k).map((who, i) => ({ who, how: Object.values(HURT_HOW).sort((a, b) => String(b).length - String(a).length)[i], pct: 60 - i * 20 })), tip });
+      const items = []; for (const L of LEGENDS) { if (L.hero && L.hero !== heroId()) continue; const it = makeItem(L.slot, 3, L.name, undefined, 20); it.power = L.id; items.push(it); } for (const id of heroSets()) for (const sl of VSETS[id].slots.slice(0, 6)) { const it = makeItem(sl, 4, VSETS[id].piece + ' ' + SLOTS[sl][0], undefined, 20); it.set = id; items.push(it); }
+      const card = (hall, died, it, R) => { game.receipt = { items: it ? [it, it, it] : [], gold: 1234567, kills: 12345, time: 3599, tithe: 1234567, lostItems: 120, hall, where: hall === 'vigil' ? '24 KEPT, +2' : 'XXIX', vigil: hall === 'vigil', recap: R, found: null }; const e0 = endCard; let c = null; endCard = (o) => { c = o; }; renderReceipt(!died); endCard = e0; show(c); };
+      for (const hall of ['gaol', null, 'vigil']) for (const died of [0, 1]) { for (const it of [null, ...items]) card(hall, died, it, died ? recap(3, tips[0]) : null); if (died) for (const k of [1, 2, 3]) for (const t of tips) card(hall, 1, null, recap(k, t)); }
+      text = t0; gild = g0; renderRecap = r0; return { n, out: Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 12) }; })()`); bad += r.out.length; console.log(`end cards ${W}x${H} ${process.env.TEXT || ''}: ${r.n} lines read`, JSON.stringify(r.out)); }
   const E = await p.evaluate(() => (HS.ERRS || []).map((e) => JSON.stringify(e).slice(0, 300)).slice(0, 5)); console.log('bad', bad, 'errors', errs.length, errs.slice(0, 2), E); await b.close();
 })();
