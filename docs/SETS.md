@@ -347,6 +347,21 @@ Kills a second, the mean of a class's six sets:
 - Wardens (three sets a class, each Warden in its own Stratum): the two who fight with a blade took up to twice as long from Stratum III on. `DEEP_BLADE` gives them more against Wardens there.
 - Seeds differ by a third. Never judge a set by two of them.
 
+## Round 254: a set's own rites are its best
+
+Every set was played with its own three rites and then with each other rite of its class in one place (`own.cjs`, Station XIV, a tough crowd and one great foe). Where a stranger was better by more than luck, the own rite was lifted: `RITE_K` for everybody, `RITE_OWN` for six pieces of
+its own set (the Rites panel writes the second). Under about 15% the measure is luck, so that is where it was left. The sets were levelled again afterwards; kills a second, the mean of a class's six sets (3 seeds of 22 s):
+
+| | XII | XX | Stratum V, XVI |
+|---|---|---|---|
+| Saint | 7.3 | 5.6 | 4.8 |
+| Vesper | 8.1 | 5.9 | 5.3 |
+| Anchoress | 7.7 | 5.8 | 4.3 |
+| Bloodsmith | 6.6 | 6.0 | 5.2 |
+| Ossuarist | 8.0 | 6.7 | 5.3 |
+
+Best builds (`bestplay.cjs`, foes 40 times as tough): 13 to 19 kills a second. The five starter sets: 3.5 to 4 at XII.
+
 ### Set cards
 
 A tier's card now says what it does and ends in its numbers in one short line: FOES TAKE X.. DAMAGE, WARDENS X.., UP TO X.. THE DEEPER YOU GO, ..% LESS DAMAGE TAKEN. All cards together are a third shorter; none has more than seven lines.

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-29, after round 253 (build 253 on `master`). Read
+Last updated 2026-12-29, after round 254 (build 254 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -32,6 +32,8 @@ is not harder for the Anchoress, and the Bloodsmith does not run ahead at Statio
 **Round 243** ("All"): the Muster (every Warden back to back, before the empty church), a second Red Orchard story (the First Tree grew from Osanne's walking stick), four sets that were slow without
 their own rites, the Vesper's near deaths deep down, and shorter texts in chapters 7 to 10. The owner has not played it yet.
 **Round 244** (the first of the polish rounds; the owner took all eight ideas: "Ideally all of them"): done are the play-through of new characters, the deep Warden fights, the two weakest sets, memory, and the side-by-side look at the art, and the dev BUILD tab puts on single parts of a build (the owner's wish).
+**Round 254** (all five suggestions and two wishes sent meanwhile): each set's own rites are its best, Relic Swap is worth picking, the open world keeps up with the strongest characters, the rest of Vael is as tidy as the gate court, the dev BUILD page can fit a build to the
+character's own level, and the card after the Gaol fits its text. The owner has not played it yet.
 **Round 253** (the owner: "I want all classes to be more or less equal and balanced"): every set of all five classes measured from Station VI to XXX and in Stratum V and levelled, the best builds level, Wardens of the deeper Strata evened out for the
 two who fight with a blade, the Ossuarist played to the ending, shorter set cards, the Saint visible in the biggest crowds. Polish only again. The owner has not played it yet.
 **Round 252 added the fifth class, the Ossuarist** (id `sling`), from the owner's own document (`docs/OSSUARIST_SPEC.md`; how it was fitted to the game in `docs/OSSUARIST.md`, code notes in `CLAUDE.md` under round 252). That request lifted the
@@ -1099,6 +1101,10 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 254 (build 254):** (1) `own.cjs` played every set with its own rites against every other rite of its class: about 40 own rites were weaker (some by half: Glass Fan, Ember Relic, Carapace, the chains, Holy Water beside the Wave). `RITE_K` and `RITE_OWN` lifted them; the Red Seed was the one stranger cut back, against great foes only (it tripled every bone).
+  Five sets were set again in `SETK` (Nightblade, Dusk Walker, Nails, Ember and Chain up in Stratum V, the Anvil down at XX). (2) Relic Swap (`SLING.box`). (3) Auto Play as the Ossuarist: with a real set it dies no more often than the Saint (28 descents at XVI and XX in all Strata, no near death); standing farther off cost kills and saved nothing, so it stays at 92 px.
+  The deaths seen before came with the starter set. Looking at the starters showed that the Habit and the Shroud made their wearers weaker (`BARE` ended at four pieces). (4) Regions with gear from III to the best build: elites and world bosses scale; past XXX they stopped growing (a world boss fell in one second). (5) Vael: about 28 things moved or taken away.
+  (6) The owner: the dev builds AT MY LEVEL. (7) The owner: "the end summary screen had overflowing text on the right" after the Gaol: WHAT KILLED YOU hung out below its panel when the card beside it was short.
 - **Round 253 (build 253), all classes level:** two tables carry the sets down (`SETK.deep6`, `late6`), `DEEP_BLADE` for Wardens from Stratum II, low Stations by `SETK.low6`; the Ossuarist throws every 0.7 s, 170 px far, with three bounces, its ribcage moves on, its Calling talents are stronger
 - **Round 253, the best builds' rites:** the owner doubted Relic Swap in the Ossuarist's best build (rightly: 0% of its damage) and asked that rites fit the sets worn. All five builds now use only their sets' rites: the Ossuarist moved to the Loaded Hand (`bonedust`, `bolas`, `deadodds`; the first two raised in `RITE_K`), the Saint to Iron Brand, the Anchoress to Shrapnel and the Hundred Splinters, the Bloodsmith to Falling Sword. The pilot no longer swaps with the box each time.
   Also the owner's own finds: Vael (gate court, the black boxes behind houses, the holes in the East and West Gate, a wagon wheel without spokes), GO on the travel map 6 px wide (now `invButton` reports a button narrower than its label to `HS.textProblems()`), hauling chains that ended in mid air, a hunt's next quest that had to be asked for twice. Regions follow your Sanctity (`landDiff`): with gear of XII at Station VI the pilot lost nothing in the moor before, now about as much as in a descent of its own depth.

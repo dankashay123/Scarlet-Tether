@@ -92,6 +92,8 @@ BOUNCE MORE, `c_lsliver` BARBED SLIVERS, `c_ltithe` A FULL PLATE, `c_llight` TWI
 **Round 253** (the class was the weakest at the top): `c_lbounce` gives three bounces more, 40% farther and harder; `c_lsliver` 8% a sliver; `c_ltithe` 25% more Tithe and 40% more damage while the Reckoning runs;
 `c_llight` hood-lights 60% harder, and foes with slivers take half as much again. The Great Ribcage closes round the next pack once all in it are dead. The numbers of the sets are in `docs/SETS.md`, round 253.
 
+**Round 254:** Relic Swap's box hits all within 66 px once a second, leaves slivers and bursts at both ends of a swap (`SLING.box`); Dead Man's Odds splits a bone 40% of the time; the Red Seed's extra bones do a quarter to a Warden or an elite (they had tripled the damage to a lone foe).
+
 ## Pictures the game asks for
 
 **Sheets `sling`, `sling_<skin>`** (one a set skin and premium skin, as for the other classes). Animations: `idle` 8, `run` 8, `dash` 8, `hit` 6, `die` 10 (the shared
