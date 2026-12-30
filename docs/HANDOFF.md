@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-30, after round 268 (build 268 on `master`). Read
+Last updated 2026-12-30, after round 269 (build 269 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -37,6 +37,7 @@ met in a descent stands in plain view, and (the owner's report) taking a part of
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
 
+**Round 269** ("All"): the strongest builds no longer rush Wardens at IX to XV and the step into XVI is even, the Anchoress without a set is within about 12% of the Saint against Wardens, foes sound like what they hold and no attack is silent, nine people of Vael got an outline of their own, and about thirty icons that read as faces or eyes are drawn anew. The owner has not seen it yet. Still polish only.
 **Round 268** ("All but for 5 please remember things shouldn't be easy, especially at that level"): Wardens from XVI to XXX hold out longer and hit harder against the strongest builds, eleven people in the regions got bodies of their own, Wound cards keep their pictures at full size on small phones, and the rites of the older three classes got sounds that match how they look. The Bloodsmith without a set was measured on eight maps a Station: it is not behind (it leads), so nothing was changed. The owner has not seen it yet. Still polish only.
 **Round 267** ("All"): pets redrawn (own cloth at levels 3 and 6, four new bodies), the Saint keeps full colour under light, run-time effects in hard pixels, the Drowned Font and the Last Ember lifted, the shop and stall gone over on the smallest phone.
 
@@ -1127,6 +1128,7 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 269 (build 269):** (1) Seconds a Warden with no set at XII: Saint 88, Anchoress 108 before, 101 after (`setFoeK`: exponent 0.6 for her). (2) Icons: all sheets gone through at 24 to 40 px; the mirroring made two gleams of one (`mir` mends that for all), the Anchoress's 36 shard cases had brows, three pieces of the Tallyman's had teeth, the Scrying Pool's badge was an eye. (3) Of 270 kinds of attack, pulls, beams, sweeps, rolling rings, cones, blinks, summons and burrows had only the common cast or nothing: eleven new sounds; foes' shots are 3 dB louder in a crowd (drowned warnings 36% to 28%, `round227.cjs` crowd passes). (4) Finished builds at X, XIII, XV, XVII, XIX: Saint 21, 30, 39, 39, 48 s (before 18, 18, 18, 17, 23). (5) Nine of Vael's people redrawn (`BACK`, `TOP`), quest marks hang clear of heads.
 - **Round 268 (build 268):** (1) No set, eight maps, kills a second at XII and XX: Saint 4.0 and 1.9, Vesper 4.5 and 2.4, Anchoress 3.0 and 1.8, Bloodsmith 4.9 and 3.2, Ossuarist 3.8 and 2.3; the earlier worry came from too few maps. The Anchoress without a set is slowest against Wardens (about 200 s at XII, others 100 to 125). (2) Region people: `roadfolk.mjs`. (3) Level-up cards: even lines, `S.tight`, four new pictures (Crescent of Grace, Cutpurse's Luck, the split heart, Eye of Heaven). (4) Ten new sounds in `rites.py`, `RITE_SND`. (5) `LATE`: finished builds took 26 to 34 s a Warden at XXX and never came near death; now 40 to 60 s with great blows of 13 to 22%; matched sets 60 to 100 s; the First Tree has 2200 health (2700).
 - **Round 267 (build 267):** (1) Drowned Font and Last Ember deep down (`docs/SETS.md`), enchants that suit them (`docs/BUILDS.md`). (2) Pets: `CLOTH`, `LIVE`, a floating ring, new Glass Moth, Rose Moth, Votive Wisp and Stone Cherub; they stand clear of their owner. (3) Reckonings and orchard rites filmed again; the figure keeps its colours. (4) Pools, waves, circles, lightning, wards and aim marks redrawn in hard pixels; foes' marks and Warden attacks looked at beside them and kept. (5) Shop, stall and character pages at 667x375: thousands always with a comma, blades, shards and bones named as such.
 - **Round 266 (build 266):** (1) Eight looks for the portal home (`portals.mjs`, the shop's PORTALS tab): a fallen moon, open stitches, a blown window, a burnt page, a standing coffin, a ring of rooks, a standing tide, twin trees; each comes up, stands and leads back in its own way, with its own light, sparks and sounds.

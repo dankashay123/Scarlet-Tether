@@ -396,6 +396,19 @@ The Font: `SETK.fontCd` 1 (a kill in a pool takes a second off Holy Water, was h
 | Font, Choir, Nails | 8.6, 9.8, 11.4 | 9.2, 8.7, 8.4 |
 | Last Ember, Red Chain, Furnace | 9.9, 8.0, 9.3 | 7.7, 7.1, 9.4 |
 
+## Round 269: Wardens from IX to XV
+
+Seconds a finished build needs for a Warden, as a player of that Station can own it (`KIT=fit fights.cjs`), before and after:
+
+| Station | X | XIII | XV | XVII | XIX |
+|---|---|---|---|---|---|
+| Saint before | 18 | 18 | 18 | 17 | 23 |
+| Saint | 21 | 30 | 39 | 39 | 48 |
+| Bloodsmith | 18 | 24 | 31 | 31 | 37 |
+| Anchoress | 15 | 21 | 29 | 28 | 34 |
+
+Gear without a set feels none of it. The Anchoress without a set deals more to Wardens now: 101 s at XII against the Saint's 88 (108 before).
+
 ## Round 268: Wardens from XVI to XXX
 
 `LATE` in `index.html`. Seconds a Warden takes and what its great blow costs, five classes, all Wardens of the Station (`KIT=best fights.cjs`, `KIT=<set> OWN=1`):
