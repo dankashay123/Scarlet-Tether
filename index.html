@@ -411,7 +411,7 @@ function lookOf(e) { const s = e.def.sheet; if (s !== 'mon_warden') return s; fo
 // when somebody wears it, a Warden's torn bodies and the narrated pictures when they are due. A sheet that is not here yet is an empty
 // picture: whoever asks for it (`IMG[name]`) sends for it at once, and when it lands every kept picture is made again (`picturesAgain`).
 // `got(name)`: is it here? Ask that before anything is made from a sheet and kept. A new sheet of Vael needs its name in TOWN_SHEETS.
-const FRONT_SHEETS = ['ui', 'front', 'town2', 'saint', 'mendicant', 'anchoress', 'smith', 'smithw', 'sling'], TOWN_SHEETS = 'city town wild floor salt weapon folk street loot fx props inside pets season offer captive gems omens hunt past home graft gaol maker portal plant muster'.split(' ');
+const FRONT_SHEETS = ['ui', 'front', 'town2', 'saint', 'mendicant', 'anchoress', 'smith', 'smithw', 'sling'], TOWN_SHEETS = 'halos city town wild floor salt weapon folk street loot fx props inside pets season offer captive gems omens hunt past home graft gaol maker portal plant muster'.split(' ');
 const LATER = /^(saint|mendicant|anchoress|smithw?|sling)_|^mon_w\d_|^opening$|^pets\d$|^portal_/, LOAD_ALL = /[?&](run|town)\b/.test(location.search) && !/[?&]lazy\b/.test(location.search); // the tests' addresses load everything first
 const SHEET_P = {}, MISS = new Set(), BLANK = document.createElement('canvas'), WHEN = {}; let VER = {}, STALE = false; BLANK.width = BLANK.height = 1;
 WHEN.town = new Promise((ok) => { WHEN.townOk = ok; }); WHEN.all = new Promise((ok) => { WHEN.allOk = ok; });
@@ -623,7 +623,6 @@ const HALOS = [
   // Round 236: the Red Orchard's two (stand frames 14 and 15).
   { id: 'brick', name: "THE PRUNER'S HALO", short: 'PRUNER', earn: 'pruner' }, { id: 'crimson', name: "THE FIRST TREE'S HALO", short: 'TREE', earn: 'firstTree' },
 ];
-const haloRamp = (id) => { const H0 = HALOS.find((q) => q.id === id); return (H0 && H0.ramp) || id; };
 const EARN_FROM = 10; // Station X
 const DOOR_FROM = 20; // round 183: once the door is shut, the Doorkeeper may be the Warden of Stratum III at Station XX and deeper
 // Bolt trails and dash trails (r,g,b): the first of each keeps the set's own.
@@ -670,6 +669,11 @@ function tintKey(sheet, rgb) {
   if (!TINT[k][sheet] && got(sheet)) { const W0 = IMG[sheet], c = document.createElement('canvas'); c.width = W0.width; c.height = W0.height; const x = c.getContext('2d'); x.drawImage(W0, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = `rgb(${rgb})`; x.fillRect(0, 0, c.width, c.height); TINT[k][sheet] = c; }
   return TINT[k][sheet] ? k : null;
 }
+// Round 266: a dash leaves the figure itself in one colour, its lights and folds kept, not a flat cut-out.
+function ghostKey(sheet, rgb) {
+  const k = `g${rgb}`, T1 = (TINT[k] = TINT[k] || {}); if (T1[sheet]) return k; if (!got(sheet)) return null; const I = IMG[sheet], c = document.createElement('canvas'); c.width = I.width; c.height = I.height; const x = c.getContext('2d'), lay = (op, f) => { x.globalCompositeOperation = op; x.fillStyle = f; x.fillRect(0, 0, c.width, c.height); };
+  x.drawImage(I, 0, 0); lay('saturation', '#808080'); lay('color-dodge', '#707070'); lay('multiply', `rgb(${rgb})`); lay('screen', `rgb(${rgb.split(',').map((v) => Math.round(v * 0.34)).join(',')})`); x.globalCompositeOperation = 'destination-in'; x.drawImage(I, 0, 0); T1[sheet] = c; return k;
+}
 // Round 194: a sheet in stone: its colours drained, its lines kept (made once per sheet, the first time it is needed).
 function stoneKey(sheet) {
   TINT.stone = TINT.stone || {};
@@ -680,7 +684,8 @@ function stoneKey(sheet) {
 // Round 126: the Vesper and the Anchoress have a bust per premium skin too (`portrait_m_<id>`, `portrait_a_<id>`).
 const bustAnim = () => { const k = pskin(), a = !k ? null : heroId() === 'saint' ? `portrait_${k}` : isMelee() ? `portrait_m_${k}` : isSmith() ? `portrait_b_${k}` : isSling() ? `portrait_l_${k}` : `portrait_a_${k}`; return a && SPR.ui.anims[a] ? a : bustAnimBase(); };
 const bustAnimBase = () => isMelee() && SPR.ui.anims.portrait_m ? 'portrait_m' : isAnch() && SPR.ui.anims.portrait_a ? 'portrait_a' : isSmith() && SPR.ui.anims.portrait_b ? 'portrait_b' : isSling() && SPR.ui.anims.portrait_l ? 'portrait_l' : 'portrait';
-const CROWNED = ['saint_nails', 'saint_choir', 'portrait_nails', 'portrait_choir']; // crowns, not halos
+// What wears no gold ring of its own in its picture (a crown, a ring of water or of fire): how much higher a halo from the stall floats there (round 266).
+const CROWN_UP = { saint_nails: 11, saint_choir: 9, saint_stride: 9, saint_font: 9, saint_bough: 6, anchoress_glass: 0, anchoress_lantern: 14, anchoress_reliquary: 3, anchoress_thorn: 2, anchoress_hive: 9, mendicant_iron: 4, mendicant_alms: 6, mendicant_pruning: 5, smith_cinder: 5, smith_heartwood: 4, smith_furnace: 4 }, noRing = (sheet) => /^(mendicant|smith|sling)/.test(sheet) || (sheet in CROWN_UP) || /_(enlightened|void|psychedelic|dread|radiant|divine|demonic)$/.test(sheet);
 const looks = () => { const K = (SAVE.looks = SAVE.looks || { dye: 'crimson', halo: 'gold', own: ['d:crimson', 'h:gold'] }); if (!K.bolt) { K.bolt = 'set'; K.dash = 'white'; K.own.push('b:set', 's:white'); } return K; };
 const SOOT = ['stone2', 'stone3', 'stone3h', 'stone4', 'ink4', 'ink3h', 'ink3', 'ink2', 'ink1']; // round 202: the black robe
 const SACKC = ['sand0h', 'sand1', 'sand1h', 'sand2', 'sand2h', 'sand3', 'sand3h', 'shroud2h', 'shroud3h']; // round 217: flour sacks
@@ -691,42 +696,56 @@ const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 // all three, so a robe bought for the other two changed next to nothing). 'crimson' is the class's own colour; a dye that is that colour already gives another.
 const clothOf = (sheet) => sheet === 'mendicant' ? 'stone' : sheet === 'anchoress' ? 'violet' : sheet === 'smith' ? 'roof' : sheet === 'sling' ? 'teal' : 'crimson';
 const dyeName = (c) => heroId() === 'saint' ? c.name : c.id === 'crimson' ? 'YOUR OWN COLOUR' : c.id === clothOf(HEROES[heroId()].sheet) && c.id === 'violet' ? 'PILGRIM RED' : c.name;
-function recolour(img, rects, dye, halo, crowned, cloth = 'crimson') {
+// Round 266: a robe that was earned is woven, not only dyed: (i the shade, 0 light to 8 dark; u, v from the middle and the top; h up from the ground; n the frame).
+const ROBE_WEAVE = {
+  gold: (i, u, v) => { const a = ((u + v) % 8 + 8) % 8, b = ((u - v) % 8 + 8) % 8; return !a && !b ? 'white' : a === 4 && b === 4 ? 'crimson2' : !a || !b ? (i < 5 ? 'gold0' : 'gold2') : null; }, // brocade
+  iron: (i, u) => { const a = ((u % 6) + 6) % 6; return a === 0 ? (i < 5 ? 'cloth0' : 'iron2') : a === 1 ? 'iron3' : null; }, // the Crier's stripes
+  sand: (i, u, v) => { const X = Math.floor((u + 200) / 9), Y = Math.floor(v / 8), a = (u + 200) % 9, b = v % 8; return (!a && b % 3 < 2) || (!b && a % 3 < 2) ? 'sand3h' : whash(X, Y, 61) > 0.66 ? (i < 4 ? 'sand1' : 'wood3') : null; }, // patches and their stitches
+  soot: (i, u, v, h) => (i > 4 && (((u * 2 + v) % 11) + 11) % 11 === 0 ? 'crimson1h' : h < 16 && whash(u, v, 62) > 0.5 + h * 0.03 ? (i < 5 ? 'crimson2' : 'crimson3') : null), // red where the black folds open
+  sack: (i, u, v) => ((v % 17) < 2 ? (i < 5 ? 'slate2' : 'slate4') : (u + v) % 2 && v % 2 ? (i < 5 ? 'sand3' : null) : null), // coarse threads, the miller's blue band
+  stone: (i, u, v, h) => (whash(u, v, 63) < Math.max(0.05, 0.42 - h * 0.018) ? (i < 5 ? 'ink3' : 'ink2') : whash(u, v, 64) > 0.96 ? 'cloth1' : null), // soot from the hem up
+  pine: (i, u, v) => { const r = Math.floor(v / 3), a = ((u + (r % 2) * 2) % 4 + 4) % 4; return v % 3 === 2 && a !== 0 ? (i < 5 ? 'pine2h' : 'pine3h') : v % 3 === 0 && a === 2 ? (i < 5 ? 'sea1' : 'sea2h') : null; }, // scales
+  ember: (i, u, v, h, n) => { const w = h + Math.sin(u * 0.9 + n * 0.8) * 2.6 + Math.sin(u * 0.4 - n * 1.6) * 1.8; return w < 11 ? (i < 6 ? 'gold0' : 'ember0') : w < 16 ? 'ember1' : w < 21 ? 'ember2' : i < 3 ? 'roof1h' : i < 6 ? 'roof2h' : 'roof3h'; }, // it burns from the hem
+  holy: (i, u, v, h, n) => { const a = whash(u, v, 65); return a > 0.955 ? ((n + Math.floor(a * 900)) % 5 < 3 ? 'white' : 'holy0') : null; }, // Lisbet's stars
+};
+// Round 266: a halo from the stall is a picture of its own (sheet `halos`) over the head, so the gold ring some figures are drawn with is taken out for it.
+function ringOut(D, W0, f) {
+  const px = D.data, G0 = new Set(rampOf('gold').map((n) => { const [r, g, b] = rgbOf(PAL[n]); return (r << 16) | (g << 8) | b; })), [lr, lg, lb] = rgbOf(PAL.outline), L0 = (lr << 16) | (lg << 8) | lb, y1 = Math.min(f.h, 34), at = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? -1 : (y + f.y) * W0 + x + f.x), key = (q) => (q < 0 || !px[q * 4 + 3] ? -1 : (px[q * 4] << 16) | (px[q * 4 + 1] << 8) | px[q * 4 + 2]), seen = new Set();
+  for (let y = 0; y < y1; y++) for (let x = 0; x < f.w; x++) { const q0 = at(x, y); if (seen.has(q0) || !G0.has(key(q0))) continue; const S = [[x, y]], P = []; let x0 = x, x2 = x, y0 = y, y2 = y; seen.add(q0);
+    while (S.length) { const [a, b] = S.pop(); P.push([a, b]); x0 = Math.min(x0, a); x2 = Math.max(x2, a); y0 = Math.min(y0, b); y2 = Math.max(y2, b); for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const q = at(a + u, b + v); if (q >= 0 && !seen.has(q) && G0.has(key(q))) { seen.add(q); S.push([a + u, b + v]); } } }
+    if (x2 - x0 < 11 || y2 - y0 > 11 || y0 > 24) continue; const own = new Set(P.map(([a, b]) => at(a, b)));
+    for (const [a, b] of P) for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const q = at(a + u, b + v); if (key(q) !== L0) continue; let keep = false; for (let m = -1; m <= 1; m++) for (let l = -1; l <= 1; l++) { const z = at(a + u + l, b + v + m), c = key(z); if (c >= 0 && c !== L0 && !own.has(z)) keep = true; } if (!keep) px[q * 4 + 3] = 0; }
+    for (const q of own) px[q * 4 + 3] = 0; return; }
+}
+function recolour(img, rects, dye, bare, cloth = 'crimson') {
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
   const D = x.getImageData(0, 0, c.width, c.height), px = D.data, key = (i) => (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
-  const map = (from, to) => { const m = new Map(), A = rampOf(from), B = rampOf(to); A.forEach((n, i) => { const [r, g, b] = rgbOf(PAL[n]); m.set((r << 16) | (g << 8) | b, rgbOf(PAL[B[i]])); }); return m; };
-  const put = (i, v) => { px[i] = v[0]; px[i + 1] = v[1]; px[i + 2] = v[2]; }, into = dye !== cloth ? dye : cloth === 'violet' ? 'crimson' : 'slate';
-  const dm = dye !== 'crimson' ? new Map([...(cloth === 'roof' ? map('wood', into) : []), ...map(cloth, into)]) : null, // the Bloodsmith's apron and straps are leather (round 232)
-    hm = halo !== 'gold' && !crowned ? map('gold', haloRamp(halo)) : null, crack = hm && (HALOS.find((q) => q.id === halo) || {}).crack;
-  for (const f of rects) {
-    let top = -1;
-    for (let yy = f.y; yy < f.y + f.h && top < 0; yy++) for (let xx = f.x; xx < f.x + f.w; xx++) if (px[(yy * c.width + xx) * 4 + 3]) { top = yy; break; }
+  const map = (from, to) => { const m = new Map(), A = rampOf(from), B = rampOf(to); A.forEach((n, i) => { const [r, g, b] = rgbOf(PAL[n]); m.set((r << 16) | (g << 8) | b, [...rgbOf(PAL[B[i]]), i]); }); return m; };
+  const into = dye !== cloth ? dye : cloth === 'violet' ? 'crimson' : 'slate', wv = into === dye ? ROBE_WEAVE[dye] : null, WC = {}, dm = dye !== 'crimson' ? new Map([...(cloth === 'roof' ? map('wood', into) : []), ...map(cloth, into)]) : null; // the Bloodsmith's apron and straps are leather (round 232)
+  rects.forEach((f, n) => {
+    if (bare) ringOut(D, c.width, f); if (!dm) return; const ax = f.ax ?? f.w >> 1, ay = f.ay ?? f.h - 1;
     for (let yy = f.y; yy < f.y + f.h; yy++) for (let xx = f.x; xx < f.x + f.w; xx++) {
-      const i = (yy * c.width + xx) * 4; if (!px[i + 3]) continue; const k = key(i);
-      if (hm && top >= 0 && yy < top + 10 && hm.has(k)) put(i, hm.get(k)); else if (dm && dm.has(k)) put(i, dm.get(k));
+      const i = (yy * c.width + xx) * 4; if (!px[i + 3]) continue; let v = dm.get(key(i)); if (!v) continue; if (wv) { const w = wv(v[3], xx - f.x - ax, yy - f.y, ay - (yy - f.y), n); if (w && PAL[w]) v = WC[w] = WC[w] || rgbOf(PAL[w]); }
+      px[i] = v[0]; px[i + 1] = v[1]; px[i + 2] = v[2];
     }
-    // A cracked halo: one chunky column knocked dark, two thirds across.
-    if (crack && top >= 0) {
-      const halo = new Set([...hm.values()].map((v) => (v[0] << 16) | (v[1] << 8) | v[2])), dark = rgbOf(PAL.outline);
-      let x0 = 1e9, x1 = -1;
-      for (let yy = top; yy < top + 10; yy++) for (let xx = f.x; xx < f.x + f.w; xx++) { const i = (yy * c.width + xx) * 4; if (px[i + 3] && halo.has(key(i))) { x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); } }
-      if (x1 > x0) { const cx = f.x + Math.round((x0 + (x1 - x0) * 0.68 - f.x) / 2) * 2;
-        for (let yy = top; yy < top + 10; yy++) for (let xx = cx; xx < cx + 2; xx++) { const i = (yy * c.width + xx) * 4; if (px[i + 3] && halo.has(key(i))) put(i, dark); } }
-    }
-  }
+  });
   x.putImageData(D, 0, 0); return c;
 }
-// Round 232: the Vesper and the Bloodsmith wear no halo of their own, so a halo from the stall (or an earned one) floats over their head.
-const bareHead = (sheet) => /^(mendicant|smith|sling)/.test(sheet), HEAD_TOP = { mendicant: 60, smith: 70, sling: 62 };
-function floatHalo(sheet, id, x, y, k = 1) { if (!bareHead(sheet) || !id || id === 'gold' || !HALOS.some((q) => q.id === id)) return; const p = haloPic(id, 13); ctx.drawImage(p, Math.round(x - p.width * k / 2), Math.round(y - p.height * k / 2), p.width * k, p.height * k); }
+// Where the ring's middle hangs over the feet of each class; a halo with something hanging from it hangs higher.
+const bareHead = (sheet) => /^(mendicant|smith|sling)/.test(sheet), HEAD_TOP = { saint: 62, anchoress: 62, mendicant: 62, smith: 72, sling: 64 }, HALO_UP = { bone: 5, slate: 5, shroud: 4 };
+const haloTop = (sheet, id) => HEAD_TOP[sheet.split('_')[0]] + (CROWN_UP[sheet] || 0) + (HALO_UP[id] || 0), premSheet = (sheet) => /_(enlightened|void|psychedelic|dread|radiant|divine|demonic)$/.test(sheet);
+const haloOwn = (id) => id && id !== 'gold' && HALOS.some((q) => q.id === id); // one that is drawn by itself (the gilt one is part of the figure)
+function drawHalo(id, x, y, o = {}) { if (!haloOwn(id)) return; if (got('halos')) spr('halos', id, Math.floor((o.t ?? game.real) * 9), Math.round(x), Math.round(y), { alpha: o.alpha ?? 1, c: o.c || ctx, flip: !!o.flip }); else sheet('halos'); }
+// A figure in what is worn, its halo with it (the menus; in play drawSaint does it).
+function sprLook(anim, i, x, y, o = {}) { const base = saintBase(), id = looks().halo; spr(saintSheet(), anim, i, x, y, o); if (!haloOwn(id) || premSheet(base)) return; const [dx, dy] = headOff(base, anim, i), f = o.flip ? -1 : 1; drawHalo(id, x + f * (1 + dx), y - haloTop(base, id) + dy, o); }
 function lookSheet(base, dye = looks().dye, halo = looks().halo) {
-  if (dye === 'crimson' && halo === 'gold') return base;
-  const name = `${base}~${dye}~${halo}`;
+  const bare = haloOwn(halo) && !noRing(base); if (dye === 'crimson' && !bare) return base;
+  const name = `${base}~${dye}~${bare ? 'bare' : 'gold'}`;
   if (!SPR[name] && got(base)) {
     const seen = new Set(), rects = [];
     for (const a of Object.values(SPR[base].anims)) for (const f of a) { const k = `${f.x},${f.y}`; if (!seen.has(k)) { seen.add(k); rects.push(f); } }
-    SPR[name] = SPR[base]; IMG[name] = recolour(IMG[base], rects, dye, halo, CROWNED.includes(base) || bareHead(base), clothOf(base));
+    SPR[name] = SPR[base]; IMG[name] = recolour(IMG[base], rects, dye, bare, clothOf(base));
   }
   return SPR[name] ? name : base;
 }
@@ -6089,7 +6108,7 @@ function makeTown() {
   // The Vigil Roll by the Acre's gate, its halo stands in rows beside it.
   const RL = TOWN_ROLL;
   place('vigilroll', RL.x, RL.y, 2, { ph: 0 }); lights.push({ x: RL.x, y: RL.y - 34, r: 70, c: 'blood', a: 0.55 }, { x: RL.x, y: RL.y - 10, r: 46, c: 'ember', a: 0.7, flick: 6 }); block(RL.x - 20, RL.y - 14, RL.x + 20, RL.y + 2);
-  EARNED.forEach((H0, k) => { const own = looks().own.includes(`h:${H0.id}`), x = RL.x + 60 + (k % 5) * 38, y = RL.y - 10 + Math.floor(k / 5) * 52; place('halostand', x, y, 1, { frame: own ? k + 1 : 0 }); if (own) lights.push({ x, y: y - 30, r: 30, c: 'gold', a: 0.6 }); });
+  EARNED.forEach((H0, k) => { const own = looks().own.includes(`h:${H0.id}`), x = RL.x + 60 + (k % 5) * 38, y = RL.y - 10 + Math.floor(k / 5) * 52; place('halostand', x, y, 1, own ? { over: () => drawHalo(H0.id, x, y - 28, { t: game.real + k * 0.13 }) } : {}); if (own) lights.push({ x, y: y - 30, r: 30, c: 'gold', a: 0.6 }); });
   // The market square: the fountain and its benches.
   const FX = Q.fx, FY = Q.fy;
   place('fountain', FX, FY + 60, 1, { sheet: 'town', anim: 'fountain', ph: 0 }); lights.push({ x: FX, y: FY - 12, r: 170, c: 'holy', a: 0.55 }); block(FX - 72, FY + 8, FX + 72, FY + 64);
@@ -7816,18 +7835,16 @@ function earnNote(c) {
   return O[e] || (e.startsWith('q:') ? 'EARNED BY FINISHING A QUEST FOR SOMEONE IN VAEL.' : `EARNED BY KILLING ${MON[e].name} AT STATION ${ROMAN[EARN_FROM - 1]}+.`);
 }
 // Round 222: one frame of a figure in a look, made once: menus show many looks at a time, and lookSheet makes a whole sheet of each.
-const LOOK_PICS = new Map();
+const LOOK_PICS = new Map(), haloHere = () => { if (got('halos')) return true; sheet('halos'); return false; };
 function lookPic(sheet, anim, i, dye, halo, flat = null) {
-  const A = SPR[sheet].anims[anim], n = ((Math.floor(i) % A.length) + A.length) % A.length, key = `${sheet}|${anim}|${n}|${dye}|${halo}|${flat}`; let P = LOOK_PICS.get(key); if (P) return P; if (!IMG[sheet]) return null;
+  const A = SPR[sheet].anims[anim], n = ((Math.floor(i) % A.length) + A.length) % A.length, H1 = haloOwn(halo) && !flat && !premSheet(sheet) && haloHere(), key = `${sheet}|${anim}|${n}|${dye}|${halo}|${flat}|${H1 ? 1 : 0}`; let P = LOOK_PICS.get(key); if (P) return P; if (!IMG[sheet]) return null;
   if (LOOK_PICS.size > 260) LOOK_PICS.clear(); const f = A[n]; let c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(IMG[sheet], f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
-  if (dye !== 'crimson' || halo !== 'gold') c = recolour(c, [{ x: 0, y: 0, w: f.w, h: f.h }], dye, halo, CROWNED.includes(sheet) || bareHead(sheet), clothOf(sheet)); if (flat) { const q = c.getContext('2d'); q.globalCompositeOperation = 'source-in'; q.fillStyle = `rgb(${flat})`; q.fillRect(0, 0, f.w, f.h); }
-  P = { c, ax: f.ax ?? SPR[sheet].anchorX ?? f.w >> 1, ay: f.ay ?? SPR[sheet].anchorY ?? f.h - 1 }; LOOK_PICS.set(key, P); return P;
+  if (dye !== 'crimson' || (haloOwn(halo) && !noRing(sheet))) c = recolour(c, [{ x: 0, y: 0, w: f.w, h: f.h, ax: f.ax, ay: f.ay }], dye, haloOwn(halo) && !noRing(sheet), clothOf(sheet)); if (flat && ghostKey(sheet, flat)) { const q = c.getContext('2d'); q.clearRect(0, 0, f.w, f.h); q.drawImage(TINT[`g${flat}`][sheet], f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); }
+  P = { c, ax: f.ax ?? SPR[sheet].anchorX ?? f.w >> 1, ay: f.ay ?? SPR[sheet].anchorY ?? f.h - 1 };
+  if (H1) { const [dx, dy] = headOff(sheet, anim, n), up = haloTop(sheet, halo), l = 24, t = Math.max(0, up + 24 - P.ay), q = document.createElement('canvas'); q.width = f.w + l * 2; q.height = f.h + t; const g2 = q.getContext('2d'); g2.drawImage(c, l, t); P = { c: q, ax: P.ax + l, ay: P.ay + t }; drawHalo(halo, P.ax + 1 + dx, P.ay - up + dy, { c: g2, t: n / 9 }); }
+  LOOK_PICS.set(key, P); return P;
 }
 const drawLook = (P, x, y, k = 1) => { if (P) ctx.drawImage(P.c, Math.round(x - P.ax * k), Math.round(y - P.ay * k), P.c.width * k, P.c.height * k); };
-// A halo by itself, seen from a little above (w its width).
-const haloPic = (id, w) => hudPic(`halo|${id}|${w}`, w + 2, Math.round(w * 0.46) + 2, (R) => {
-  const H0 = HALOS.find((q) => q.id === id) || HALOS[0], rp = rampOf(H0.ramp || H0.id).filter((q) => !q.endsWith('h')).map((q) => PAL[q]), h = Math.round(w * 0.46), cx = w / 2 + 0.5, cy = h / 2 + 0.5, t = Math.max(2, w * 0.09), inn = (x, y, o) => Math.hypot((x - cx) / (w / 2 - o), (y - cy) / (h / 2 - o * 0.72)) <= 1;
-  for (let y = 0; y < h + 2; y++) for (let x = 0; x < w + 2; x++) { const cut = H0.crack && Math.abs(x - w * 0.72 - (y - cy) * 0.3) < 1.3 && y > cy; const a = inn(x, y, 0), b = inn(x, y, t + 1.4); if (!a || b || cut) continue; const e = !inn(x, y, 1) || inn(x, y, t + 0.4); R(x, y, 1, 1, e ? PAL.outline : rp[Math.max(0, Math.min(rp.length - 1, (y < cy ? 2 : 0) + (inn(x, y, 1 + t * 0.5) ? 1 : 0) + (x > cx + w * 0.26 ? 1 : 0)))]); } });
 // What the class shoots, with its trail behind it.
 function drawTrail(x, y, len, rgb, k = 1) {
   const nail = isSmith() && got('smithfx'), an = nail ? 'nail' : isSling() && got('slingfx') ? slKnuckle() : isMelee() ? vdAnim() : isAnch() ? 'crystalbolt' : (G && G.xskin && SPR.fx.anims[`bolt_${G.xskin}`]) ? `bolt_${G.xskin}` : 'bolt'; for (const [h0, a, l] of [[5, 0.3, 0.7], [3, 0.55, 0.86], [1, 0.95, 1]]) for (let j = 0; j < 4; j++) { const u = Math.round(len * l * (1 - j / 4)); ctx.fillStyle = `rgba(${rgb},${a * (0.35 + j * 0.22)})`; ctx.fillRect(Math.round(x - u * k), Math.round(y - (h0 >> 1) * k), Math.round(u - len * l * (1 - (j + 1) / 4)) * k, h0 * k); }
@@ -7838,7 +7855,7 @@ const plushBase = () => { const h = HEROES[heroId()].sheet; return G && G.skin &
 function plushThumb(tab, c, r, h) {
   const cx = Math.round(r.x + r.w / 2), cl = HEROES[heroId()].sheet, K = looks(), foot = r.y + Math.max(h - 3, Math.min(62, h + 18)); ctx.save(); ctx.beginPath(); ctx.rect(r.x + 2, r.y + 2, r.w - 4, h - 3); ctx.clip();
   if (tab === 0) drawLook(lookPic(cl, 'idle', 0, c.id, K.halo), cx, foot);
-  else if (tab === 1) { const w = Math.min(28, r.w - 12), y = r.y + Math.round(h / 2) - 1; glowRGB(cx, y, w * 0.8, hexRgb(PAL[rampOf(c.ramp || c.id)[2]]), 0.34); if (c.id === 'gold' && bareHead(cl)) text('NONE', cx, y - 4, PAL.stone1, { small: true, outline: null, align: 'center' }); else { const p = haloPic(c.id, w); ctx.drawImage(p, cx - (w >> 1) - 1, y - (p.height >> 1)); } }
+  else if (tab === 1) { const y = r.y + Math.round(h / 2) - 1; glowRGB(cx, y, 24, hexRgb(PAL[rampOf(c.ramp || c.id)[2]]), 0.34); if (c.id === 'gold' && bareHead(cl)) text('NONE', cx, y - 4, PAL.stone1, { small: true, outline: null, align: 'center' }); else if (haloHere()) spr('halos', c.id, Math.floor(game.real * 9), cx, y + 2); }
   else if (tab === 2) { const x = r.x + r.w - (isAnch() || isMelee() ? 14 : 15), y = r.y + Math.round(h / 2); glowRGB(x - 6, y, r.w * 0.45, trailOf(c.id), 0.3); drawTrail(x, y, r.w - 12, trailOf(c.id)); }
   else { const s = Math.round(r.w * 0.17), x = cx + (isAnch() ? -6 : isSmith() ? -4 : 1), foot = r.y + Math.max(h - 3, isAnch() ? 52 : isSmith() ? 50 : isSling() ? 54 : 58); for (let k = 2; k >= 1; k--) { ctx.globalAlpha = 0.95 - k * 0.25; drawLook(lookPic(cl, 'dash', 3, 'crimson', 'gold', c.rgb || '255,255,255'), x - k * s, foot); } ctx.globalAlpha = 1; drawLook(lookPic(cl, 'dash', 3, K.dye, K.halo), x, foot); }
   ctx.restore();
@@ -7864,14 +7881,13 @@ function renderPlush() {
   const S = Gm.show, pick = (q) => (P.tab === q && P.sel ? P.sel : plushWorn(q)), base = plushBase(), cx = Math.round(S.x + S.w / 2), fy = S.y + S.h - 4, D0 = DASHES.find((q) => q.id === pick(3)); inset(C.x, C.y, C.w, C.h); dollAlcove(S.x, S.y, S.w, S.h);
   ctx.save(); ctx.beginPath(); ctx.rect(S.x + 1, S.y - 3, S.w - 2, S.h + 2); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(cx - 26, fy - 1, 52, 3);
   if (P.tab === 3) { const u = (t * 0.55) % 1, go = Math.min(1, u * 2.2), x = Math.round(cx - 34 + 68 * go); for (let k = 3; k >= 1; k--) { const a = (0.7 - k * 0.16) * (go < 1 ? 1 : Math.max(0, 1 - (u - 0.45) * 3)); if (a <= 0) continue; ctx.globalAlpha = a; drawLook(lookPic(base, 'dash', 3, 'crimson', 'gold', (D0 && D0.rgb) || '255,255,255'), x - k * 22 * Math.min(1, go * 2), fy, 2); } ctx.globalAlpha = 1; drawLook(lookPic(base, go < 1 ? 'dash' : 'idle', go < 1 ? 3 : t * 5, pick(0), pick(1)), x, fy, 2); }
-  else { const h = HEROES[heroId()].sheet; if (!pskin()) floatHalo(base, pick(1), cx + 2, fy - HEAD_TOP[h] * 2, 2); drawLook(lookPic(base, 'idle', t * 5, pick(0), pick(1)), cx, fy, 2); }
-  const H0 = HALOS.find((q) => q.id === pick(1)); if (H0 && H0.earn && P.tab !== 3 && !LOWFX) twinkles(cx, fy - 112, 12, 0.2, 4, 2);
-  if (P.tab === 2) { const ph = (t * 0.7) % 1, bx = Math.round(S.x - 20 + ph * (S.w + 90)); drawTrail(bx, fy - 58, 46, trailOf(pick(2)), 2); }
+  else { drawLook(lookPic(base, 'idle', t * 5, pick(0), pick(1)), cx, fy, 2); }
+   if (P.tab === 2) { const ph = (t * 0.7) % 1, bx = Math.round(S.x - 20 + ph * (S.w + 90)); drawTrail(bx, fy - 58, 46, trailOf(pick(2)), 2); }
   ctx.restore();
   // Under it: its name, how it is come by, the button.
   const c = list.find((q) => q.id === cur) || list[0], own = plushOwn(P.tab, c.id), worn = plushWorn(P.tab) === c.id, locked = c.earn && !own; let y = S.y + S.h + 5;
   text(fitText(P.tab === 1 && c.id === 'gold' && bareHead(base) ? 'NO HALO' : P.tab ? c.name : dyeName(c), C.w - 16, c.short), C.x + C.w / 2, y, worn ? PAL.gold0 : PAL.white, { align: 'center' }); y += 12;
-  const note = locked ? earnNote(c) : P.tab < 2 && pskin() ? 'YOUR SKIN FROM THE SHOP COVERS ROBE AND HALO. TAKE IT OFF TO SEE THIS.' : P.tab === 1 && G && CROWNED.includes(base) ? 'THIS SET WEARS A CROWN IN PLACE OF A HALO.' : own && c.earn ? 'EARNED.' : 'LOOKS ONLY. NO EFFECT IN A FIGHT.';
+  const note = locked ? earnNote(c) : P.tab < 2 && pskin() ? 'YOUR SKIN FROM THE SHOP COVERS ROBE AND HALO. TAKE IT OFF TO SEE THIS.' : own && c.earn ? 'EARNED.' : 'LOOKS ONLY. NO EFFECT IN A FIGHT.';
   wrapW(note, C.w - 14, true).forEach((l) => { if (y + 8 < (locked ? C.y + C.h : Gm.btn.y)) text(l, C.x + C.w / 2, y, locked ? PAL.rose1 : PAL.stone1, { ...small, align: 'center' }); y += 9; });
   if (!locked) invButton(Gm.btn, worn ? 'WORN' : own ? 'WEAR' : `BUY FOR ${c.price} GOLD`, PAL.gold3, !worn && (own || (SAVE.gold || 0) >= c.price));
 }
@@ -9163,7 +9179,7 @@ function renderRoll() {
   EARNED.forEach((H0, k) => {
     const has = own.includes(`h:${H0.id}`), r = G0.niche(k), sel = game.rollSel === k, bx = r.x + Math.round(r.w / 2), nh = r.h - 11, by = r.y + nh - 2, rgb = hexRgb(PAL[rampOf(H0.ramp || H0.id)[2]]);
     ctx.drawImage(woundNiche(r.w, nh, has ? rgb : '96,100,122', has ? 2 : 0), r.x, r.y); if (has) glowRGB(bx, by - 31, 22, rgb, 0.3 + 0.06 * Math.sin(t * 2 + k));
-    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, nh); ctx.clip(); spr('town2', 'halostand', has ? k + 1 : 0, bx, by, { ay: 41 }); ctx.restore(); if (has && !LOWFX) twinkles(bx, by - 31, 8, k * 0.21, 4, 1);
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, nh); ctx.clip(); spr('town2', 'halostand', 0, bx, by, { ay: 41 }); if (has) drawHalo(H0.id, bx, by - 29, { t: t + k * 0.13 }); ctx.restore();
     ctx.fillStyle = PAL.outline; ctx.fillRect(r.x, r.y + nh, r.w, 11); ctx.fillStyle = sel ? '#5a3f16' : has ? '#3a2430' : '#1d2030'; ctx.fillRect(r.x + 1, r.y + nh + 1, r.w - 2, 9); text(fitText(H0.short, r.w - 2, null, true), bx, r.y + nh + 1, has ? PAL.gold1 : PAL.stone1, { ...small, align: 'center' });
     if (sel) { ctx.fillStyle = '#ffd155'; for (const q of [[r.x - 1, r.y - 1, r.w + 2, 1], [r.x - 1, r.y + r.h, r.w + 2, 1], [r.x - 1, r.y, 1, r.h], [r.x + r.w, r.y, 1, r.h]]) ctx.fillRect(...q); }
   });
@@ -9240,7 +9256,7 @@ function codexList(sec) {
     // Round 99: its trophy halo, drawn at the foot of the card (art), and how to earn it.
     const H0 = HALOS.find((q) => q.earn === id), hk = H0 ? EARNED.indexOf(H0) : -1, own = H0 && looks().own.includes(`h:${H0.id}`);
     const halo = H0 ? (own ? `YOU HAVE EARNED ${H0.name}.` : `KILL IT AT STATION ${ROMAN[EARN_FROM - 1]} OR DEEPER TO EARN ${H0.name}.`) : null;
-    const art = H0 ? (x, y, k = 1) => { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); spr('town2', 'halostand', own ? hk + 1 : 0, 0, 0); ctx.restore(); if (own && !LOWFX) twinkles(x, y - 34 * k, 6 * k, hk * 0.21, 4, k); } : null;
+    const art = H0 ? (x, y, k = 1) => { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); spr('town2', 'halostand', 0, 0, 0); if (own) drawHalo(H0.id, 0, -29); ctx.restore(); } : null;
     const wb = WORLD_BOSSES.find((w0) => w0[2] === id), wn = (SAVE.worldBoss || {})[id] || 0; // round 177: where it walks in the open world
     const wl = wb ? `IT ALSO WALKS IN ${REGIONS[wb[1]].name}, AT ${REGIONS[wb[1]].marks[wb[0]]}. ${wn ? (wn === 1 ? 'YOU HAVE KILLED IT THERE ONCE.' : `YOU HAVE KILLED IT THERE ${wn} TIMES.`) : 'YOU HAVE NOT KILLED IT THERE YET.'}${wn && (SAVE.worldBossT || {})[id] ? ` LAST KILLED THERE ${agoText((SAVE.worldBossT || {})[id])}.` : ''}` : null; // round 185: and when
     const met = Object.values(SAVE.lairs || {}).includes(id); // round 196: a Warden met and not killed yet shows how it fights
@@ -20886,7 +20902,7 @@ const pastS = () => (SAVE.past ||= { log: [], c: 1, best: 0, n: 0 });
 const echoSelf = (s) => { const L = looks(), q = { h: heroId(), n: SAVE.name || HEROES[heroId()].name, lv: saintLv(), s, b: saintBase(), w: wskin() || null, p: riteOf('pen').id }; if (!pskin()) { q.d = L.dye; q.o = L.halo; } return q; };
 function pastRecord(R) { if (!R || R.yard || R.cell || R.hall || R.region || tut.on || (R.story != null && !storyDone())) return; const S = pastS(), q = echoSelf((R.diff || 0) + 1), i = S.log.findIndex((o) => o.b === q.b && o.p === q.p); if (i >= 0) { q.s = Math.max(q.s, S.log[i].s); S.log.splice(i, 1); } S.log.unshift(q); S.log.length = Math.min(S.log.length, PAST.max); }
 function pastAll() { const own = pastS().log.slice(), oth = []; try { const R0 = roster(); for (const c of R0.list) { if (!c.id || c.id === R0.active) continue; const o = lsGet(charKey(c.id)); if (o && o.past && o.past.log) for (const q of o.past.log.slice(0, 4)) oth.push({ ...q, oth: true }); } } catch { /* another character's save could not be read */ } const all = [...own, ...oth]; for (const [n, h, p] of FOREBEARS) if (all.length < 6 || all.filter((q) => q.old).length < 2) all.push({ h, n, lv: 0, s: 0, b: HEROES[h].sheet, p, old: true }); return all; }
-function pastSheet(q) { let b = SPR[q.b] ? q.b : HEROES[q.h] ? HEROES[q.h].sheet : 'saint'; if (!got(b)) { sheet(b); b = HEROES[q.h] ? HEROES[q.h].sheet : 'saint'; } return q.d ? lookSheet(b, q.d, q.o || 'gold') : b; }
+function pastSheet(q) { let b = SPR[q.b] ? q.b : HEROES[q.h] ? HEROES[q.h].sheet : 'saint'; if (!got(b)) { sheet(b); b = HEROES[q.h] ? HEROES[q.h].sheet : 'saint'; } return q.d ? lookSheet(b, q.d, 'gold') : b; }
 function pastCandle() { const S = pastS(); if (S.c >= PAST.candles) return; S.c = Math.min(PAST.candles, S.c + (game.run && game.run.stratum === 2 ? 2 : 1)); persist(); }
 function openPast() { game.state = 'past'; game.past = { page: 0 }; pastS(); sfx('tap'); }
 // Round 222: their robes on the hooks they left them on. Tap one to see who wore it.
@@ -22153,8 +22169,8 @@ function render() {
   }
   drawCasts(cx, cy); // round 203: every shadow on the ground, in one layer
   drawGoreGround();
-  const D0 = DASHES.find((q) => q.id === looks().dash), dk = D0 && D0.rgb ? tintKey(saintSheet(), D0.rgb) : null, gp = !dk && pskin(); // round 265: a premium skin leaves whole pictures of itself behind in a dash
-  for (const g of ghosts) if (g.past) spr(saintSheet(), SPR[saintSheet()].anims.cast ? 'cast' : 'idle', g.i, g.x, g.y, { flip: g.face < 0, tint: tintKey(saintSheet(), '154,106,230'), alpha: 0.7 * Math.min(1, (0.55 - g.t) / 0.3) }); else if (gp) spr(saintSheet(), 'dash', g.i, g.x, g.y, { flip: g.face < 0, alpha: 0.5 * (1 - g.t / 0.2) }); else spr(saintSheet(), 'dash', g.i, g.x, g.y, dk ? { flip: g.face < 0, tint: dk, alpha: 0.5 * (1 - g.t / 0.2) } : { flip: g.face < 0, white: true, alpha: 0.45 * (1 - g.t / 0.2) });
+  const D0 = DASHES.find((q) => q.id === looks().dash), dk = D0 && D0.rgb ? ghostKey(saintSheet(), D0.rgb) : pskin() ? null : ghostKey(saintSheet(), '214,222,240'), gp = !dk && pskin(); // round 265: a premium skin leaves whole pictures of itself behind in a dash
+  for (const g of ghosts) if (g.past) spr(saintSheet(), SPR[saintSheet()].anims.cast ? 'cast' : 'idle', g.i, g.x, g.y, { flip: g.face < 0, tint: tintKey(saintSheet(), '154,106,230'), alpha: 0.7 * Math.min(1, (0.55 - g.t) / 0.3) }); else if (gp) spr(saintSheet(), 'dash', g.i, g.x, g.y, { flip: g.face < 0, alpha: 0.5 * (1 - g.t / 0.2) }); else spr(saintSheet(), 'dash', g.i, g.x, g.y, dk ? { flip: g.face < 0, tint: dk, alpha: 0.62 * (1 - g.t / 0.2) } : { flip: g.face < 0, white: true, alpha: 0.45 * (1 - g.t / 0.2) });
   mark('shadows');
   veilTick();
   // Y-sorted actors and props.
@@ -22693,15 +22709,14 @@ function drawSaint() {
   // Round 194: a blow shoves the whole body back a step; the crossbow's kick rocks it a pixel.
   const shove = anim === 'hit' ? 3 - (i >> 1) : anim === 'idle' && p.xb && p.xb.recoil > 0.55 ? 1 : 0;
   p.cast = [saintSheet(), anim, i, flip, 1, -p.face * shove]; // round 203
-  if (bareHead(saintBase()) && !pskin() && anim !== 'die' && looks().halo !== 'gold') { const [hx, hy] = anim === 'spin' ? [0, 0] : headOff(saintBase(), anim, i), near = (a, b) => (a == null || Math.abs(a - b) > 40 ? b : a + (b - a) * (anim === 'dash' || p.haloAn === 'dash' ? 0.92 : 0.45)), y = HEAD_TOP[HEROES[heroId()].sheet] - hy; p.haloX = near(p.haloX, p.face * (1 + hx)); p.haloY = near(p.haloY, y); p.haloAn = anim; floatHalo(saintBase(), looks().halo, p.x + p.haloX, p.y - lift - p.haloY - Math.sin(game.real * 2.2)); }
-  spr(saintSheet(), anim, i, p.x - p.face * shove, p.y - lift, { flip, white: anim !== 'die' && (p.hurt > 0.25 || blink) }); if (isSmith()) drawSword(saintBase(), anim, i, p.x - p.face * shove, p.y - lift, { flip }); // round 250: grafts show on the gear's icons only (the owner's wish)
+  { const B0 = saintBase(), hid = looks().halo; if (haloOwn(hid) && !premSheet(B0) && anim !== 'die') { const [hx, hy] = anim === 'spin' ? [0, 0] : headOff(B0, anim, i), near = (a, b) => (a == null || Math.abs(a - b) > 40 ? b : a + (b - a) * (anim === 'dash' || p.haloAn === 'dash' ? 0.92 : 0.45)), y = haloTop(B0, hid) - hy; p.haloX = near(p.haloX, p.face * (1 + hx)); p.haloY = near(p.haloY, y); p.haloAn = anim; p.haloDraw = [hid, p.x + p.haloX, p.y - lift - p.haloY - Math.sin(game.real * 2.2)]; } else p.haloDraw = null; }
+  spr(saintSheet(), anim, i, p.x - p.face * shove, p.y - lift, { flip, white: anim !== 'die' && (p.hurt > 0.25 || blink) }); if (isSmith()) drawSword(saintBase(), anim, i, p.x - p.face * shove, p.y - lift, { flip }); if (p.haloDraw) drawHalo(...p.haloDraw); // round 250: grafts show on the gear's icons only (the owner's wish)
   if (anim === 'die' && game.state === 'dead') { // round 183: the fallen Saint washes gold and his halo lifts away
     const t = game.deathT || 0, tk = tintKey(saintSheet(), '255,209,85'); if (tk && t > 0.3) spr(saintSheet(), anim, i, p.x, p.y, { flip, tint: tk, alpha: Math.min(0.55, (t - 0.3) * 1.1) });
-    const u = Math.min(1, Math.max(0, (t - 0.2) / 1.3)); if (u > 0 && u < 1) { ctx.globalAlpha = 1 - u; pxRing(p.x, p.y - 30 - u * 46, 9 - u * 2, dimR('gold'), 1, 0.35, 0, 1); ctx.globalAlpha = 1; } }
+    const u = Math.min(1, Math.max(0, (t - 0.2) / 1.3)); if (u > 0 && u < 1) { ctx.globalAlpha = 1 - u; { const hid = looks().halo; if (haloOwn(hid) && !pskin()) drawHalo(hid, p.x, p.y - 34 - u * 50, { alpha: 1 - u }); else pxRing(p.x, p.y - 30 - u * 46, 9 - u * 2, dimR('gold'), 1, 0.35, 0, 1); } ctx.globalAlpha = 1; } }
   p.shownAnim = anim; p.shownFrame = i; // for tests
-  if (looks().dye === 'stone' && saintSheet().endsWith(`~stone~${looks().halo}`) && !LOWFX) for (let k = 0; k < 3; k++) { const u = (game.real * 0.4 + k * 0.37) % 1, n = Math.floor(game.real * 0.4 + k * 0.37); px2(p.x - 10 + Math.floor(whash(n, k, 11) * 21) + Math.round(Math.sin(u * 7 + k) * 2), p.y - 14 + (p.oy || 0) + Math.round(u * 14), '165,159,176', 0.8 * (1 - u), 1); } // round 211: ash off the sweep's robe
-  if (looks().dye === 'soot' && saintSheet().endsWith(`~soot~${looks().halo}`) && !LOWFX) for (let k = 0; k < 3; k++) { const u = (game.real * 0.55 + k * 0.37) % 1, n = Math.floor(game.real * 0.55 + k * 0.37), qx = p.x - 9 + Math.floor(whash(n, k, 11) * 19), qy = p.y - 9 + (p.oy || 0); px2(qx, qy + Math.min(9, u * u * 26), '232,56,63', u < 0.6 ? 0.9 : Math.max(0, 0.9 - (u - 0.6) * 2.4), 1); if (u < 0.35) px2(qx, qy - 1, '180,30,40', 0.7, 1); } // round 202: the black robe drips
-  const H0 = HALOS.find((q) => q.id === looks().halo); if (H0 && H0.earn && anim !== 'die' && !LOWFX && !CROWNED.includes(saintBase())) { const f = frameOf(saintSheet(), anim, i), up = bareHead(saintBase()) ? HEAD_TOP[HEROES[heroId()].sheet] + 3 : (f.ay ?? f.h) - 5; twinkles(p.x - p.face, p.y - up, 6, 0.4, 4, 1); }
+  if (looks().dye === 'stone' && saintSheet().includes('~stone~') && !LOWFX) for (let k = 0; k < 3; k++) { const u = (game.real * 0.4 + k * 0.37) % 1, n = Math.floor(game.real * 0.4 + k * 0.37); px2(p.x - 10 + Math.floor(whash(n, k, 11) * 21) + Math.round(Math.sin(u * 7 + k) * 2), p.y - 14 + (p.oy || 0) + Math.round(u * 14), '165,159,176', 0.8 * (1 - u), 1); } // round 211: ash off the sweep's robe
+  if (looks().dye === 'soot' && saintSheet().includes('~soot~') && !LOWFX) for (let k = 0; k < 3; k++) { const u = (game.real * 0.55 + k * 0.37) % 1, n = Math.floor(game.real * 0.55 + k * 0.37), qx = p.x - 9 + Math.floor(whash(n, k, 11) * 19), qy = p.y - 9 + (p.oy || 0); px2(qx, qy + Math.min(9, u * u * 26), '232,56,63', u < 0.6 ? 0.9 : Math.max(0, 0.9 - (u - 0.6) * 2.4), 1); if (u < 0.35) px2(qx, qy - 1, '180,30,40', 0.7, 1); } // round 202: the black robe drips
 }
 
 // Height of a monster's sprite above its feet, from its first walk frame.
@@ -24767,12 +24782,12 @@ function frontHero(hero, x, y, k, live = false) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k);
   // Round 263: light on the ground in hard steps and a shadow in rows of pixels, as everywhere else (it was a drawn ellipse with a soft glow).
   for (const [rx, ry, c] of [[40, 11, 'rgba(255,196,110,0.07)'], [30, 8, 'rgba(255,196,110,0.09)'], [21, 6, 'rgba(255,205,120,0.11)'], [13, 3, 'rgba(8,5,14,0.6)']]) { ctx.fillStyle = c; for (let v = -ry; v <= ry; v++) { const w = Math.round(rx * Math.sqrt(1 - (v / (ry + 0.5)) ** 2)); ctx.fillRect(-w, v, w * 2, 1); } }
-  spr(live ? saintSheet() : HEROES[hero].sheet, 'idle', Math.floor(game.real * 6), 0, 0); ctx.restore();
+  live ? sprLook('idle', Math.floor(game.real * 6), 0, 0) : spr(HEROES[hero].sheet, 'idle', Math.floor(game.real * 6), 0, 0); ctx.restore();
 }
 // A head-and-shoulders crop of a hero in a box.
 function heroPortrait(hero, x, y, w, h, live = false) {
   const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#2a3550'); g.addColorStop(1, '#0d1220'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.translate(Math.round(x + w / 2 + 4), y + 114); ctx.scale(2, 2); spr(live ? saintSheet() : HEROES[hero].sheet, 'idle', 0, 0, 0); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.translate(Math.round(x + w / 2 + 4), y + 114); ctx.scale(2, 2); live ? sprLook('idle', 0, 0, 0) : spr(HEROES[hero].sheet, 'idle', 0, 0, 0); ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, y, w, 1);
 }
 function renderTitle() {
@@ -24966,7 +24981,7 @@ function drawWay(k) {
     // The stair: a lit tread, a dark riser, and the stone under it.
     for (let i = Math.floor(off / 24) - 2; ; i++) { const x = r(i * 24 - off), y = r(fy + (i * 24 - off - hx) * 0.5); if (x > W) break; if (x < -30) continue; const at = whash(i, 5, 71); ctx.fillStyle = PAL.ink1; ctx.fillRect(x, y, 25, H); ctx.fillStyle = PAL[`${rp}4`]; ctx.fillRect(x, y + 1, 24, 11); ctx.fillStyle = PAL[`${rp}${at > 0.5 ? 2 : '2h'}`]; ctx.fillRect(x, y, 24, 2); ctx.fillStyle = PAL[`${rp}3h`]; ctx.fillRect(x, y + 2, 24, 2); if (at > 0.7) { ctx.fillStyle = PAL.ink1; ctx.fillRect(x + 4 + r(at * 12), y, 3, 2); } }
     if (!LOWFX) { ctx.globalCompositeOperation = 'lighter'; for (const [x, y] of gl) glowRGB(x, y, 62, rgb, 0.3 * k); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = k; } }
-  spr(saintSheet(), 'run', Math.floor(T * 11), hx, land ? fy + 3 : fy + 1);
+  sprLook('run', Math.floor(T * 11), hx, land ? fy + 3 : fy + 1);
   // Dark at the edges and behind the words, in steps.
   for (let i = 0; i < 12; i++) { smoke(land ? 0.07 : 0.11); const d = i * r(W * 0.028), e = r(W * (land ? 0.24 : 0.3)); if (e > d) { ctx.fillRect(0, 0, e - d, H); ctx.fillRect(W - e + d, 0, W, H); } smoke(land ? 0.075 : 0.11); ctx.fillRect(0, 0, W, r(H * 0.52) - i * 5); ctx.fillRect(0, H - 30 + i * 3, W, 30); }
   ctx.restore();
@@ -26168,7 +26183,7 @@ function renderInventory() {
   const D = L.doll;
   dollAlcove(D.x - 4, D.y - 4, D.w + 8, 148);
   glowRGB(D.x + D.w / 2, D.y + 74, 62, '255,209,120', 0.13); ctx.fillStyle = 'rgba(0,0,0,0.45)'; for (const [w, y] of [[44, 0], [56, 1], [44, 2]]) ctx.fillRect(Math.round(D.x + D.w / 2 - w / 2), D.y + 132 + y, w, 1);
-  ctx.save(); ctx.translate(D.x + D.w / 2, D.y + 134); ctx.scale(2, 2); spr(saintSheet(), 'idle', Math.floor(game.real * 6), 0, 0); ctx.restore();
+  ctx.save(); ctx.translate(D.x + D.w / 2, D.y + 134); ctx.scale(2, 2); sprLook('idle', Math.floor(game.real * 6), 0, 0); ctx.restore();
   for (const [sl, r] of Object.entries(L.slots)) {
     const sel = game.inv.sel && game.inv.sel.from === 'equip' && game.inv.sel.slot === sl;
     itemSlot(r, SAVE.equip[sl], { ghost: sl, sel }); if (game.inv.fresh && SAVE.equip[sl] && game.inv.fresh.get(sl) === SAVE.equip[sl]) freshMark(r);

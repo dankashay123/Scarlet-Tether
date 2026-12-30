@@ -3,10 +3,14 @@
 // Round 266. Parts:
 //   portal: each portal look opened in a descent (six moments on one strip), then Vael with the way back (photo), back below; what each asks for and that nothing breaks
 //   store: each look's page in the shop, bought with real taps; text problems (TEXT=large)
+//   sets: each set look of HERO in play: standing, running, dashing, in a fight (one strip a set); ids are sets
+//   halos: every halo of the stall on HERO, standing and running (ids are halos; SET= wears that set), and that the drawn gold ring is gone
+//   robes: every robe colour on HERO (the earned ones are woven)
+//   grounds: each premium skin on the ground of every Stratum and region, and how far its colours stand off the floor (ids are skins)
 const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
 const fs = require('fs');
 const S = process.argv[2], [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number), PARTS = (process.argv[4] || 'portal,store').split(','), HERO = process.env.HERO || 'saint';
-const IDS = (process.argv[5] || 'moon,stitch,window,book,coffin,rooks,tide,tree').split(',');
+const ARG = process.argv[5] ? process.argv[5].split(',') : null, IDS = ARG || 'moon,stitch,window,book,coffin,rooks,tide,tree'.split(',');
 fs.mkdirSync(`${S}/shots`, { recursive: true });
 (async () => {
   const b = await chromium.launch(); const errs = []; let bad = 0;
@@ -30,5 +34,12 @@ fs.mkdirSync(`${S}/shots`, { recursive: true });
     ok(`${id} in Vael`, await ev(`room.portal.pic.sheet === 'portal_${id}' && room.portal.pic.anim === 'back'`)); await p.screenshot({ path: `${S}/shots/portal-${id}-vael.png` });
     await ev('room.portal.it.use(); 0'); await p.waitForFunction(`game.scene === 'wound' && game.state === 'play'`, null, { timeout: 30000 }); await p.waitForTimeout(300); ok(`${id} and back`, await ev('!room.portal && !portalOpen()'));
   }
+  const pose = async (name) => { let n = 0; const shot = async () => p.screenshot({ path: `${S}/shots/${name}-${n++}.png`, clip: await clip(118) }); await ev('delete room.portal; player.hp = player.maxHp; game.god = true; enemies.length = 0; 0'); await p.waitForTimeout(250); await shot(); await p.waitForTimeout(420); await shot(); await p.keyboard.down('KeyD'); await p.waitForTimeout(260); await shot(); await p.keyboard.up('KeyD'); await p.keyboard.down('KeyA'); await p.waitForTimeout(200); await p.keyboard.press('Space'); await p.waitForTimeout(80); await shot(); await p.waitForTimeout(400); await p.keyboard.up('KeyA'); };
+  const calm = 'game.god = true; enemies.length = 0; player.hp = player.maxHp; room.arr = null; 0', wear = async (id) => { await ev(calm); await ev(`SAVE.pskin = null; G.skin = ${id ? `'${id}'` : 'null'}; saintSheet(); 0`); await p.waitForFunction(`got(saintBaseWanted())`, null, { timeout: 20000 }); await ev('saintSheet(); 0'); };
+  if (PARTS.includes('sets')) for (const id of ARG || await ev('wornSets()')) { await wear(id); await pose(`set-${HERO}-${id}`); ok(`set ${id}`, await ev(`saintBase().endsWith('${id}')`)); }
+  if (PARTS.includes('halos')) { const hs = ARG || await ev('HALOS.map((q) => q.id)'); await wear(process.env.SET || null); for (const id of hs) { await ev(calm); await ev(`looks().halo = '${id}'; saintSheet(); got('halos') || sheet('halos'); 0`); await p.waitForFunction(`got('halos')`); await p.waitForTimeout(200); await p.screenshot({ path: `${S}/shots/halo-${HERO}-${id}-0.png`, clip: await clip(118) }); await p.keyboard.down('KeyD'); await p.waitForTimeout(280); await p.screenshot({ path: `${S}/shots/halo-${HERO}-${id}-1.png`, clip: await clip(118) }); await p.keyboard.up('KeyD'); await p.keyboard.down('KeyA'); await p.waitForTimeout(120); await p.keyboard.up('KeyA'); ok(`halo ${id}`, await ev(`!haloOwn('${id}') || !!player.haloDraw`)); } await ev(`looks().halo = 'gold'; 0`); }
+  if (PARTS.includes('robes')) { await wear(null); for (const id of ARG || await ev('DYES.map((q) => q.id)')) { await ev(calm); await ev(`looks().dye = '${id}'; saintSheet(); 0`); await p.waitForTimeout(250); await p.screenshot({ path: `${S}/shots/robe-${HERO}-${id}.png`, clip: await clip(118) }); ok(`robe ${id}`, await ev(`!!IMG[saintSheet()].width`)); } await ev(`looks().dye = 'crimson'; 0`); }
+  if (PARTS.includes('grounds')) for (const at of ['1', '2', '3', '4', '5', 'moor', 'fen', 'ash', 'salt', 'port', 'isle']) { await ev(`SAVE.pskins = PSKINS.map((k) => k.id); game.nextStratum = ${at.length === 1 ? at : 1}; game.nextRegion = ${at.length === 1 ? 'null' : `'${at}'`}; game.nextMap = 'open'; newRun(); game.state = 'play'; game.god = true; 0`); await p.waitForTimeout(1500);
+    for (const id of ARG || await ev('PSKINS.map((k) => k.id)')) { await ev(`SAVE.pskin = '${id}'; saintSheet(); enemies.length = 0; game.dialog = null; 0`); await p.waitForFunction(`got(saintBaseWanted())`, null, { timeout: 20000 }); await p.waitForTimeout(350); await p.screenshot({ path: `${S}/shots/ground-${HERO}-${id}-${at}.png`, clip: await clip(118) }); } }
   errs.push(...await ev('(HS.ERRS || []).map(String)')); console.log('bad', bad, 'errors', errs.length, errs.slice(0, 5)); await b.close();
 })();

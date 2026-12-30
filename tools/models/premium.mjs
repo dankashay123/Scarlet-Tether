@@ -34,8 +34,8 @@ function weave(J, out, ramp, fn) { const k = J.F.k, w = out.w; for (let i = 0; i
 // The figure's outer line where it meets the air, taken by a light: fn(x, y, side) names a colour or nothing. side: -1 the lit side.
 function rim(J, out, fn) { const { w, h, px } = out, was = Int16Array.from(px), k = J.F.k; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (was[i] !== IDX.outline) continue; const l = was[i - 1] < 0 || was[i - w] < 0, r = was[i + 1] < 0 || was[i + w] < 0; if (!l && !r) continue; const c = fn((x - out.ax) / k, (y - out.ay) / k, l ? -1 : 1); if (c) px[i] = IDX[c]; } }
 // A flame from (x, y): h high, w wide, in three hard tones from outside in; t its clock, s its own number.
-const FIRE = ['ember3', 'ember2', 'gold0'], GREEN = ['flame3', 'flame2', 'flame0'], VIOL = ['violet2', 'violet1', 'violet0'], ROSE = ['rose3', 'rose2', 'rose0'];
-function flame(F, x, y, h, w, t, s = 0, col = FIRE, lean = 0) {
+export const FIRE = ['ember3', 'ember2', 'gold0'], GREEN = ['flame3', 'flame2', 'flame0'], VIOL = ['violet2', 'violet1', 'violet0'], ROSE = ['rose3', 'rose2', 'rose0'];
+export function flame(F, x, y, h, w, t, s = 0, col = FIRE, lean = 0) {
   const a = TAU * (t + s), H = h * (1 + 0.16 * sin(a) + 0.08 * sin(a * 2 + s * 9)), tx = lean + 1.1 * sin(a + 1.2) * (h / 10);
   col.forEach((c, i) => { const k = [1, 0.66, 0.34][i]; if (w * k < 0.7) return; F.piece(poly([[x - w * k, y - h * 0.1 * k], [x - w * 0.86 * k + tx * 0.16, y - H * 0.34 * k], [x - w * 0.16 * k + tx * 0.4 + 0.5 * sin(a), y - H * 0.6 * k], [x + tx * k, y - H * k], [x + w * 0.62 * k + tx * 0.34, y - H * 0.42 * k], [x + w * k, y - h * 0.1 * k], [x, y + w * 0.6 * k]], { r: 0.2 }), tone('ember', c, c, c, c, c), { flat: true, cast: 0, line: i ? false : undefined }); });
 }

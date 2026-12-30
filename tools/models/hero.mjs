@@ -9,6 +9,7 @@ import { setModelK } from '../sdf.mjs';
 import { smithModel } from './smithbody.mjs';
 import { slingModel } from './slingbody.mjs';
 import { PREMIUM, PM, PTRIM } from './premium.mjs';
+import { dress } from './setlooks.mjs';
 
 export const OX = 22, OY = 24; // room round the old 72 x 68 frame for capes, wings and blades
 const UP = 5; // how much longer the legs are than in the first model (round 193)
@@ -391,4 +392,5 @@ export const SKINS = {
     body: ({ F, cx, X, B, sway }) => { const x = cx - 4.6 + X * 0.6 - sway * 0.5, y = 47 + B; F.piece(poly([[x - 2.4, y - 3], [x + 2.4, y - 3], [x + 3.6, y + 2.4], [x + 1.6, y + 4.6], [x - 2, y + 4.6], [x - 3.6, y + 2.2]], { r: 0.8 }), C.sand); F.line([[x - 2, y - 1.8], [x + 2, y - 1.8]], 'moss3'); F.dot(x, y + 1.4, 'crimson1'); F.dot(x + 1, y + 2.4, 'crimson3'); },
     cape: ({ F, cx, X, B }) => { for (const [x, y, a] of [[-6, 35, 2], [-3, 36, 1.6], [0.6, 36, 1.4], [5, 35, 1]]) leafP(F, cx + x + X, y + B, a, 4.4, M('redLeaf')); } },
 };
+dress(SKINS, HM); // round 266: what each set adds beside its cloth
 Object.assign(SKINS, PREMIUM);
