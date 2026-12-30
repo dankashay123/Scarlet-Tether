@@ -212,6 +212,8 @@ Six pieces of a set and two of another, with the set's own three rites, everythi
 
 The enchants, gems and talents were chosen for the first column, so a set with its own would come closer still. Differences under 15% are luck.
 
+Round 267, six seeds, each set with an enchant of its own in place of one: the Drowned Font 17 to 19 (Deep Well for Last Light; more damage alone gave nothing, a faster Holy Water did), the Last Ember 18 to 20 (What Was Left Behind for Red Nails), the Cracked Furnace 17 to 18 (its best is already the build's own; Longfuse for Relentless is as good). Enchants that made all three worse: Bloodletting, Emberwake, Soul Lamp, Echo. A Bloodsmith's low-health set must not take Bone Ward or Bloodletting: they keep it out of the health it needs.
+
 Since the owner asked for it, every build uses only the rites of a set it wears (round 253), so each gets its set line and full-set line. Measured against the rites they had before, none lost strength.
 
 The Vesper's two strongest Calling talents were cut (Hamstring 70% to 40%, Killer's Fervour 60% to 35%); the Ossuarist's saved build had never learned three of its four.

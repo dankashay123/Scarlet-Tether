@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-30, after round 266 (build 266 on `master`). Read
+Last updated 2026-12-30, after round 267 (build 267 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -36,6 +36,8 @@ their own rites, the Vesper's near deaths deep down, and shorter texts in chapte
 met in a descent stands in plain view, and (the owner's report) taking a part of a dev build off no longer undoes what was done meanwhile.
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
+
+**Round 267** ("All"): pets redrawn (own cloth at levels 3 and 6, four new bodies), the Saint keeps full colour under light, run-time effects in hard pixels, the Drowned Font and the Last Ember lifted, the shop and stall gone over on the smallest phone.
 
 **Round 266** ("All", and: "some cool Vael portal skins too"): eight portal looks, all set looks, halos, earned robes and dash trails drawn anew, the Saint shows through a crowd, seventeen rites easier to see, thirteen sets lifted deep down. The owner has not seen it yet. Still polish only.
 **Round 265** ("All", and: redesign the premium skins "to make them way cooler and premium"): the seven premium skins drawn anew for all five classes, four best builds replaced, the Anvil's Iron Carapace worth taking, foes that appear beside the Saint wait before they strike,
@@ -1124,6 +1126,7 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 267 (build 267):** (1) Drowned Font and Last Ember deep down (`docs/SETS.md`), enchants that suit them (`docs/BUILDS.md`). (2) Pets: `CLOTH`, `LIVE`, a floating ring, new Glass Moth, Rose Moth, Votive Wisp and Stone Cherub; they stand clear of their owner. (3) Reckonings and orchard rites filmed again; the figure keeps its colours. (4) Pools, waves, circles, lightning, wards and aim marks redrawn in hard pixels; foes' marks and Warden attacks looked at beside them and kept. (5) Shop, stall and character pages at 667x375: thousands always with a comma, blades, shards and bones named as such.
 - **Round 266 (build 266):** (1) Eight looks for the portal home (`portals.mjs`, the shop's PORTALS tab): a fallen moon, open stitches, a blown window, a burnt page, a standing coffin, a ring of rooks, a standing tide, twin trees; each comes up, stands and leads back in its own way, with its own light, sparks and sounds.
   (2) Set looks of all five classes got a part of their own (`setlooks.mjs`), earned robes a woven pattern, the 22 halos were drawn one by one (`halos.mjs`; they had been one ring in 22 colours) and now sit right over every crown and hood. (3) Premium skins were looked at on every stratum's and region's ground: Dread and Demonic got a lit edge. (4) Dash trails are figures in one colour, spaced out.
   (5) First and second rites filmed in a crowd of 34 at 667x375: seventeen that drowned got a hard shape at the cast, and the Saint shows through whoever stands in front. (6) Runner-up builds compared: thirteen sets that fell behind from Station XX on were lifted (`SETK.late6`; table in `docs/BUILDS.md`).

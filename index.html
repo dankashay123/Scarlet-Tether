@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '266';
+const BUILD = '267';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,13 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '267': [
+    'ALL PETS WEAR THEIR OWN CLOTH FROM LEVEL 3 AND COME ALIVE AT LEVEL 6. FOUR PETS ARE DRAWN ANEW. THE SHOP SHOWS LEVEL 6 BESIDE EACH.',
+    'YOU KEEP YOUR FULL COLOURS UNDER BRIGHT RITES AND IN A CROWD.',
+    'POOLS, WAVES, CIRCLES, LIGHTNING AND THE AIM MARKS ARE DRAWN ANEW. BLADES FROM ABOVE AND THE DEEP ROOTS ARE EASIER TO SEE.',
+    'THE DROWNED FONT AND THE LAST EMBER ARE STRONGER FROM STATION XIII ON.',
+    'YOUR PET STANDS CLEAR OF WINGS AND SWORDS.',
+  ],
   '266': [
     'EIGHT NEW PORTALS TO VAEL IN THE SHOP: A FALLEN MOON, OPEN STITCHES, A BLOWN WINDOW, A STANDING COFFIN AND MORE.',
     'EVERY SET LOOK, EARNED ROBE, HALO AND DASH TRAIL IS DRAWN ANEW. HALOS NOW FLOAT OVER EVERY HEAD AND CROWN.',
@@ -796,6 +803,7 @@ let CASE_RX = null; const CASE_NAMES = new Map(), CASE_MEMO = new Map();
 function caseNames() {
   const add = (s) => { if (typeof s !== 'string' || !/^[A-Z][A-Z'\- ]+[A-Z]$/.test(s)) return; s = s.replace(/^THE /, ''); if (s.includes(' ')) CASE_NAMES.set(s, titleWords(s, true)); };
   const walk = (o, d) => { if (!o || d > 4) return; if (Array.isArray(o)) { for (const v of o) walk(v, d + 1); return; } if (typeof o !== 'object') return; for (const [k, v] of Object.entries(o)) { if (k === 'name' || k === 'short') add(v); else if (typeof v === 'object') walk(v, d + 1); } };
+  try { for (const P of PETS) if (/^[A-Z'-]+$/.test(P.name)) CASE_TERMS.add(P.name); } catch { /* round 267: the Jackdaw, the Bookworm */ }
   try { walk([PETS, LEGENDS, RITES, MRITES, ARITES, SRITES, LRITES, VSETS, TALENT_TREES, SITES, STRATA, CHRISM, CENSER_UP, HALOS, OMENS, CARDS, Object.values(READING), ENCHANTS, PASSIVES, WOUNDS, MON, GRAFTS], 0); Object.values(LEGENDARIES).forEach(add); } catch { /* data not ready yet */ }
   try { for (const T of [HERO_TEXT, HERO_TEXT_A, HERO_TEXT_B, HERO_TEXT_L]) for (const o of [...LEGENDS, ...PASSIVES, ...WOUNDS]) { let n = o.name; for (const [q, b] of T) n = typeof q === 'string' ? (n === q ? b : n.split(q).join(b)) : n.replace(q, b); if (n !== o.name) add(n); } for (const o of LEGENDS) { const n = o.name.replace(/^THE /, ''); if (/^[A-Z'-]+$/.test(n)) CASE_TERMS.add(n); } } catch { /* round 234: what a class calls a thing in its own words (the Satchel of No Mercy) */ }
   // Round 170: quest titles keep their capitals inside a sentence, and so do one-word monster names (the Bellwright).
@@ -820,12 +828,12 @@ function titleWords(s, title) { return s.split(' ').map((w, i) => wordCase(w, i 
 // name, put in for XNAMEAX, XNAMEBX..., keeps its capitals ('Equipped Pendant of the Fox', not 'pendant of the fox').
 const named = (tpl, ...names) => names.reduce((s0, n, i) => s0.replace(new RegExp(`xname${'abcd'[i]}x`, 'i'), titleWords(String(n).toUpperCase(), true)), caseOf(tpl));
 // Round 215: every number the player reads has one decimal at most (69.20128000000001 is 69.2; under a tenth it keeps two)
-// and its thousands apart from 10,000 on. All text goes through caseOf, so nothing has to round by itself.
+// and its thousands apart (round 267: from 1,000 on). All text goes through caseOf, so nothing has to round by itself.
 const num1 = (v) => String(+(Math.abs(v) < 0.1 ? v.toFixed(2) : v.toFixed(1)));
 function tidyNums(s) {
   if (/\.\d\d/.test(s)) s = s.replace(/(?<![\d.$])\d+\.\d{2,}(?![\d.]*\.\d)/g, (q) => num1(+q));
   if (s.includes('.0%')) s = s.replace(/(\d)\.0%/g, '$1%');
-  return /\d{5}/.test(s) ? s.replace(/(?<![\d.,])\d{5,}(?![\d]*,\d)/g, (q) => q.replace(/\B(?=(\d{3})+$)/g, ',')) : s;
+  return /\d{4}/.test(s) ? s.replace(/(?<![\w.,])\d{4,}(?![\d]*,\d)/g, (q) => q.replace(/\B(?=(\d{3})+$)/g, ',')) : s;
 }
 const SMITH_WORD = /ZEAL|RECKONING/, SMITH_SAY = [[/(\d+)( MORE)? ZEAL\b/g, (m, n, a) => `${Math.max(1, Math.round(n * 0.6))}${a || ''} SURGE`], [/\bZEAL\b/g, 'SURGE'], [/\bRECKONING(S?)\b/g, 'ULTIMATE$1']]; // round 232: whatever did not go through heroText still says it the Bloodsmith's way
 const SLING_SAY = [['HITS AND KILLS FILL IT. EVERY 25 IS A STEP THAT GIVES 10% DAMAGE. IT FADES 2 S AFTER YOU STOP.', 'BOUNCES, RITES AND HOOD-LIGHTS FILL IT. EVERY 25 GIVES 10% DAMAGE. AT 100 YOUR RECKONING IS READY. IT FADES 7 S AFTER YOU STOP.'], [/(\d+)( MORE)? ZEAL\b/g, (m, n, a) => `${Math.max(1, Math.round(n * 0.3))}${a || ''} TITHE`], [/\bZEAL\b/g, 'TITHE']]; // round 252
@@ -3904,17 +3912,17 @@ function tollFull() { const T0 = game.toll; if (!T0 || T0.done || T0.v < T0.max 
 // four: damage at 4 or 5 pieces of a set; four6 once it is complete (round 51: so 4+2 mixes keep up with full sets).
 // fourOf(id): a set's damage at 4 or 5 pieces (fourBy overrides SETK.four for one set).
 const fourOf = (id) => (SETK.fourBy && SETK.fourBy[id]) || SETK.four;
-const SETK = { crowdedShards: 0.5, splinterK: 0.6, choirHp: 3, choirHp6: 1.5, choirTop: 8, choirLoud: 60, choirGrow: 8, choirMend: 0.5, choirMendMax: 2.5, choirR: 95, choirWide: 230, fontHp: 8, fontHp6: 16, fontGrow: 1.3, fontGrow6: 1.6, fontGrowM: 1.15, fontGrow6M: 1.25, stride: 3.6, strideT: 7, font: 3.5, bound: 1.6, bound6: 1.9, crush: 8, choir: 1, choirDrain: 18, nail: 0.04, four: 110, four6: 25, nail4: 0.03, stride4: 3, strideT4: 4, font4: 3.5, bound4: 2.6, choir4: 3, bindEvery: 6, bindEvery2: 10, fourBy: { confessor: 45, stride: 140, iron: 120, alms: 140, glass: 400, font: 450, choir: 233, road: 230, bell: 230, reliquary: 270, psalter: 450, lantern: 200, gaol: 35, thorn: 160, cinder: 110, anvil: 110, vein: 110, furnace: 110, redchain: 110, bough: 110, pruning: 110, hive: 110, heartwood: 110, stakes: 230, lights: 150, bonewall: 230, rattle: 330, dice: 330, sowing: 110 } , /* round 252 */ lightBack: 35, lightK: 3, lightK6: 6, stakeK: 30, stakeT: 4, staked: 1.2, staked6: 1.45, diceSplit: 12, dice4: [0.8, 1, 1.1, 1.3, 1.5, 1.8], dice6: [0.9, 1, 1.2, 1.4, 1.7, 2.2], ringBone: 70, wallK: 1.2, wallK6: 1.45, rattleEvery: 60, rattleBone: 70, runK: 25, runK6: 50, seedTop: 6, sowHit: 120, sowEnd: 180, vent: 90, vent6: 130, toll: 90, toll6: 170, gash4: 3, gash6: 5, ember4: 1.3, ember6: 1.6, anvil4: 1.2, anvil6: 1.45, link4: 35, link6: 80, leyK: 1 , /* rounds 101 and 104: 4+2 mixes toward about 6 kills a second at XII */ shardPer: 15, crushK: 3, momK: 22, almsMax: 40, almsR: 90, venom4: 4, venom6: 10, venomT: 6, momGuard: 3, momBurst: 45, /* round 239 */ almsR6: 150, gaolR: 150, almsK: 1.5, fetK: 15, stunK: 40, lampK: 40, lampBurn: 150, thornK: 30, thornR4: 1.45, thornR6: 1.65, crushK6: 5, ring4: 4, strideGuard: 30, low: { gaol: 1.4, lantern: 2.5, confessor: 1.8, font: 1.6, nails: 1.4, choir: 1.4, thorn: 1.4, psalter: 1.3, glass: 1.2 }, low6: { nails: 1.3, font: 1.6, choir: 0.68, glass: 0.8, iron: 0.45, road: 0.5, gaol: 0.9, thorn: 1.8, confessor: 1.25, lantern: 1.25, bell: 0.6, hive: 0.75, furnace: 0.8, cinder: 1.6, redchain: 1.6, heartwood: 1.6, stakes: 1.8, lights: 2, dice: 1.7, sowing: 2.4, bonewall: 1.4, rattle: 1.25 }, boss6: { stride: 1.5, nails: 5.8, glass: 3.47, font: 6.5, confessor: 3.4, choir: 1.6, iron: 3.58, road: 3.8, alms: 4.8, bell: 6, lantern: 2.1, reliquary: 3.5, thorn: 1.95, psalter: 1.55, bough: 2.48, pruning: 1.3, heartwood: 2.36, anvil: 3.4, vein: 2.35, furnace: 2.92, redchain: 1.95, lights: 2.35, bonewall: 2.9, dice: 1.55, cinder: 1.5, sowing: 1.25 }, boss: { font: 3.3, alms: 3.4, bell: 3.4, gaol: 4.6, iron: 2.05, road: 1.6, confessor: 3.5, nails: 2.4, stride: 1.1, choir: 2.3, glass: 2.8, lantern: 1.8, psalter: 1.65, thorn: 1.55, reliquary: 1.55, anvil: 2.1, vein: 1.9, furnace: 2.2, redchain: 1.5, cinder: 1.2, bough: 1.8, pruning: 1.3, heartwood: 1.4, lights: 1.35, dice: 1.2 }, ringK6: 3, momK6: 20, almsK6: 3.5, fetK6: 5, veinK: 1.2, thornK6: 150, psalK6: 2.4, lampK6: 80, lampHop: 0.6, // Round 101: every set's six pieces tuned to about 7 kills a second at Station XII (setbal.cjs, 6 seeds; the Stride, Confessor,
+const SETK = { crowdedShards: 0.5, splinterK: 0.6, choirHp: 3, choirHp6: 1.5, choirTop: 8, choirLoud: 60, choirGrow: 8, choirMend: 0.5, choirMendMax: 2.5, choirR: 95, choirWide: 230, fontHp: 8, fontHp6: 16, fontCd: 1, fontGrow: 1.3, fontGrow6: 1.6, fontGrowM: 1.15, fontGrow6M: 1.25, stride: 3.6, strideT: 7, font: 3.5, bound: 1.6, bound6: 1.9, crush: 8, choir: 1, choirDrain: 18, nail: 0.04, four: 110, four6: 25, nail4: 0.03, stride4: 3, strideT4: 4, font4: 3.5, bound4: 2.6, choir4: 3, bindEvery: 6, bindEvery2: 10, fourBy: { confessor: 45, stride: 140, iron: 120, alms: 140, glass: 400, font: 450, choir: 233, road: 230, bell: 230, reliquary: 270, psalter: 450, lantern: 200, gaol: 35, thorn: 160, cinder: 110, anvil: 110, vein: 110, furnace: 110, redchain: 110, bough: 110, pruning: 110, hive: 110, heartwood: 110, stakes: 230, lights: 150, bonewall: 230, rattle: 330, dice: 330, sowing: 110 } , /* round 252 */ lightBack: 35, lightK: 3, lightK6: 6, stakeK: 30, stakeT: 4, staked: 1.2, staked6: 1.45, diceSplit: 12, dice4: [0.8, 1, 1.1, 1.3, 1.5, 1.8], dice6: [0.9, 1, 1.2, 1.4, 1.7, 2.2], ringBone: 70, wallK: 1.2, wallK6: 1.45, rattleEvery: 60, rattleBone: 70, runK: 25, runK6: 50, seedTop: 6, sowHit: 120, sowEnd: 180, vent: 90, vent6: 130, toll: 90, toll6: 170, gash4: 3, gash6: 5, ember4: 1.3, ember6: 1.6, anvil4: 1.2, anvil6: 1.45, link4: 35, link6: 80, leyK: 1 , /* rounds 101 and 104: 4+2 mixes toward about 6 kills a second at XII */ shardPer: 15, crushK: 3, momK: 22, almsMax: 40, almsR: 90, venom4: 4, venom6: 10, venomT: 6, momGuard: 3, momBurst: 45, /* round 239 */ almsR6: 150, gaolR: 150, almsK: 1.5, fetK: 15, stunK: 40, lampK: 40, lampBurn: 150, thornK: 30, thornR4: 1.45, thornR6: 1.65, crushK6: 5, ring4: 4, strideGuard: 30, low: { gaol: 1.4, lantern: 2.5, confessor: 1.8, font: 1.6, nails: 1.4, choir: 1.4, thorn: 1.4, psalter: 1.3, glass: 1.2 }, low6: { nails: 1.3, font: 1.6, choir: 0.68, glass: 0.8, iron: 0.45, road: 0.5, gaol: 0.9, thorn: 1.8, confessor: 1.25, lantern: 1.25, bell: 0.6, hive: 0.75, furnace: 0.8, cinder: 1.6, redchain: 1.6, heartwood: 1.6, stakes: 1.8, lights: 2, dice: 1.7, sowing: 2.4, bonewall: 1.4, rattle: 1.25 }, boss6: { stride: 1.5, nails: 5.8, glass: 3.47, font: 6.5, confessor: 3.4, choir: 1.6, iron: 3.58, road: 3.8, alms: 4.8, bell: 6, lantern: 2.1, reliquary: 3.5, thorn: 1.95, psalter: 1.55, bough: 2.48, pruning: 1.3, heartwood: 2.36, anvil: 3.4, vein: 2.35, furnace: 2.92, redchain: 1.95, lights: 2.35, bonewall: 2.9, dice: 1.55, cinder: 1.5, sowing: 1.25 }, boss: { font: 3.3, alms: 3.4, bell: 3.4, gaol: 4.6, iron: 2.05, road: 1.6, confessor: 3.5, nails: 2.4, stride: 1.1, choir: 2.3, glass: 2.8, lantern: 1.8, psalter: 1.65, thorn: 1.55, reliquary: 1.55, anvil: 2.1, vein: 1.9, furnace: 2.2, redchain: 1.5, cinder: 1.2, bough: 1.8, pruning: 1.3, heartwood: 1.4, lights: 1.35, dice: 1.2 }, ringK6: 3, momK6: 20, almsK6: 3.5, fetK6: 5, veinK: 1.2, thornK6: 150, psalK6: 2.4, lampK6: 80, lampHop: 0.6, // Round 101: every set's six pieces tuned to about 7 kills a second at Station XII (setbal.cjs, 6 seeds; the Stride, Confessor,
   // Lantern and Nails through their own numbers, so no card shows a multiplier under 1), and the sets that
   // took the most damage given a damage-taken multiplier at six pieces (guard6), so no set is far safer or deadlier than another.
   // Round 233: `crowd6` (six pieces) counts against everything but Wardens, so a set that was slow in a crowd is not also twice as fast on them.
   // Round 253: `deep6` is reached in Stratum V (a quarter of it a Stratum), `late6` at Station XX (from XII on); the larger of the two counts. All classes were level
   // at Station XII and far apart below it: foes outgrow a set that lives off many small hits. Aim: 5 to 6.5 kills a second at XX, about 4 in Stratum V at XVI (play.cjs).
   deep6: { nails: 2.8, font: 4, confessor: 4.6, choir: 4, bough: 3.3, iron: 3.8, road: 2.4, alms: 3.2, gaol: 2.62, bell: 2.9, pruning: 1.1, reliquary: 6, glass: 6.6, psalter: 4.6, lantern: 4.6, hive: 4, heartwood: 2.42, cinder: 3.52, vein: 3, furnace: 3.04, redchain: 2.34, stakes: 3, lights: 1.6, bonewall: 3.9, rattle: 3.2, dice: 2.3, sowing: 2, thorn: 1.8, stride: 2.2 },
-  late6: { font: 2.1, confessor: 1.35, choir: 2.2, iron: 1.8, gaol: 1.49, bell: 1.5, glass: 1.9, psalter: 1.65, lantern: 2.3, thorn: 1.3, hive: 1.15, redchain: 1.35, stakes: 1.7, bonewall: 1.35, rattle: 1.7, sowing: 1.6, alms: 1.8, reliquary: 1.85, nails: 1.35, cinder: 1.6, vein: 1.4, anvil: 1.5, furnace: 1.7, lights: 1.25 },
+  late6: { font: 2.5, confessor: 1.35, choir: 2.2, iron: 1.8, gaol: 1.49, bell: 1.5, glass: 1.9, psalter: 1.65, lantern: 2.3, thorn: 1.3, hive: 1.15, redchain: 1.35, stakes: 1.7, bonewall: 1.35, rattle: 1.7, sowing: 1.6, alms: 1.8, reliquary: 1.85, nails: 1.35, cinder: 1.85, vein: 1.4, anvil: 1.5, furnace: 1.7, lights: 1.25 },
   crowd6: { confessor: 1.35, nails: 2.6, stride: 1.8, font: 2.9, thorn: 1.15, bell: 1.95, glass: 2.2, reliquary: 2.9, psalter: 2.8, lantern: 1.95, cinder: 1.37, anvil: 1.9, vein: 1.3, furnace: 1.4, redchain: 2.7, bough: 1.55, pruning: 1.2, hive: 1.95, heartwood: 2.03, stakes: 3.4, lights: 3.8, bonewall: 3.8, rattle: 2.6, dice: 3.2, sowing: 9.5, gaol: 1.6, choir: 1.05 },
   six: { confessor: 1.2, iron: 1.2, road: 1.1, alms: 1.05, bell: 1.2, gaol: 1.05, glass: 2.1, thorn: 1.5, psalter: 1.79, lantern: 1.35, cinder: 2, anvil: 2.7, vein: 2.4, furnace: 1.75, redchain: 2.7, bough: 2, pruning: 1.2, heartwood: 2.1, stakes: 1.6, lights: 3, bonewall: 1.4, rattle: 2.7, dice: 3, sowing: 1.2 },
-  deepGuard: { glass: 0.65, iron: 0.53, nails: 0.52, bough: 0.62, confessor: 0.72, dice: 0.75, lights: 0.75 }, // round 256: six pieces, damage taken in Stratum V (deepGuardK): the sets that died twice as often there as the rest
+  deepGuard: { cinder: 0.75, glass: 0.65, iron: 0.53, nails: 0.52, bough: 0.62, confessor: 0.72, dice: 0.75, lights: 0.75 }, // round 256: six pieces, damage taken in Stratum V (deepGuardK): the sets that died twice as often there as the rest
   guard6: { stride: 0.7, thorn: 0.5, gaol: 0.72, bell: 0.6, road: 0.8, vein: 0.45, reliquary: 0.62, furnace: 0.75, redchain: 0.75, font: 0.75, confessor: 0.72, choir: 0.45, iron: 0.5, alms: 0.85, glass: 0.35, psalter: 0.4, lantern: 0.48, bough: 0.6, pruning: 0.55, hive: 0.7, heartwood: 0.75, stakes: 0.6, lights: 0.7, bonewall: 0.55, rattle: 0.42, dice: 0.7, sowing: 0.5, nails: 0.72 },
   // Round 105: the same at four pieces, so 4+2 mixes take about as much damage as each other (setbal.cjs at Station XII).
   guard4: { thorn: 0.85, choir: 0.55, confessor: 0.75, font: 0.8, iron: 0.7, alms: 0.7, gaol: 0.88, bell: 0.7, reliquary: 0.72, glass: 0.6, psalter: 0.42, lantern: 0.45, rattle: 0.8, stakes: 0.85, sowing: 0.8 } };
@@ -7382,7 +7390,7 @@ function swarmTick(r, dt) {
 function castRoots(K, tw) {
   const p = player, x = p.x, y = p.y, n = ROOTS.n + (smSyn('deeproots') ? 2 : 0), L = ROOTS.len * (1 + wound('riteDeeproots') * 0.15), w = K * (1 + wound('riteDeeproots') * 0.25), a0 = smDir(null, 160, false), hits = new Set(), hold = ROOTS.hold + (G.powers.has('rootpay') ? 1 : 0) + (G.powers.has('longBind') ? 1 : 0); let got = 0; SM().landT = game.time; sfx('smithslam', { vol: 0.8, rate: 1.1, gap: 0 }); sfx('dig', { vol: 1.2, rate: 0.8, gap: 0 }); pfxCrack(x, y, 7, 'blood'); game.shake = Math.max(game.shake, 4);
   for (let j = 0; j < n; j++) { const a = a0 + j * Math.PI * 2 / n, wob = rng() * 6; let over = false; for (let d = 18, i = 0; d < L; d += 15, i++) { const bend = Math.sin(d * 0.045 + wob) * 0.22, qx = x + Math.cos(a + bend) * d, qy = y + Math.sin(a + bend) * d * 0.8, big = d > L * 0.75 ? 0.7 : 1; if (over || solidAt(qx, qy)) { over = true; break; }
-    later(0.05 + i * 0.035, () => { addPfx({ kind: 'rise', mat: 'root', v: (i + j) % 3, x: qx, y: qy, k: big, flip: (i + j) % 2 > 0, max: hold }); if (!LITE || i % 2) vemit(qx, qy, { n: LOWFX || LITE ? 1 : 4, ramp: 'earth', sp: 55, up: 70, life: 0.4, grav: 240, size: 2, glow: 0 });
+    later(0.05 + i * 0.035, () => { addPfx({ kind: 'rise', mat: 'heartroot', v: (i + j) % 3, x: qx, y: qy, k: big, flip: (i + j) % 2 > 0, max: hold }); if (!LITE || i % 2) vemit(qx, qy, { n: LOWFX || LITE ? 1 : 4, ramp: 'earth', sp: 55, up: 70, life: 0.4, grav: 240, size: 2, glow: 0 });
       for (const e of smFoes(qx, qy, 17)) { if (hits.has(e)) continue; hits.add(e); if (!e.boss) e.bound = Math.max(e.bound || 0, hold); smithHurt(e, ROOTS.hit, w, { bleed: 1 }); if (got < ROOTS.top) { got += ROOTS.heal; smithHeal(p.maxHp * ROOTS.heal / 100); } if (hits.size % 3 === 1) sfxAt('dig', qx, qy, { vol: 0.6, rate: 1.3, gap: 0.08 }); } }); } }
   if (tw) later(0.3 + hold, () => { sfx('creak', { vol: 0.9, rate: 0.8 }); for (const e of hits) if (smAlive(e)) { smithHurt(e, ROOTS.hit * 0.8, w, { bleed: 2 }); vemit(e.x, e.y - 6, { n: LOWFX || LITE ? 3 : 8, ramp: 'blood', sp: 110, up: 70, life: 0.45, grav: 260, size: 2, glow: 2 }); } });
 }
@@ -7824,10 +7832,12 @@ const PLUSH_TABS = [{ key: 'dye', pre: 'd', list: DYES, label: 'ROBES' }, { key:
 const plushList = (tab) => PLUSH_TABS[tab].list;
 const plushOwn = (tab, id) => looks().own.includes(`${PLUSH_TABS[tab].pre}:${id}`);
 const plushWorn = (tab) => looks()[PLUSH_TABS[tab].key];
+// Round 267: what a look of the shots is called for each class.
+const boltWord = () => (isMelee() || isSmith() ? 'BLADES' : isAnch() ? 'SHARDS' : isSling() ? 'BONES' : 'BOLTS'), plushName = (t, c) => (t === 0 ? dyeName(c) : t === 2 ? c.name.replace(/BOLTS$/, boltWord()) : c.name);
 function plushGeo(tab = game.plush ? game.plush.tab : 0) {
   const L = featLayout(), Lx = L.list, C = L.card, n = plushList(tab).length, top = L.y0 + 56, room = L.y0 + L.ph - 8 - top, cols = 6, rows = Math.ceil(n / cols), cw = Math.floor((Lx.w + 3) / cols), rh = Math.floor((room + 3) / rows), tw = Math.floor((Lx.w + 3) / 4);
   return { L, tabs: PLUSH_TABS.map((_, i) => ({ x: Lx.x + i * tw, y: L.y0 + 35, w: tw - 3, h: 17 })), row: (i) => ({ x: Lx.x + (i % cols) * cw, y: top + Math.floor(i / cols) * rh, w: cw - 3, h: rh - 3 }),
-    show: { x: C.x, y: C.y + 2, w: C.w, h: C.h - Math.max(66, Math.min(80, Math.round(C.h * 0.33))) }, btn: { x: C.x + 6, y: L.btnA.y, w: C.w - 12, h: L.btnA.h } };
+    show: { x: C.x, y: C.y + 2, w: C.w, h: C.h - Math.max(62, Math.min(80, Math.round(C.h * 0.33))) }, btn: { x: C.x + 6, y: L.btnA.y, w: C.w - 12, h: L.btnA.h } };
 }
 // A three-step swatch: a palette ramp (dyes, halos) or one colour in three strengths.
 // How an earned look is come by (the stall's card, the Vigil Roll).
@@ -7874,7 +7884,7 @@ function renderPlush() {
   panelFrame(L.x0, L.y0, L.pw, L.ph); headerBar(L.x0, L.y0, L.pw, 26);
   text('THE PLUSH STALL', L.x0 + 12, L.y0 + 9, PAL.rose1 || RARITY[3].color); whereBtn(L.close.x - 80, L.y0 + 7, 'looks'); sprC('ui', 'close', 0, L.close.x, L.close.y);
   sprC('loot', 'coin', 0, L.close.x - 64, L.y0 + 13); text(String(SAVE.gold || 0), L.close.x - 57, L.y0 + 9, PAL.gold1);
-  tabButtons(Gm.tabs.map((r, i) => ({ ...r, t: PLUSH_TABS[i].label })), P.tab);
+  tabButtons(Gm.tabs.map((r, i) => ({ ...r, t: i === 2 ? boltWord() : PLUSH_TABS[i].label })), P.tab);
   list.forEach((c, i) => {
     const r = Gm.row(i), own = plushOwn(P.tab, c.id), worn = plushWorn(P.tab) === c.id, sel = cur === c.id, locked = c.earn && !own, h = r.h - 11, rich = (SAVE.gold || 0) >= c.price;
     ctx.drawImage(woundNiche(r.w, h, worn ? '226,170,70' : own ? '150,150,190' : '92,98,128', 0), r.x, r.y); if (locked) ctx.globalAlpha = 0.6; plushThumb(P.tab, c, r, h); ctx.globalAlpha = 1;
@@ -7885,7 +7895,7 @@ function renderPlush() {
     if (sel) { ctx.fillStyle = '#ffd155'; for (const q of [[r.x - 1, r.y - 1, r.w + 2, 1], [r.x - 1, r.y + r.h, r.w + 2, 1], [r.x - 1, r.y, 1, r.h], [r.x + r.w, r.y, 1, r.h]]) ctx.fillRect(...q); }
   });
   // The figure in the chosen look, in the alcove, with a bolt or a dash to show those.
-  const S = Gm.show, pick = (q) => (P.tab === q && P.sel ? P.sel : plushWorn(q)), base = plushBase(), cx = Math.round(S.x + S.w / 2), fy = S.y + S.h - 4, D0 = DASHES.find((q) => q.id === pick(3)); inset(C.x, C.y, C.w, C.h); dollAlcove(S.x, S.y, S.w, S.h);
+  const S = Gm.show, pick = (q) => (P.tab === q && P.sel ? P.sel : plushWorn(q)), base = plushBase(), cx = Math.round(S.x + S.w / 2), fy = S.y + S.h - 2, D0 = DASHES.find((q) => q.id === pick(3)); inset(C.x, C.y, C.w, C.h); dollAlcove(S.x, S.y, S.w, S.h);
   ctx.save(); ctx.beginPath(); ctx.rect(S.x + 1, S.y - 3, S.w - 2, S.h + 2); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(cx - 26, fy - 1, 52, 3);
   if (P.tab === 3) { const u = (t * 0.55) % 1, go = Math.min(1, u * 2.2), x = Math.round(cx - 34 + 68 * go); for (let k = 3; k >= 1; k--) { const a = (0.7 - k * 0.16) * (go < 1 ? 1 : Math.max(0, 1 - (u - 0.45) * 3)); if (a <= 0) continue; ctx.globalAlpha = a; drawLook(lookPic(base, 'dash', 3, 'crimson', 'gold', (D0 && D0.rgb) || '214,222,240'), x - k * 34 * Math.min(1, go * 2), fy, 2); } ctx.globalAlpha = 1; drawLook(lookPic(base, go < 1 ? 'dash' : 'idle', go < 1 ? 3 : t * 5, pick(0), pick(1)), x, fy, 2); }
   else { drawLook(lookPic(base, 'idle', t * 5, pick(0), pick(1)), cx, fy, 2); }
@@ -7893,7 +7903,7 @@ function renderPlush() {
   ctx.restore();
   // Under it: its name, how it is come by, the button.
   const c = list.find((q) => q.id === cur) || list[0], own = plushOwn(P.tab, c.id), worn = plushWorn(P.tab) === c.id, locked = c.earn && !own; let y = S.y + S.h + 5;
-  text(fitText(P.tab === 1 && c.id === 'gold' && bareHead(base) ? 'NO HALO' : P.tab ? c.name : dyeName(c), C.w - 16, c.short), C.x + C.w / 2, y, worn ? PAL.gold0 : PAL.white, { align: 'center' }); y += 12;
+  text(fitText(P.tab === 1 && c.id === 'gold' && bareHead(base) ? 'NO HALO' : plushName(P.tab, c), C.w - 16, c.short), C.x + C.w / 2, y, worn ? PAL.gold0 : PAL.white, { align: 'center' }); y += 12;
   const note = locked ? earnNote(c) : P.tab < 2 && pskin() ? 'YOUR SKIN FROM THE SHOP COVERS ROBE AND HALO. TAKE IT OFF TO SEE THIS.' : own && c.earn ? 'EARNED.' : 'LOOKS ONLY. NO EFFECT IN A FIGHT.';
   wrapW(note, C.w - 14, true).forEach((l) => { if (y + 8 < (locked ? C.y + C.h : Gm.btn.y)) text(l, C.x + C.w / 2, y, locked ? PAL.rose1 : PAL.stone1, { ...small, align: 'center' }); y += 9; });
   if (!locked) invButton(Gm.btn, worn ? 'WORN' : own ? 'WEAR' : `BUY FOR ${c.price} GOLD`, PAL.gold3, !worn && (own || (SAVE.gold || 0) >= c.price));
@@ -7906,7 +7916,7 @@ function plushTap(x, y) {
   const c = P.sel && plushList(P.tab).find((q) => q.id === P.sel), T0 = PLUSH_TABS[P.tab];
   if (c && inRect(Gm.btn, x, y)) {
     const tag = `${T0.pre}:${c.id}`;
-    if (!K.own.includes(tag)) { if (c.earn) return; if (!spend(c.price)) { toast(`NEED ${c.price} GOLD`, 1.6); return; } K.own.push(tag); toast(`BOUGHT ${P.tab ? c.name : dyeName(c)}`, 1.8); game.toastColor = PAL.gold1; }
+    if (!K.own.includes(tag)) { if (c.earn) return; if (!spend(c.price)) { toast(`NEED ${c.price} GOLD`, 1.6); return; } K.own.push(tag); toast('BOUGHT', 1.4); game.toastColor = PAL.gold1; }
     K[T0.key] = c.id; persist(); sfx('shrine', { rate: 1.4, vol: 0.5 });
   }
 }
@@ -15281,6 +15291,13 @@ function hzMat(h) {
 }
 const hzN = (a, b) => whash(a | 0, b | 0, 197);
 // A hard straight stroke: w thick, dashed when `dash` is set (dash pixels on, as many off, shifted by `off`).
+// Round 267: a curve in hard pixels: an ellipse or a piece of one, `th` pixels wide, dashed if asked; and a flat oval, row by row. Nothing in play is stroked any more.
+function pxArc(x, y, rx, ry, rgb, o = {}) {
+  const { a0 = 0, a1 = 6.2832, th = 1, dash = 0, off = 0, al = 1, full = 1, rot = 0, taper = 0 } = o, L = Math.max(rx, ry) * Math.abs(a1 - a0), n = Math.max(6, Math.ceil(L * 1.15)), g0 = ctx.globalAlpha, cr = Math.cos(rot), sr = Math.sin(rot); let lx = 1e9, ly = 1e9; if (!PXB) { ctx.fillStyle = rgbFill(rgb); if (al < 1) ctx.globalAlpha = g0 * al; }
+  for (let i = 0; i <= n; i++) { const u = i / n; if (dash && ((u * L - off) % (dash * 2) + dash * 2) % (dash * 2) >= dash) continue; if (full < 1 && hzN(i >> 2, th * 7 + 3) > full) continue; const a = a0 + (a1 - a0) * u, ex = Math.cos(a) * rx, ey = Math.sin(a) * ry, z = taper ? Math.max(1, Math.round(th * (1 - taper * (u * 2 - 1) ** 2))) : th, h = z >> 1, X = Math.round(x + ex * cr - ey * sr) - h, Y = Math.round(y + ex * sr + ey * cr) - h; if (X === lx && Y === ly) continue; lx = X; ly = Y; if (PXB) pxAdd(X, Y, z, z, rgb, al); else ctx.fillRect(X, Y, z, z); }
+  ctx.globalAlpha = g0;
+}
+function pxOval(x, y, rx, ry, css) { ctx.fillStyle = css; x = Math.round(x); y = Math.round(y); const H = Math.max(1, Math.round(ry)); for (let j = -H; j < H; j++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - ((j + 0.5) / H) ** 2))); if (w) ctx.fillRect(x - w, y + j, w * 2, 1); } }
 function hardLine(x0, y0, ang, len, w, rgb, dash = 0, off = 0, al = 1) {
   const c = Math.cos(ang), s = Math.sin(ang), flat = Math.abs(c) >= Math.abs(s), m = flat ? c : s, n = Math.round(len * Math.abs(m)), d = m < 0 ? -1 : 1, k = (flat ? s : c) / Math.abs(m), g0 = ctx.globalAlpha, h = Math.floor(w / 2);
   const B = PXB; if (!B) { ctx.fillStyle = rgbFill(rgb); if (al < 1) ctx.globalAlpha = g0 * al; } const X = Math.round(x0), Y = Math.round(y0); let i = 0;
@@ -15443,7 +15460,7 @@ function drawTelegraphs() {
   const red = (a) => `rgba(224,32,46,${a})`;
   if (player && player.sentence) { // the Sentence: a closing ring and a sigil over the head
     const S = player.sentence, k = Math.max(0, S.t / S.max), x = Math.round(player.x), y = Math.round(player.y), fast = S.t < 0.8 ? 1 : 0;
-    ctx.fillStyle = red(0.1 + 0.15 * (1 - k)); ctx.beginPath(); ctx.ellipse(x, y, S.r, S.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+    pxOval(x, y, S.r, S.r * 0.6, red(0.1 + 0.15 * (1 - k)));
     hzRim(x, y, S.r, 0.6, HZ.blood, 2, 0.6); hzRim(x, y, S.r * (0.25 + 0.75 * k), 0.6, HZ.blood, pulse > 0.5 ? 0 : 1, 1); hzRim(x, y, S.r * (0.25 + 0.75 * k) - 1, 0.6, HZ.blood, 1, 1); // round 197: hard pixels
     const hy = y - 64 - (fast ? Math.round(pulse * 2) : 0);
     ctx.fillStyle = PAL.outline; ctx.beginPath(); ctx.moveTo(x, hy - 9); ctx.lineTo(x + 7, hy); ctx.lineTo(x, hy + 9); ctx.lineTo(x - 7, hy); ctx.closePath(); ctx.fill();
@@ -15516,7 +15533,7 @@ function drawWallSeg(a) {
   const w = a.wall, f = frameOf('props', 'stonewall', (a.tx + a.ty) % 2), up = w.sink ? Math.max(0, 1 - (w.t - w.sink) / 0.3) : Math.min(1, w.t / 0.16);
   const h = Math.round(f.h * (1 - (1 - up) * (1 - up))), x = a.tx * TILE + 8 - Math.floor(f.w / 2) + (up < 1 ? Math.round(rand(-1, 1)) : 0), y = a.ty * TILE + 15;
   if (h <= 0) return;
-  ctx.fillStyle = 'rgba(11,7,16,0.45)'; ctx.beginPath(); ctx.ellipse(a.tx * TILE + 8, y - 1, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+  pxOval(a.tx * TILE + 8, y - 1, 11, 4, 'rgba(11,7,16,0.45)');
   ctx.drawImage(IMG.props, f.x, f.y, f.w, h, x, y - h + (f.h - 31), f.w, h);
 }
 // Round 198: the region elites' shots are pictures of their own (sheet `arrive`), not the loot sheet's small ones.
@@ -15869,7 +15886,7 @@ function killEnemy(e, dirx, diry, executed = false) {
   if (isAnch() && G.powers.has('votiveVial') && rng() < 0.2) { const V = (player.votives = (player.votives || []).filter((t) => t > game.time)); if (V.filter((t) => t <= game.time + 6.01).length < 4) V.push(game.time + 6); } // the Votive Phylactery
   if (G.powers.has('killNova') && ++player.novaN % 6 === 0) { player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.03); skillFx.push({ kind: 'nova', x: player.x, y: player.y, t: 0, max: 0.35, r: 90 * WS, dmg: 90, hits: new Set() }); }
   if (e.elite && !e.minion && sb('confessor', 6)) player.m2cd = 0;
-  if (sb('font', 6) && pools.some((pl) => Math.hypot((e.x - pl.x) / pl.r, (e.y - pl.y) / (pl.r * 0.6)) <= 1)) player.m1cd = Math.max(0, player.m1cd - 0.5);
+  if (sb('font', 6) && pools.some((pl) => Math.hypot((e.x - pl.x) / pl.r, (e.y - pl.y) / (pl.r * 0.6)) <= 1)) player.m1cd = Math.max(0, player.m1cd - SETK.fontCd);
   if (e.def.season && !e.minion && !e.illusion) guestDown(e);
   game.kills++; questBump('kills'); if (e.type === 'naveEel' && regionRun()) questBump('eel'); if (regionRun() && room.region === 'salt') questBump('saltdead'); if (regionRun() && !e.minion) { questBump(`rkill_${room.region}`); if (e.tier !== 'common' && !e.boss) questBump(`relite_${room.region}`); } if (e.tier !== 'common' && !e.minion && !e.boss) questBump('elites');
   if (!e.minion || rng() < 0.5) gainXp(xpOf(e));
@@ -16576,11 +16593,12 @@ const KIND_RAMP = { blaze: 'fire', wave: 'holy', hymn: 'fire', crescent: 'holy',
 function pfxSkill(f) {
   if (f.t < 0) return;
   const R = f.ramp && FXR[f.ramp] ? f.ramp : RITE_FX_P[pskin()] && f.kind !== 'blaze' ? riteRamp() : KIND_RAMP[f.kind] || 'gold'; // round 126: a premium skin's colour
+  if (f.kind === 'crescent' && !f.pq) { f.pq = 1; for (const [d, w] of [[0.7, 0], [2.5, 1]]) addPfx({ kind: 'edge', x: f.x, y: f.y, a: f.a + d * f.dir, arc: 1.15, r: f.r * (w ? 0.94 : 1), max: f.max + 0.04 + w * 0.05, ramp: 'holy', dir: f.dir, th: 12 }); } // round 267
   if (f.kind === 'nova' && !f.pq) { f.pq = 1; for (let k = 0; k < 3; k++) addPfx({ kind: 'edge', x: f.x, y: f.y - 4, a: k * 2.09 + f.x % 6, arc: 1.02, r: f.r * 0.92, max: 0.36, ramp: R, dir: 1, th: 9 }); addPfx({ kind: 'quake', x: f.x, y: f.y, r: f.r * 1.1, max: 0.45, ramp: R, ground: true }); pfxHit(f.x, f.y - 10, true, R); if (f.r > 60) pfxCrack(f.x, f.y, 5, R); }
-  if (f.kind === 'pillar' && f.hit && !f.pq) { f.pq = 1; if (f.rite !== 'hammer') addPfx({ kind: 'beam', x: f.x, y: f.y, max: 0.32, ramp: 'gold' }); pfxHit(f.x, f.y - 10, false, 'gold'); addPfx({ kind: 'quake', x: f.x, y: f.y, r: 44, max: 0.35, ramp: 'gold', ground: true }); pfxCrack(f.x, f.y, 4, 'gold'); }
+  if (f.kind === 'pillar' && f.hit && !f.pq) { f.pq = 1; if (f.rite === 'hammer') { for (let k = 0; k < 3; k++) addPfx({ kind: 'edge', x: f.x, y: f.y - 4, a: k * 2.09 + f.x % 6, arc: 0.95, r: 34, max: 0.28, ramp: 'iron', dir: 1, th: 8 }); addPfx({ kind: 'glass', x: f.x, y: f.y - 6, r: 30, max: 0.3, ramp: 'iron' }); addPfx({ kind: 'quake', x: f.x, y: f.y, r: 44, max: 0.35, ramp: 'iron', ground: true }); pfxCrack(f.x, f.y, 5, 'iron'); }
+  else { addPfx({ kind: 'beam', x: f.x, y: f.y, max: 0.32, ramp: 'gold' }); pfxHit(f.x, f.y - 10, false, 'gold'); addPfx({ kind: 'quake', x: f.x, y: f.y, r: 44, max: 0.35, ramp: 'gold', ground: true }); pfxCrack(f.x, f.y, 4, 'gold'); } }
   if ((f.kind === 'brand' || f.kind === 'choir') && f.hit && !f.pq) { f.pq = 1; addPfx({ kind: 'quake', x: f.x, y: f.y, r: f.kind === 'choir' ? f.r : 70, max: 0.45, ramp: R, ground: true }); pfxHit(f.x, f.y - 8, true, R); pfxCrack(f.x, f.y, 6, R); if (f.kind === 'brand') { addPfx({ kind: 'xcut', x: f.x, y: f.y - 2, a: 0.785, r: 46, max: 0.5, ramp: R, th: 8 }); addPfx({ kind: 'beam', x: f.x, y: f.y, max: 0.4, ramp: R }); addPfx({ kind: 'flames', x: f.x, y: f.y, r: 38, max: 0.7, ramp: 'fire' }); } }
   if (f.kind === 'blaze' && !f.pq) { f.pq = 1; addPfx({ kind: 'flames', x: f.x, y: f.y, r: f.r, max: Math.max(0.5, f.max), ramp: 'fire' }); addPfx({ kind: 'quake', x: f.x, y: f.y, r: f.r, max: 0.4, ramp: 'fire', ground: true }); }
-  if (f.kind === 'crescent' && !f.pq) { f.pq = 1; addPfx({ kind: 'smear', x: f.x, y: f.y, a: f.dir > 0 ? 0 : Math.PI, arc: 1.7, r: f.r * 0.8, max: 0.3, ramp: 'holy' }); }
   // Waves and rolling fire throw spray along their front.
   if (f.kind === 'wave' || f.kind === 'hymn') {
     if ((f.pw = (f.pw || 0) - 1) <= 0 && f.t < f.max) { f.pw = LOWFX ? 6 : 3; const d = (f.kind === 'wave' ? 160 : f.L) * Math.min(1, f.t / f.max), x = f.x + Math.cos(f.a) * d, y = f.y + Math.sin(f.a) * d * 0.8; pfxHit(x + rand(-10, 10), y + rand(-8, 4), false, R, true); }
@@ -16768,7 +16786,7 @@ const VSETS = {
   habit: { name: "ODILE'S HABIT", piece: "ODILE'S", hero: 'saint', starter: true, slots: GEAR_SLOTS, bonus: [[2, '+10% DAMAGE.'], [4, '+1 DASH CHARGE, +15% DAMAGE.']] },
   nails: { name: 'THE HUNDRED NAILS', piece: 'NAILBEARER\'S', slots: ['hood', 'gloves', 'girdle', 'rosary', 'seal', 'greaves'], skin: true, bonus: [[2, 'BOLTS PIERCE ONE MORE FOE AND SPLIT AT THE LAST.'], [4, `+${fourOf('nails')}% DAMAGE (+${SETK.four6}% AT 6 PIECES). HITS ADD NAIL STACKS (50 MAX): EACH GIVES 1% LESS DAMAGE TAKEN, +${Math.round(SETK.nail4 * 100)}% BOLT DAMAGE.`], [6, `BOLTS DEAL +${Math.round(SETK.nail * 100)}% PER NAIL STACK (INSTEAD OF ${Math.round(SETK.nail4 * 100)}%).`]] },
   stride: { name: "THE PENITENT'S STRIDE", piece: "PENITENT'S", slots: ['mantle', 'gloves', 'girdle', 'relic', 'seal', 'greaves'], skin: true, bonus: [[2, '+1 DASH CHARGE. DASHES LEAVE HOLY FIRE.'], [4, `+${fourOf('stride')}% DAMAGE (+${SETK.four6}% AT 6 PIECES). X${SETK.stride4} FOR ${SETK.strideT4} S AFTER A DASH. PERFECT DODGES REFILL DASHES, AND FOR 2 S YOU TAKE ${SETK.strideGuard}% LESS DAMAGE.`], [6, `FOR ${SETK.strideT} S AFTER A DASH, BOLTS, NOVA AND FIRE DEAL X${SETK.stride}. EVERY DASH RELEASES A NOVA.`]] },
-  font: { name: 'THE DROWNED FONT', piece: 'FONT-KEEPER\'S', slots: ['hood', 'mantle', 'girdle', 'rosary', 'relic', 'greaves'], skin: true, bonus: [[2, 'HOLY WATER POOLS ARE 30% WIDER AND SLOW MORE.'], [4, `+${fourOf('font')}% DAMAGE (+${SETK.four6}% AT 6 PIECES). POOLS DEAL X${SETK.font4}, SPREAD, DRAW FOES IN AND TAKE ${SETK.fontHp}% OF THEIR HEALTH PER SECOND. WITH 2 PIECES OF THE LAST CONFESSOR, THEY BIND. IN YOUR OWN POOL: 40% LESS DAMAGE TAKEN, DOUBLE ZEAL.`], [6, `POOLS SPREAD WIDER, DRAW TWICE AS HARD AND TAKE ${SETK.fontHp6}% PER SECOND. KILLS IN THEM SHORTEN HOLY WATER'S COOLDOWN.`]] },
+  font: { name: 'THE DROWNED FONT', piece: 'FONT-KEEPER\'S', slots: ['hood', 'mantle', 'girdle', 'rosary', 'relic', 'greaves'], skin: true, bonus: [[2, 'HOLY WATER POOLS ARE 30% WIDER AND SLOW MORE.'], [4, `+${fourOf('font')}% DAMAGE (+${SETK.four6}% AT 6 PIECES). POOLS DEAL X${SETK.font4}, SPREAD, DRAW FOES IN AND TAKE ${SETK.fontHp}% OF THEIR HEALTH PER SECOND. WITH 2 PIECES OF THE LAST CONFESSOR, THEY BIND. IN YOUR OWN POOL: 40% LESS DAMAGE TAKEN, DOUBLE ZEAL.`], [6, `POOLS SPREAD WIDER, DRAW TWICE AS HARD AND TAKE ${SETK.fontHp6}% PER SECOND. KILLS IN THEM SHORTEN HOLY WATER'S COOLDOWN BY ${SETK.fontCd} S.`]] },
   confessor: { name: 'THE LAST CONFESSOR', piece: 'CONFESSOR\'S', slots: ['hood', 'mantle', 'gloves', 'rosary', 'seal', 'relic'], skin: true, bonus: [[2, `CHAINS BIND 3 MORE. EVERY ${SETK.bindEvery2}TH HIT BINDS FOR 1 S. BOUND FOES TAKE ${Math.round((SETK.bound - 1) * 100)}% MORE.`], [4, `+${fourOf('confessor')}% DAMAGE (+${SETK.four6}% AT 6 PIECES). EVERY ${SETK.bindEvery}TH HIT BINDS FOR 1 S. BOUND FOES TAKE ${Math.round((SETK.bound4 - 1) * 100)}% MORE AND BURST ON DEATH. EACH ONE CUTS DAMAGE TAKEN 8% (MAX 40%).`], [6, `BOUND FOES TAKE X${SETK.bound6} DAMAGE. THE CHAIN ENDS IN A X${SETK.crush} CRUSH.`]] },
   choir: { name: 'THE BURNING CHOIR', piece: 'CHORISTER\'S', slots: ['hood', 'mantle', 'gloves', 'girdle', 'rosary', 'greaves'], skin: true, bonus: [[2, 'ZEAL FADES HALF AS FAST. CRITS GIVE ZEAL.'], [4, `+${fourOf('choir')}% DAMAGE (+${SETK.four6}% AT 6 PIECES). IN RECKONING: X${SETK.choir4} DAMAGE, KILLS HEAL 2%, NOTHING ROOTS OR SLOWS YOU, AND FOES NEAR YOU BURN FOR ${SETK.choirHp}% OF THEIR HEALTH PER SECOND.`], [6, `RECKONING LASTS WHILE ZEAL REMAINS${SETK.choir !== SETK.choir4 ? ` (ITS DAMAGE BECOMES X${SETK.choir})` : ''}. OVER ${SETK.choirGrow} S IT GROWS TO +${SETK.choirLoud}% DAMAGE, ITS FIRE TO TWICE THE REACH AND ${SETK.choirTop}%. EACH FOE IN IT HEALS YOU ${SETK.choirMend}% PER SECOND, UP TO ${SETK.choirMendMax}%.`]] },
   // Round 72: each class has its own five sets and its own starter set; a set drops only for its class.
@@ -17584,7 +17602,7 @@ function drawFloatBow() {
   const i = ((Math.round(xb.ang / (Math.PI / 8)) % 16) + 16) % 16;
   const x = xb.x - Math.cos(xb.ang) * xb.recoil * 5, y = xb.y - Math.sin(xb.ang) * xb.recoil * 5;
   // A soft shadow on the floor far below.
-  ctx.fillStyle = 'rgba(11,7,16,0.25)'; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(player.y + 4), 7, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+  pxOval(Math.round(x), Math.round(player.y + 4), 7, 2.5, 'rgba(11,7,16,0.25)');
   const an = wskin() && SPR.weapon.anims[`xbow_${wskin()}`] ? `xbow_${wskin()}` : 'xbow'; sprC('weapon', an, i, x, y); if (xb.flash > 0.75) sprC('weapon', an, i, x, y, { white: true, alpha: 0.35 }); // round 194: a wash on a shot, not a white shape
 }
 // Round 164: the crossbow behind a prop or foe. Round 165: a pale 1 px outline cut out around the bow (on one reused canvas,
@@ -17592,11 +17610,11 @@ function drawFloatBow() {
 let GHOST_C = null;
 function crowdGhost() {
   const p = player, c = p.cast; let n = 0; for (const e of enemies) if (!e.dead && e.y > p.y + 1 && e.y < p.y + 46 && Math.abs(e.x - p.x) < 20 && !(e.spawnDelay > 0)) n += e.boss ? 2 : 1;
-  p.hidK = (p.hidK || 0) + (Math.min(1, n * 0.5) - (p.hidK || 0)) * 0.18; if (p.hidK < 0.06 || !c || !got(c[0])) return;
+  p.hidK = (p.hidK || 0) + (Math.min(1, n * 0.8) - (p.hidK || 0)) * 0.18; if (p.hidK < 0.06 || !c || !got(c[0])) return;
   const f = frameOf(c[0], c[1], c[2]), ax = f.ax ?? SPR[c[0]].anchorX ?? f.w >> 1, ay = f.ay ?? SPR[c[0]].anchorY ?? f.h - 1, w = f.w + 4, h = f.h + 4; if (!SAINT_C) SAINT_C = document.createElement('canvas');
   if (SAINT_C.width < w || SAINT_C.height < h) { SAINT_C.width = Math.max(SAINT_C.width, w); SAINT_C.height = Math.max(SAINT_C.height, h); } const g = SAINT_C.getContext('2d'), W1 = whiteOf(c[0]); g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h);
   if (W1) { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(W1, f.x, f.y, f.w, f.h, 2 + dx, 2 + dy, f.w, f.h); g.globalCompositeOperation = 'destination-out'; g.drawImage(IMG[c[0]], f.x, f.y, f.w, f.h, 2, 2, f.w, f.h); g.globalCompositeOperation = 'source-over'; }
-  ctx.save(); ctx.translate(Math.round(p.x + (c[5] || 0)), Math.round(p.y)); if (c[3]) ctx.scale(-1, 1); ctx.globalAlpha = p.hidK * 0.78; ctx.drawImage(IMG[c[0]], f.x, f.y, f.w, f.h, -ax, -ay, f.w, f.h); ctx.globalAlpha = p.hidK * 0.9; ctx.drawImage(SAINT_C, 0, 0, w, h, -ax - 2, -ay - 2, w, h); ctx.restore();
+  ctx.save(); ctx.translate(Math.round(p.x + (c[5] || 0)), Math.round(p.y)); if (c[3]) ctx.scale(-1, 1); ctx.globalAlpha = p.hidK * 0.92; ctx.drawImage(IMG[c[0]], f.x, f.y, f.w, f.h, -ax, -ay, f.w, f.h); ctx.globalAlpha = p.hidK * 0.9; ctx.drawImage(SAINT_C, 0, 0, w, h, -ax - 2, -ay - 2, w, h); ctx.restore();
 }
 let SAINT_C = null;
 function drawFloatBowGhost() {
@@ -17784,7 +17802,7 @@ function vdaggerTick(V) {
 const vdAnim = () => { const k = pskin() || (G && G.skin); return k && SPR.fx.anims[`vdagger_${k}`] ? `vdagger_${k}` : 'vdagger'; };
 function drawVDagger(d, i) {
   const V = player.vd;
-  if (d.z < 44) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(d.x, d.y, 4, 1.6, 0, 0, Math.PI * 2); ctx.fill(); }
+  if (d.z < 44) { pxOval(d.x, d.y, 4, 1.6, 'rgba(0,0,0,0.25)'); }
   const A = vdAnim(), fr = (a) => ((Math.round(a / (Math.PI * 2) * 16) % 16) + 16) % 16;
   // In the storm, faint copies whirl round the circle the other way: the blade storm.
   if (V.st === 'storm' && i === 0 && !LOWFX) { ctx.globalAlpha = 0.5; for (let k = 0; k < 4; k++) { const a = -V.t * 11 + k * Math.PI / 2, R = 30 + (k % 2) * 8; sprC('fx', A, fr(a - Math.PI / 2), Math.round(V.cx + Math.cos(a) * R), Math.round(V.cy + Math.sin(a) * R * 0.55 - 12)); } ctx.globalAlpha = 1; }
@@ -19449,7 +19467,8 @@ function updatePets(dt) {
   { const ps = pskin(); if (ps && p.hp > 0 && (p.auraT = (p.auraT || 0) - dt) <= 0) { p.auraT = LOWFX ? 0.5 : (p.auraK ?? 1) < 0.7 ? 0.6 : 0.16; // round 117: motes rise through a premium skin's aura
       const [R, hi, wd, up, grav, life] = SKIN_MOTE[ps]; vemit(p.x + rand(-wd, wd), p.y - hi - rand(-6, 8), { n: 1, ramp: R[Math.floor(Math.random() * R.length)], sp: 6, up: rand(up * 0.6, up * 1.2), grav, life, size: 2, glow: 4 }); } }
   if (id) {
-    const tx = p.x - p.face * 20, ty = p.y + 5; if (!PETF.on || Math.hypot(tx - PETF.x, ty - PETF.y) > 160) { PETF.x = tx; PETF.y = ty; PETF.on = true; }
+    let far = 31 + (pskin() ? 11 : 0) + (isSmith() || isSling() ? 8 : 0); while (far > 14 && solidAtPx(p.x - p.face * (far + 8), p.y + 7)) far -= 6; // round 267: clear of wings, sword and lantern box, never inside a wall
+    const tx = p.x - p.face * far, ty = p.y + 7; if (!PETF.on || Math.hypot(tx - PETF.x, ty - PETF.y) > 160) { PETF.x = tx; PETF.y = ty; PETF.on = true; }
     const d = Math.hypot(tx - PETF.x, ty - PETF.y), was = PETF.moving; let v = 0; PETF.moving = d > (was ? 3 : 7); PETF.t = PETF.moving ? 0 : PETF.t + dt; // round 220: t is how long it has stood
     if (PETF.moving) { v = Math.min(d / Math.max(dt, 0.001), 50 + d * 3); PETF.x += (tx - PETF.x) / d * v * dt; PETF.y += (ty - PETF.y) / d * v * dt; PETF.face = tx > PETF.x ? 1 : -1; } else PETF.face = p.face;
     // Round 220: a bird that has caught up comes down and stands; air is how high it still is.
@@ -19586,7 +19605,7 @@ function renderBagPets(L) {
   text(fitText(heroText(P.name), C.w - 70), C.x + 7, y, R.col, { bold: true }); text(lv ? `LEVEL ${lv}` : R.name, C.x + C.w - 7, y + 1, lv ? PAL.gold1 : PAL.stone1, { ...small, align: 'right' }); y += 13; if (P.rule) line(petRule(P), PAL.gold0); line(petLine(P), PAL.cloth0);
   const q = pairOf(P.id), o = PET_BY[q.a === P.id ? q.b : q.a], on = pet(q.a) && pet(q.b); const t0 = `WITH THE ${heroText(o.name)}: ${statsTxt(q.s)}`, fits = y + wrapW(t0, C.w - 14, true).length * 10 - 1 <= bot; if (!fits && y + 9 > bot) game.petCut = P.id; line(fits ? t0 : `ITS PAIR: THE ${heroText(o.name)}.`, on ? PAL.flame1 : PAL.stone1);
   if (lv && lv < PET_MAX && y + 9 <= bot) { const D = petD(P.id); text(`${Math.floor(D.x).toLocaleString('en-US')} OF ${PET_KILLS[lv - 1].toLocaleString('en-US')} KILLS TO LEVEL ${lv + 1}`, C.x + 7, y, PAL.stone2, small); }
-  if (lv) { invButton(Q.btnA, eq ? (petShown() === P.id ? 'WALKS WITH YOU' : 'WALK WITH ME') : 'SHOP', PAL.stone4, !eq || petShown() !== P.id); invButton(Q.btnB, eq ? 'UNEQUIP' : 'EQUIP', eq ? PAL.stone4 : PAL.gold3, true); } else { invButton(Q.btnA, 'WHERE TO FIND', PAL.stone4, true); invButton(Q.btnB, 'SHOP', PAL.crimson3, true); }
+  if (lv) { invButton(Q.btnA, eq ? (petShown() === P.id ? 'WALKS WITH YOU' : 'WALK WITH ME') : 'SHOP', PAL.stone4, !eq || petShown() !== P.id); invButton(Q.btnB, eq ? 'UNEQUIP' : 'EQUIP', eq ? PAL.stone4 : PAL.gold3, true); } else { invButton(Q.btnA, 'WHERE TO FIND', PAL.stone4, true); invButton(Q.btnB, 'SHOP', PAL.gold3, true); }
 }
 const petReset = (id) => 2000 * petSteps(id).length;
 function bagPetsTap(L, x, y) {
@@ -19651,7 +19670,9 @@ function renderStore() {
   // The card: the pet as it will look with one more copy, what it does then, and its price.
   inset(C.x, C.y, C.w, C.h); const P = list[S.sel]; if (!P) return;
   const lv = petLv(P.id), full = lv >= PET_MAX, to = Math.min(PET_MAX, lv + 1), R = PET_RAR[P.r], S0 = { x: C.x, y: C.y + 1, w: C.w, h: Math.max(P.id === 'hart' ? 92 : 74, Math.min(108, Math.round(C.h * 0.42))) }, px = Math.round(S0.x + S0.w / 2);
-  dollAlcove(S0.x, S0.y, S0.w, S0.h); ctx.save(); ctx.beginPath(); ctx.rect(S0.x + 1, S0.y + 1, S0.w - 2, S0.h - 2); ctx.clip(); glowRGB(px, S0.y + S0.h / 2, 60, R.rgb, 0.2); petPose(P.id, game.real, px, S0.y + S0.h - (P.id === 'hart' ? 4 : 8), 2, to); ctx.restore();
+  dollAlcove(S0.x, S0.y, S0.w, S0.h); ctx.save(); ctx.beginPath(); ctx.rect(S0.x + 1, S0.y + 1, S0.w - 2, S0.h - 2); ctx.clip(); glowRGB(px, S0.y + S0.h / 2, 60, R.rgb, 0.2); petPose(P.id, game.real, px - (to < PET_MAX ? 16 : 0), S0.y + S0.h - (P.id === 'hart' ? 4 : 8), 2, to);
+  if (to < PET_MAX) { const x = px + Math.min(44, S0.w / 2 - 22); petPose(P.id, game.real + 1.3, x, S0.y + S0.h - (P.id === 'hart' ? 4 : 8), 1, PET_MAX); text(`LEVEL ${PET_MAX}`, x, S0.y + 6, PAL.stone2, { align: 'center', small: true }); } // round 267: what it will wear one day
+  ctx.restore();
   let y = S0.y + S0.h + 5; const bot = L.btnA.y - 2, line = (s, c) => { for (const l of wrapW(s, C.w - 16, true)) { if (y + 9 > bot) return; text(l, C.x + 8, y, c, small); y += 10; } }, s0 = full ? `LEVEL ${lv}` : lv ? `LEVEL ${lv} TO ${to}` : 'LEVEL 1';
   text(fitText(heroText(P.name), C.w - 24 - textW(s0, 1, true)), C.x + 8, y, R.col, { bold: true }); text(s0, C.x + C.w - 8, y + 1, PAL.gold1, { ...small, align: 'right' }); y += 13;
   if (P.rule) line(petRule(P, to), PAL.gold0); line(petUpLine(P, lv, to), PAL.cloth0); if (!full) line(lv ? 'A COPY GIVES A LEVEL AND A RING STEP.' : 'SHARED BY ALL YOUR CHARACTERS.', PAL.stone1);
@@ -22006,14 +22027,14 @@ function glowSprite(rgb, r) {
 }
 let GLOW_TO = null, LITE = false, LOWFX = false; // LOWFX: settings "effects: low" skips the soft glow layer
 const glowLayer = document.createElement('canvas'), gctx = glowLayer.getContext('2d');
-// Round 253: under a heap of light the Saint is still to be seen: the light thins out over the body, and the figure is laid over what is left of it.
+// Round 253 (round 267: much sooner, dark cloth paled in any light): under a heap of light the Saint is still to be seen: the light thins out over the body, and the figure is laid over what is left of it.
 function litSaint(cx, cy) {
-  const p = player; LIT.x = p.x; LIT.y = p.y - 26; const want = game.scene === 'wound' && !p.dead && p.cast ? Math.max(0, Math.min(1, (LIT.v - 1.1) / 1.6)) : 0; LIT.k += (want - LIT.k) * 0.25; if (LIT.k < 0.04 || LOWFX) return;
+  const p = player; LIT.x = p.x; LIT.y = p.y - 26; const want = game.scene === 'wound' && !p.dead && p.cast ? Math.max(0, Math.min(1, (LIT.v - 0.35) / 0.9)) : 0; LIT.k += (want - LIT.k) * 0.25; if (LIT.k < 0.04 || LOWFX) return;
   gctx.globalCompositeOperation = 'destination-out'; gctx.setTransform(0.5, 0, 0, 0.5, -cx * 0.5, -cy * 0.5); gctx.globalAlpha = LIT.k * 0.75; gctx.drawImage(glowSprite('0,0,0', 32), p.x - 26, p.y - 62, 52, 72); gctx.globalAlpha = 1;
 }
 function saintOverLight(cx, cy) {
   const p = player, c = p.cast; if (LIT.k < 0.04 || !c || p.dead || game.scene !== 'wound') return;
-  ctx.save(); ctx.translate(-cx, -cy); spr(c[0], c[1], c[2], p.x + (c[5] || 0), p.y, { flip: c[3], alpha: Math.min(0.85, LIT.k * 0.9) }); ctx.restore(); ctx.globalAlpha = 1;
+  ctx.save(); ctx.translate(-cx, -cy); spr(c[0], c[1], c[2], p.x + (c[5] || 0), p.y, { flip: c[3], alpha: Math.min(0.94, LIT.k * 0.95) }); ctx.restore(); ctx.globalAlpha = 1;
 }
 // Round 191: glow() with the colour as 'r,g,b' and the alpha apart, for callers whose alpha changes every frame.
 // Round 198: every glow of the glow layer comes from one sheet (a cell a colour with the same soft disc in three sizes),
@@ -22187,10 +22208,10 @@ function render() {
   for (const f of falls) if (f.wd && f.soul) drawFall(f); // round 162: a Warden's remains are part of the floor once it has died
   mark('ground');
   for (const e of enemies) {
-    if (e.arr && e.arr.on && e.arr.kind === 'drop') { const u = Math.min(1, e.arr.c / (e.arr.wait + 0.24)), q = (e.r || 8) * (0.5 + 1.1 * u); ctx.fillStyle = `rgba(11,7,16,${0.15 + 0.45 * u})`; ctx.beginPath(); ctx.ellipse(e.x, e.y, q * 1.3, q * 0.55, 0, 0, Math.PI * 2); ctx.fill(); } // round 196: its shadow grows on the floor before it lands
+    if (e.arr && e.arr.on && e.arr.kind === 'drop') { const u = Math.min(1, e.arr.c / (e.arr.wait + 0.24)), q = (e.r || 8) * (0.5 + 1.1 * u); pxOval(e.x, e.y, q * 1.3, q * 0.55, `rgba(11,7,16,${0.15 + 0.45 * u})`); } // round 196: its shadow grows on the floor before it lands
     if (e.spawnDelay > 0) continue;
     if (e.state === 'spawn') {
-      if (e.arr && e.arr.kind !== 'mound') {} else if (e.elite) { const k = Math.min(1, e.t / 1.1), col = e.tier === 'elite' ? '255,209,85' : '90,176,255'; ctx.strokeStyle = `rgba(${col},${0.8})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x, e.y, 6 + 16 * k, 4 + 10 * k, 0, 0, Math.PI * 2); ctx.stroke(); }
+      if (e.arr && e.arr.kind !== 'mound') {} else if (e.elite) { const k = Math.min(1, e.t / 1.1), col = e.tier === 'elite' ? '255,209,85' : '90,176,255'; pxArc(e.x, e.y + 1, 6 + 16 * k, 4 + 10 * k, '14,10,20', { th: 3 }); pxArc(e.x, e.y, 6 + 16 * k, 4 + 10 * k, col, { th: 2 }); pxArc(e.x, e.y, 4 + 12 * k, 2 + 7 * k, col, { dash: 3, off: game.real * 20 }); }
       else spr('fx', 'mound', Math.min(2, Math.floor(e.t / 0.24)), e.x, e.y + 3);
     } else if (e.under && !e.last) spr('fx', 'mound', 1 + (Math.floor(game.real * 8) % 2), e.x, e.y + 3);
   }
@@ -22330,7 +22351,7 @@ function render() {
     for (const r of room.rooms) if (r.shrine && !r.shrine.used) glowRGB(r.shrine.x, r.shrine.y - 26, 26, SHRINES[r.shrine.shrineKind].rgb, 0.4);
   }
   drawAbilitiesGlow();
-  drawFloatBowGlow(); drawSwingGlow(); drawVDaggerGlow(); drawPfxGlow(); if (game.scene === 'town') drawTapers(cx, cy, true); drawRelicGlow(); gemRing(false, true); candleRing(false, true);
+  drawFloatBowGlow(); drawSwingGlow(); drawVDaggerGlow(); drawPfxGlow(); if (PETF.on && petShown() && player.hp > 0 && petLv(petShown()) >= PET_MAX && got('pets3')) glowRGB(PETF.x, PETF.y - 14, 26, PET_RAR[PET_BY[petShown()].r].rgb, 0.2); if (game.scene === 'town') drawTapers(cx, cy, true); drawRelicGlow(); gemRing(false, true); candleRing(false, true);
   if (game.scene === 'wound') { drawSkillsGlow(); drawGlassGlow(); if (isSmith()) safe('smithGlow', drawSmithGlow); if (isSling()) safe('slingGlow', drawSlingGlow); }
   glowVparts();
   const BF = boltFx(), shardGl = pskin() ? FXR[shardRamp()][2] : null;
@@ -22651,7 +22672,7 @@ function renderLight(cx, cy) {
 
 // One reliquary shard: a soft shadow on the floor, the turning crystal above it (lit with fire during Ember Relic).
 function drawShard(s, i) {
-  if (s.z < 40) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 4, 1.6, 0, 0, Math.PI * 2); ctx.fill(); }
+  if (s.z < 40) { pxOval(s.x, s.y, 4, 1.6, 'rgba(0,0,0,0.25)'); }
   const ward = (player.swardT || 0) > game.time && !s.up, ember = (player.emberRelicT || 0) > game.time;
   // Round 263: what a rite does to the shards shows on the shards: a cut hanging in the air behind each while they ward her, a flame on each while they burn,
   // and those called for a time fall into the ring on a line of light.
@@ -23003,7 +23024,7 @@ function drawEnemy(e) {
   // A hit shows as a white wash over the sprite, not a solid white shape (round 61), so crowds stay readable.
   draw({ alpha: e.illusion ? 0.6 : 1, tint: e.frozen ? stoneKey(sh) : e.umbra ? tintKey(sh, '9,7,16') : null }); if (e.flash > 0) draw({ white: true, alpha: e.boss ? 0.06 : (e.flashK ?? 0.4) * Math.min(1, e.flash / 0.04) });
   if (tele) draw({ white: true, alpha: e.boss ? 0.1 : 0.45 });
-  if (e.ward > 0) { ctx.strokeStyle = `rgba(216,247,255,${0.6 + 0.3 * Math.sin(game.real * 12)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y - e.hy, e.hr + 6, e.hy + 6, 0, 0, Math.PI * 2); ctx.stroke(); }
+  if (e.ward > 0) { for (const [q, c, sp] of [[7, '14,10,20', 0], [6, FXR.holy[1], 0], [6, FXR.holy[0], 1]]) pxArc(x, y - e.hy, e.hr + q, e.hy + q, c, sp ? { dash: 9, off: game.real * 34 } : { full: q === 7 ? 1 : 0.86 }); } // round 267: a shell with a light running round it
   if (e.echo) echoArms(e);
   if (e.grudge) hunterScars(e);
   if (d.orbit) for (let n = 0; n < d.orbit.n; n++) { const a = e.orbA + n * Math.PI * 2 / d.orbit.n; sprC('fx', 'thurible', Math.floor(game.real * 6), e.x + Math.cos(a) * d.orbit.r, e.y - 10 + Math.sin(a) * d.orbit.r * 0.6); }
@@ -23108,20 +23129,26 @@ function drawChainLine(x0, y0, x1, y1) {
     ctx.drawImage(IMG.fx, f.x, f.y, f.w, f.h, -Math.floor(f.w / 2), -Math.floor(f.h / 2), f.w, f.h); ctx.restore();
   }
 }
+// Round 267: a pool of the Saint's: a ragged edge with a lit rim, two depths, and light moving in it (four pictures a size, kept).
+const POOL_PIC = new Map();
+function poolPic(R, r, k) {
+  r = Math.max(4, r); const v = isMelee() ? 1 : 0, key = `${R}|${r}|${k}|${v}`; let c = POOL_PIC.get(key); if (c) return c; if (POOL_PIC.size > 80) POOL_PIC.clear();
+  const ry = r * 0.6, w = r * 2 + 4, h = Math.ceil(ry * 2) + 4, ph = k * Math.PI / 2; c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), put = (x, y, n, a) => { g.globalAlpha = a; g.fillStyle = PAL[R + n]; g.fillRect(x, y, 1, 1); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = x - w / 2 + 0.5, Y = y - h / 2 + 0.5, U = X / r, V = Y / ry, d = Math.hypot(U, V); if (d > 1.02) continue; const a = Math.atan2(V, U), e = 0.965 + 0.022 * Math.sin(a * 5 + r) + 0.014 * Math.sin(a * 11 + 2) + 0.012 * Math.sin(a * 3 + ph), px = 1 / (r * (0.6 + 0.4 * Math.abs(Math.cos(a)))); if (d > e) continue;
+    if (d > e - px * 1.2) { put(x, y, V < 0 ? '1' : '2', 0.95); continue; } if (d > e - px * 3.2) { put(x, y, V < -0.1 ? '4' : '3', 0.72); continue; }
+    const q = v ? Math.sin(X * 0.16 + Math.sin(Y * 0.3 + ph) * 1.2) + Math.sin(Y * 0.33 - X * 0.07 + ph) : Math.abs(Math.sin(X * 0.17 + Math.sin(Y * 0.31 + ph) * 1.5) + Math.sin(Y * 0.36 - X * 0.09 + ph));
+    if (v ? q > 1.25 : q < 0.13 && d < e - 0.12) put(x, y, v ? '3' : '1', 0.62); else if (!v && q < 0.3) put(x, y, '3', 0.6); else put(x, y, '4', d < 0.62 ? 0.62 : 0.5); }
+  POOL_PIC.set(key, c); return c;
+}
 function drawAbilitiesGround() {
   const R = riteFx().pool;
   for (const pl of pools) {
     const fade = Math.min(1, (T.flask.time - pl.t) / 0.5), r = Math.max(1, pl.r * Math.min(1, pl.t / 0.15));
-    ctx.globalAlpha = 0.5 * fade; ctx.fillStyle = PAL[R + '4'];
-    ctx.beginPath(); ctx.ellipse(Math.round(pl.x), Math.round(pl.y), r, r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.45 * fade; ctx.fillStyle = PAL[R + '3'];
-    ctx.beginPath(); ctx.ellipse(Math.round(pl.x - 2), Math.round(pl.y - 1), r * 0.7, r * 0.4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.9 * fade; ctx.strokeStyle = PAL[R + '1']; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.ellipse(Math.round(pl.x), Math.round(pl.y), Math.max(0.5, r - 1), Math.max(0.5, r * 0.6 - 1), 0, 0, Math.PI * 2); ctx.stroke();
+    const q = poolPic(R, Math.round(pl.r / 2) * 2, Math.floor(game.real * 6 + pl.x) & 3), z = r / pl.r, w = Math.round(q.width * z), h = Math.round(q.height * z); ctx.globalAlpha = fade; ctx.drawImage(q, Math.round(pl.x - w / 2), Math.round(pl.y - h / 2), w, h);
     ctx.globalAlpha = fade; ctx.fillStyle = PAL[R + '0'];
     for (let i = 0; i < 6; i++) { const a = game.real * 1.3 + i * 1.7 + pl.x, k = (Math.sin(game.real * 3 + i) + 1) / 2 * 0.8; ctx.fillRect(Math.round(pl.x + Math.cos(a) * r * k), Math.round(pl.y + Math.sin(a) * r * 0.6 * k), 1, 1); }
     // Round 122: the Vesper's pools are venom: bubbles swell and pop across them.
-    if (isMelee()) { ctx.strokeStyle = PAL[R + '0']; ctx.lineWidth = 1.5; for (let i = 0; i < 5; i++) { const ph = (game.real * 1.6 + i * 0.37 + (pl.x % 7) * 0.13) % 1, a = i * 2.4 + pl.y, k = 0.25 + ((i * 0.31) % 0.6); ctx.globalAlpha = fade * (1 - ph); ctx.beginPath(); ctx.arc(Math.round(pl.x + Math.cos(a) * r * k), Math.round(pl.y + Math.sin(a) * r * 0.6 * k) - ph * 3, 1 + ph * 2.5, 0, Math.PI * 2); ctx.stroke(); } }
+    if (isMelee()) { for (let i = 0; i < 5; i++) { const ph = (game.real * 1.6 + i * 0.37 + (pl.x % 7) * 0.13) % 1, a = i * 2.4 + pl.y, k = 0.25 + ((i * 0.31) % 0.6); const bx = Math.round(pl.x + Math.cos(a) * r * k), by = Math.round(pl.y + Math.sin(a) * r * 0.6 * k - ph * 3), q = 1 + Math.floor(ph * 3); ctx.fillStyle = PAL[R + (ph < 0.85 ? '1' : '0')]; if (ph < 0.85) { ctx.fillRect(bx - q + 1, by - q, q * 2 - 1, 1); ctx.fillRect(bx - q + 1, by + q, q * 2 - 1, 1); ctx.fillRect(bx - q, by - q + 1, 1, q * 2 - 1); ctx.fillRect(bx + q, by - q + 1, 1, q * 2 - 1); ctx.fillStyle = PAL[R + '0']; ctx.fillRect(bx - q + 1, by - q + 1, 1, 1); } else for (const d of [-4, 0, 4]) ctx.fillRect(bx + d, by - 4 - (d ? 0 : 2), 1, 1); } }
     ctx.globalAlpha = 1;
   }
 }
@@ -23414,46 +23441,49 @@ const dial = (x, y, r0, r1, k, col, from = 0) => { const c = dialPic(r0, r1, dia
 function renderAim() {
   const A = aimOf(game.aim), kind = AIMABLE[riteOf(A.k).id], px = player.x, py = player.y, c = Math.cos(A.a), s0 = Math.sin(A.a);
   const pulse = 0.55 + Math.sin(game.real * 10) * 0.15, col = `rgba(255,244,176,${pulse})`, fill = 'rgba(255,244,176,0.14)';
-  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = fill; ctx.lineWidth = 2;
-  const line = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+  ctx.save(); ctx.fillStyle = fill; // round 267: outlines in hard pixels, a dark bed under them so that they show on pale floors
+  const L1 = '255,244,176', D1 = '14,10,20', back = () => { ctx.globalAlpha = 1; ctx.fillStyle = fill; }, line = (x0, y0, x1, y1, dash = 0) => { const h = Math.atan2(y1 - y0, x1 - x0), l = Math.hypot(x1 - x0, y1 - y0); hardLine(x0, y0 + 1, h, l, 2, D1, dash, 0, 0.45); hardLine(x0, y0, h, l, 2, L1, dash, 0, pulse + 0.25); back(); };
+  const oval = (x, y, rx, ry) => { pxOval(x, y, rx, ry, fill); pxArc(x, y + 1, rx, ry, D1, { th: 2, al: 0.4 }); pxArc(x, y, rx, ry, L1, { th: 2, dash: 10, off: game.real * 24 }); pxArc(x, y, rx, ry, '214,164,60'); back(); };
+  const poly = (...P) => { ctx.beginPath(); P.forEach(([x, y], n) => ctx[n ? 'lineTo' : 'moveTo'](x, y)); ctx.closePath(); ctx.fill(); P.forEach(([x, y], n) => { const [u, v] = P[(n + 1) % P.length]; line(x, y, u, v); }); };
+  const fanOut = (x, y, rx, ry, a0, a1, f = true) => { if (f) { ctx.beginPath(); ctx.moveTo(x, y); ctx.ellipse(x, y, rx, ry, 0, a0, a1); ctx.closePath(); ctx.fill(); } line(x, y, x + Math.cos(a0) * rx, y + Math.sin(a0) * ry); line(x, y, x + Math.cos(a1) * rx, y + Math.sin(a1) * ry); pxArc(x, y, rx, ry, L1, { a0, a1, th: 2 }); back(); };
   const head = (x, y, a) => { ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 8, y + Math.sin(a) * 8); ctx.lineTo(x + Math.cos(a + 2.5) * 8, y + Math.sin(a + 2.5) * 8); ctx.lineTo(x + Math.cos(a - 2.5) * 8, y + Math.sin(a - 2.5) * 8); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.fillStyle = fill; };
   const id = riteOf(A.k).id;
   if (kind === 'sling') { // where something lands, or the way it goes
     const at = { boxswap: [130, 60], skullburst: [150, 56], redseed: [150, 40], glassfall: [160, 165] }[id];
-    if (at) { const t = id === 'glassfall' ? { x: px + c * 60, y: py + s0 * 60 } : aimPoint(A, at[0]), r = at[1]; ctx.setLineDash([4, 4]); line(px, py - 10, t.x, t.y); ctx.setLineDash([]); ctx.beginPath(); ctx.ellipse(t.x, t.y, r, r * (id === 'glassfall' ? 0.62 : 0.8), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
-    else { const L = { vault: 90, seals: 104, palisade: 70, bonedust: 110, jawbone: 160 * (slSyn('jawbone') ? 1.25 : 1), glassfan: 190, brokenseal: 280 }[id] || 100, hw = { brokenseal: 32, jawbone: 24, glassfan: 10 }[id] || 12, ex = px + c * L, ey = py + s0 * L, nx = -s0 * hw, ny = c * hw; ctx.beginPath(); ctx.moveTo(px + nx, py + ny); ctx.lineTo(ex + nx, ey + ny); ctx.lineTo(ex - nx, ey - ny); ctx.lineTo(px - nx, py - ny); ctx.closePath(); ctx.fill(); ctx.stroke(); head(ex, ey, A.a); }
+    if (at) { const t = id === 'glassfall' ? { x: px + c * 60, y: py + s0 * 60 } : aimPoint(A, at[0]), r = at[1]; line(px, py - 10, t.x, t.y, 4); oval(t.x, t.y, r, r * (id === 'glassfall' ? 0.62 : 0.8)); }
+    else { const L = { vault: 90, seals: 104, palisade: 70, bonedust: 110, jawbone: 160 * (slSyn('jawbone') ? 1.25 : 1), glassfan: 190, brokenseal: 280 }[id] || 100, hw = { brokenseal: 32, jawbone: 24, glassfan: 10 }[id] || 12, ex = px + c * L, ey = py + s0 * L, nx = -s0 * hw, ny = c * hw; poly([px + nx, py + ny], [ex + nx, ey + ny], [ex - nx, ey - ny], [px - nx, py - ny]); head(ex, ey, A.a); }
   } else if (kind === 'smith') { // the leap's circle, or the lane a rite takes
-    if (id === 'dropham') { const t = aimPoint(A, 110), r = 80 * (smSyn(id) ? 1.25 : 1); ctx.setLineDash([4, 4]); line(px, py - 10, t.x, t.y); ctx.setLineDash([]); ctx.beginPath(); ctx.ellipse(t.x, t.y, r, r * 0.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
-    else { const L = { anvilrush: 170, redrush: 130, redhook: 184, lance: 200 * (smSyn('lance') ? 1.25 : 1), effigy: Math.max(40, 110 * A.f) }[id], hw = id === 'lance' || id === 'redhook' ? 9 : 18, ex = px + c * L, ey = py + s0 * L, nx = -s0 * hw, ny = c * hw; ctx.beginPath(); ctx.moveTo(px + nx, py + ny); ctx.lineTo(ex + nx, ey + ny); ctx.lineTo(ex - nx, ey - ny); ctx.lineTo(px - nx, py - ny); ctx.closePath(); ctx.fill(); ctx.stroke(); head(ex, ey, A.a); }
+    if (id === 'dropham') { const t = aimPoint(A, 110), r = 80 * (smSyn(id) ? 1.25 : 1); line(px, py - 10, t.x, t.y, 4); oval(t.x, t.y, r, r * 0.8); }
+    else { const L = { anvilrush: 170, redrush: 130, redhook: 184, lance: 200 * (smSyn('lance') ? 1.25 : 1), effigy: Math.max(40, 110 * A.f) }[id], hw = id === 'lance' || id === 'redhook' ? 9 : 18, ex = px + c * L, ey = py + s0 * L, nx = -s0 * hw, ny = c * hw; poly([px + nx, py + ny], [ex + nx, ey + ny], [ex - nx, ey - ny], [px - nx, py - ny]); head(ex, ey, A.a); }
   } else if (kind === 'zone') { // a Reckoning placed on the floor: the Font's pool, or where Judgement's pillars fall
     const t = aimPoint(A, 220), r = id === 'font' || id === 'deluge' || id === 'reliquaryfont' ? fontR() : AIM_ZONE;
-    ctx.setLineDash([4, 4]); line(px, py - 20, t.x, t.y);
-    ctx.beginPath(); ctx.ellipse(t.x, t.y, r, r * 0.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    line(px, py - 20, t.x, t.y, 4);
+    oval(t.x, t.y, r, r * 0.7);
   } else if (kind === 'point') {
     const t = aimPoint(A), r = id === 'brand' ? BRAND_R : T.flask.radius * (syn2('font') ? 1.3 : 1) * (G.powers.has('bigPools') ? 2 : 1);
-    ctx.setLineDash([4, 4]); line(px, py - 20, t.x, t.y); ctx.setLineDash([]);
-    ctx.beginPath(); ctx.ellipse(t.x, t.y, r, r * 0.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    line(px, py - 20, t.x, t.y, 4);
+    oval(t.x, t.y, r, r * 0.7);
   } else if (kind === 'wave') {
     // Matches castWave: 160 out, squashed 0.8 in depth, 34 wide each side.
     const L = id === 'hymn' ? HYMN_LEN * (1 + wound('riteHymn') * 0.3) : 160, hw = id === 'hymn' ? 26 : 34, ex = px + c * L, ey = py + s0 * L * 0.8, a2 = Math.atan2(ey - py, ex - px), nx = -Math.sin(a2) * hw, ny = Math.cos(a2) * hw;
-    ctx.beginPath(); ctx.moveTo(px + nx, py + ny); ctx.lineTo(ex + nx, ey + ny); ctx.lineTo(ex - nx, ey - ny); ctx.lineTo(px - nx, py - ny); ctx.closePath(); ctx.fill(); ctx.stroke(); head(ex, ey, a2);
+    poly([px + nx, py + ny], [ex + nx, ey + ny], [ex - nx, ey - ny], [px - nx, py - ny]); head(ex, ey, a2);
   } else if (kind === 'fan') {
     const n = (G.powers.has('bigStorm') ? 21 : 11) + wound('riteStorm') * 4, sp = G.powers.has('bigStorm') ? 0.07 : 0.11, half = (n - 1) / 2 * sp, L = Math.min(170, T.crossbow.range * 0.8), oy = py - 30;
-    ctx.beginPath(); ctx.moveTo(px, oy); ctx.arc(px, oy, L, A.a - half, A.a + half); ctx.closePath(); ctx.fill(); ctx.stroke();
+    fanOut(px, oy, L, L, A.a - half, A.a + half);
   } else if (kind === 'leap') {
     const L = T.dash.speed * T.dash.time * (id === 'charge' ? 1.7 : 1.9), ex = px + c * L, ey = py + s0 * L;
-    ctx.setLineDash([6, 4]); line(px, py, ex, ey); ctx.setLineDash([]);
-    ctx.beginPath(); ctx.ellipse(ex, ey, 12, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); head(ex, ey - 12, A.a);
+    line(px, py, ex, ey, 6);
+    oval(ex, ey, 12, 7); head(ex, ey - 12, A.a);
   } else if (kind === 'blow' || kind === 'nailfan') { // the Mendicant's blow lands just ahead (castMM1)
     const d = kind === 'blow' ? 34 : 30, r = (id === 'shackleblow' ? 64 : id === 'smite' ? 46 : 40) * (id !== 'nailburst' && G.powers.has('bigBlow') ? 1.5 : 1), bx = px + c * d, by = py + s0 * d;
-    ctx.beginPath(); ctx.ellipse(bx, by, r, r * 0.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); head(px + c * (d + r), py + s0 * (d + r) * 0.8, A.a);
-    if (kind === 'nailfan') { const n = 9 + (mSyn('nailburst') ? 4 : 0) + wound('riteNailburst') * 3, half = (n - 1) / 2 * 0.12, L = 150; ctx.beginPath(); ctx.moveTo(bx, by - 14); ctx.arc(bx, by - 14, L, A.a - half, A.a + half); ctx.closePath(); ctx.stroke(); }
+    oval(bx, by, r, r * 0.8); head(px + c * (d + r), py + s0 * (d + r) * 0.8, A.a);
+    if (kind === 'nailfan') { const n = 9 + (mSyn('nailburst') ? 4 : 0) + wound('riteNailburst') * 3, half = (n - 1) / 2 * 0.12, L = 150; fanOut(bx, by - 14, L, L, A.a - half, A.a + half, false); }
   } else if (kind === 'shear') { // round 240
-    const L = shearLen(); ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.ellipse(px, py - 8, L, L * 0.8, 0, A.a - GSHEAR.open, A.a + GSHEAR.open); ctx.closePath(); ctx.fill(); ctx.stroke(); line(px, py - 8, px + c * L, py - 8 + s0 * L * 0.8);
+    const L = shearLen(); fanOut(px, py - 8, L, L * 0.8, A.a - GSHEAR.open, A.a + GSHEAR.open); line(px, py - 8, px + c * L, py - 8 + s0 * L * 0.8);
   } else if (kind === 'chain') {
     const t = chainPick(A.a), L = T.chain.range;
-    ctx.setLineDash([4, 4]); line(px, py - 25, t ? t.x : px + c * L, t ? t.y - (t.hy || 16) : py - 25 + s0 * L); ctx.setLineDash([]);
-    if (t) { ctx.beginPath(); ctx.ellipse(t.x, t.y, (t.r || 10) + 6, ((t.r || 10) + 6) * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); }
+    line(px, py - 25, t ? t.x : px + c * L, t ? t.y - (t.hy || 16) : py - 25 + s0 * L, 4);
+    if (t) { oval(t.x, t.y, (t.r || 10) + 6, ((t.r || 10) + 6) * 0.6); }
   }
   ctx.restore();
 }
@@ -25598,7 +25628,7 @@ function updateSkills(dt) {
       f.hit = true; game.shake = Math.max(game.shake, 3); sfxAt('judge', f.x, f.y, { vol: 0.6, rate: 1.1, gap: 0.08 });
       for (const e of nearestFoes(f.x, f.y, 99, 24 * WS)) { hurtEnemy(e, f.dmg, rng() < 0.3, 0, 1, 40); if (f.stun && !e.boss) e.bound = Math.max(e.bound || 0, f.stun); }
       if (isAnch() && player.penRite === 'relicjudge') { const t = nearestFoes(f.x, f.y, 1, 30)[0]; if (t) for (const s of player.shards || []) fireShard(s, t, shardCount(), { quiet: true }); } // Judgement of Relics
-      playFx('fx', 'impact', f.x, f.y - 10, 22);
+      if (f.rite !== 'hammer') playFx('fx', 'impact', f.x, f.y - 10, 22);
     }
     if (f.kind === 'nova' && !f.fx) { f.fx = 1; const R = f.ramp || 'gold'; vemit(f.x, f.y - 4, { n: 22, ramp: R, sp: f.r * 3.2, up: 30, life: 0.45, drag: 3, size: 2, glow: 3 }); if (R === 'fire') vemit(f.x, f.y, { n: 8, ramp: 'fire', sp: 30, up: 60, life: 0.8, grav: -10, glow: 5 }); }
     if (f.kind === 'nova' && !f.done) { const r = f.r * Math.min(1, f.t / f.max); for (const e of enemies) if (!e.dead && !f.hits.has(e) && Math.hypot(e.x - f.x, (e.y - f.y) / 0.7) < r) { f.hits.add(e); const dx = e.x - f.x, dy = e.y - f.y, d = Math.hypot(dx, dy) || 1; hurtEnemy(e, f.dmg, false, dx / d, dy / d, f.still ? 0 : 120, { kind: 'nova' }); } } // round 139: f.still leaves foes where they stand (Aspersion)
@@ -25644,7 +25674,8 @@ function skillFxEmit(f, dt) {
   const R = fxRamp(riteFx().pool);
   if (f.kind === 'blaze' && !f.fx) { f.fx = 1; vemit(f.x, f.y, { n: 30, ramp: 'fire', sp: 260, up: 50, life: 0.5, drag: 3, glow: 6 }); }
   if (f.kind === 'blaze' && f.t < f.max * 0.7 && rng() < dt * 60) { const a = rng() * 6.3, rr = f.r * Math.min(1, 0.35 + f.t / f.max * 2.2); vemit(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr * 0.6, { n: 1, ramp: 'fire', sp: 10, up: 60, life: 0.6, grav: -15, glow: 5 }); }
-  if (f.kind === 'pillar') {
+  if (f.kind === 'pillar' && f.rite === 'hammer') { if (f.hit && !f.fx) { f.fx = 1; vemit(f.x, f.y - 2, { n: LITE ? 5 : 14, ramp: 'iron', sp: 130, up: 60, life: 0.4, grav: 260, size: 2, glow: 0 }); } } // round 267: steel, no burst of white light
+  else if (f.kind === 'pillar') {
     if (f.t > 0 && f.t < 0.22 && rng() < dt * 60) vemit(f.x + rand(-10, 10), f.y, { n: 1, ramp: 'gold', sp: 6, up: 90, life: 0.5, grav: -40, glow: 5 });
     if (f.hit && !f.fx) { f.fx = 1; vemit(f.x, f.y - 4, { n: 26, ramp: 'gold', sp: 110, up: 50, life: 0.5, drag: 3, glow: 7 }); vemit(f.x, f.y, { n: 10, ramp: 'gold', sp: 15, up: 140, life: 0.7, grav: -30, glow: 6 }); rings.push({ x: f.x, y: f.y, t: 0, max: 0.35, r: 30, color: '255,244,176', flat: true }); }
   }
@@ -25663,8 +25694,9 @@ function lightning(x0, y0, x1, y1, seed, a, rgb) {
   const nx = -(y1 - y0), ny = x1 - x0, nl = Math.hypot(nx, ny) || 1, pts = [[x0, y0]];
   for (let j = 1; j < 7; j++) { const t = j / 7, o = Math.sin(seed + j * 2.7 + game.real * 40) * 7 * Math.sin(t * Math.PI); pts.push([x0 + (x1 - x0) * t + nx / nl * o, y0 + (y1 - y0) * t + ny / nl * o]); }
   pts.push([x1, y1]);
-  const path = () => { ctx.beginPath(); pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y)); const [fx, fy] = pts[3]; ctx.moveTo(fx, fy); ctx.lineTo(fx + nx / nl * 10 + (x1 - x0) * 0.12, fy + ny / nl * 10 + (y1 - y0) * 0.12); };
-  for (const [lw, c, al] of [[6, rgb, 0.3], [3, rgb, 0.85], [1, '255,255,255', 1]]) { ctx.strokeStyle = `rgba(${c},${al * a})`; ctx.lineWidth = lw; path(); ctx.stroke(); }
+  const [fx, fy] = pts[3], S = []; for (let j = 1; j < pts.length; j++) S.push([pts[j - 1], pts[j]]); const F = [fx + nx / nl * 7 + (x1 - x0) * 0.07, fy + ny / nl * 7 + (y1 - y0) * 0.07]; S.push([[fx, fy], F], [F, [fx + nx / nl * 9 + (x1 - x0) * 0.16, fy + ny / nl * 9 + (y1 - y0) * 0.16]]);
+  if (a < 0.35 && Math.floor(game.real * 40) % 2) return; // round 267: hard pixels; it breaks up as it goes instead of fading
+  for (const [w, c, al] of [[5, rgb, 0.28], [3, rgb, 0.9], [1, '255,255,255', 1]]) S.forEach(([p, q], i) => { if (w > 1 && i > 6 && w > 3) return; hardLine(p[0], p[1], Math.atan2(q[1] - p[1], q[0] - p[0]), Math.hypot(q[0] - p[0], q[1] - p[1]) + 1, w, c, 0, 0, al * Math.min(1, a * 1.6)); });
 }
 // Flames drawn above the floor props and actors (round 42), so a bench or the
 // Saint never hides them.
@@ -25689,29 +25721,28 @@ function drawSkillsAir() {
 function drawSkillsGround() {
   for (const f of skillFx) {
     if (f.kind === 'brand' && !f.hit) { const k = Math.min(1, f.t / f.max), x = f.sx + (f.x - f.sx) * k, y = f.sy + (f.y - f.sy) * k - Math.sin(k * Math.PI) * 40; // a spinning red-hot brand (a ring with a cross) and the mark where it will land
-      ctx.strokeStyle = `rgba(255,122,31,${0.4 + 0.4 * k})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, BRAND_R * (1.2 - k * 0.2), BRAND_R * 0.6 * (1.2 - k * 0.2), 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(f.t * 14);
-      ctx.strokeStyle = PAL.outline; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.moveTo(0, -5); ctx.lineTo(0, 5); ctx.stroke();
-      ctx.strokeStyle = PAL.ember1; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.moveTo(0, -5); ctx.lineTo(0, 5); ctx.stroke();
-      ctx.fillStyle = PAL.gold0; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); }
+      const br = BRAND_R * (1.2 - k * 0.2); pxArc(f.x, f.y, br, br * 0.6, FXR.fire[3], { dash: 7, off: game.real * 40 }); pxArc(f.x, f.y, br * k, br * 0.6 * k, FXR.fire[2]);
+      const w = f.t * 14; for (const [th, c] of [[5, '14,10,20'], [3, FXR.fire[3]], [1, FXR.fire[1]]]) { pxArc(x, y, 6, 6, c, { th }); for (const q of [0, 1, 2, 3]) hardLine(x, y, w + q * Math.PI / 2, 6, th, c); } }
     if (f.kind === 'hymn' && f.t < f.max) { // a rolling wall of flame: a burning ring of tongues around a hot heart
       const d = f.L * Math.min(1, f.t / f.max), hx = f.x + Math.cos(f.a) * d, hy = f.y + Math.sin(f.a) * d * 0.8;
-      ctx.fillStyle = 'rgba(40,14,10,0.35)'; ctx.beginPath(); ctx.ellipse(hx, hy, 24, 12, 0, 0, Math.PI * 2); ctx.fill();
+      pxOval(hx, hy, 24, 12, 'rgba(40,14,10,0.35)');
     }
     if (f.kind === 'wave') { // a curling crest in the rite's colour
       const k = Math.min(1, f.t / f.max), d = 160 * k, wx = f.x + Math.cos(f.a) * d, wy = f.y + Math.sin(f.a) * d * 0.8, R = riteFx().pool;
-      ctx.globalAlpha = 1 - k * 0.6;
-      for (const [off, lw, c, sp] of [[-8, 9, PAL[R + '4'], 1.15], [-4, 7, PAL[R + '3'], 1.1], [0, 5, PAL[R + '1'], 1.05], [3, 2, PAL[R + '0'], 0.9]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(wx + Math.cos(f.a) * off, wy + Math.sin(f.a) * off, 34, 22, f.a, -sp, sp); ctx.stroke(); }
-      ctx.fillStyle = PAL.white || '#fff'; for (let q = -4; q <= 4; q++) { const b = f.a + q * 0.25, fx = wx + Math.cos(b) * 37 + Math.cos(f.a) * 2, fy = wy + Math.sin(b) * 24; ctx.fillRect(Math.round(fx), Math.round(fy - (q + 9 + Math.floor(game.real * 20)) % 3), 2, 2); }
+      // round 267: a crest in hard pixels: its shadow, the dark back, the body, the lit lip, and foam that leaps off the front
+      const T = game.real, cx0 = Math.cos(f.a), sy0 = Math.sin(f.a), up = Math.round(7 * Math.sin(Math.min(1, k * 1.15 + 0.12) * Math.PI)), full = k < 0.7 ? 1 : 1 - (k - 0.7) * 2.2, C = [0, 1, 2, 3, 4].map((n) => hexRgb(PAL[R + n]));
+      const crest = (off, th, c, sp, dy = 0, al = 1) => pxArc(wx + cx0 * off, wy + sy0 * off * 0.8 - dy, 34, 25, c, { a0: -sp, a1: sp, rot: f.a, th, taper: 0.86, full: th > 6 ? 1 : full, al });
+      pxOpen(); crest(-4, 8, '8,16,34', 1.1, -3, 0.35); crest(-5, 13, '10,18,40', 1.32, up - 1); crest(-5, 11, C[4], 1.3, up); crest(-2, 8, C[3], 1.22, up); crest(1, 5, C[2], 1.12, up + 1); crest(3, 3, C[1], 1.02, up + 2); crest(5, 1, C[0], 0.92, up + 2);
+      for (let q = -6; q <= 6; q++) { const b = q * 0.15, ex = Math.cos(b) * 38, ey = Math.sin(b) * 28, fx = wx + ex * cx0 - ey * sy0, fy = wy + ex * sy0 + ey * cx0 - up, u = (T * 5 + whash(q, 5, 267)) % 1, z = Math.sin(u * Math.PI) * 6; pxAdd(fx + cx0 * u * 7, fy - 2 - z, u < 0.6 ? 2 : 1, u < 0.6 ? 2 : 1, C[u < 0.5 ? 0 : 1]); if (q % 2) pxAdd(fx - cx0 * 15, fy + 4, 3, 1, C[2], 0.7); } pxClose();
       ctx.globalAlpha = 1;
     }
     if (f.kind === 'trail') { // a line of fire: a scorched strip and a row of flames that grow in, flicker and burn down
       const fade = Math.min(1, (f.max - f.t) / 0.7), grow = Math.min(1, f.t / 0.12), n = Math.max(2, Math.round(Math.hypot(f.x1 - f.x0, f.y1 - f.y0) / 7));
       ctx.fillStyle = `rgba(40,14,10,${0.4 * fade})`;
-      for (let k = 0; k <= n; k++) { const u = k / n; ctx.beginPath(); ctx.ellipse(Math.round(f.x0 + (f.x1 - f.x0) * u), Math.round(f.y0 + (f.y1 - f.y0) * u), 6, 3, 0, 0, Math.PI * 2); ctx.fill(); }
+      for (let k = 0; k <= n; k++) { const u = k / n; pxOval(f.x0 + (f.x1 - f.x0) * u, f.y0 + (f.y1 - f.y0) * u, 6, 3, `rgba(40,14,10,${0.4 * fade})`); }
     }
-    if (f.kind === 'pillar' && f.t < 0.3 && f.t > 0) { const k = f.t / 0.22; ctx.strokeStyle = `rgba(255,209,85,${0.8})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, 22 * Math.min(1, k), 9 * Math.min(1, k), 0, 0, Math.PI * 2); ctx.stroke(); }
-    if (f.kind === 'choir') { const k = Math.min(1, f.t / 0.5), a = f.t * 4; ctx.strokeStyle = `rgba(255,209,85,${f.hit ? 1 - (f.t - 0.55) / 0.45 : 0.9})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * k, f.r * 0.6 * k, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); for (let q = 0; q <= 5; q++) { const b = a + q * Math.PI * 4 / 5; ctx[q ? 'lineTo' : 'moveTo'](f.x + Math.cos(b) * f.r * 0.92 * k, f.y + Math.sin(b) * f.r * 0.55 * k); } ctx.stroke(); }
+    if (f.kind === 'pillar' && f.t < 0.3 && f.t > 0) { const k = Math.min(1, f.t / 0.22), c = f.rite === 'hammer' ? FXR.iron[1] : FXR.gold[1]; pxArc(f.x, f.y, 22, 11, c, { dash: 6, off: game.real * 30 }); pxArc(f.x, f.y, 22 * (1 - k * 0.6), 11 * (1 - k * 0.6), c); }
+    if (f.kind === 'choir') { const k = Math.min(1, f.t / 0.5), a = f.t * 4, full = f.hit ? Math.max(0, 1 - (f.t - 0.55) / 0.45) : 1, C = FXR.gold, X = f.r * k, Y = f.r * 0.6 * k; pxArc(f.x, f.y + 1, f.r * k, f.r * 0.6 * k, '60,34,10', { th: 3, full }); pxArc(f.x, f.y, f.r * k, f.r * 0.6 * k, C[1], { th: 2, full }); pxArc(f.x, f.y, f.r * 0.92 * k, f.r * 0.55 * k, C[2], { dash: 4, off: a * 12, full }); pxArc(f.x, f.y, X * 0.5, Y * 0.5, C[1], { full }); if (full > 0.4) for (let q = 0; q < 8; q++) { const b = a * 0.5 + q * Math.PI / 4, x0 = f.x + Math.cos(b) * X * 0.5, y0 = f.y + Math.sin(b) * Y * 0.5, x1 = f.x + Math.cos(b) * X * 0.92, y1 = f.y + Math.sin(b) * Y * 0.92; hardLine(x0, y0, Math.atan2(y1 - y0, x1 - x0), Math.hypot(x1 - x0, y1 - y0), 2, C[2], full < 1 ? 4 : 0); } } // round 267: a turning wheel in place of the star
   }
 }
 function drawSkillsGlow() {
@@ -25720,15 +25751,6 @@ function drawSkillsGlow() {
   if (ob && game.skill) { const n = 2 + ob * 2, R = 38 * WS; for (let k = 0; k < n; k++) { const a = game.skill.orbA + k * Math.PI * 2 / n, x = p.x + Math.cos(a) * R, y = p.y - 16 + Math.sin(a) * R * 0.6; glow(x, y, 9, 'rgba(138,224,255,0.55)'); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(a + Math.PI / 2); const f = frameOf('fx', 'bolt', 0); ctx.drawImage(IMG.fx, f.x, f.y, f.w, f.h, -f.w / 2, -f.h / 2, f.w, f.h); ctx.restore(); } }
   for (const f of skillFx) {
     const k = f.t / f.max;
-    if (f.kind === 'crescent') {
-      // A great sweeping crescent: white edge, cyan body, a fading tail.
-      const sweep = Math.min(1, k * 1.6) * 4.6, fade = 1 - Math.max(0, (k - 0.55) / 0.45);
-      for (let q = 0; q < 9; q++) {
-        const r = f.r - q * 2.2, a1 = f.a + sweep * f.dir, a0 = a1 - f.dir * (1.6 - q * 0.12);
-        ctx.strokeStyle = `rgba(${q < 2 ? '216,247,255' : q < 5 ? '170,240,255' : '90,180,255'},${(0.7 - q * 0.06) * fade})`; ctx.lineWidth = q < 2 ? 4 : 3;
-        ctx.beginPath(); ctx.ellipse(f.x, f.y, r, r * 0.62, 0, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
-      }
-    }
     // Round 121: the Vesper's Blades From Above drop a great dagger, point down, in place of the pillar of light.
     if (f.kind === 'pillar' && f.rite === 'hammer' && f.t > 0) {
       const q = Math.min(1, f.t / 0.22), y = f.y - 150 * (1 - q * q), fade = f.t < 0.22 ? 1 : Math.max(0, 1 - (f.t - 0.22) / 0.48);
@@ -25746,7 +25768,7 @@ function drawSkillsGlow() {
     if (f.kind === 'nova') { // a hot flash, a thick bright shock ring with a white edge, and a fainter inner ring
       const R0 = FXR[f.ramp || 'gold'], r = f.r * Math.min(1, k * 1.2), a = 1 - k;
       glowRGB(f.x, f.y - 2, f.r * 0.7 * a + 8, R0[3], 0.4 * a); // round 245: it lit the whole screen white for a moment
-      for (const [rr, lw, c, al] of [[r, 5 * a + 2, R0[3], 0.45], [r * 0.72, 2 * a + 1, R0[3], 0.3]]) { ctx.strokeStyle = `rgba(${c},${al * a})`; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(f.x, f.y - 6, rr, rr * 0.65, 0, 0, Math.PI * 2); ctx.stroke(); }
+      for (const [rr, lw, c, al] of [[r, 5 * a + 2, R0[3], 0.45], [r * 0.72, 2 * a + 1, R0[3], 0.3]]) pxArc(f.x, f.y - 6, rr, rr * 0.65, c, { th: Math.max(1, Math.round(lw * 0.7)), full: Math.min(1, a * 1.5), al });
     }
     if (f.kind === 'choir') { if (f.hit) glowRGB(f.x, f.y - 10, f.r * (0.6 + (f.t - 0.55)), '255,209,85', 0.6 * (1 - (f.t - 0.55) / 0.45)); else glow(f.x, f.y - 10, 20 + f.t * 30, 'rgba(255,209,85,0.25)'); }
     if (f.kind === 'levelup') {

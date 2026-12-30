@@ -386,3 +386,12 @@ One run of `play.cjs` is wrong by a quarter even with ten seeds: look at three r
 
 A tier's card now says what it does and ends in its numbers in one short line: FOES TAKE X.. DAMAGE, WARDENS X.., UP TO X.. THE DEEPER YOU GO, ..% LESS DAMAGE TAKEN. All cards together are a third shorter; none has more than seven lines.
 What is true of all sets (two sets at four pieces, the first Stations) stands once in the GUIDE under SET BONUSES. A new number in `SETK` is written by the loop after `ALL_SETS`, never by hand.
+
+## Round 267: the Drowned Font and the Last Ember
+
+The Font: `SETK.fontCd` 1 (a kill in a pool takes a second off Holy Water, was half), `late6` 2.5 (2.1). The Last Ember: `late6` 1.85 (1.6), `deepGuard` 0.75 (it fights at a third of its health). At XII and XX with their own rites, six seeds of 20 s, kills a second:
+
+| | XII | XX |
+|---|---|---|
+| Font, Choir, Nails | 8.6, 9.8, 11.4 | 9.2, 8.7, 8.4 |
+| Last Ember, Red Chain, Furnace | 9.9, 8.0, 9.3 | 7.7, 7.1, 9.4 |
