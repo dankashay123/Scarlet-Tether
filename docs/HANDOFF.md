@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-30, after round 265 (build 265 on `master`). Read
+Last updated 2026-12-30, after round 266 (build 266 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -37,6 +37,7 @@ met in a descent stands in plain view, and (the owner's report) taking a part of
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
 
+**Round 266** ("All", and: "some cool Vael portal skins too"): eight portal looks, all set looks, halos, earned robes and dash trails drawn anew, the Saint shows through a crowd, seventeen rites easier to see, thirteen sets lifted deep down. The owner has not seen it yet. Still polish only.
 **Round 265** ("All", and: redesign the premium skins "to make them way cooler and premium"): the seven premium skins drawn anew for all five classes, four best builds replaced, the Anvil's Iron Carapace worth taking, foes that appear beside the Saint wait before they strike,
 eleven Reckonings show a ring while they last, battle music holds its level. The owner has not played it yet: expect wishes about the skins. Still polish only: nothing new until the owner says so.
 **Round 264** ("All", and: hard is right): chapter 10 checked for unfair deaths, six rites easier to see, Vael's houses seen in their street, own rites of 13 sets lifted, sound on phones levelled.
@@ -1123,6 +1124,9 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 266 (build 266):** (1) Eight looks for the portal home (`portals.mjs`, the shop's PORTALS tab): a fallen moon, open stitches, a blown window, a burnt page, a standing coffin, a ring of rooks, a standing tide, twin trees; each comes up, stands and leads back in its own way, with its own light, sparks and sounds.
+  (2) Set looks of all five classes got a part of their own (`setlooks.mjs`), earned robes a woven pattern, the 22 halos were drawn one by one (`halos.mjs`; they had been one ring in 22 colours) and now sit right over every crown and hood. (3) Premium skins were looked at on every stratum's and region's ground: Dread and Demonic got a lit edge. (4) Dash trails are figures in one colour, spaced out.
+  (5) First and second rites filmed in a crowd of 34 at 667x375: seventeen that drowned got a hard shape at the cast, and the Saint shows through whoever stands in front. (6) Runner-up builds compared: thirteen sets that fell behind from Station XX on were lifted (`SETK.late6`; table in `docs/BUILDS.md`).
 - **Round 265 (build 265):** (1) Premium skins: `tools/models/premium.mjs` draws each of the seven on all three body kinds, with an outline of its own (wings, sun, floating swords, thorns), weapons, busts, a mark on the ground, motes and pale pictures behind a dash; the shop shows them at the largest whole scale that fits.
   (2) Best builds searched again (`HPK=40 bestplay.cjs`): Saint 16 to 24 kills a second, Vesper 19.5 to 24, Bloodsmith 12.5 (with near deaths) to 20, Ossuarist 20 to 22; Anchoress 22 as before. Details in `docs/BUILDS.md`.
   (3) Iron Carapace bursts as it closes too (six pieces of the Anvil): strangers in its place now reach 0.79 to 1.10 of it (`own.cjs`), the set stays level (8.4 at XII, 8.7 at XX).

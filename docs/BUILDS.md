@@ -198,6 +198,20 @@ The auto pilot at Vigil 200 against foes with forty times the health, twelve see
 
 Round 265, the same test: Saint 24, Vesper 24, Anchoress 22, Bloodsmith 20 to 22, Ossuarist 22.
 
+## Every set in the best build's shell (round 266)
+
+Six pieces of a set and two of another, with the set's own three rites, everything else as in the class's best build. Kills a second, four seeds; the number before the round in brackets where it was changed.
+
+| Class | Best | The others |
+|---|---|---|
+| Saint | Stride 24 | Nails 20, Confessor 18, Choir 16 (12), Font 14 (15) |
+| Vesper | Bloodletter 22 | Viper's Fang 23 (18), Nightblade 22 (20), Whirling Veil 20 to 24 (15), Dusk Walker 18 |
+| Anchoress | Glass Martyr 22 | Reliquary 21 (19), Lantern 19, Crucible 19, Psalter 17 |
+| Bloodsmith | Red Chain 21 | Anvil 18 (14), Vein 16 (13), Furnace 16 (15), Last Ember 15 (12) |
+| Ossuarist | Loaded Hand 24 | Charnel Wall 21, Staked Ground 19, Stolen Lights 19 (17), Restless Bones 18 (15) |
+
+The enchants, gems and talents were chosen for the first column, so a set with its own would come closer still. Differences under 15% are luck.
+
 Since the owner asked for it, every build uses only the rites of a set it wears (round 253), so each gets its set line and full-set line. Measured against the rites they had before, none lost strength.
 
 The Vesper's two strongest Calling talents were cut (Hamstring 70% to 40%, Killer's Fervour 60% to 35%); the Ossuarist's saved build had never learned three of its four.

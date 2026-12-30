@@ -327,6 +327,11 @@ at 11.6-15.5 (`ENCH=`), so enchants do not make one set run away.
 What counts as strength for this class: a bounce that finds nobody makes the bone's last fall 25% harder (past the two every bone has), so Wounds and pieces that add bounces also work against a lone Warden.
 A bone off a red tree (`pip`) never splits at a tree again.
 
+## Round 266: runner-up sets deep down
+
+Thirteen sets had a higher `late6` put on them (full at Station XX): Font 2.1, Choir 2.2, Nightblade 1.8, Whirling Veil 1.5, Viper's Fang 1.8, Psalter 1.65, Shattered Reliquary 1.85, Last Ember 1.6, Anvil 1.5, Vein 1.4,
+Furnace 1.7, Restless Bones 1.7, Stolen Lights 1.25. At XX (`play.cjs`) they had killed 3 to 8 a second and now kill 6 to 10. Nothing changes at Station XII or shallower. The builds side by side are in `docs/BUILDS.md`.
+
 ## Round 253: all classes level, also deep down
 
 The owner: "I want all classes to be more or less equal and balanced." Every set of every class was played by the pilot at Stations VI, XII, XX and XXX and in Stratum V at XVI (`play.cjs`, 3 to 4 seeds of 25 to 30 s).
