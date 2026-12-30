@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-30, after round 264 (build 264 on `master`). Read
+Last updated 2026-12-30, after round 265 (build 265 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -37,6 +37,8 @@ met in a descent stands in plain view, and (the owner's report) taking a part of
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
 
+**Round 265** ("All", and: redesign the premium skins "to make them way cooler and premium"): the seven premium skins drawn anew for all five classes, four best builds replaced, the Anvil's Iron Carapace worth taking, foes that appear beside the Saint wait before they strike,
+eleven Reckonings show a ring while they last, battle music holds its level. The owner has not played it yet: expect wishes about the skins. Still polish only: nothing new until the owner says so.
 **Round 264** ("All", and: hard is right): chapter 10 checked for unfair deaths, six rites easier to see, Vael's houses seen in their street, own rites of 13 sets lifted, sound on phones levelled.
 **Round 263** ("All, and also do a graphics pass"): new title and loading pictures, bedrock drawn stone by stone and on past a map's edge, chapters 6 to 10 kinder in weak gear, nothing earned is ever lost by closing or leaving a run, Warden
 fights clear on the smallest phone, fewer drawing calls in crowds, three of the Anchoress's rites made visible, three foes given detail. Still polish only: nothing new until the owner says so.
@@ -1121,6 +1123,12 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 265 (build 265):** (1) Premium skins: `tools/models/premium.mjs` draws each of the seven on all three body kinds, with an outline of its own (wings, sun, floating swords, thorns), weapons, busts, a mark on the ground, motes and pale pictures behind a dash; the shop shows them at the largest whole scale that fits.
+  (2) Best builds searched again (`HPK=40 bestplay.cjs`): Saint 16 to 24 kills a second, Vesper 19.5 to 24, Bloodsmith 12.5 (with near deaths) to 20, Ossuarist 20 to 22; Anchoress 22 as before. Details in `docs/BUILDS.md`.
+  (3) Iron Carapace bursts as it closes too (six pieces of the Anvil): strangers in its place now reach 0.79 to 1.10 of it (`own.cjs`), the set stays level (8.4 at XII, 8.7 at XX).
+  (4) Unfair moments, all Strata, Saint walking and in weak gear (`sudden.cjs`, new list `quick`): wisps struck within 0.45 s of blinking, chains between CHAINED foes came up across the Saint, aimed shots left from a new place. All three mended; the Doorkeeper's ring was fair (1.4 s to be seen).
+  (5) All 30 Reckonings filmed in a crowd of 34 at 667x375: eleven could not be told from none after the cast; they have a ring now (`ULT_BAND`).
+  (6) Music against blows, live and through 350 Hz: it lay 11 to 20 dB under them, because every blow taken and every cry pushed it down again before it was back; now 2 to 11 dB. The pieces themselves are level.
 - **Round 264 (build 264):** (0) The owner: hard is right, dying a lot is fine. Only unfair deaths are mended from now on.
   (1) Chapter 10 in weak gear (11 of 40 runs died): `sudden.cjs` can play a chapter now (`CH=`, `UNDER=`). No blow took over 18%, none came without warning, no bursts: hard, not unfair. One thing mended: a blinking Censer Titan's censers hit in the moment it arrived.
   (2) Rites that lay under a crowd or hugged the body: Knife Belt, Iron Carapace, Boiling Stride, Rattlebone Spurs, the Open Box, the Sinew Knot.

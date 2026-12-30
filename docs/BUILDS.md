@@ -33,25 +33,25 @@ in the bag, or gives your own things back. The data is `BEST` in `index.html`.
 
 ## The Saint
 
-The Great Penance, played with five pieces of the Last Confessor and four of the Burning Choir, does about two thirds of the damage, to a crowd and to a Warden alike; Nail Storm, the crossbow and Chain of Penance do a tenth to a sixth each.
-It took the Hundredfold's place in round 234.
+Changed in round 265. Pilgrimage of Fire, played with seven pieces of the Penitent's Stride, does nine tenths of the damage: dash after dash through the crowd. Two pieces of the Burning Choir make the rites stronger.
+The Great Penance with the Last Confessor and the Burning Choir (rounds 234 to 264) reached 16 kills a second in the same test, this one about 24.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
 | Hood | The Burning Choir | Thunder Soles |
-| Mantle | The Burning Choir | Bloodletting |
-| Gloves | The Last Confessor | Frostbite |
-| Girdle | The Burning Choir | Relentless |
-| Pendant | The Last Confessor | The Hunger |
-| Seal | The Last Confessor | Stormlink |
-| Charm | The Last Confessor | The First Stone |
-| Greaves | The Burning Choir | The Collection Plate |
+| Mantle | The Penitent's Stride | Bloodletting |
+| Gloves | The Penitent's Stride | Frostbite |
+| Girdle | The Penitent's Stride | Relentless |
+| Pendant | The Burning Choir | The Hunger |
+| Seal | The Penitent's Stride | Stormlink |
+| Charm | The Penitent's Stride | The First Stone |
+| Greaves | The Penitent's Stride | The Collection Plate |
 | Crossbow | The Silent Arbalest (Hallowed) | Last Light |
-| Quiver | The Last Confessor | Reaper's Mark |
+| Quiver | The Penitent's Stride | Reaper's Mark |
 
 - **Altar:** The Tallyman's Case, Hood of Ash-Choir, Seal of the First Tithe
 - **Grafts:** Hanged Spine, Venom Gland, Thorn Crown
-- **Rites and their Rubrics:** Iron Brand: Might, Swiftness, Echo; Chain of Penance: Swiftness, Zeal, Echo; The Great Penance: Might, Zeal, Echo
+- **Rites and their Rubrics:** Ember Step: Might, Swiftness, Echo; Martyr's Ward: Swiftness, Zeal, Echo; Pilgrimage of Fire: Might, Zeal, Echo
 - **Passives:** First Blood, Headsman's Eye, Warden-Breaker, Zealous Fury
 - **Pets (all at level 6):** Nail Finch, Censer Mouse, and for finding Tithe Cat, Ember Fox
 - **Gems:**
@@ -62,22 +62,22 @@ It took the Hundredfold's place in round 234.
 - **Window:** no broken picture; 5 full petals; adds up to fortune 59.2, ritepower 35.1, quickdash 26, devout 15.4, crit 14.9, bane 12.1, warding 10, poise 5
 - **Legendary talents:** Offence: Piercing, Great Bolt, The Mark, Blood Frenzy, The Cull. Defence: Blood Rush, Unbroken, Aegis, Fleet. Rites: Brimming, Cadence, The Choir, Sanctuary. Calling: Blessed Bolts, Second Censer, Long Reckoning, Undying Zeal
 
-Played by the auto pilot this build kills about 1.9 times as fast as the Hundred Nails with the Drowned Font, and a tenth faster than the Penitent's Stride with the Burning Choir, which gets hurt far more.
+- **Runner-up:** the Great Penance with five pieces of the Last Confessor and four of the Burning Choir
 
 ## The Vesper
 
-In a crowd Blood Hook does two fifths of the damage, the Red Hour a quarter, the blades a fifth and Crippling Cut the rest; against a Warden the blades do half and Blood Hook a third. The cut lays foes open, and the blades hit an open foe harder.
+Since round 265 with seven pieces of the Bloodletter and two of the Nightblade (24 kills a second, with the Whirling Veil 19.5). In a crowd Blood Hook does two fifths of the damage, the Red Hour a quarter, the blades a fifth and Crippling Cut the rest; against a Warden the blades do half and Blood Hook a third. The cut lays foes open, and the blades hit an open foe harder.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
-| Hood | The Whirling Veil | Frostbite |
-| Mantle | The Whirling Veil | Long Edge |
+| Hood | The Bloodletter | Frostbite |
+| Mantle | The Bloodletter | Long Edge |
 | Gloves | The Bloodletter | Thunder Soles |
-| Girdle | The Whirling Veil | The Soul Lamp |
+| Girdle | The Nightblade | The Soul Lamp |
 | Pendant | The Bloodletter | Stormlink |
 | Seal | The Bloodletter | Martyr's Echo |
 | Charm | The Bloodletter | The Hunger |
-| Greaves | The Whirling Veil | The One Left Behind |
+| Greaves | The Nightblade | The One Left Behind |
 | Blades | The Penitent's Prod (Hallowed) | The Deep Well |
 | Satchel | The Bloodletter | Relentless |
 
@@ -94,7 +94,7 @@ In a crowd Blood Hook does two fifths of the damage, the Red Hour a quarter, the
 - **Window:** no broken picture; 6 full petals; adds up to heavy 60, deft 50, bane 30, quick 14.8, again 10, chant 8, vigour 5.8, grace 2, zeal 0.8
 - **Legendary talents:** Offence: Long Reach, Great Blow, The Mark, Blood Frenzy, The Cull. Rites: Cadence. Calling: Hamstring, Bulwark, Ever Ready, Killer's Fervour
 
-Six pieces of the Whirling Veil with Hallowed ones come close in the fixed test. Played by the auto pilot this build kills about 1.5 times as fast as the Dusk Walker with the Bloodletter, and as the Bloodletter with the Viper's Fang.
+- **Runner-up:** the Bloodletter with four pieces of the Whirling Veil
 
 ## The Anchoress
 
@@ -130,26 +130,25 @@ Played by the auto pilot (measured before round 234) this build kills about 1.6 
 
 ## The Bloodsmith (round 232)
 
-Held at two fifths of full health while it was measured, as the Last Ember wants it low. In a crowd Red Hunger does half the damage and Heart-Seeker two fifths; against one foe Heart-Seeker does nearly all of it.
-By the score it lies level with the Saint's best build. The window of the Anchoress did best here too.
+Changed in round 265. Field of Nails does half of the damage in a crowd, Blood Leash a fifth, Arterial Hook and the sword the rest. The Last Ember with Red Hunger (rounds 233 to 264) reached 12.5 kills a second in the same test and came near death; this one about 20 and stays whole.
 
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
-| Hood | The Last Ember | Last Light |
-| Mantle | Mantle of the Ninth Wound (Hallowed) | Frostbite |
-| Gloves | The Last Ember | Reaper's Mark |
-| Girdle | The Last Ember | Drawn Lots |
-| Pendant | The Last Ember | Stormlink |
-| Seal | The Last Ember | The Hunger |
-| Charm | The Gambler's Knucklebone (Hallowed) | Red Nails |
-| Greaves | The Last Ember | The Stopped Clock |
-| Greatsword | The Last Ember | The Collection Plate |
+| Hood | The Red Chain | Last Light |
+| Mantle | The Red Chain | Frostbite |
+| Gloves | The Red Chain | Reaper's Mark |
+| Girdle | The Choir's Anvil | Drawn Lots |
+| Pendant | The Choir's Anvil | Stormlink |
+| Seal | The Red Chain | The Hunger |
+| Charm | The Red Chain | Red Nails |
+| Greaves | The Red Chain | The Stopped Clock |
+| Greatsword | The Red Chain | The Collection Plate |
 | Bellows | The Brazier Bellows (Hallowed) | Relentless |
 
 - **Altar:** Hood of Ash-Choir, Cincture of Embers, The Furnace Seal
 - **Grafts:** Third Hand, Thorn Crown, Hanged Spine
-- **Rites and their Rubrics:** Falling Sword: Mercy, Echo, Ward; Heart-Seeker: Might, Swiftness, Echo; Red Hunger: Swiftness, Zeal, Ward
-- **Passives:** Death's Doorstep, Glass Furnace, Forge Rhythm, Holy Burst
+- **Rites and their Rubrics:** Arterial Hook: Mercy, Echo, Ward; Blood Leash: Might, Swiftness, Echo; Field of Nails: Swiftness, Zeal, Ward
+- **Passives:** Glass Furnace, Forge Rhythm, Steam Venting, Gushing Wounds
 - **Pets (all at level 6):** Red Adder, Grave Hart, and for finding Tithe Cat, Ember Fox
 - **Gems:**
   - Bloodstone: +28% damage to a foe with no other foe near it; +30% damage to foes that are about to attack; +30% damage while you have no dashes left; +16% damage while you are moving; +2% damage for each minute of a descent, up to 10 minutes
@@ -158,7 +157,7 @@ By the score it lies level with the Saint's best build. The window of the Anchor
   - Amber: +24% move speed while no foe is near; gold, orbs and stones are drawn to you from 120% farther; the Toll fills 16% faster; +12% Saint experience; chests have a 40% chance to hold one more piece of gear
 - **Window:** The Seven Candles; 5 full petals; adds up to ritepower 40, bane 30, fortune 23.3, deft 22.3, quick 15, crit 15, quickdash 10.5
 - **Legendary talents:** Offence: Long Reach, Great Blow, The Mark, Blood Frenzy, The Cull. Rites: Cadence. Calling: Red-Hot Edge, Double Plate, Forced Draught, Rusted Nails
-- **Runners-up:** the Last Ember with two pieces of the Choir's Anvil or the Cracked Furnace, within a few percent
+- **Runners-up:** the Last Ember with Falling Sword, Heart-Seeker and Red Hunger
 
 ## The Ossuarist (rounds 252 and 253)
 
@@ -169,13 +168,13 @@ Twice Stolen, A Full Plate): without them the build deals half as much.
 | Slot | Piece | Enchant (tier II) |
 |---|---|---|
 | Hood | The Loaded Hand | Reaper's Mark |
-| Mantle | Mantle of the Crypt (Hallowed) | The Hunger |
+| Mantle | The Charnel Wall | The Hunger |
 | Gloves | The Loaded Hand | Frostbite |
 | Girdle | The Loaded Hand | Stormlink |
 | Pendant | The Loaded Hand | Drawn Lots |
 | Seal | The Loaded Hand | Relentless |
 | Charm | The Loaded Hand | Marrow Wax |
-| Greaves | Boots of the Pallbearer (Hallowed) | Bone Choir |
+| Greaves | The Charnel Wall | Bone Choir |
 | Sling, pouch | The Loaded Hand | The Collection Plate, The Stopped Clock |
 
 - **Altar:** the powers `cruelQuiver`, `hood`, `bow` (ids in `LEGENDS`)
@@ -196,6 +195,8 @@ The auto pilot at Vigil 200 against foes with forty times the health, twelve see
 | Anchoress | 14 | 15.7 |
 | Bloodsmith | 14 to 16 | 14.2 |
 | Ossuarist | 7 to 10 | 17.1 |
+
+Round 265, the same test: Saint 24, Vesper 24, Anchoress 22, Bloodsmith 20 to 22, Ossuarist 22.
 
 Since the owner asked for it, every build uses only the rites of a set it wears (round 253), so each gets its set line and full-set line. Measured against the rites they had before, none lost strength.
 
