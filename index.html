@@ -17583,6 +17583,15 @@ function drawFloatBow() {
 // Round 164: the crossbow behind a prop or foe. Round 165: a pale 1 px outline cut out around the bow (on one reused canvas,
 // so it never fills the bow itself), then the bow at under half strength, so it reads as behind.
 let GHOST_C = null;
+function crowdGhost() {
+  const p = player, c = p.cast; let n = 0; for (const e of enemies) if (!e.dead && e.y > p.y + 1 && e.y < p.y + 46 && Math.abs(e.x - p.x) < 20 && !(e.spawnDelay > 0)) n += e.boss ? 2 : 1;
+  p.hidK = (p.hidK || 0) + (Math.min(1, n * 0.5) - (p.hidK || 0)) * 0.18; if (p.hidK < 0.06 || !c || !got(c[0])) return;
+  const f = frameOf(c[0], c[1], c[2]), ax = f.ax ?? SPR[c[0]].anchorX ?? f.w >> 1, ay = f.ay ?? SPR[c[0]].anchorY ?? f.h - 1, w = f.w + 4, h = f.h + 4; if (!SAINT_C) SAINT_C = document.createElement('canvas');
+  if (SAINT_C.width < w || SAINT_C.height < h) { SAINT_C.width = Math.max(SAINT_C.width, w); SAINT_C.height = Math.max(SAINT_C.height, h); } const g = SAINT_C.getContext('2d'), W1 = whiteOf(c[0]); g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h);
+  if (W1) { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(W1, f.x, f.y, f.w, f.h, 2 + dx, 2 + dy, f.w, f.h); g.globalCompositeOperation = 'destination-out'; g.drawImage(IMG[c[0]], f.x, f.y, f.w, f.h, 2, 2, f.w, f.h); g.globalCompositeOperation = 'source-over'; }
+  ctx.save(); ctx.translate(Math.round(p.x + (c[5] || 0)), Math.round(p.y)); if (c[3]) ctx.scale(-1, 1); ctx.globalAlpha = p.hidK * 0.78; ctx.drawImage(IMG[c[0]], f.x, f.y, f.w, f.h, -ax, -ay, f.w, f.h); ctx.globalAlpha = p.hidK * 0.9; ctx.drawImage(SAINT_C, 0, 0, w, h, -ax - 2, -ay - 2, w, h); ctx.restore();
+}
+let SAINT_C = null;
 function drawFloatBowGhost() {
   const xb = player.xb; if (!xb) return;
   const i = ((Math.round(xb.ang / (Math.PI / 8)) % 16) + 16) % 16, x = Math.round(xb.x - Math.cos(xb.ang) * xb.recoil * 5), y = Math.round(xb.y - Math.sin(xb.ang) * xb.recoil * 5);
@@ -19747,6 +19756,17 @@ function riteFlare(id, x = player.x, y = player.y) {
   const [r, g, b] = rgb.split(',').map(Number), hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
   for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; parts.push({ kind: 'spark', x: x + Math.cos(a) * 10, y: y - 18 + Math.sin(a) * 6, z: 0, vx: Math.cos(a) * rand(90, 160), vy: Math.sin(a) * rand(60, 110), vz: rand(20, 80), c: hex, life: 0.45 }); }
 }
+// Round 266: rites that a crowd swallowed open with a hard shape of their own round the caster: [how many arcs, half an arc's length, radius, thickness, ramp], or 'burst' (splinters: radius, ramp).
+const RITE_SIGN = {
+  ward: [2, 1.4, 42, 10, 'gold'], storm: ['burst', 48, 'gold'], chain: [1, 1.1, 44, 9, 'iron'], shards: [8, 0.26, 42, 9, 'iron'],
+  boilstride: [3, 0.75, 38, 9, 'blood'], carapace: [4, 0.6, 42, 12, 'iron'], leash: [2, 1.3, 58, 7, 'blood'], deeproots: ['burst', 72, 'bone'],
+  seals: [4, 0.34, 38, 8, 'gold'], vault: [1, 1.4, 46, 10, 'bone'], bonedust: ['burst', 60, 'bone'], spurs: [8, 0.22, 40, 9, 'bone'], vents: [3, 0.8, 42, 9, 'gold'], redseed: [5, 0.36, 38, 8, 'blood'],
+  votive: [3, 0.55, 42, 9, 'violet'], swarm: [6, 0.32, 46, 8, 'gold'], shardchain: [2, 0.9, 44, 8, 'holy'],
+};
+function riteSign(id) {
+  const q = RITE_SIGN[id], p = player; if (!q) return; const ramp = pskin() ? shotRamp() : q[q.length - 1], y = p.y - 14; if (q[0] === 'burst') return addPfx({ kind: 'glass', x: p.x, y, r: q[1], rot: Math.random() * 6, max: 0.5, ramp, seed: Math.floor(Math.random() * 1e6) });
+  const a0 = q[0] === 1 ? (id === 'vault' ? Math.PI / 2 : p.face > 0 ? 0 : Math.PI) : Math.random() * 6; for (let k = 0; k < q[0]; k++) addPfx({ kind: 'edge', x: p.x, y, a: a0 + k * Math.PI * 2 / q[0], arc: q[1], r: q[2], th: q[3], max: 0.45, ramp, dir: p.face });
+}
 function bumpRite(id) {
   questBump('rites');
   const X = (SAVE.riteXp = SAVE.riteXp || {}), r0 = riteRank(id); X[id] = (X[id] || 0) + 1;
@@ -21410,7 +21430,7 @@ function castAM2() {
     for (const s of S) {
       const e = nearestFoes(s.x, s.y, 6, 150).find((q) => !used.has(q) && !q.boss); if (!e) continue; used.add(e);
       e.bound = Math.max(e.bound || 0, 2 + holdMore() + wound('riteShardchain') * 0.5); if (aSyn('shardchain')) e.chainSyn = game.time + e.bound; if (tw) e.burn = T.thurible.burn.time * 1.5;
-      addPfx({ kind: 'wire', x: s.x, y: s.y - s.z, x1: e.x, y1: e.y - (e.hy || 10), max: 0.8, ramp: 'iron', th: 2 });
+      addPfx({ kind: 'wire', x: s.x, y: s.y - s.z, x1: e.x, y1: e.y - (e.hy || 10), max: 0.8, ramp: shardRamp(), th: 3 });
       rings.push({ x: e.x, y: e.y, t: 0, max: 0.35, r: 18, color: riteFx().chain, flat: true }); hurtEnemy(e, 8, false, 0, 0, 0, { status: true, color: PAL.iron0 });
     }
     sfx('chain');
@@ -21551,8 +21571,8 @@ function updateAbilities(dt) {
   if (ts('mend') && p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.01 * ts('mend') * dt);
   if (pas('secondwind') && p.hp > 0 && p.hp < p.maxHp * 0.3 && (p.swT || 0) <= game.time) { p.swT = game.time + 60; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); rings.push({ x: p.x, y: p.y - 16, t: 0, max: 0.5, r: 50, color: '95,220,108' }); nums.push({ x: p.x, y: p.y - 60, v: 'SECOND WIND', t: 0, color: PAL.flame1, crit: true }); sfx('heal'); }
   const votive6 = () => { if (isAnch() && sb('reliquary', 6)) { p.votives = (p.votives || []).filter((t) => t > game.time); for (let k = 0; k < 2 && p.votives.length < 12; k++) p.votives.push(game.time + 6); } }; // the Shattered Reliquary at 6
-  if (input.m1) { input.m1 = false; if (p.m1cd <= 0 && vowTry('rites')) ; else if (p.m1cd <= 0) { riteCast(riteOf('m1').id, () => castM1(aim && aim.k === 'm1' ? aim : null)); if (p.quietCast) p.quietCast = false; else if (p.m1cd > 0) { graftCast(); bumpRite(riteOf('m1').id); riteFlare(riteOf('m1').id); votive6(); rubricCast(riteOf('m1').id, 'm1'); } else noFoe(); tut.flags.m1 = true; lucky('m1cd'); } }
-  if (input.m2) { input.m2 = false; if (p.m2cd <= 0 && vowTry('rites')) ; else if (p.m2cd <= 0) { riteCast(riteOf('m2').id, () => castM2(aim && aim.k === 'm2' ? aim : null)); if (p.m2cd > 0) { graftCast(); bumpRite(riteOf('m2').id); riteFlare(riteOf('m2').id); votive6(); rubricCast(riteOf('m2').id, 'm2'); } else noFoe(); if (p.m2cd > 0) tut.flags.m2 = true; lucky('m2cd'); } }
+  if (input.m1) { input.m1 = false; if (p.m1cd <= 0 && vowTry('rites')) ; else if (p.m1cd <= 0) { riteCast(riteOf('m1').id, () => castM1(aim && aim.k === 'm1' ? aim : null)); if (p.quietCast) p.quietCast = false; else if (p.m1cd > 0) { graftCast(); bumpRite(riteOf('m1').id); riteFlare(riteOf('m1').id); riteSign(riteOf('m1').id); votive6(); rubricCast(riteOf('m1').id, 'm1'); } else noFoe(); tut.flags.m1 = true; lucky('m1cd'); } }
+  if (input.m2) { input.m2 = false; if (p.m2cd <= 0 && vowTry('rites')) ; else if (p.m2cd <= 0) { riteCast(riteOf('m2').id, () => castM2(aim && aim.k === 'm2' ? aim : null)); if (p.m2cd > 0) { graftCast(); bumpRite(riteOf('m2').id); riteFlare(riteOf('m2').id); riteSign(riteOf('m2').id); votive6(); rubricCast(riteOf('m2').id, 'm2'); } else noFoe(); if (p.m2cd > 0) tut.flags.m2 = true; lucky('m2cd'); } }
   if (input.pen) { input.pen = false; if (p.penance >= T.penance.charge && p.rainT <= 0 && vowTry('hush')) ; else if (p.penance >= T.penance.charge && p.rainT <= 0) { riteCast(riteOf('pen').id, () => castPenance(aim && aim.k === 'pen' ? aim : null)); rubricCast(riteOf('pen').id, 'pen'); tut.flags.pen = true; questBump('pen'); if (tal('choir')) { p.m1cd = 0; p.m2cd = 0; } } else if (p.rainT <= 0) noFoe(`${titleWords(riteOf('pen').name, true)} is not charged yet. Kills charge it.`); } // round 100
   enchAuras(dt); updateRelics(dt); ownTick(dt); graftTick(dt); if (game.scene === 'wound') { gemTick(dt); winTick(dt); picTick(dt); }
   updateThurible(dt);
@@ -22219,6 +22239,8 @@ function render() {
   if (player.xb && player.hp > 0 && !noBow() && !sceneUp()) { const xb = player.xb, by = player.y + (Math.sin(xb.ang) > 0.35 ? 3 : -3), covers = (sh, an, fr, x, y, k = 1) => { const A = SPR[sh] && SPR[sh].anims[an]; if (!A) return false; const f = A[(fr || 0) % A.length], ax = f.ax ?? SPR[sh].anchorX ?? f.w / 2, ay = f.ay ?? SPR[sh].anchorY ?? f.h - 1; return f.h * k >= 34 && xb.x > x - ax * k + 3 && xb.x < x + (f.w - ax) * k - 3 && xb.y > y - ay * k + 3 && xb.y < y - 2; };
     const hid = room.props.some((q) => q.y > by && Math.abs(q.x - xb.x) < 60 && covers(q.sheet || 'props', q.anim || q.kind, q.frame, q.x, q.y)) || enemies.some((e) => !e.dead && e.y > by && Math.abs(e.x - xb.x) < 70 && covers(e.def.sheet, e.def.walk, 0, e.x, e.y, e.scaleK || 1));
     xb.hid = hid; if (hid) drawFloatBowGhost(); }
+  // Round 266: in the thick of a crowd the Saint shows through whoever stands in front: an outline and the figure at half strength.
+  if (game.scene === 'wound' && player.hp > 0 && !sceneUp()) crowdGhost();
   // Round 46: behind a town building the Saint shows as a faint ghost.
   if (room.kind === 'town' && player.hp > 0 && room.props.some((q) => q.bldg && q.y > player.y + 2 && Math.abs(q.x - player.x) < frameOf(q.sheet, q.anim, q.frame).w / 2 - 4 && q.y - frameOf(q.sheet, q.anim, q.frame).h < player.y - 10)) { ctx.save(); ctx.globalAlpha = 0.35; try { drawPlayer(); } catch (err) { logError('draw', err); } ctx.restore(); }
   if (DEV.boxes) { // dev: body circles (blue) and hurt circles (red)
