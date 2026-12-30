@@ -14649,7 +14649,7 @@ function sprintOf(e, dt, dist, mv) { // the speed it runs at just now, 0 for its
 // Arrowheads on the floor from the foe toward the Saint, lit one after another until it runs: hard pixels on a dark bed, so they show on any ground.
 function runMarks(e) {
   const a = Math.atan2((player.y - e.y) / 0.8, player.x - e.x), c = Math.cos(a), s = Math.sin(a) * 0.8, u = 1 - e.setT / e.setN, N = e.setBig ? 5 : 3, w = e.setBig ? 9 : 5, st = e.setBig ? 13 : 9, far = Math.hypot(player.x - e.x, player.y - e.y) - 10;
-  for (let k = 0; k < N; k++) { const d = e.r + 9 + k * st; if (d > far) break; const on = u * (N + 0.6) > k, tip = [e.x + c * d, e.y + s * d]; for (const bed of [1, 0]) for (let q = -w; q <= w; q++) { const b = Math.abs(q) * 0.8, X = Math.round(tip[0] - c * b - Math.sin(a) * q), Y = Math.round(tip[1] - s * b + Math.cos(a) * q * 0.8); if (bed) { ctx.fillStyle = 'rgba(14,6,10,0.7)'; ctx.fillRect(X - 1, Y - 1, 4, 4); } else { ctx.fillStyle = on ? (e.setBig ? '#ff8a5c' : '#f0605c') : 'rgba(150,40,48,0.75)'; ctx.fillRect(X, Y, 2, 2); } } }
+  for (let k = 0; k < N; k++) { const d = e.r + 9 + k * st; if (d > far) break; const on = u * (N + 0.6) > k, tip = [e.x + c * d, e.y + s * d]; for (const bed of [1, 0]) for (let q = -w; q <= w; q++) { const b = Math.abs(q) * 0.8, X = Math.round(tip[0] - c * b - Math.sin(a) * q), Y = Math.round(tip[1] - s * b + Math.cos(a) * q * 0.8); if (PXB) { if (bed) pxAdd(X - 1, Y - 1, 4, 4, '14,6,10', 0.7); else pxAdd(X, Y, 2, 2, on ? (e.setBig ? '#ff8a5c' : '#f0605c') : '150,40,48', on ? 1 : 0.75); } else if (bed) { ctx.fillStyle = 'rgba(14,6,10,0.7)'; ctx.fillRect(X - 1, Y - 1, 4, 4); } else { ctx.fillStyle = on ? (e.setBig ? '#ff8a5c' : '#f0605c') : 'rgba(150,40,48,0.75)'; ctx.fillRect(X, Y, 2, 2); } } }
 }
 function moveEnemy(e, dt, dx, dy, dist) {
   const d = e.def, com = !e.elite && !e.boss, own = ownK(e), mv = (e.last && e.last.D.move) || d.move /* round 237: a last stand can change how a Warden walks */, run = sprintOf(e, dt, dist, mv); if (run < 0) { e.vx = e.vy = 0; e.face = dx < 0 ? -1 : 1; return; } const sp = (run || d.speed) * (com ? 0.93 + 0.14 * own : 1) * e.speedK * e.slowK * (e.still ? 1.5 : 1) * (gf('lamp') ? 1.15 : 1);
@@ -15193,9 +15193,9 @@ const hzN = (a, b) => whash(a | 0, b | 0, 197);
 // A hard straight stroke: w thick, dashed when `dash` is set (dash pixels on, as many off, shifted by `off`).
 function hardLine(x0, y0, ang, len, w, rgb, dash = 0, off = 0, al = 1) {
   const c = Math.cos(ang), s = Math.sin(ang), flat = Math.abs(c) >= Math.abs(s), m = flat ? c : s, n = Math.round(len * Math.abs(m)), d = m < 0 ? -1 : 1, k = (flat ? s : c) / Math.abs(m), g0 = ctx.globalAlpha, h = Math.floor(w / 2);
-  ctx.fillStyle = rgbFill(rgb); if (al < 1) ctx.globalAlpha = g0 * al; const X = Math.round(x0), Y = Math.round(y0); let i = 0;
+  const B = PXB; if (!B) { ctx.fillStyle = rgbFill(rgb); if (al < 1) ctx.globalAlpha = g0 * al; } const X = Math.round(x0), Y = Math.round(y0); let i = 0;
   while (i < n) { const v = Math.round(i * k); let j = i; if (dash && Math.floor(((i - off) % (dash * 2) + dash * 2) % (dash * 2) / dash)) { i++; continue; } while (j + 1 < n && Math.round((j + 1) * k) === v && !(dash && Math.floor(((j + 1 - off) % (dash * 2) + dash * 2) % (dash * 2) / dash))) j++;
-    const a = X + (d > 0 ? i : -j), b = Y + (d > 0 ? i : -j), l = j - i + 1; if (flat) ctx.fillRect(a, Y + v - h, l, w); else ctx.fillRect(X + v - h, b, w, l); i = j + 1; }
+    const a = X + (d > 0 ? i : -j), b = Y + (d > 0 ? i : -j), l = j - i + 1; if (B) { if (flat) pxAdd(a, Y + v - h, l, w, rgb, al); else pxAdd(X + v - h, b, w, l, rgb, al); } else if (flat) ctx.fillRect(a, Y + v - h, l, w); else ctx.fillRect(X + v - h, b, w, l); i = j + 1; }
   ctx.globalAlpha = g0;
 }
 // A broken ring in single pixels: R a set of colours, i which of them; `full` is the share of it that is there. The strokes
@@ -16291,7 +16291,7 @@ function pxClose() {
 function pxRay(x, y, a, len, R, w = 1) { const ux = Math.cos(a), uy = Math.sin(a) * 0.8; for (let d = 0; d < len; d++) { const k = d / Math.max(1, len), z = k < (w > 1 ? 0.45 : 0.2) ? 2 : 1; px2(x + ux * d, y + uy * d, R[Math.min(R.length - 1, 1 + Math.floor(k * 3))], 1, z); if (z > 1) d++; } }
 // A ring (squashed for the floor) of fine strokes with small gaps; wider gaps when `gap` is set.
 function pxRing(x, y, r, R, ci, squash = 0.6, gap = 0, th = 1) {
-  const X = Math.round(x), Y = Math.round(y); for (let k = 0; k < th; k++) { const c = R[Math.min(R.length - 1, ci + k)]; if (r <= 44) { const q = smallRing(Math.max(0, r - k), r, squash, gap, c); ctx.drawImage(q, X - q.width / 2, Y - q.height / 2); continue; } const Q = ringRuns(Math.max(0, r - k), r, squash, gap); ctx.fillStyle = rgbFill(c); for (let i = 0; i < Q.length; i += 3) ctx.fillRect(X + Q[i], Y + Q[i + 1], Q[i + 2], 1); }
+  const X = Math.round(x), Y = Math.round(y); for (let k = 0; k < th; k++) { const c = R[Math.min(R.length - 1, ci + k)]; if (r <= 44 && !PXB) { const q = smallRing(Math.max(0, r - k), r, squash, gap, c); ctx.drawImage(q, X - q.width / 2, Y - q.height / 2); continue; } const Q = ringRuns(Math.max(0, r - k), r, squash, gap); if (PXB) { for (let i = 0; i < Q.length; i += 3) pxAdd(X + Q[i], Y + Q[i + 1], Q[i + 2], 1, c); continue; } ctx.fillStyle = rgbFill(c); for (let i = 0; i < Q.length; i += 3) ctx.fillRect(X + Q[i], Y + Q[i + 1], Q[i + 2], 1); }
 }
 // Round 228: the strokes of a ring of each size (x, y, length), worked out once; neighbouring pixels are one stroke.
 const RING_RUNS = new Map(), SMALL_RING = new Map(); // small rings (every wind-up has one) are kept as pictures
@@ -18626,9 +18626,10 @@ function slingActors(actors) {
 }
 function drawSlingAir() {
   const p = player, s = p && p.sl; if (!s || !isSling()) return; const R = FXR[slRamp()] || FXR.bone, cx = cam.x, cy = cam.y;
-  for (const e of enemies) if (!e.dead && e.slN > 0 && e.slT > game.time && onScreen(e.x, e.y, cx, cy, 20)) { const n = Math.min(8, Math.round(e.slN)), hy = e.hy || 10, w = Math.min(13, (e.hr || 9) * 0.75), sd = Math.floor(ownK(e) * 97); // each sticks out of the body in a place of its own, never in a row
-    for (let k = 0; k < n; k++) { const g = (k + sd) % 2 ? 1 : -1, x = Math.round(e.x + g * w * (0.35 + 0.65 * whash(sd, k, 3))), y = Math.round(e.y - hy * (0.35 + 1.25 * whash(sd, k, 8))), l = 5 + Math.floor(whash(sd, k, 4) * 3), up = whash(sd, k, 6) < 0.65 ? -1 : 0.4, hot = k === n - 1 && game.real - (e.slP || -9) < 0.12; for (let i = 0; i < l; i++) { const X = x + g * i, Y = Math.round(y + up * i * 0.8); ctx.fillStyle = PAL.outline; ctx.fillRect(X - 1, Y - 1, 3, 3); } for (let i = 0; i < l; i++) { const X = x + g * i, Y = Math.round(y + up * i * 0.8); ctx.fillStyle = hot ? PAL.white : i > l - 3 ? PAL.cloth0 : i ? PAL.cloth1 : PAL.blood2; ctx.fillRect(X, Y, 1, i < l - 2 ? 2 : 1); } } }
-  for (const b of s.bones) { if (b.wait > 0 || !onScreen(b.x, b.y, cx, cy, 40)) continue; boneTrail(b, b.rite === 'redseed' ? FXR.blood : R); const fr = b.anim === 'shard' ? slHead(b.a) : Math.floor(b.t * 26 + b.seed); if (b.small && b.anim !== 'shard') { const x = Math.round(b.x), y = Math.round(b.y - b.z); px2(x - 2, y - 2, '42,26,24', 1, 5); px2(x - 1, y - 1, R[1], 1, 3); } else slFx(b.anim, fr, b.x, b.y - b.z); }
+  pxOpen(); for (const e of enemies) if (!e.dead && e.slN > 0 && e.slT > game.time && onScreen(e.x, e.y, cx, cy, 20)) { const n = Math.min(8, Math.round(e.slN)), hy = e.hy || 10, w = Math.min(13, (e.hr || 9) * 0.75), sd = Math.floor(ownK(e) * 97); // each sticks out of the body in a place of its own, never in a row
+    for (let k = 0; k < n; k++) { const g = (k + sd) % 2 ? 1 : -1, x = Math.round(e.x + g * w * (0.35 + 0.65 * whash(sd, k, 3))), y = Math.round(e.y - hy * (0.35 + 1.25 * whash(sd, k, 8))), l = 5 + Math.floor(whash(sd, k, 4) * 3), up = whash(sd, k, 6) < 0.65 ? -1 : 0.4, hot = k === n - 1 && game.real - (e.slP || -9) < 0.12; for (let i = 0; i < l; i++) { const X = x + g * i, Y = Math.round(y + up * i * 0.8); pxAdd(X - 1, Y - 1, 3, 3, PAL.outline); } for (let i = 0; i < l; i++) { const X = x + g * i, Y = Math.round(y + up * i * 0.8); pxAdd(X, Y, 1, i < l - 2 ? 2 : 1, hot ? PAL.white : i > l - 3 ? PAL.cloth0 : i ? PAL.cloth1 : PAL.blood2); } } }
+  for (const b of s.bones) if (!(b.wait > 0) && onScreen(b.x, b.y, cx, cy, 40)) boneTrail(b, b.rite === 'redseed' ? FXR.blood : R); pxClose(); // round 263: all streaks as one picture, under the bones
+  for (const b of s.bones) { if (b.wait > 0 || !onScreen(b.x, b.y, cx, cy, 40)) continue; const fr = b.anim === 'shard' ? slHead(b.a) : Math.floor(b.t * 26 + b.seed); if (b.small && b.anim !== 'shard') { const x = Math.round(b.x), y = Math.round(b.y - b.z); px2(x - 2, y - 2, '42,26,24', 1, 5); px2(x - 1, y - 1, R[1], 1, 3); } else slFx(b.anim, fr, b.x, b.y - b.z); }
   for (const f of skillFx) {
     if (f.kind === 'slspark') { const c = Math.cos(f.a), n = Math.sin(f.a); for (let k = 5; k >= 0; k--) px2(f.x - c * k * 4 - 1, f.y - n * k * 4 - 1, FXR.fire[Math.min(4, 1 + (k >> 1))], 1 - k * 0.13, k > 3 ? 1 : 2); px2(f.x - 1, f.y - 1, '255,255,240', 1, 3); }
     else if (f.kind === 'sljaw') { slFx('jaw', Math.floor(f.t * 22), f.x, f.y - 16); if (!LOWFX && rng() < 0.7) vemit(f.x, f.y - 16, { n: 1, ramp: 'gold', sp: 16, life: 0.35, size: 2, glow: 3 }); }
@@ -21931,11 +21932,18 @@ function castOn(c, sheet, anim, i, x, y, o = {}) {
 }
 // What stands still keeps its shadow as one picture (by sprite, frame and side), so a frame lays one image a thing.
 const CAST_PIC = new Map();
+// Round 263: an empty halo stand is little more than an outline: loose dashes lay on the ground beside its shadow. Only its largest piece stays.
+function castTidy(k, w, h) {
+  const I = k.getImageData(0, 0, w, h), D = I.data, id = new Int32Array(w * h), n = [0], S = []; let best = 0;
+  for (let i = 0; i < w * h; i++) if (D[i * 4 + 3] && !id[i]) { const m = n.length; n.push(0); id[i] = m; S.push(i); while (S.length) { const q = S.pop(), x = q % w; n[m]++; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const z = q + b * w + a; if (x + a >= 0 && x + a < w && z >= 0 && z < w * h && !id[z] && D[z * 4 + 3]) { id[z] = m; S.push(z); } } } if (n[m] > n[best]) best = m; }
+  for (let i = 0; i < w * h; i++) if (id[i] && id[i] !== best) D[i * 4 + 3] = 0; k.putImageData(I, 0, 0);
+}
 function castPic(sheet, anim, i, flip, f, v, vk = '') {
   const A = SPR[sheet].anims[anim], fr = ((Math.floor(i) % A.length) + A.length) % A.length, key = `${sheet}/${anim}/${fr}${flip ? 'f' : ''}${LITE ? 'l' : ''}${vk}`; let q = CAST_PIC.get(key); if (q) return q;
   if (CAST_PIC.size > 700) CAST_PIC.clear();
   const g = A[fr], ax = g.ax ?? SPR[sheet].anchorX ?? Math.floor(g.w / 2), half = Math.max(ax, g.w - ax) + 6, vx = v ? v[0] : CAST.x, vy = v ? v[1] : CAST.y, far = Math.min(g.h, 90 + Math.max(0, g.h - 90) * 0.35), l = half + (vx < 0 ? Math.ceil(far * -vx) + 4 : 0), r = half + (v ? Math.ceil(far * Math.max(0, vx)) + 8 : 70 + Math.ceil(g.h * CAST.x * 0.6)), up = 34 + (vy < 0 ? Math.ceil(far * -vy) : 0), dn = v ? 12 + Math.ceil(far * Math.max(0, vy)) : 40 + Math.ceil(g.h * CAST.y * 0.6), all = LIES[anim] ? g.h + up - 34 : up;
   const c = document.createElement('canvas'); c.width = l + r; c.height = all + dn + 8; const k = c.getContext('2d'); k.imageSmoothingEnabled = false; k.fillStyle = '#000'; castOn(k, sheet, anim, fr, l, all, { flip, v, D: footD(anim, f) });
+  if (anim === 'halostand') castTidy(k, c.width, c.height);
   q = { c, ox: l, oy: all }; CAST_PIC.set(key, q); return q;
 }
 // Round 228: the dark spot under a pair of feet, drawn once for each size (it was a dozen strips a foe, every frame).
@@ -21948,23 +21956,27 @@ function drawCasts(cx, cy) {
   if (!CAST.c || CAST.c.width !== W || CAST.c.height !== H) { CAST.c = CAST.c || document.createElement('canvas'); CAST.c.width = W; CAST.c.height = H; CAST.k = CAST.c.getContext('2d'); }
   const c = CAST.k; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = false; c.fillStyle = '#000';
   c.setTransform(1, 0, 0, 1, 0, 0);
-  const blob = (x, y, rx) => { c.setTransform(1, 0, 0, 1, 0, 0); const q = blobPic(rx); c.drawImage(q, Math.round(x - cx) - q.width / 2, Math.round(y - cy) - (q.height - 1) / 2); };
+  const blob = (x, y, rx) => { const q = blobPic(rx); c.drawImage(q, Math.round(x - cx) - q.width / 2, Math.round(y - cy) - (q.height - 1) / 2); };
   if (!LITE) castLights(cx, cy);
   // Figures turn smoothly; what stands still takes one of 24 directions, and keeps it until the light has clearly moved.
-  const fig = (q, x, y, fly, o) => { if (!q) return; const v = o.castV || (o.castV = [CAST.x, CAST.y]); if (!LITE) { castDir(x, y); v[0] += (CAST_V[0] - v[0]) * 0.2; v[1] += (CAST_V[1] - v[1]) * 0.2; } castOn(c, q[0], q[1], q[2], x - cx, y - cy, { flip: q[3], k: q[4], v, thin: true, dx: q[5] || 0, len: fly ? 0.8 : 0 }); };
+  const fig = (q, x, y, fly, o, wait) => { if (!q) return; const v = o.castV || (o.castV = [CAST.x, CAST.y]); if (!LITE && !wait) { /* in a crowd each foe looks for its light every third frame */ castDir(x, y); v[0] += (CAST_V[0] - v[0]) * 0.2; v[1] += (CAST_V[1] - v[1]) * 0.2; } castOn(c, q[0], q[1], q[2], x - cx, y - cy, { flip: q[3], k: q[4], v, thin: true, dx: q[5] || 0, len: fly ? 0.8 : 0 }); };
   for (const p of room.props) { if (p.gone || p.under || p.flat || (p.riseT != null && game.time < p.riseT + 0.5)) continue; const an = p.anim || p.kind, sh = p.sheet || 'props'; if (NOCAST.has(an) || NOCAST.has(p.kind) || p.kind === 'packhide' && p.hid) continue;
     const A = SPR[sh] && SPR[sh].anims[an]; if (!A) continue; const f = A[0], m = Math.max(f.w, f.h * 0.6) + 8; if (p.x < cx - m || p.x > cx + W + f.w || p.y < cy - 60 || p.y > cy + H + f.h) continue;
     if (!LITE && f.w <= 112 && !p.bldg) { if (castDir(p.x, p.y)) { const a = Math.atan2(CAST_V[1], CAST_V[0]) / Math.PI * 12, l = Math.hypot(CAST_V[0], CAST_V[1]) > 0.62 ? 1 : 0; if (p.cv == null || Math.abs(((a - p.cv + 36) % 24) - 12) < 11.2) p.cv = ((Math.round(a) % 24) + 24) % 24; p.cl = l; } else p.cv = null; }
     const q = p.cv == null ? castPic(sh, an, p.castI ?? p.frame ?? 0, !!p.flip, f) : castPic(sh, an, p.castI ?? p.frame ?? 0, !!p.flip, f, [Math.cos(p.cv / 12 * Math.PI) * (p.cl ? 0.68 : 0.54), Math.sin(p.cv / 12 * Math.PI) * (p.cl ? 0.68 : 0.54)], `@${p.cv}${p.cl ? 'L' : ''}`); c.drawImage(q.c, Math.round(p.x + (p.shx || 0) - cx) - q.ox, Math.round(p.y - cy) - q.oy); }
-  for (const n of room.npcs) if (onScreen(n.x, n.y, cx, cy, 40)) n.cast ? fig(n.cast, n.x, n.y, 0, n) : blob(n.x, n.y, 7);
-  for (const e of enemies) if (e.state !== 'spawn' && !e.under && !(e.spawnDelay > 0) && onScreen(e.x, e.y, cx, cy, 70)) { blob(e.x, e.y, e.r * (e.def.fly ? 0.8 : 1)); if (!LITE || e.elite || e.boss) fig(e.cast, e.x, e.y, e.def.fly, e); }
-  if (room.house) for (const s of room.house.s || []) if (onScreen(s.x, s.y, cx, cy, 60)) { if (!s.down) fig(['house', 'stood', s.i, s.f < 0], s.x, s.y, 0, s); blob(s.x, s.y, s.down ? 20 : 13); }
-  if (game.passer && game.passer.cast) fig(game.passer.cast, game.passer.x, game.passer.y, 0, game.passer);
-  if (game.rival && game.rival.cast) fig(game.rival.cast, game.rival.x, game.rival.y, 0, game.rival); if (game.rival2 && game.rival2.cast) fig(game.rival2.cast, game.rival2.x, game.rival2.y, 0, game.rival2); if (room.duo) for (const F of room.duo.f) if (F.cast) fig(F.cast, F.x, F.y, 0, F); if (game.ally && game.ally.cast) fig(game.ally.cast, game.ally.x, game.ally.y, 0, game.ally);
-  if (!rareGot('worn')) blob(player.x, player.y, 8); if (player.hp > 0 && !rareGot('worn')) fig(player.cast, player.x, player.y, 0, player);
-  if (PETF.on && petShown() && player.hp > 0) blob(PETF.x, PETF.y, 5);
+  // Round 263: first the round shadows under everybody, then the cast ones: the canvas changes its slant only for those.
+  for (const n of room.npcs) if (!n.cast && onScreen(n.x, n.y, cx, cy, 40)) blob(n.x, n.y, 7);
+  const seen = []; for (const e of enemies) if (e.state !== 'spawn' && !e.under && !(e.spawnDelay > 0) && onScreen(e.x, e.y, cx, cy, 70)) { blob(e.x, e.y, e.r * (e.def.fly ? 0.8 : 1)); if (!LITE || e.elite || e.boss) seen.push(e); }
+  if (room.house) for (const s of room.house.s || []) if (onScreen(s.x, s.y, cx, cy, 60)) blob(s.x, s.y, s.down ? 20 : 13);
+  if (!rareGot('worn')) blob(player.x, player.y, 8); if (PETF.on && petShown() && player.hp > 0) blob(PETF.x, PETF.y, 5);
   for (const g of gibs) if (onScreen(g.x, g.y, cx, cy, 8)) blob(g.x, g.y, 3);
   for (const f of falls) if (!(f.wd && f.soul) && !f.cr) blob(f.e.x, f.e.y, f.e.r * 1.2);
+  for (const n of room.npcs) if (n.cast && onScreen(n.x, n.y, cx, cy, 40)) fig(n.cast, n.x, n.y, 0, n);
+  CAST.n = ((CAST.n || 0) + 1) % 3; const busy = seen.length > 24; for (let i = 0; i < seen.length; i++) { const e = seen[i]; fig(e.cast, e.x, e.y, e.def.fly, e, busy && (i + CAST.n) % 3); }
+  if (room.house) for (const s of room.house.s || []) if (onScreen(s.x, s.y, cx, cy, 60)) { if (!s.down) fig(['house', 'stood', s.i, s.f < 0], s.x, s.y, 0, s); }
+  if (game.passer && game.passer.cast) fig(game.passer.cast, game.passer.x, game.passer.y, 0, game.passer);
+  if (game.rival && game.rival.cast) fig(game.rival.cast, game.rival.x, game.rival.y, 0, game.rival); if (game.rival2 && game.rival2.cast) fig(game.rival2.cast, game.rival2.x, game.rival2.y, 0, game.rival2); if (room.duo) for (const F of room.duo.f) if (F.cast) fig(F.cast, F.x, F.y, 0, F); if (game.ally && game.ally.cast) fig(game.ally.cast, game.ally.x, game.ally.y, 0, game.ally);
+  if (player.hp > 0 && !rareGot('worn')) fig(player.cast, player.x, player.y, 0, player);
   c.setTransform(1, 0, 0, 1, 0, 0);
   // Under ground, a shadow stops where a wall stands.
   if (room.kind !== 'town' && room.baseSolid && !room.region) { c.globalCompositeOperation = 'destination-out'; const x0 = Math.max(0, Math.floor(cx / TILE)), x1 = Math.min(room.w - 1, Math.floor((cx + W) / TILE)), y1 = Math.min(room.h - 1, Math.floor((cy + H) / TILE)); for (let y = Math.max(0, Math.floor(cy / TILE)); y <= y1; y++) for (let x = x0; x <= x1; x++) if (room.baseSolid[y * room.w + x]) { let e = x; while (e < x1 && room.baseSolid[y * room.w + e + 1]) e++; c.fillRect(x * TILE - cx, y * TILE - cy, (e - x + 1) * TILE, TILE); x = e; } }
