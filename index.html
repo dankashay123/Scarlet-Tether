@@ -132,6 +132,7 @@ const CHANGES = {
     'FOES ATTACK ONLY WHEN THEY CAN SEE YOU. BEAMS, CHAINS AND RINGS STOP AT WALLS.',
     'SOME CIRCLES OF THE MARROW ABBOT, THE OSSUARCH, THE DOORKEEPER AND THE HOLLOW SAINT NEVER STRUCK AND STAYED ON THE FLOOR. FIXED.',
     'AUTO PLAY NO LONGER STANDS STILL, AND WALKS BACK TO CAMP WHEN A REGION IS EMPTY.',
+    'FOES NO LONGER COME UP INSIDE ROCKS AND WALLS, WHERE NOBODY COULD REACH THEM.',
     'A WARDEN\'S SINGLE BLOW TAKES LESS HEALTH IN THE FIRST FIVE CHAPTERS.',
     'WITHOUT A SET, THE SAINT AND THE ANCHORESS TAKE LESS DAMAGE FROM STATION V ON.',
     'THE GAME RUNS SMOOTHER WITH MANY SHARDS OR BOLTS IN THE AIR.',
@@ -5017,6 +5018,13 @@ function unstick(o, r) {
     if (!boxSolid(x, y, r)) { o.x = x; o.y = y; return true; }
   }
   return false;
+}
+// Round 261: whoever was called up inside a rock, a wall or a building (summons, ambushes) steps out to the nearest ground the Saint can walk to: Auto
+// Play used to look for such a foe for minutes, and nobody could reach it.
+function stepOut(e) {
+  const w = room.w, h = room.h, r = walkR(e), x0 = Math.floor(e.x / TILE), y0 = Math.floor((e.y - 2) / TILE), ok = room.reach; let best = null, bd = 1e9;
+  for (let R = 1; R <= 14 && !(best && bd < R * TILE); R++) for (let y = y0 - R; y <= y0 + R; y++) for (let x = x0 - R; x <= x0 + R; x++) { if (Math.max(Math.abs(x - x0), Math.abs(y - y0)) !== R || x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || room.isSolid(x, y) || (ok && !ok[y * w + x])) continue; const X = (x + 0.5) * TILE, Y = (y + 0.5) * TILE, d = Math.hypot(X - e.x, Y - e.y); if (d < bd && !boxSolid(X, Y, r)) { bd = d; best = [X, Y]; } }
+  if (best) { [e.x, e.y] = best; e.vx = e.vy = 0; }
 }
 // Round 210: what a body takes up on the ground, apart from its size in a fight. It must fit through a gap one tile wide:
 // big foes (r 9 to 18) used to wedge between two pews, and with only their corners tested they seeped through a single tile.
@@ -21660,6 +21668,7 @@ function update(realDt) {
       const far = Math.abs(e.x - player.x) + Math.abs(e.y - player.y);
       if (e.asleep) { if (far < (e.arr ? ARR_FAR : (gf('lamp') ? 600 : 300) * (rareGot('worn') ? WORN.see : 1)) || (e.hp < e.maxHp && far < 700)) wake(e); else { if (far < (e.elite ? 460 : 330 + ownK(e) * 90)) { e.face = player.x < e.x ? -1 : 1; e.pricked = true; } continue; } }
       else if (far > 600 && !e.boss && e.state === 'move' && e.type !== 'imp') { e.asleep = true; continue; }
+      if (!(e.spawnDelay > 0) && !e.arr && !e.under && (e.inT = (e.inT || 0) - dt) <= 0) { e.inT = 0.4; if (solidAt(e.x, e.y - 2)) stepOut(e); }
       awake.push(e);
       safe(`enemy ${e.type}`, () => updateEnemy(e, dt), () => { e.dead = true; });
     }
