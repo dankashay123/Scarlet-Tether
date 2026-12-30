@@ -8,7 +8,8 @@ const S = process.argv[2]; fs.mkdirSync(`${S}/shots`, { recursive: true });
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room); await p.waitForTimeout(500);
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/?run`); await p.waitForFunction(() => window.HS && HS.room); await p.touchscreen.tap(5, 200); await p.waitForTimeout(1500); // round 271: a tap first, or there is no sound to list
+ 
   const only = (process.argv[3] || '').split(',').filter(Boolean), ids = (await p.evaluate(() => Object.keys(HS.MON).filter((k) => HS.MON[k].warden && k !== 'mirror'))).filter((k) => !only.length || only.includes(k)); // round 221: ids split it over several runs
   const out = {};
   for (const id of ids) {
@@ -17,7 +18,7 @@ const S = process.argv[2]; fs.mkdirSync(`${S}/shots`, { recursive: true });
     await p.waitForFunction(() => HS.game.warden && HS.game.warden.state !== 'spawn', null, { timeout: 15000 }); await p.evaluate(() => { const e = HS.game.warden; e.hp = e.maxHp * 0.3; }); await p.waitForTimeout(400);
     await p.evaluate(() => { const e = HS.game.warden; e.cds = e.cds.map(() => 99); HS.player.x = e.x - 70; HS.player.y = e.y; HS.game.banner = null; HS.game.toast = null; });
     await p.waitForTimeout(300);
-    await p.evaluate(() => { const e = HS.game.warden; HS.hurtEnemy(e, e.hp + 10); });
+    await p.evaluate(`(()=>{const e=game.warden;AUDIO.played=[];e.hp=0;killEnemy(e);})()`); // round 271: since round 257 no single blow takes a Warden's whole health, and this test had photographed nothing again
     const shots = [];
     for (const ms of [150, 700, 700, 800, 1200]) {
       await p.waitForTimeout(ms);
@@ -28,7 +29,7 @@ const S = process.argv[2]; fs.mkdirSync(`${S}/shots`, { recursive: true });
       shots.push(+r.t.toFixed(2));
     }
     await p.waitForTimeout(2500);
-    out[id] = { at: shots, left: await p.evaluate(() => HS.falls.filter((q) => q.wd).length) };
+    console.log(id, 'sounds', await p.evaluate(`(()=>{const q=AUDIO.played||[],t0=q.length?q[0].t:0;return q.map((o)=>o.name+'@'+(o.t-t0).toFixed(1)+'/'+(o.v*1).toFixed(2)).join(' ')})()`)); out[id] = { at: shots, left: await p.evaluate(() => HS.falls.filter((q) => q.wd).length) };
   }
   console.log(JSON.stringify(out)); const gone = Object.keys(out).filter((id) => out[id].at.includes('gone') || !out[id].left); console.log('deaths missing', gone.length, gone.join(' '));
   console.log('errors', errs.length, errs.slice(0, 3)); await b.close();
