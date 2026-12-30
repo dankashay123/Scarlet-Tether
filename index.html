@@ -9221,7 +9221,7 @@ function codexList(sec) {
 }
 function openCodex(sec = 0, back = 'pause') { game.state = 'codex'; game.codex = { sec, sel: -1, page: 0, back }; sfx('tap'); }
 // Round 179: the regions in travel order, one Codex row each.
-const loreRegions = () => ['moor', 'fen', 'ash', 'salt', 'isle'].filter((r) => REGION_LORE[r]);
+const loreRegions = () => ['moor', 'fen', 'ash', 'salt', 'isle', 'port'].filter((r) => REGION_LORE[r]);
 function codexLayout() {
   const pw = Math.min(660, W - 12), ph = Math.min(H - 12, 300), x0 = Math.round(W / 2 - pw / 2), y0 = Math.round(H / 2 - ph / 2), K = game.codex;
   const rail = { x: x0 + 8, y: y0 + 36, w: Math.max(78, Math.min(104, Math.round(pw * 0.19))) }, ax = rail.x + rail.w + 10;
@@ -14156,7 +14156,7 @@ function renderTutorial() {
   if (!s || s.scene !== game.scene || game.state !== 'play') return;
   const r = tutRect();
   ctx.fillStyle = 'rgba(13,11,22,0.93)'; ctx.fillRect(r.x, r.y, r.w, r.h); gild(r.x, r.y, r.w, r.h);
-  text(`${tut.step + 1}/${TUT.length}`, r.x + 6, r.y + 5, PAL.gold1, { outline: null });
+  text(`${tut.step + 1}/${TUT.length}`, r.x + 8, r.y + 5, PAL.gold1, { outline: null });
   r.lines.forEach((l, i) => text(l, r.x + 8, r.y + 18 + i * 12, PAL.cloth0, { outline: null }));
   text('SKIP TUTORIAL', r.x + r.w - 7, r.y + r.h - 15, PAL.blood0, { outline: null, align: 'right' });
   ctx.fillStyle = PAL.blood0; ctx.fillRect(r.x + r.w - 7 - textW('SKIP TUTORIAL'), r.y + r.h - 4, textW('SKIP TUTORIAL'), 1);
@@ -21089,14 +21089,15 @@ function shardPos(i, n) {
   // Round 73: at rest the shards hover in a ring above her head, pointing outward.
   // Rites that throw or wheel them (Reliquary Nova, the Cathedral, the Thorned
   // Crucible, the wide orbit) bring them down to circle her on the ground.
-  if (!(p.snova || cathedralOn() || sb('thorn', 2) || G.powers.has('wideOrbit'))) {
-    let R = Math.min(64, 28 + n * 2.2), spin = 0.5;
-    if ((p.swardT || 0) > game.time) { R *= 0.75; spin = 3; }
+  // Round 263: so does Shard Ward (it only turned them faster over her head, where nobody saw it).
+  const ward = (p.swardT || 0) > game.time, wheel = p.snova || cathedralOn() || sb('thorn', 2) || G.powers.has('wideOrbit');
+  if (!wheel && !ward) {
+    const R = Math.min(64, 28 + n * 2.2), spin = 0.5;
     const a = game.time * spin + i / n * Math.PI * 2, ry = R * 0.36;
     return { x: p.x + Math.cos(a) * R, y: p.y + Math.sin(a) * ry + 1, z: 64 + Math.sin(a) * ry + Math.sin(game.time * 2.2 + i * 1.3) * 1.5, a, up: true };
   }
   let R = (SHARD.orbit + n * 1.3) * (G.powers.has('wideOrbit') ? 1.35 : 1) * (sb('thorn', 6) ? SETK.thornR6 : sb('thorn', 4) ? SETK.thornR4 : sb('thorn', 2) ? 1.25 : 1), spin = SHARD.spin * (sb('thorn', 6) ? 2 : 1);
-  if ((p.swardT || 0) > game.time) { R *= 0.55; spin *= 2.4; }
+  if (ward) { R *= wheel ? 0.55 : 1.1; spin *= 2.4; }
   if (p.snova) { const k = (game.time - p.snova.t0) / p.snova.dur; if (k >= 1) p.snova = null; else R += Math.sin(k * Math.PI) * p.snova.r; }
   if (cathedralOn()) { R = 96 * (aSyn('cathedral') ? 1.25 : 1); spin = 2.6; }
   const a = game.time * spin + i / n * Math.PI * 2;
@@ -21260,15 +21261,15 @@ function castAM1(aim) {
     later(T.dash.time * 1.9, land); if (tw) later(T.dash.time * 1.9 + 0.35, land);
   }
   else if (id === 'snova') { nova(); if (tw) later(0.95, nova); }
-  else if (id === 'emberrelic') { p.emberRelicT = game.time + 5 + (aSyn('emberrelic') ? 2 : 0) + wound('riteEmberrelic') * 2 + (tw ? 3 : 0); for (const s of S) vemit(s.x, s.y - s.z, { n: 6, ramp: 'fire', sp: 40, up: 30, life: 0.5, glow: 5 }); sfx('thurible', { rate: 0.8 }); }
+  else if (id === 'emberrelic') { p.emberRelicT = game.time + 5 + (aSyn('emberrelic') ? 2 : 0) + wound('riteEmberrelic') * 2 + (tw ? 3 : 0); p.relicT0 = game.time; for (const s of S) vemit(s.x, s.y - s.z, { n: 6, ramp: 'fire', sp: 40, up: 30, life: 0.5, glow: 5 }); for (let k = 0; k < 3; k++) addPfx({ kind: 'edge', x: p.x, y: p.y - 4, r: 38, a: k * 2.09, arc: 0.85, th: 7, max: 0.4, ramp: 'fire' }); sfx('thurible', { rate: 0.8 }); }
   p.m1cd = riteCd('m1'); p.castT = 0.28;
 }
 function castAM2() {
   const p = player, id = riteOf('m2').id, tw = twist(id), n = shardCount(), S = p.shards || [];
-  if (id === 'sward') { p.swardT = game.time + 4 + wound('riteSward'); if (tw) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15); rings.push({ x: p.x, y: p.y - 16, t: 0, max: 0.5, r: 34, color: '190,130,255' }); sfx('hymn', { rate: 1.05, gap: 0.1 }); }
+  if (id === 'sward') { p.swardT = game.time + 4 + wound('riteSward'); if (tw) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15); for (let k = 0; k < 3; k++) addPfx({ kind: 'edge', x: p.x, y: p.y - 14, r: 40, a: k * 2.09, arc: 0.9, th: 8, max: 0.45, ramp: shardRamp() }); sfx('hymn', { rate: 1.05, gap: 0.1 }); }
   else if (id === 'votive') {
     const k = (tw ? 5 : 3) + wound('riteVotive'), until = game.time + 8 + (aSyn('votive') ? 4 : 0);
-    p.votives = (p.votives || []).filter((t) => t > game.time); for (let i = 0; i < k && p.votives.length < 12; i++) p.votives.push(until);
+    p.votN = S.length; p.votT0 = game.time; p.votives = (p.votives || []).filter((t) => t > game.time); for (let i = 0; i < k && p.votives.length < 12; i++) p.votives.push(until);
     rings.push({ x: p.x, y: p.y - 20, t: 0, max: 0.5, r: 44, color: '190,130,255' }); vemit(p.x, p.y - 24, { n: 18, ramp: 'violet', sp: 80, life: 0.5, glow: 5 }); sfx('hymn', { rate: 0.94, gap: 0.1 });
   }
   else if (id === 'splinter') { p.splinterT = game.time + 5 + wound('riteSplinter') * 2 + (aSyn('splinter') ? 2 : 0); for (const s of S) addPfx({ kind: 'glass', x: s.x, y: s.y - s.z, r: 20, rot: rng() * 6, max: 0.45, ramp: shardRamp(), seed: Math.floor(rng() * 1e6) }); wpn('shoot', { rate: 0.6 }); }
@@ -22488,9 +22489,15 @@ function renderLight(cx, cy) {
 // One reliquary shard: a soft shadow on the floor, the turning crystal above it (lit with fire during Ember Relic).
 function drawShard(s, i) {
   if (s.z < 40) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 4, 1.6, 0, 0, Math.PI * 2); ctx.fill(); }
+  const ward = (player.swardT || 0) > game.time && !s.up, ember = (player.emberRelicT || 0) > game.time;
+  // Round 263: what a rite does to the shards shows on the shards: a cut hanging in the air behind each while they ward her, a flame on each while they burn,
+  // and those called for a time fall into the ring on a line of light.
+  if (ward) { const R = FXR[shardRamp()] || FXR.holy, dx = s.x - player.x, dy = (s.y - player.y) / 0.55, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), m = LITE ? 7 : 16; for (let k = 1; k < m; k++) { const b = a - k * 0.055, x = player.x + Math.cos(b) * r, y = player.y + Math.sin(b) * r * 0.55 - s.z; px2(x, y, R[Math.min(3, k >> 2)], 1 - k / m, k < 6 ? 2 : 1); } }
+  if (ember) { const u = Math.min(1, (game.time - (player.relicT0 || 0)) / 0.35), h = 19 + 14 * (1 - u); flameTongue(s.x, s.y - s.z + 5, h, 6, i * 1.9, 0.9 * Math.min(1, (player.emberRelicT - game.time) * 2)); }
+  const vb = player.votT0 ? (game.time - player.votT0) / 0.32 : 1, fall = vb < 1 && i >= (player.votN || 0) ? (1 - vb) * (1 - vb) * 70 : 0; if (fall) { const R = FXR[shardRamp()] || FXR.holy; for (let k = 0; k < fall * 0.8; k += 2) px2(s.x - 1, s.y - s.z - fall - 8 - k, R[Math.min(3, 1 + (k >> 4))], 1 - k / (fall * 0.8), 2); }
   // Round 73: an ice-blue crystal pointing out from the ring (16 headings).
   const fr = ((Math.round((s.a || 0) / (Math.PI * 2) * 16) % 16) + 16) % 16;
-  if (SPR.fx.anims.crystal) sprC('fx', pskin() && SPR.fx.anims[`crystal_${pskin()}`] ? `crystal_${pskin()}` : 'crystal', fr, Math.round(s.x), Math.round(s.y - s.z)); else sprC('fx', 'shard', 0, s.x, s.y - s.z);
+  if (SPR.fx.anims.crystal) sprC('fx', pskin() && SPR.fx.anims[`crystal_${pskin()}`] ? `crystal_${pskin()}` : 'crystal', fr, Math.round(s.x), Math.round(s.y - s.z - fall)); else sprC('fx', 'shard', 0, s.x, s.y - s.z - fall);
   if (!LOWFX && rng() < 0.012) vemit(s.x, s.y - s.z, { n: 1, ramp: 'holy', sp: 6, up: 6, life: 0.4, glow: 3, size: 1 });
   if ((player.emberRelicT || 0) > game.time && !LOWFX && rng() < 0.3) vemit(s.x, s.y - s.z - 4, { n: 1, ramp: 'fire', sp: 8, up: 20, life: 0.35, glow: 3, size: 1 });
 }
