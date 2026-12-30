@@ -1333,7 +1333,7 @@ addEventListener('keydown', (e) => {
   if (game.state === 'codex') { if (e.code === 'Escape') game.state = game.codex.back; return; }
   if (game.state === 'guide') { if (e.code === 'Escape') { guideSeen(); if (game.guide.sec >= 0) game.guide.sec = -1; else game.state = game.guide.back; } return; }
   if (game.state === 'rites' || game.state === 'censer' || game.state === 'canonry' || game.state === 'window') { if (e.code === 'Escape') hubClose(); return; }
-  if (game.state === 'resume') { if (e.code === 'Escape') { SAVE.suspend = null; persist(); game.state = 'play'; } return; }
+  if (game.state === 'resume') { if (e.code === 'Escape') resumeNo(); return; }
   if (game.state === 'saintlv') { if (e.code === 'Escape' || e.code === 'Enter') { game.lvUp = null; game.state = 'play'; } return; }
   if (game.state === 'recap') { if (e.code === 'Escape' || e.code === 'Enter') { game.recap = null; game.state = 'play'; } return; }
   if (game.state === 'travel') { if (e.code === 'Escape') { game.travel = null; game.state = 'play'; } return; }
@@ -4590,7 +4590,7 @@ function finishDescent() {
 function bankRun(died) {
   if (game.seamOut && game.run) { game.run.stratum = game.seamOut.stratum; game.run.hunted = game.seamOut.hunted; } // round 216: the run ends inside a seam
   const R = game.run; R.banked = true;
-  if (!(SAVE.suspend && SAVE.suspend.portal)) SAVE.suspend = null; delete SAVE.tripGold; // round 233: a descent behind an open portal waits
+  if (!(SAVE.suspend && SAVE.suspend.portal)) SAVE.suspend = null; delete SAVE.tripGold; delete SAVE.tripDue; // round 233: a descent behind an open portal waits
   R.tithe = died ? (R.martyr ? R.gold : Math.floor(R.gold / 2)) : 0;
   SAVE.gold = (SAVE.gold || 0) + R.gold - R.tithe; lifeBump('gold', R.gold - R.tithe); censerCheck();
   // On death the Choir takes every other relic found this run (worn ones are safe).
@@ -9316,13 +9316,46 @@ function codexTap(x, y) {
 // you walked stays drawn, and the Toll, gold and Wounds are as you left them.
 const rle = (a) => { const out = []; let v = 0, n = 0; for (const x of a) { if ((x ? 1 : 0) === v) n++; else { out.push(n); v ^= 1; n = 1; } } out.push(n); return out.join(','); };
 const unrle = (str, len) => { const a = new Uint8Array(len); let i = 0, v = 0; for (const n of str.split(',').map(Number)) { if (v) a.fill(1, i, i + n); i += n; v ^= 1; } return a; };
+// Round 263: what lies on the floor belongs to a run that is cut short: a descent lays it out again, and anything that cannot be taken
+// up again (regions, the Vigil, cells, halls) pays it out in Vael (`SAVE.tripDue`: the floor, and the waves or Wardens a hall owes for).
+const floorKeep = (L, worth) => { try { return JSON.parse(JSON.stringify((L || []).filter((d) => !d.taken && d.kind !== 'globe' && d.kind !== 'knell' && !(worth && d.kind === 'item' && d.item.ri < 2 && !d.item.set && !d.item.power)).slice(-80).map(({ lab, ...d }) => d))); } catch { return []; } };
+function tripNote() {
+  const R = game.run, H = room.hall; if (H && (H.left || H.paid)) return; const due = { drops: floorKeep(drops, true), hall: H && H.won ? { id: H.id, won: H.won, at: H.at || 0, list: H.list || null, diff: R.diff } : null }, k = `${R.gold}|${due.drops.length}|${H ? H.won || 0 : 0}|${SAVE.bag.length}`;
+  if (SAVE.tripGold === R.gold && game.tripK === k) return; game.tripK = k; SAVE.tripGold = R.gold; if (due.drops.length || due.hall) SAVE.tripDue = due; else delete SAVE.tripDue; persist();
+}
+// Gives what a drop holds, wherever the Saint is. Returns the gold in it.
+function takeUp(d) {
+  if (d.kind === 'gold') return d.amount || 0;
+  if (d.kind === 'item') { d.item.run = false; bagAdd(d.item, true); }
+  else if (d.kind === 'vkey') { if ((SAVE.vkeys || 0) >= VKEY_MAX) SAVE.embers = embers() + VKEY_BREAK; else SAVE.vkeys = (SAVE.vkeys || 0) + 1; }
+  else if (d.kind === 'chrism') { if (chrisms()[d.tier] >= CHRISM_MAX) SAVE.embers = embers() + CHRISM_BREAK[d.tier]; else chrisms()[d.tier]++; }
+  else if (d.kind === 'rtear') SAVE.tears = tears() + 1; else if (d.kind === 'ember') SAVE.embers = embers() + 1; else if (d.kind === 'ingr') ingrs()[d.i]++;
+  else if (d.kind === 'rubric') pickRubric(d.rub); else if (d.kind === 'gem') pickGem(d.gem); else if (d.kind === 'pane') pickPane(d.pane); else if (d.kind === 'card') pickCard(d.id); else if (d.kind === 'graft') pickGraft(d.id, d.g);
+  else if (d.kind === 'testament') pickTestament(); else if (d.kind === 'bark') pickBark(d.id); else if (d.kind === 'indul') pickIndul(); return 0;
+}
+// A trip that was cut short, paid out on coming to Vael.
+function tripPayOut() {
+  const D = SAVE.tripDue || {}, L = D.drops || [], h = D.hall; let n = SAVE.tripGold || 0; delete SAVE.tripGold; delete SAVE.tripDue; if (!n && !L.length && !h) return;
+  for (const d of L) safe('takeup', () => { n += takeUp(d); });
+  if (h) safe('halldue', () => { const was = [game.run, game.scene]; game.run = { gold: 0, diff: h.diff || 0, stratum: 1, items: [], found: {}, wounds: {} }; game.scene = 'wound'; try { (h.id === 'past' ? pastPay : musterPay)({ id: h.id, won: h.won, at: h.at, list: h.list || [] }); n += game.run.gold; } finally { [game.run, game.scene] = was; } });
+  SAVE.gold = (SAVE.gold || 0) + n; if (n) lifeBump('gold', n); for (const it of SAVE.bag || []) it.run = false; persist(); const more = L.some((d) => d.kind !== 'gold') || h;
+  setTimeout(() => { if (game.scene === 'town') { toast(`YOUR LAST TRIP WAS CUT SHORT. YOU KEEP ${n ? `ITS ${n} GOLD${more ? ' AND WHAT IT GAVE' : ''}` : 'WHAT IT GAVE'}.`, 4); game.toastColor = PAL.gold1; } }, 1500);
+}
+// A descent that will not be taken up again: its gold, its finds and what lay on its floor are the Saint's.
+function dropSuspend() { const S = SAVE.suspend; if (!S) return 0; SAVE.suspend = null; let n = S.gold || 0; for (const d of S.drops || []) if (d.kind !== 'item' || d.item.ri > 1 || d.item.set || d.item.power) safe('takeup', () => { n += takeUp(d); }); SAVE.gold = (SAVE.gold || 0) + n; if (n) lifeBump('gold', n); for (const it of SAVE.bag || []) it.run = false; persist(); return n; }
 function snapRun() {
   const R = game.run;
-  if (game.scene === 'wound' && R && (R.region || R.vigil) && !R.yard && player && player.hp > 0 && !['dead', 'tally'].includes(game.state)) { if (SAVE.tripGold !== R.gold) { SAVE.tripGold = R.gold; persist(); } return; } // round 207: a trip or a Vigil cannot be taken up again, but its gold is not lost with it
+  if (game.scene === 'wound' && R && (R.region || R.vigil || R.hall || R.cell) && !R.yard && room.region !== 'acre' && player && player.hp > 0 && !['dead', 'tally'].includes(game.state)) return tripNote(); // round 207: a trip or a Vigil cannot be taken up again, but its gold is not lost with it
+  // Round 263: inside a seam the descent itself stands still, but what is earned in there is noted: gold, levels, Wounds, finds, and the prize once it is taken.
+  if (game.scene === 'wound' && R && inSeam() && SAVE.suspend && !SAVE.suspend.portal && player.hp > 0 && !['dead', 'tally'].includes(game.state)) {
+    const S = SAVE.suspend, O = game.seamOut, keep = drops, q = [R.pending, game.stigAt]; let got = []; drops = []; try { for (const P of O.got) P.give(S.px, S.py); got = drops; q.push(R.pending); } finally { drops = keep; R.pending = q[0]; game.stigAt = q[1]; }
+    Object.assign(S, { gold: R.gold, level: R.level, xp: R.xp, pending: q[2] ?? R.pending, wounds: R.wounds, found: R.found || null, kills: game.kills, items: SAVE.bag.filter((it) => it.run).map((it) => it.id), seam: { ...R.seam, ...(O.got.length ? { got: O.got.length, st: 'shut' } : {}) } });
+    S.drops = [...floorKeep(O.drops), ...floorKeep([...keep, ...got]).map((d) => ({ ...d, x: S.px + rand(-24, 24), y: S.py + rand(-10, 14) }))]; persist(); return;
+  }
   if (game.scene !== 'wound' || !R || R.vigil || R.cell || R.hall || R.yard || R.region || inSeam() || tut.on || game.state === 'dead' || game.state === 'tally' || !player || player.hp <= 0) return;
   SAVE.suspend = { sk: R.sk || 0, vows: R.vows || null, week: R.week || 0, weekT: R.week ? weekTime() : 0, weekEnd: R.weekEnd || 0, seed: R.seed, map: room.open ? 'open' : 'rooms', diff: R.diff, stratum: R.stratum, omens: R.omens, cardR: R.cardR || {}, second: R.second || 0, gold: R.gold, level: R.level, xp: R.xp, pending: R.pending, wounds: R.wounds, kills: game.kills,
     martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, dug: R.dug || 0, found: R.found || null, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, den: R.den || null, kin: R.kin || null, rare: R.rare || null, apple: R.apple || null, gr: R.gr || null, count2: !!R.count2, evs: R.evs || [], good: R.good || 0, house: R.house || null, hunted: R.hunted || null, seam: R.seam || null, rival: R.rival || null, rival2: R.rival2 || null, duo: R.duo || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, seek: R.seek || null, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
-    px: Math.round(player.x), py: Math.round(player.y), hpK: player.hp / player.maxHp, dead: R.dead, seen: room.seen ? rle(room.seen) : '', used: room.rooms.flatMap((q, i) => [q.chest && q.chest.open ? `c${i}` : 0, q.shrine && q.shrine.used ? `s${i}` : 0]).filter(Boolean), items: SAVE.bag.filter((it) => it.run).map((it) => it.id), at: Date.now() };
+    px: Math.round(player.x), py: Math.round(player.y), hpK: player.hp / player.maxHp, dead: R.dead, seen: room.seen ? rle(room.seen) : '', used: room.rooms.flatMap((q, i) => [q.chest && q.chest.open ? `c${i}` : 0, q.shrine && q.shrine.used ? `s${i}` : 0]).filter(Boolean), items: SAVE.bag.filter((it) => it.run).map((it) => it.id), drops: floorKeep(drops), at: Date.now() };
   persist();
 }
 function resumeRun(S) {
@@ -9343,7 +9376,9 @@ function resumeRun(S) {
   R.reach = S.stone ? 2 : S.toll && S.toll.done ? 1 : 0;
   if (S.stone) raiseWaystone(player.x + 30, player.y);
   else if (S.toll && S.toll.done) spawnWarden();
+  for (const d of S.drops || []) drops.push({ ...d, z: 0, vz: 0, vx: 0, vy: 0, fell: true }); // round 263: what lay on the floor lies there again
   if (S.portal) portalOut(S);
+  SAVE.suspend = null; game.snapT = 0; // noted anew at once
   game.banner = { text: 'THE DESCENT RESUMES', sub: `${DIFF[R.diff].name}, ${game.kills} KILLED`, t: 0, color: PAL.gold0 };
 }
 let askedResume = false;
@@ -9354,15 +9389,16 @@ function renderResume() {
   text('UNFINISHED DESCENT', W / 2, y0 + 12, PAL.gold1, { align: 'center' });
   text(`${DIFF[S.diff].name}${S.stratum > 1 ? `, ${STRATA[S.stratum].name}` : ''}. ${S.kills} KILLED, ${S.gold} GOLD.`, W / 2, y0 + 32, PAL.cloth1, { align: 'center', small: true });
   text('KILLED MONSTERS STAY DEAD.', W / 2, y0 + 46, PAL.stone2, { align: 'center', small: true });
-  text('IF YOU ABANDON IT, YOU KEEP YOUR FINDS BUT LOSE THE GOLD.', W / 2, y0 + 58, PAL.stone2, { align: 'center', small: true });
-  invButton(resumeBtns().go, 'RESUME', PAL.gold3); invButton(resumeBtns().no, 'ABANDON', PAL.crimson3);
+  text('IF YOU END IT, YOU KEEP ITS GOLD AND YOUR FINDS.', W / 2, y0 + 58, PAL.stone2, { align: 'center', small: true });
+  invButton(resumeBtns().go, 'RESUME', PAL.gold3); invButton(resumeBtns().no, 'END IT', PAL.crimson3);
 }
 const resumeBtns = () => { const y = Math.round(H / 2 + 22); return { go: { x: Math.round(W / 2 - 112), y, w: 104, h: 22 }, no: { x: Math.round(W / 2 + 8), y, w: 104, h: 22 } }; };
-function resumeGo(S) { game.resumeRun = S; SAVE.suspend = null; Object.assign(game, { nextDiff: S.diff, nextStratum: S.stratum, nextOmens: S.omens || [], nextVigil: 0, nextCell: null, nextHall: null, nextYard: false, nextRegion: null, nextMartyr: !!S.martyr, nextStory: S.story ?? null }); tut.on = false; game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; }
+function resumeGo(S) { game.resumeRun = S; /* round 263: the note stays until the descent stands again (a game closed on the loading screen lost it) */ Object.assign(game, { nextDiff: S.diff, nextStratum: S.stratum, nextOmens: S.omens || [], nextVigil: 0, nextCell: null, nextHall: null, nextYard: false, nextRegion: null, nextMartyr: !!S.martyr, nextStory: S.story ?? null }); tut.on = false; game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; }
+function resumeNo() { const n = dropSuspend(); game.state = 'play'; sfx('tap'); if (n) { toast(`YOU KEEP ITS ${n} GOLD.`, 2.6); game.toastColor = PAL.gold1; } }
 function resumeTap(x, y) {
   const B = resumeBtns(), S = SAVE.suspend;
   if (inRect(B.go, x, y) && S) { resumeGo(S); sfx('tap'); }
-  else if (inRect(B.no, x, y)) { SAVE.suspend = null; for (const it of SAVE.bag) it.run = false; persist(); game.state = 'play'; sfx('tap'); }
+  else if (inRect(B.no, x, y)) resumeNo();
 }
 
 // ------------------------------------------------------- the portal home ---
@@ -9391,7 +9427,6 @@ function portalGo() {
   if (room.hall) return hallLeave(); if (R.region || game.waystone) return finishDescent();
   if (R.vigil) { bankRun(false); game.state = 'tally'; game.deathT = 0; return; } if (R.cell) { bankRun(false); return enterTown(false); }
   snapRun(); const S = SAVE.suspend; if (!S) return; Object.assign(S, { portal: true, wg: !!SAVE.wager });
-  try { S.drops = JSON.parse(JSON.stringify(drops.filter((d) => !d.taken && d.kind !== 'globe').slice(0, 80).map(({ lab, ...d }) => d))); } catch { S.drops = []; }
   persist(); game.portalIn = true; enterTown(false);
 }
 function portalTown() { // beside the cathedral's steps
@@ -9399,13 +9434,13 @@ function portalTown() { // beside the cathedral's steps
   if (game.portalIn) { game.portalIn = false; player.x = x; player.y = y + 16; camFollow(); rings.push({ x, y: y - 30, t: 0, max: 0.6, r: 60, color: '138,224,255' }); }
 }
 function portalOut(S) { // back below: what lay on the floor lies there again
-  if (!S.wg) game.run.noWager = true; for (const d of S.drops || []) drops.push({ ...d, z: 0, vz: 0, vx: 0, vy: 0, fell: true }); const x = player.x, y = player.y; sfx('portal', { gap: 0, vol: 0.6 });
+  if (!S.wg) game.run.noWager = true; const x = player.x, y = player.y; sfx('portal', { gap: 0, vol: 0.6 });
   rings.push({ x, y: y - 24, t: 0, max: 0.6, r: 60, color: '138,224,255' }); vemit(x, y - 24, { n: LOWFX ? 6 : 16, ramp: 'holy', sp: 40, up: 30, life: 0.7, size: 2, glow: 5 });
 }
 // A new run begins while a portal stands open. A trip that leaves SAVE.suspend alone keeps it; a descent takes its place.
 function portalAside() {
   const S = SAVE.suspend; for (const it of SAVE.bag || []) it.run = false; if (game.nextHall || game.nextYard || game.nextCell || game.nextVigil || game.nextRegion) return;
-  SAVE.suspend = null; const n = S.gold || 0; SAVE.gold = (SAVE.gold || 0) + n; if (n) lifeBump('gold', n); const w = S.wg ? settleWager({ diff: S.diff, reach: S.stone ? 2 : S.toll && S.toll.done ? 1 : 0 }) : null; persist();
+  const n = dropSuspend(), w = S.wg ? settleWager({ diff: S.diff, reach: S.stone ? 2 : S.toll && S.toll.done ? 1 : 0 }) : null; persist();
   const m = `THE PORTAL TO STATION ${ROMAN[S.diff]} CLOSED.${n ? ` YOU KEEP ITS ${n} GOLD.` : ''}${w ? ` ${w.text}.` : ''}`; setTimeout(() => { if (game.scene === 'wound' && game.state === 'play') { toast(m, 3.5); game.toastColor = PAL.holy1; } }, 3800);
 }
 addEventListener('visibilitychange', () => { if (document.hidden) try { snapRun(); } catch { /* best effort */ } });
@@ -11485,10 +11520,10 @@ function enterTown(wake = true) {
   { const q = !storyDone() && qOf(`story${storyN()}`); if (q && q.st === 'active' && q.step === 1 && !wake) setTimeout(() => { if (game.scene === 'town' && game.state === 'play') toast(`TALK TO ${qName(STORY[storyN()].turn)}. LOOK FOR THE ?`, 3.5); }, 2600); }
   if (portalOpen()) portalTown(); // round 233
   else if (SAVE.suspend && !askedResume && game.state === 'play') game.state = 'resume';
-  else if (askedResume && SAVE.suspend) { SAVE.suspend = null; persist(); }
+  else if (askedResume && SAVE.suspend) dropSuspend();
   askedResume = true;
   if (!SAVE.suspend) for (const it of SAVE.bag || []) it.run = false; // round 207: finds of a trip that was cut short are the Saint's
-  if (SAVE.tripGold) { const n = SAVE.tripGold; SAVE.gold = (SAVE.gold || 0) + n; delete SAVE.tripGold; persist(); setTimeout(() => { if (game.scene === 'town') { toast(`YOUR LAST TRIP WAS CUT SHORT. YOU KEEP ITS ${n} GOLD.`, 4); game.toastColor = PAL.gold1; } }, 1500); }
+  tripPayOut();
 }
 
 // Round 212: Vael remembers. When a run ends `newsNote` writes down what it was like (SAVE.news): what it is best known for
@@ -12631,7 +12666,7 @@ function travelTap(x, y) {
   if (inRect(L.go, x, y) || (!hard && inRect(L.hard, x, y))) { game.travel = null; game.state = 'play'; travelRegion(id, false); } else if (hard && inRect(L.hard, x, y)) { game.travel = null; game.state = 'play'; travelRegion(id, true); }
 }
 // Round 207: what the road paid is kept when a door out there starts another run (newRun asks for it; it was lost at the station's door).
-function bankTrip() { const R = game.run; if (!R || R.banked || R.hall || R.yard || R.cell) return; if (R.gold) { SAVE.gold = (SAVE.gold || 0) + R.gold; lifeBump('gold', R.gold); R.gold = 0; } delete SAVE.tripGold; for (const it of SAVE.bag) it.run = false; persist(); }
+function bankTrip() { const R = game.run; if (!R || R.banked || R.hall || R.yard || R.cell) return; if (R.gold) { SAVE.gold = (SAVE.gold || 0) + R.gold; lifeBump('gold', R.gold); R.gold = 0; } delete SAVE.tripGold; delete SAVE.tripDue; for (const it of SAVE.bag) it.run = false; persist(); }
 // Where a region's door leads: to its chapter while that runs, else (once the Stations are open) down to any Station.
 const doorLeads = () => { const k = game.run && game.run.story, C = k != null ? STORY[k] : null; return !!(C && C.region === room.region) || storyDone(); };
 // The door to a region's story station: open once the chapter's steps out here are done.
@@ -15632,7 +15667,7 @@ const deepGuardK = (id) => 1 - (1 - (SETK.deepGuard[id] || 1)) * Math.max(0, (cu
 const deepCap = () => { let k = 1; for (const id in SETK.deepGuard) if (sb(id, 6)) k = Math.min(k, deepGuardK(id)); return k; };
 // Round 253: what six pieces add the deeper it goes (SETK.deep6 by Stratum, late6 by Station from XII to XX; the larger).
 const deepSetK = (id) => { const D = curDiff(); return Math.max(1 + ((SETK.deep6[id] || 1) - 1) * ((D.strat || 1) - 1) / 4, 1 + ((SETK.late6[id] || 1) - 1) * Math.max(0, Math.min(1, (D.n - 12) / 8))); };
-const BARE = { saint: [1, 2.3], anchoress: [1.15, 2.5], sling: [1.1, 1.8] }; // round 260: measured on ten maps at XII all five are level (2.9 to 4.2 kills a second); four maps are luck
+const BARE = { saint: [1, 3.1], anchoress: [1.15, 2.5], sling: [1.1, 1.8] }; // round 260: measured on ten maps at XII all five are level (2.9 to 4.2 kills a second); four maps are luck
 // Round 258: the Vesper and the Bloodsmith hit hard enough without a set, but stand closest to everything: they take less instead.
 const BARE_GUARD = { mendicant: 0.78, smith: 0.82, saint: 0.84, anchoress: 0.84 /* round 261 */ }, isBare = () => { if (G.bare === undefined) G.bare = !wornSets().some((id) => sb(id, 4) && !(VSETS[id].starter && !isSling())); return G.bare; };
 const bareGuard = () => { const g = BARE_GUARD[heroId()]; return g && isBare() ? 1 - (1 - g) * Math.max(0, Math.min(1, (curDiff().n - 4) / 6)) : 1; };
