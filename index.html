@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '265';
+const BUILD = '266';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -412,7 +412,7 @@ function lookOf(e) { const s = e.def.sheet; if (s !== 'mon_warden') return s; fo
 // picture: whoever asks for it (`IMG[name]`) sends for it at once, and when it lands every kept picture is made again (`picturesAgain`).
 // `got(name)`: is it here? Ask that before anything is made from a sheet and kept. A new sheet of Vael needs its name in TOWN_SHEETS.
 const FRONT_SHEETS = ['ui', 'front', 'town2', 'saint', 'mendicant', 'anchoress', 'smith', 'smithw', 'sling'], TOWN_SHEETS = 'city town wild floor salt weapon folk street loot fx props inside pets season offer captive gems omens hunt past home graft gaol maker portal plant muster'.split(' ');
-const LATER = /^(saint|mendicant|anchoress|smithw?|sling)_|^mon_w\d_|^opening$|^pets\d$/, LOAD_ALL = /[?&](run|town)\b/.test(location.search) && !/[?&]lazy\b/.test(location.search); // the tests' addresses load everything first
+const LATER = /^(saint|mendicant|anchoress|smithw?|sling)_|^mon_w\d_|^opening$|^pets\d$|^portal_/, LOAD_ALL = /[?&](run|town)\b/.test(location.search) && !/[?&]lazy\b/.test(location.search); // the tests' addresses load everything first
 const SHEET_P = {}, MISS = new Set(), BLANK = document.createElement('canvas'), WHEN = {}; let VER = {}, STALE = false; BLANK.width = BLANK.height = 1;
 WHEN.town = new Promise((ok) => { WHEN.townOk = ok; }); WHEN.all = new Promise((ok) => { WHEN.allOk = ok; });
 const got = (n) => { const d = Object.getOwnPropertyDescriptor(IMG, n); return !!d && !d.get; };
@@ -5268,7 +5268,7 @@ function persist() { try { localStorage.setItem('hollow-saint', JSON.stringify(S
 // shows. Settings and the tutorial carry across characters. Choosing another
 // character or making one writes the saves and reloads straight into Vael.
 const CHAR_KEY = 'hollow-saint-chars', charKey = (id) => `hollow-saint-char-${id}`, MAX_CHARS = 4;
-const CHAR_GLOBAL = ['opts', 'muted', 'dev', 'seenBuild', 'tutorialDone', 'indul', 'pets', 'petD', 'petDry', 'pskins', 'introSeen', 'told', 'deck', 'deckSeen', 'deckGot', 'cardDry', 'hidDry', 'wall', 'muster']; // round 214: the omen deck // round 172: introSeen lets a later character skip the opening // round 103: Indulgences and pets are the account's
+const CHAR_GLOBAL = ['opts', 'muted', 'dev', 'seenBuild', 'tutorialDone', 'indul', 'pets', 'petD', 'petDry', 'pskins', 'portals', 'introSeen', 'told', 'deck', 'deckSeen', 'deckGot', 'cardDry', 'hidDry', 'wall', 'muster']; // round 214: the omen deck // round 172: introSeen lets a later character skip the opening // round 103: Indulgences and pets are the account's
 const CHAR_NAMES = ['ALDRIC', 'BRANNOCH', 'CASSIA', 'DAGNY', 'EDRIC', 'FENNA', 'GISELA', 'HALE', 'ISOLDE', 'JORY', 'KESTREL', 'LUCAN', 'MAREN', 'NELL', 'OSRIC', 'PERRIN', 'QUILL', 'ROWAN', 'SABINE', 'TAMSIN', 'ULRIC', 'VESNA', 'WYNN', 'YSEULT', 'ANSEL', 'BRIDE', 'CORVIN', 'ELSPETH'];
 const randName = (not) => { const l = CHAR_NAMES.filter((n) => n !== not); return l[Math.floor(Math.random() * l.length)]; };
 const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
@@ -9456,22 +9456,39 @@ function resumeTap(x, y) {
 // kept like one that was cut short (SAVE.suspend, `portal: true`, with what still lay on the floor), and a portal in Vael leads
 // back to where the Saint stood. Trips that cannot be taken up again (regions, the Vigil, cells, halls, the yard) end as
 // their own way out would end them. A new descent closes it: its gold and finds are the Saint's.
+// Round 266: other looks for it from the shop's PORTALS tab, a sheet each (`portal_<id>`, tools/models/portals.mjs). Owned ones are the
+// account's (SAVE.portals), each character uses one (SAVE.portalSkin). `c` the light it throws, `ramp` and `rgb` its sparks, `snd` what is
+// heard over the portal's own sound: [name, seconds after, volume].
+const PORTALS = [
+  { id: null, name: 'PANE OF LIGHT', price: 0, c: 'holy', ramp: 'holy', rgb: '138,224,255', text: 'THE PLAIN ONE. A GOLD RIM AND COLD LIGHT.' },
+  { id: 'moon', name: 'FALLEN MOON', price: 900, c: 'holy', ramp: 'holy', rgb: '216,247,255', snd: [['bell_great', 0.1, 0.35], ['chime', 0.45, 0.6]], text: 'A MOON HAULED DOWN ON THREADS. IT WANES, AND VAEL LIES IN THE GAP.' },
+  { id: 'stitch', name: 'OPEN STITCHES', price: 900, c: 'rose', ramp: 'blood', rgb: '255,90,110', snd: [['seam_snap', 0.12, 0.7], ['seam_rip', 0.24, 0.9], ['seam_snap', 0.4, 0.6]], text: 'A CUT IN THE AIR. THE THREADS SNAP ONE BY ONE UNTIL IT GAPES.' },
+  { id: 'window', name: 'BLOWN WINDOW', price: 900, c: 'rose', ramp: 'rose', rgb: '255,156,207', snd: [['stone', 0, 0.6], ['break_glass', 0.46, 1]], text: 'A CHURCH WINDOW GROWS OUT OF THE FLOOR. ITS GLASS BURSTS AND HANGS THERE.' },
+  { id: 'book', name: 'BURNT PAGE', price: 900, c: 'flame', ramp: 'fire', rgb: '255,192,74', snd: [['page', 0.05, 0.9], ['book_slam', 0.2, 0.6], ['burn', 0.5, 0.8]], text: 'A BOOK AS TALL AS A DOOR. A FIRE EATS THE WAY THROUGH ITS PAGES.' },
+  { id: 'coffin', name: 'STANDING COFFIN', price: 900, c: 'ash', ramp: 'life', rgb: '184,255,143', snd: [['dig', 0, 0.8], ['chain', 0.38, 0.9], ['creak', 0.45, 0.9]], text: 'IT STANDS UP OUT OF THE GROUND, BREAKS ITS CHAIN AND OPENS.' },
+  { id: 'rooks', name: 'ROOK RING', price: 900, c: 'violet', ramp: 'violet', rgb: '190,170,255', snd: [['crow', 0, 0.9], ['rustle', 0.1, 0.9], ['crow', 0.3, 0.7], ['crow', 0.52, 0.5]], text: 'ROOKS FLY A RING SO TIGHT THAT A HOLE OPENS IN THE MIDDLE.' },
+  { id: 'tide', name: 'STANDING TIDE', price: 900, c: 'holy', ramp: 'wade', rgb: '111,224,208', snd: [['wave', 0, 0.9], ['land_water', 0.45, 0.8]], text: 'TWO WAVES RISE FROM THE FLOOR, LEAN TOGETHER AND NEVER FALL.' },
+  { id: 'tree', name: 'TWIN TREES', price: 900, c: 'flame', ramp: 'fire', rgb: '255,140,90', snd: [['seedgrow', 0, 1], ['rustle', 0.4, 0.9]], text: 'TWO RED TREES GROW THROUGH EACH OTHER, WITH LANTERNS IN THE ARCH.' },
+];
+const portalsOwned = () => (SAVE.portals ||= []), portalSkin = () => { const P = PORTALS.find((q) => q.id && q.id === SAVE.portalSkin); return P && portalsOwned().includes(P.id) ? P : PORTALS[0]; };
+const portalSheet = (P) => { const n = P.id ? `portal_${P.id}` : 'portal'; if (P.id && !got(n)) { if (SPR[n]) sheet(n); return 'portal'; } return n; }; // the plain one until its sheet is here
+const portalSound = (P, v = 1) => { for (const [n, t, vol] of P.snd || []) setTimeout(() => sfx(n, { vol: vol * v, gap: 0 }), t * 1000); };
 const PORTAL_T = 0.8, portalOpen = () => !!(SAVE.suspend && SAVE.suspend.portal);
 const portalOk = () => game.scene === 'wound' && !!game.run && !!player && player.hp > 0 && !tut.on && room.region !== 'acre' && !(room.hall && room.hall.left);
 function portalPut(x, y, kind, use) { // the pane, its light on the floor and its button
-  const P = room.portal = { x, y, kind, t: game.real }, on = () => game.real - P.t, up = () => on() >= PORTAL_T;
-  P.floor = { kind: 'portalfloor', sheet: 'portal', anim: 'floor', x, y: y - 14, dy: 14, get frame() { return Math.floor(game.real * 5) % 4; } };
-  P.pic = { kind: 'portal', sheet: 'portal', get anim() { return up() ? kind : 'open'; }, x, y, get frame() { return up() ? Math.floor(game.real * 9) % 8 : Math.min(5, Math.floor(on() / PORTAL_T * 6)); } };
-  P.light = { x, y: y - 36, r: 104, c: 'holy', a: 0.85, flick: 4, gy: y }; P.it = { x, y: y + 4, r: 30, lift: 96, label: kind === 'home' ? 'VAEL' : 'RETURN', icon: 'descend', portal: true, get done() { return !up() || !!P.gone; }, use };
+  const K = portalSkin(), sh = () => portalSheet(K), P = room.portal = { x, y, kind, t: game.real, skin: K }, on = () => game.real - P.t, up = () => on() >= PORTAL_T, n = (anim) => SPR[sh()].anims[anim].length;
+  P.floor = { kind: 'portalfloor', get sheet() { return sh(); }, anim: 'floor', x, y: y - 14, dy: 14, get frame() { return Math.floor(game.real * 5) % n('floor'); } };
+  P.pic = { kind: 'portal', get sheet() { return sh(); }, get anim() { return up() ? kind : 'open'; }, x, y, get frame() { return up() ? Math.floor(game.real * 9) % n(kind) : Math.min(n('open') - 1, Math.floor(on() / PORTAL_T * n('open'))); } };
+  P.light = { x, y: y - 36, r: 104, c: K.c, a: 0.85, flick: 4, gy: y }; P.it = { x, y: y + 4, r: 30, lift: K.id ? 124 : 96, label: kind === 'home' ? 'VAEL' : 'RETURN', icon: 'descend', portal: true, get done() { return !up() || !!P.gone; }, use };
   room.props.push(P.floor, P.pic); room.lights.push(P.light); room.interact.push(P.it); return P;
 }
 function portalShut(P) { if (!P) return; P.gone = true; room.props = room.props.filter((p) => p !== P.pic && p !== P.floor); room.lights = room.lights.filter((l) => l !== P.light); room.interact = room.interact.filter((q) => q !== P.it); if (room.portal === P) room.portal = null; }
 function portalCast() {
   if (!portalOk()) return; portalShut(room.portal); const p = player, f = p.face < 0 ? -1 : 1; let at = null;
-  for (const d of [46, 34, 58, 24]) { for (const a of [0, 0.5, -0.5, 1, -1, Math.PI, Math.PI - 0.5, Math.PI + 0.5, 1.6]) { const x = p.x + Math.cos(a) * d * f, y = p.y + Math.sin(a) * d * 0.8; let ok = !boxSolid(x, y, 9) && !(room.water && inWater(x, y)); for (let k = 1; ok && k < 4; k++) ok = !boxSolid(p.x + (x - p.x) * k / 4, p.y + (y - p.y) * k / 4, 4); if (ok && !room.interact.some((q) => !q.done && Math.hypot(q.x - x, q.y - y) < 34)) { at = [x, y]; break; } } if (at) break; }
-  const [x, y] = (at || [p.x, p.y - 6]).map(Math.round); portalPut(x, y, 'home', portalGo); sfx('portal', { gap: 0 }); vemit(x, y - 30, { n: LOWFX ? 6 : 18, ramp: 'holy', sp: 34, up: 40, life: 0.9, size: 2, glow: 5 }); tell('portal', true);
+  for (const d of portalSkin().id ? [66, 56, 46, 34, 24] : [46, 34, 58, 24]) { for (const a of [0, 0.5, -0.5, 1, -1, Math.PI, Math.PI - 0.5, Math.PI + 0.5, 1.6]) { const x = p.x + Math.cos(a) * d * f, y = p.y + Math.sin(a) * d * 0.8; let ok = !boxSolid(x, y, 9) && !(room.water && inWater(x, y)); for (let k = 1; ok && k < 4; k++) ok = !boxSolid(p.x + (x - p.x) * k / 4, p.y + (y - p.y) * k / 4, 4); if (ok && !room.interact.some((q) => !q.done && Math.hypot(q.x - x, q.y - y) < 34)) { at = [x, y]; break; } } if (at) break; }
+  const [x, y] = (at || [p.x, p.y - 6]).map(Math.round); portalPut(x, y, 'home', portalGo); sfx('portal', { gap: 0 }); portalSound(portalSkin()); vemit(x, y - 30, { n: LOWFX ? 6 : 18, ramp: portalSkin().ramp, sp: 34, up: 40, life: 0.9, size: 2, glow: 5 }); tell('portal', true);
 }
-function portalTick() { const P = room.portal; if (!P) return; if (!LOWFX && Math.random() < 0.12) vemit(P.x + rand(-14, 14), P.y - rand(4, 74), { n: 1, ramp: 'holy', sp: 8, up: 20, life: 0.9, size: 2, glow: 4 }); if (P.kind === 'home' && autoRun() && !game.run.autoOff && !P.go && game.real - P.t > 1.3) { P.go = true; setTimeout(() => { if (room.portal === P) portalGo(); }, 0); } } // never in the middle of an update
+function portalTick() { const P = room.portal; if (!P) return; if (!LOWFX && Math.random() < 0.12) vemit(P.x + rand(-14, 14), P.y - rand(4, 74), { n: 1, ramp: P.skin.ramp, sp: 8, up: 20, life: 0.9, size: 2, glow: 4 }); if (P.kind === 'home' && autoRun() && !game.run.autoOff && !P.go && game.real - P.t > 1.3) { P.go = true; setTimeout(() => { if (room.portal === P) portalGo(); }, 0); } } // never in the middle of an update
 function portalGo() {
   if (!portalOk()) return; const R = game.run; sfx('portal_in', { gap: 0 }); if (game.yard) { game.yard = null; return enterTown(false); } if (inSeam()) seamBack();
   if (room.hall) return hallLeave(); if (R.region || game.waystone) return finishDescent();
@@ -9481,11 +9498,11 @@ function portalGo() {
 }
 function portalTown() { // beside the cathedral's steps
   const x = CATHEDRAL_X - 78, y = Math.round((room.top + 4) * TILE + CATHEDRAL_DY + 6), P = portalPut(x, y, 'back', () => { if (P.gone || !portalOpen()) return; P.gone = true; sfx('portal_in', { gap: 0 }); resumeGo(SAVE.suspend); }); P.t = -9;
-  if (game.portalIn) { game.portalIn = false; player.x = x; player.y = y + 16; camFollow(); rings.push({ x, y: y - 30, t: 0, max: 0.6, r: 60, color: '138,224,255' }); }
+  if (game.portalIn) { game.portalIn = false; player.x = x; player.y = y + 16; camFollow(); rings.push({ x, y: y - 30, t: 0, max: 0.6, r: 60, color: portalSkin().rgb }); }
 }
 function portalOut(S) { // back below: what lay on the floor lies there again
   if (!S.wg) game.run.noWager = true; const x = player.x, y = player.y; sfx('portal', { gap: 0, vol: 0.6 });
-  rings.push({ x, y: y - 24, t: 0, max: 0.6, r: 60, color: '138,224,255' }); vemit(x, y - 24, { n: LOWFX ? 6 : 16, ramp: 'holy', sp: 40, up: 30, life: 0.7, size: 2, glow: 5 });
+  rings.push({ x, y: y - 24, t: 0, max: 0.6, r: 60, color: portalSkin().rgb }); vemit(x, y - 24, { n: LOWFX ? 6 : 16, ramp: portalSkin().ramp, sp: 40, up: 30, life: 0.7, size: 2, glow: 5 });
 }
 // A new run begins while a portal stands open. A trip that leaves SAVE.suspend alone keeps it; a descent takes its place.
 function portalAside() {
@@ -10314,6 +10331,7 @@ function devRows() {
       R('ONE PET', B(`< ${PETS[DEV.pet || 0].name} >`, (d) => { DEV.pet = cyc(DEV.pet || 0, PETS.length, d); }), B('FIND ONE', () => { closeDev(); petGain(PETS[DEV.pet || 0].id); }), B('+5000 KILLS', () => { for (const id of petsOn()) if (petLv(id) < PET_MAX) petD(id).x += 5000; persist(); toast('EQUIPPED PETS: +5000 KILLS', 1.2); })),
       R('FOLLOWER', B('< NEXT PET >', (d) => { const E = petEq(), all = [...E.battle, ...E.drop].filter(Boolean); if (all.length) { E.show = all[cyc(Math.max(0, all.indexOf(petShown())), all.length, d)]; PETF.on = false; persist(); } }, { w: 2 })),
       R('A DESCENT WITH', ...[['A CAGE', 'cage'], ['A NEST', 'nest']].map(([t, k]) => B(t, () => { tut.on = false; game.nextPet = k; game.nextRegion = null; game.nextStratum = 1; game.nextDiff = DEV.stn; game.nextOmens = []; game.nextVigil = 0; game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; })), B('TRACKS', () => { tut.on = false; game.nextPet = 'nest'; game.nextRegion = 'moor'; game.nextStratum = 1; game.nextDiff = DEV.stn; game.nextOmens = []; game.nextVigil = 0; game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; })),
+      R('LOOKS', B('EVERY SKIN', () => { SAVE.pskins = PSKINS.map((P) => P.id); persist(); toast('EVERY SKIN OWNED', 1.2); }), B('EVERY PORTAL', () => { SAVE.portals = PORTALS.filter((P) => P.id).map((P) => P.id); persist(); toast('EVERY PORTAL OWNED', 1.2); }), B(`< ${portalSkin().name} >`, (d) => { const own = PORTALS.filter((P) => !P.id || portalsOwned().includes(P.id)); SAVE.portalSkin = own[cyc(own.indexOf(portalSkin()), own.length, d)].id; persist(); })),
       R('OPEN', B('THE SHOP', () => openStore(0, 'play')), B('UNEQUIP ALL', () => { SAVE.petEq = null; PETF.on = false; applyGear(); persist(); }), B('DROP INDULGENCE', run(() => { drops.push({ kind: 'indul', x: player.x + 24, y: player.y, z: 8, vx: 0, vy: 0, vz: 100, t: 0 }); }))),
       { info: `INDULGENCES ${indul()}   PETS OWNED ${petsOwned().length}/${PETS.length}   FOLLOWER ${petShown() ? PET_BY[petShown()].name : 'NONE'}` },
     ];
@@ -19566,7 +19584,7 @@ function petNewTap(x, y) {
 // raise the price. This page cannot take money: STORE_PAY is the one place a payment goes through. It gets { product, usd } and must
 // answer true only once the money has arrived (an app store, or a payment service with a server of ours that checks it). While it is
 // null the shop is a test: it says so, asks, and gives the pet for nothing. Never put card fields into this game.
-const STORE_TABS = ['POWER PETS', 'FINDER PETS', 'INDULGENCES', 'SKINS'], STORE_RGB = '190,120,255', PET_PRICE = { first: 1.99, step: 3 }; let STORE_PAY = null;
+const STORE_TABS = ['POWER PETS', 'FINDER PETS', 'INDULGENCES', 'SKINS', 'PORTALS'], STORE_RGB = '190,120,255', PET_PRICE = { first: 1.99, step: 3 }; let STORE_PAY = null;
 const usd = (v) => `$${v.toFixed(2)}`, petBought = (id) => (petHas(id) && (SAVE.petD || {})[id] ? SAVE.petD[id].b || 0 : 0), petPrice = (id) => PET_PRICE.first + PET_PRICE.step * petBought(id);
 function petBuy(id) {
   if (petLv(id) >= PET_MAX || game.paying) return; const v = petPrice(id), name = heroText(PET_BY[id].name), item = { product: `pet_copy_${petBought(id) + 1}`, usd: v, pet: id };
@@ -19575,7 +19593,7 @@ function petBuy(id) {
 }
 function openStore(tab = 0, back = 'play', id = null) { AUDIO.wantSkins(); game.store = { tab, sel: 0, scroll: 0, back }; if (id) { const i = storeList().findIndex((P) => P.id === id); if (i >= 0) { game.store.sel = i; game.store.scroll = Math.max(0, (i - 1) * FORGE_RH); } } game.state = 'store'; sfx('tap'); }
 const storeTabs = (L) => { const ws = STORE_TABS.map((t) => Math.ceil(textW(t, 1, true)) + 12); let x = L.close.x - 84 - ws.reduce((a, b) => a + b + 3, 0); return STORE_TABS.map((t, i) => { const b = { t, x, y: L.y0 + 5, w: ws[i], h: 17 }; x += ws[i] + 3; return b; }); };
-const storeList = () => (game.store.tab === 2 ? [] : game.store.tab === 3 ? PSKINS : myPets(game.store.tab ? 'drop' : 'battle'));
+const storeList = () => (game.store.tab === 2 ? [] : game.store.tab === 3 ? PSKINS : game.store.tab === 4 ? PORTALS : myPets(game.store.tab ? 'drop' : 'battle'));
 const storePackRow = (L, i) => ({ x: L.list.x + 2, y: L.list.y + 18 + i * 40, w: L.list.w - 6, h: 36 });
 const heroName = (h) => (HEROES[h] && HEROES[h].name) || h.toUpperCase();
 const storeRowBar = (r, sel, edge) => rowPlate(r, sel, edge ? '255,209,85' : STORE_RGB, edge);
@@ -19588,7 +19606,7 @@ function renderStore() {
   text('SHOP', L.x0 + 12, L.y0 + 9, '#d4b0ff'); sprC('pets', 'indul', 0, L.close.x - 70, L.y0 + 13); text(String(indul()), L.close.x - 60, L.y0 + 9, '#d4b0ff'); sprC('ui', 'close', 0, L.close.x, L.close.y);
   tabButtons(storeTabs(L), S.tab); if (S.tab < 3) whereBtn(L.x0 + 50 + 16, L.y0 + 7, S.tab === 2 ? 'indul' : 'pets', 0);
   if (S.tab === 2) return renderStorePacks(L);
-  if (S.tab === 3) return renderStoreSkins(L);
+  if (S.tab >= 3) return renderStoreSkins(L);
   const list = storeList(), Gm = gearGeo(L, S, list.length), B = Gm.box;
   S.sel = Math.max(0, Math.min(S.sel, list.length - 1));
   listPanel(L, STORE_RGB, STORE_TABS[S.tab], STORE_PAY ? `${list.filter((P) => petHas(P.id)).length} OF ${list.length} OWNED` : 'TEST SHOP, NO CHARGE');
@@ -19619,19 +19637,31 @@ function skinPreview(id, x, y, k, t) {
   if (SPR.fx.anims[`thurible_${id}`]) sprC('fx', `thurible_${id}`, Math.floor(t * 6), -22, -14 + Math.round(Math.sin(t * 2.6) * 2)); // round 126: its censer
   ctx.restore();
 }
+// Round 266: the PORTALS tab has the same page as SKINS. `SHELF[tab]`: what lies there, what is owned and worn, its little picture and its big one.
+const SHELF = {
+  3: { list: PSKINS, title: 'SKINS', sub: 'HERO, WEAPONS, CENSER', note: 'EVERY CLASS OF YOURS CAN WEAR IT. IT CHANGES LOOKS AND SOUNDS ONLY.', on: 'WORN', use: 'WEAR', off: 'TAKE OFF', owned: () => pskinsOwned(), has: (P) => pskinsOwned().includes(P.id), worn: () => pskin(), wear: (id) => { SAVE.pskin = id; }, hear: (P) => skinTry(P.id), col: (P) => `rgb(${FXR[P.ramp === 'psy' ? 'rose' : P.ramp][3]})`,
+    small: (P, x, y) => { const sh = `${HEROES[heroId()].sheet}_${P.id}`; if (SPR[sh]) spr(sh, 'idle', 0, x - 1, y + 44); }, big: (P, x, y, h) => skinPreview(P.id, x - 6, y - 15, Math.max(1, Math.floor(h / 94 * PRE) / PRE), game.real) },
+  4: { list: PORTALS, title: 'PORTALS', sub: 'THE PORTAL HOME', note: 'YOUR PORTAL LOOKS LIKE THIS IN DESCENTS AND IN VAEL.', on: 'IN USE', use: 'USE', off: 'USE PLAIN', owned: () => portalsOwned(), has: (P) => !P.id || portalsOwned().includes(P.id), worn: () => portalSkin().id, wear: (id) => { SAVE.portalSkin = id; }, hear: (P) => { game.store.t0 = game.real; sfx('portal', { gap: 0.1, vol: 0.5 }); portalSound(P, 0.8); }, col: (P) => `rgb(${P.rgb})`,
+    small: (P, x, y) => { const sh = portalSheet(P), f = frameOf(sh, 'home', 0), k = 27 / f.h; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(IMG[sh], f.x, f.y, f.w, f.h, x - f.w * k / 2, y - 13.5, f.w * k, 27); ctx.imageSmoothingEnabled = false; }, big: (P, x, y, h) => portalPreview(P, x, y - 6, Math.max(1, Math.floor(h / 128 * PRE) / PRE)) },
+};
+// It opens, stands with Vael in it, then opens again with the way back down in it.
+function portalPreview(P, x, y, k) {
+  const sh = portalSheet(P), A = SPR[sh].anims, t = (game.real - (game.store.t0 || 0)) % 7.6, u = t % 3.8, kind = t < 3.8 ? 'home' : 'back', up = u >= PORTAL_T;
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k); glowRGB(0, -50, 80, P.rgb, up ? 0.34 : 0.34 * u / PORTAL_T); ctx.globalAlpha = 0.8; spr(sh, 'floor', Math.floor(game.real * 5), 0, -1); ctx.globalAlpha = 1; spr(sh, up ? kind : 'open', up ? Math.floor(game.real * 9) : Math.min(A.open.length - 1, Math.floor(u / PORTAL_T * A.open.length)), 0, 0); ctx.restore();
+}
 function renderStoreSkins(L) {
-  const S = game.store, small = { small: true, outline: null }, C = L.card, list = PSKINS, Gm = gearGeo(L, S, list.length), B = Gm.box, own = pskinsOwned(), worn = pskin();
+  const S = game.store, Q = SHELF[S.tab], small = { small: true, outline: null }, C = L.card, list = Q.list, Gm = gearGeo(L, S, list.length), B = Gm.box, worn = Q.worn(), wide = S.tab === 4;
   S.sel = Math.max(0, Math.min(S.sel, list.length - 1));
-  listPanel(L, STORE_RGB, 'SKINS', `${list.filter((P) => own.includes(P.id)).length} OF ${list.length} OWNED`);
+  listPanel(L, STORE_RGB, Q.title, `${list.filter(Q.has).length} OF ${list.length} OWNED`);
   ctx.save(); ctx.beginPath(); ctx.rect(B.x - 2, B.y - 1, B.w + 4, B.h + 2); ctx.clip();
   list.forEach((P, i) => {
     const r = Gm.row(i); if (r.y + r.h < B.y || r.y > B.y + B.h) return;
     const T0 = (s0, x0, y0, c0, o0) => { if (y0 >= B.y - 1 && y0 + 9 <= B.y + B.h) text(s0, x0, y0, c0, o0); };
-    const sel = i === S.sel, has = own.includes(P.id), eq = worn === P.id, bw = 52, tx = r.x + 31, col = `rgb(${FXR[P.ramp === 'psy' ? 'rose' : P.ramp][3]})`;
-    storeRowBar(r, sel, eq); storeRing(r.x + 15, r.y + r.h / 2, eq ? PAL.gold1 : col);
-    ctx.save(); ctx.beginPath(); ctx.arc(r.x + 15, r.y + r.h / 2, 8.5, 0, Math.PI * 2); ctx.clip(); ctx.globalAlpha = has ? 1 : 0.75; const sh = `${HEROES[heroId()].sheet}_${P.id}`; if (SPR[sh]) spr(sh, 'idle', 0, r.x + 14, r.y + r.h / 2 + 44); ctx.restore(); ctx.globalAlpha = 1;
+    const sel = i === S.sel, has = Q.has(P), eq = worn === P.id, bw = 52, tx = r.x + 31, my = r.y + r.h / 2;
+    storeRowBar(r, sel, eq); if (!wide) storeRing(r.x + 15, my, eq ? PAL.gold1 : Q.col(P));
+    ctx.save(); ctx.beginPath(); if (wide) ctx.rect(r.x + 1, r.y + 1, 29, r.h - 2); else ctx.arc(r.x + 15, my, 8.5, 0, Math.PI * 2); ctx.clip(); ctx.globalAlpha = has ? 1 : 0.8; Q.small(P, r.x + 15, my); ctx.restore(); ctx.globalAlpha = 1;
     T0(fitText(P.name, r.x + r.w - bw - 8 - tx - (sel ? 12 : 0)), tx, r.y + 4, has ? PAL.white : PAL.cloth1, { bold: sel });
-    T0(eq ? 'WORN' : 'HERO, WEAPONS, CENSER', tx, r.y + 17, eq ? PAL.gold1 : PAL.stone1, small);
+    T0(eq ? Q.on : Q.sub, tx, r.y + 17, eq ? PAL.gold1 : PAL.stone1, small);
     const bx = r.x + r.w - bw - 3; ctx.fillStyle = '#0a0d17'; ctx.fillRect(bx, r.y + 3, bw, r.h - 6); ctx.fillStyle = '#38415a'; ctx.fillRect(bx, r.y + r.h - 4, bw, 1);
     if (has) T0('OWNED', bx + bw / 2, r.y + 9, PAL.flame1, { ...small, align: 'center' });
     else { sprC('pets', 'indul', 0, bx + 11, r.y + Math.round(r.h / 2)); T0(String(P.price), bx + bw - 6, r.y + Math.round(r.h / 2) - 5, indul() >= P.price ? '#d4b0ff' : PAL.blood0, { ...small, align: 'right' }); }
@@ -19639,23 +19669,23 @@ function renderStoreSkins(L) {
   ctx.restore();
   if (Gm.max > 0) { const th = Math.max(16, B.h * B.h / (list.length * FORGE_RH)), ty = B.y + (B.h - th) * (S.scroll / Gm.max); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(B.x + B.w - 3, B.y, 3, B.h); ctx.fillStyle = `rgba(${STORE_RGB},0.8)`; ctx.fillRect(B.x + B.w - 3, Math.round(ty), 3, Math.round(th)); }
   inset(C.x, C.y, C.w, C.h); const P = list[S.sel]; if (!P) return;
-  const has = own.includes(P.id), eq = worn === P.id, S0 = { x: C.x, y: C.y + 1, w: C.w, h: Math.max(126, Math.min(136, Math.round(C.h * 0.55))) }; S.show = S0; // round 222: worn, at twice its size
-  dollAlcove(S0.x, S0.y, S0.w, S0.h); ctx.save(); ctx.beginPath(); ctx.rect(S0.x + 1, S0.y - 3, S0.w - 2, S0.h + 2); ctx.clip(); { const k = Math.max(1, Math.floor(S0.h / 94 * PRE) / PRE); skinPreview(P.id, S0.x + S0.w / 2 - 6, S0.y + S0.h - 15, k, game.real); } ctx.restore(); // round 265: whole, wings and all, in whole screen pixels
-  let y = S0.y + S0.h + 4; { const s0 = has ? (eq ? 'WORN' : 'OWNED') : String(P.price), w0 = textW(s0, 1, true) + (has ? 0 : 20), col = has ? PAL.flame1 : indul() >= P.price ? '#d4b0ff' : PAL.blood0; text(fitText(P.name, C.w - 24 - w0), C.x + 8, y, PAL.white, { bold: true }); if (!has) sprC('pets', 'indul', 0, C.x + C.w - 19 - textW(s0, 1, true), y + 4); text(s0, C.x + C.w - 8, y + 1, col, { ...small, align: 'right' }); }
-  y += 13; for (const [t0, c0] of [[P.text, PAL.cloth0], ['EVERY CLASS OF YOURS CAN WEAR IT. IT CHANGES LOOKS AND SOUNDS ONLY.', PAL.stone1]]) { const ls = wrapW(t0, C.w - 16, true); if (y + ls.length * 10 > L.btnA.y) break; for (const l of ls) { text(l, C.x + 8, y, c0, small); y += 10; } y += 2; }
+  const has = Q.has(P), eq = worn === P.id, S0 = { x: C.x, y: C.y + 1, w: C.w, h: Math.max(126, Math.min(136, Math.round(C.h * 0.55))) }; S.show = S0; // round 222: worn, at twice its size
+  dollAlcove(S0.x, S0.y, S0.w, S0.h); ctx.save(); ctx.beginPath(); ctx.rect(S0.x + 1, S0.y - 3, S0.w - 2, S0.h + 2); ctx.clip(); Q.big(P, S0.x + S0.w / 2, S0.y + S0.h, S0.h); ctx.restore(); // round 265: whole, wings and all, in whole screen pixels
+  let y = S0.y + S0.h + 4; { const s0 = has ? (eq ? Q.on : 'OWNED') : String(P.price), w0 = textW(s0, 1, true) + (has ? 0 : 20), col = has ? PAL.flame1 : indul() >= P.price ? '#d4b0ff' : PAL.blood0; text(fitText(P.name, C.w - 24 - w0), C.x + 8, y, PAL.white, { bold: true }); if (!has) sprC('pets', 'indul', 0, C.x + C.w - 19 - textW(s0, 1, true), y + 4); text(s0, C.x + C.w - 8, y + 1, col, { ...small, align: 'right' }); }
+  y += 13; for (const [t0, c0] of [[P.text, PAL.cloth0], [Q.note, PAL.stone1]]) { const ls = wrapW(t0, C.w - 16, true); if (y + ls.length * 10 > L.btnA.y) break; for (const l of ls) { text(l, C.x + 8, y, c0, small); y += 10; } y += 2; }
   if (!has) { invButton(L.btnA, 'GET MORE', PAL.stone4, true); invButton(L.btnB, `BUY: ${P.price}`, PAL.gold3, indul() >= P.price); }
-  else { invButton(L.btnA, 'TAKE OFF', PAL.stone4, eq); invButton(L.btnB, eq ? 'WORN' : 'WEAR', PAL.gold3, !eq); }
+  else { invButton(L.btnA, Q.off, PAL.stone4, eq && !!P.id); invButton(L.btnB, eq ? Q.on : Q.use, PAL.gold3, !eq); }
 }
 function storeSkinsTap(L, x, y) {
-  const S = game.store, list = PSKINS, Gm = gearGeo(L, S, list.length);
-  if (inRect(Gm.box, x, y)) { for (let i = 0; i < list.length; i++) if (inRect(Gm.row(i), x, y)) { S.sel = i; skinTry(list[i].id); } return; }
-  if (S.show && inRect(S.show, x, y) && list[S.sel]) return skinTry(list[S.sel].id); // tap the figure to hear it again
-  const P = list[S.sel]; if (!P) return; const has = pskinsOwned().includes(P.id), eq = pskin() === P.id;
-  if (inRect(L.btnA, x, y)) { if (!has) { S.tab = 2; sfx('tap', { vol: 0.5 }); } else if (eq) { SAVE.pskin = null; persist(); sfx('tap', { vol: 0.5 }); } return; }
+  const S = game.store, Q = SHELF[S.tab], list = Q.list, Gm = gearGeo(L, S, list.length);
+  if (inRect(Gm.box, x, y)) { for (let i = 0; i < list.length; i++) if (inRect(Gm.row(i), x, y)) { S.sel = i; Q.hear(list[i]); } return; }
+  if (S.show && inRect(S.show, x, y) && list[S.sel]) return Q.hear(list[S.sel]); // tap the figure to hear it again
+  const P = list[S.sel]; if (!P) return; const has = Q.has(P), eq = Q.worn() === P.id;
+  if (inRect(L.btnA, x, y)) { if (!has) { S.tab = 2; sfx('tap', { vol: 0.5 }); } else if (eq && P.id) { Q.wear(null); persist(); sfx('tap', { vol: 0.5 }); } return; }
   if (inRect(L.btnB, x, y)) {
     if (!has) { if (indul() < P.price) { toast('NOT ENOUGH INDULGENCES. THE INDULGENCES TAB HAS FREE PACKS FOR NOW.', 2.6); return; }
-      ask(`BUY ${P.name} FOR ${P.price} INDULGENCES?`, () => { if (indul() < P.price) return; SAVE.indul = indul() - P.price; pskinsOwned().push(P.id); SAVE.pskin = P.id; persist(); sfx('buy'); toast(`${P.name} IS YOURS, AND WORN.`, 2.4); game.toastColor = '#d4b0ff'; }, 'BUY'); return; }
-    if (!eq) { SAVE.pskin = P.id; persist(); sfx('learn', { gap: 0.15, vol: 0.4 }); skinTry(P.id); }
+      ask(`BUY ${P.name} FOR ${P.price} INDULGENCES?`, () => { if (indul() < P.price) return; SAVE.indul = indul() - P.price; Q.owned().push(P.id); Q.wear(P.id); persist(); sfx('buy'); toast(named(`XNAMEAX IS YOURS, AND ${Q.on}.`, P.name), 2.4); game.toastColor = '#d4b0ff'; }, 'BUY'); return; }
+    if (!eq) { Q.wear(P.id); persist(); sfx('learn', { gap: 0.15, vol: 0.4 }); Q.hear(P); }
   }
 }
 function renderStorePacks(L) {
@@ -19667,13 +19697,13 @@ function renderStorePacks(L) {
   inset(C.x, C.y, C.w, C.h); const S0 = { x: C.x, y: C.y + 1, w: C.w, h: Math.max(70, Math.min(104, Math.round(C.h * 0.42))) }, px = Math.round(S0.x + S0.w / 2), py = S0.y + S0.h - 13; dollAlcove(S0.x, S0.y, S0.w, S0.h);
   glowRGB(px, py - 12, 44, STORE_RGB, 0.34 + 0.04 * Math.sin(game.real * 2)); for (const [dx, dy] of [[-24, 0], [0, 0], [24, 0], [-12, -18], [12, -18], [0, -36]]) { ctx.save(); ctx.translate(px + dx, py + dy - 3); ctx.scale(2, 2); sprC('pets', 'indul', 0, 0, 0); ctx.restore(); }
   text('INDULGENCES', C.x + 8, S0.y + S0.h + 6, '#d4b0ff', { bold: true }); text(`OWNED: ${indul().toLocaleString('en-US')}`, C.x + C.w - 8, S0.y + S0.h + 7, PAL.gold1, { ...small, align: 'right' });
-  let y = S0.y + S0.h + 21; for (const l of wrapW('INDULGENCES BUY SKINS, AND EVERY CHARACTER OF YOURS SHARES THEM. THE PACKS ARE FREE FOR NOW. THE TITHE CAT, A FINDER PET, ALSO FINDS THEM ON FOES.', C.w - 16, true)) { text(l, C.x + 8, y, PAL.cloth0, small); y += 10; }
+  let y = S0.y + S0.h + 21; for (const l of wrapW('INDULGENCES BUY SKINS AND PORTALS, AND EVERY CHARACTER OF YOURS SHARES THEM. THE PACKS ARE FREE FOR NOW. THE TITHE CAT, A FINDER PET, ALSO FINDS THEM ON FOES.', C.w - 16, true)) { text(l, C.x + 8, y, PAL.cloth0, small); y += 10; }
 }
 function storeTap(x, y) {
   const L = featLayout(), S = game.store;
   if (featOut(L, x, y)) { game.state = S.back; sfx('tap'); return; }
   const tb = storeTabs(L).findIndex((b) => inRect(b, x, y)); if (tb >= 0) { S.tab = tb; S.sel = 0; S.scroll = 0; sfx('tap', { vol: 0.5 }); return; }
-  if (S.tab === 3) return storeSkinsTap(L, x, y);
+  if (S.tab >= 3) return storeSkinsTap(L, x, y);
   if (S.tab === 2) { PET_PACKS.forEach((n, i) => { if (inRect(storePackRow(L, i), x, y)) { SAVE.indul = indul() + n; persist(); toast(`+${n.toLocaleString('en-US')} INDULGENCES`, 1.8); game.toastColor = '#d4b0ff'; sfx('gold'); } }); return; }
   const list = storeList(), Gm = gearGeo(L, S, list.length);
   if (inRect(Gm.box, x, y)) { for (let i = 0; i < list.length; i++) if (inRect(Gm.row(i), x, y)) { if (S.sel !== i) sfx('tap', { vol: 0.5 }); S.sel = i; } return; }
@@ -26817,7 +26847,7 @@ const GUIDE_SECS = [
     ['ITS APPLES', 'ONE FALLS AFTER A DESCENT. EAT IT AND YOUR NEXT DESCENT CHANGES.', 'g_orb', 'blood']]],
   ['LOOKS', 'g_coin', 'violet', [
     ['THE PLUSH STALL', 'ROBE COLOURS, HALOS AND TRAILS. THEY CHANGE NOTHING BUT HOW YOU LOOK. SOME MUST BE EARNED.', 'gem', 'rose'],
-    ['HALOS', `EACH WARDEN LEAVES ITS HALO WHEN YOU KILL IT AT STATION ${ROMAN[EARN_FROM - 1]} OR DEEPER.`, 'shrine', 'gold'], 'indul', 'season']],
+    ['HALOS', `EACH WARDEN LEAVES ITS HALO WHEN YOU KILL IT AT STATION ${ROMAN[EARN_FROM - 1]} OR DEEPER.`, 'shrine', 'gold'], 'indul', ['PORTALS', 'THE SHOP HAS OTHER SHAPES FOR THE PORTAL HOME.', 'portal', 'holy'], 'season']],
   ['AUTO PLAY', 'mark', 'teal', [
     ['AUTO PLAY', 'THE UPPER ICON BESIDE THE SMALL MAP. IT WALKS, FIGHTS AND DODGES FOR YOU. TAKE OVER AT ANY TIME.', 'start', 'teal'],
     ['WHAT IT DOES', 'IT OPENS CHESTS, PRAYS AT SHRINES AND PLAYS ROOMS AND EVENTS. STORIES AND EMBERSTONES IT LEAVES TO YOU.', 'treasury', 'violet'],

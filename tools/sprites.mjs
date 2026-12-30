@@ -33,7 +33,7 @@ const SOFT_SHEETS = new Set(['ui']);
 setRes(1);
 // v5: sculpted models (tools/sdf.mjs) replace hand-drawn animations by name.
 const OVR = {};
-for (const m of ['rival', 'saga', 'count', 'saint', 'mendicant', 'anchoress', 'smith', 'smithfx', 'sling', 'slingfx', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'folk', 'opening', 'front', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'square', 'pets', 'den', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'tarfolk', 'guests', 'night', 'hunt', 'tally', 'grave', 'orchard', 'orchfolk', 'orchwarden', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'graftshed', 'planter', 'stick', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'kin', 'season', 'window', 'gaol', 'odd', 'omens', 'offer', 'tenant', 'graft', 'seam', 'port', 'places', 'rooms', 'maker', 'portal', 'muster']) {
+for (const m of ['rival', 'saga', 'count', 'saint', 'mendicant', 'anchoress', 'smith', 'smithfx', 'sling', 'slingfx', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'folk', 'opening', 'front', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'square', 'pets', 'den', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'tarfolk', 'guests', 'night', 'hunt', 'tally', 'grave', 'orchard', 'orchfolk', 'orchwarden', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'graftshed', 'planter', 'stick', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'kin', 'season', 'window', 'gaol', 'odd', 'omens', 'offer', 'tenant', 'graft', 'seam', 'port', 'places', 'rooms', 'maker', 'portal', 'portals', 'muster']) {
   let set;
   try { set = (await import(`./models/${m}.mjs`)).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') console.warn(`models/${m}.mjs failed to load: ${e.message}`); continue; }
   for (const [sh, anims] of Object.entries(set)) OVR[sh] = { ...OVR[sh], ...anims };
@@ -153,7 +153,7 @@ function flamesIn(f) {
   for (let k = 0; k < w * h; k++) { if (seen[k] || !HOT.has(px[k])) continue; const st = [k], c = []; seen[k] = 1; while (st.length) { const q = st.pop(); c.push(q); for (const d of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) { const r = q + d; if (r >= 0 && r < w * h && !seen[r] && HOT.has(px[r])) { seen[r] = 1; st.push(r); } } } if (c.length < 5) continue; const yb = Math.max(...c.map((q) => Math.floor(q / w))), row = c.filter((q) => Math.floor(q / w) >= yb - 1).map((q) => q % w); out.push([Math.round(row.reduce((a, b) => a + b, 0) / row.length), yb]); }
   return out;
 }
-const TRIM = /^(saint|mendicant|anchoress|smithw?|smithfx|sling|slingfx|folk|captive|rival)(_|$)/, STRIPS = new Set([]); // STRIPS: sheets whose anims must lie in strips (none now)
+const TRIM = /^(portal(?=_)|saint|mendicant|anchoress|smithw?|smithfx|sling|slingfx|folk|captive|rival)(_|$)/, STRIPS = new Set([]); // STRIPS: sheets whose anims must lie in strips (none now)
 function drawSheet(name, anims, extra = {}) {
   setInk(!SOFT_SHEETS.has(name)); setForm(name.startsWith('mon_') || name === 'hunt'); // round 198: monsters are shaded as one rounded body
   if (OVR[name]) { anims = { ...anims }; for (const [a, fn] of Object.entries(OVR[name])) { const k = PROP_K[`${name}/${a}`] || MODEL_K[name.startsWith('mon_') ? a.split('_')[0] : name] || 1; setModelK(k); try { anims[a] = fn().map(upFrame); } finally { setModelK(1); } } }
