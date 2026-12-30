@@ -10,7 +10,7 @@ const { hypot, abs, round, floor, max, min, atan2 } = Math, clamp = (v, a, b) =>
 const B = (r, a = 0, b = 1, c = 3, d = 5) => mat(r, a, b, c, d, min(8, d + 1), { bright: 1, shiny: 1 });
 // Old ivory, a step paler than the bones that lie about: it has to stand out on a dark floor.
 const IV = mat('bone', 0, 0, 1, 3, 5), IVD = mat('bone', 1, 2, 3, 5, 6), ASH = mat('iron', 0, 0, 1, 3, 5), LEAD = mat('slate', 0, 1, 3, 5, 6, { shiny: 1 }), LEADD = mat('slate', 3, 4, 6, 7, 8), WIRE = B('gold', 0, 1, 3, 5), RED = B('blood', 0, 1, 3, 5), LEAF = B('blood', 0, 2, 3, 5), AMB = glow('ember', 0, 1, 3), HOT = glow('gold', 0, 1, 3), BLK = mat('ink', 8, 7, 5, 3), DARK = mat('shroud', 6, 6, 7, 8), LIME = glow('flame', 0, 2, 4), TEAL = B('teal', 0, 1, 3, 5), VIO = B('violet', 0, 2, 4, 6), HORN = mat('shroud', 3, 4, 6, 7);
-const RAIN = ['crimson', 'ember', 'gold', 'flame', 'holy', 'violet', 'rose'].map((r) => B(r, 0, 1, 3, 5));
+const RAIN = ['violet', 'ember', 'gold', 'sea', 'holy', 'violet', 'rose'].map((r) => B(r, 0, 1, 3, 5));
 const hash = (...v) => { let h = 2166136261; for (const q of v) { h ^= round(q * 97) + 0x9e37; h = Math.imul(h, 16777619); h ^= h >>> 13; } return ((h >>> 0) % 9973) / 9973; };
 const air = (F, pts, c) => F.line(pts, c, null); // a thread or a glint with nothing behind it
 const at = (p, a) => (l, n = 0) => [p[0] + cos(a) * l - sin(a) * n, p[1] + sin(a) * l + cos(a) * n];
@@ -47,7 +47,7 @@ const KNUCKLE = {
   psychedelic: (F, q) => { bone(F, q, RAIN[1], 1.1); const K = knob(q, 1.1), on = F.n; [0, 2, 3, 4, 5, 6].forEach((m, k) => { const u = -5 + k * 1.75; F.piece(both(K, poly([q(u, -6), q(u + 1.8, -6), q(u + 1.8, 6), q(u, 6)])), RAIN[m], { cast: 0, line: false, bev: 1.4 }); }); F.dot(...q(-3.4, -2), 'white'); },
   dread: (F, q) => { for (const [l, n] of [[-8.4, -1], [-7, 2.4], [-6.4, -3.2]]) F.piece(poly([q(-1.6, -2 + n * 0.3), q(l, n), q(-1.6, 2 + n * 0.3)]), LIME, { cast: 0 }); const id = bone(F, q); F.line([q(-3, 0), q(-0.6, 0.6), q(2.4, -0.4)], 'flame2', id); },
   radiant: (F, q) => { for (let k = 0; k < 8; k++) { const a = k * PI / 4, r = k % 2 ? 5.4 : 7.2; F.piece(poly([q(cos(a - 0.4) * 2.6, sin(a - 0.4) * 2.6), q(cos(a) * r, sin(a) * r), q(cos(a + 0.4) * 2.6, sin(a + 0.4) * 2.6)]), C.gold, { cast: 0 }); } bone(F, q, B('gold', 0, 0, 1, 3), 0.86); },
-  divine: (F, q) => { bone(F, q, mat('cloth', 0, 0, 1, 3, 5), 1.08); F.piece(poly([q(-2, -0.7), q(2, -0.7), q(2, 0.8), q(-2, 0.8)]), glow('teal', 0, 1, 3), { cast: 0, line: false }); F.piece(ring(q(0), 1.8, 4.6, 1.1, atan2(q(1)[1] - q(0)[1], q(1)[0] - q(0)[0])), WIRE, { cast: 0 }); },
+  divine: (F, q) => { bone(F, q, mat('cloth', 0, 0, 1, 3, 5), 1.08); F.piece(poly([q(-2, -0.7), q(2, -0.7), q(2, 0.8), q(-2, 0.8)]), glow('sea', 0, 1, 3), { cast: 0, line: false }); F.piece(ring(q(0), 1.8, 4.6, 1.1, atan2(q(1)[1] - q(0)[1], q(1)[0] - q(0)[0])), WIRE, { cast: 0 }); },
   demonic: (F, q) => { for (const s of [1, -1]) F.piece(poly([q(2.6, s * 1.4), q(4.4, s * 4.8), q(1.4, s * 3)]), HORN, { cast: 0 }); const id = bone(F, q, HORN, 1.12); F.line([q(-4, -1), q(-1.6, 0.4), q(0.6, -0.4), q(3.6, 0.8)], 'ember0', id); F.line([q(-4, 0.2), q(-1.6, 1.4), q(1, 0.6)], 'ember2', id); },
 };
 const knuckle = (id) => (i) => spun(i, 8, 20, (F, q, a) => (KNUCKLE[id] ? KNUCKLE[id](F, q, a, i) : bone(F, q)));

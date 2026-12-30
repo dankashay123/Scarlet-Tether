@@ -8,6 +8,7 @@ import { Fig, chain, ell, poly, rect, ring, mat, glow, bands, pleats, C, leg, ha
 import { setModelK } from '../sdf.mjs';
 import { smithModel } from './smithbody.mjs';
 import { slingModel } from './slingbody.mjs';
+import { PREMIUM, PM, PTRIM } from './premium.mjs';
 
 export const OX = 22, OY = 24; // room round the old 72 x 68 frame for capes, wings and blades
 const UP = 5; // how much longer the legs are than in the first model (round 193)
@@ -22,12 +23,14 @@ export const HM = {
   // Round 239, the orchard's: bark, old wood split to its red heart, dead leaves, straw, waxed cloth.
   bark: mat('shroud', 2, 3, 5, 6), barkDark: mat('shroud', 4, 5, 6, 8), barkPlate: mat('shroud', 0, 2, 4, 6, 7), redLeaf: mat('blood', 1, 2, 4, 6), oxblood: mat('roof', 3, 4, 6, 7), heart: mat('crimson', 1, 2, 4, 6), straw: mat('sand', 1, 2, 4, 5), waxed: mat('gold', 4, 5, 6, 8), pineRobe: mat('pine', 3, 4, 6, 7), pineDark: mat('pine', 5, 6, 7, 8), veil: mat('sand', 1, 2, 4, 6),
 };
+Object.assign(HM, PM);
 const VOID = mat('ink', 0, 0, 0, 0, 0);
 // A red leaf from its stem at (x, y), lying along a.
 const leafP = (F, x, y, a, l = 5.4, M0 = HM.redLeaf) => { const c = Math.cos(a), n = Math.sin(a), p = (u, v) => [x + c * u - n * v, y + n * u + c * v], id = F.piece(poly([p(0, 0), p(l * 0.42, -l * 0.36), p(l, 0), p(l * 0.42, l * 0.36)]), M0, { cast: 0, bev: 1.2 }); F.line([p(0.6, 0), p(l * 0.75, 0)], 'blood6', id); };
 const M = (n) => { const m = HM[n]; if (!m) throw new Error(`hero: no material ${n}`); return m; };
 // A trim colour for a one-pixel line, from a material's name.
 const TRIM = { creamDark: ['bone2', 'bone4'], cream: ['bone1', 'bone3'], gold: ['gold1', 'gold3'], silver: ['iron0', 'iron2'], leather: ['wood1', 'wood3'], wood: ['wood1', 'wood3'], iron: ['iron1', 'iron3'], bronze: ['gold2', 'gold4'], smoulder: ['ember0', 'ember2'], shardGlow: ['violet0', 'violet2'], violet: ['violet0', 'violet2'], vial: ['flame0', 'flame2'], molten: ['ember1', 'ember3'], roseGlow: ['rose0', 'rose2'], psyGold: ['gold0', 'gold2'], duskScarf: ['stone1', 'stone3'], slateDark: ['slate1', 'slate3'], huskTrim: ['bone2', 'bone4'], hoop: ['roof0', 'roof2'], netCord: ['sand1', 'sand3'], lead: ['iron2', 'iron4'], lostTrim: ['gold2', 'gold4'], straw: ['sand1', 'sand3'], waxed: ['gold3', 'gold5'], bark: ['shroud1', 'shroud4'], heart: ['crimson0', 'crimson2'], crimson: ['crimson1', 'crimson3'] };
+Object.assign(TRIM, PTRIM);
 export const trimC = (n) => TRIM[n] || ['gold1', 'gold3'];
 
 // ------------------------------------------------------------------- eyes ---
@@ -63,11 +66,12 @@ export function saintModel(pose = {}) {
   // Round 206: he stands turned three quarters toward us, so this is his near arm: its shoulder lies on the chest under the
   // mantle and the arm passes in front of the coat (it used to start behind his back).
   const bs = [cx - 4.7 + X, 31.6 + B], bh = bhT ? [cx - 6 + X + bhT[0], 31.4 + B + bhT[1]] : [cx - 6.6 + X - sway * 2, 43.4 + B - Math.abs(sway)];
-  const J = { F, cx, B, X, hx, hy, hand: hd, bh, hero, K, q, sway, ph: ph ?? cape * 0.4, blink, swing, swing2, gown, slim, premium, crown: !!SK?.crown, own: !!SK?.back };
+  const J = { F, cx, B, X, hx, hy, hand: hd, bh, hero, K, q, sway, ph: ph ?? cape * 0.4, t: (ph ?? cape * 0.4) / 4, k: 1, blink, swing, swing2, gown, slim, premium, crown: !!SK?.crown, own: !!SK?.back };
   if (HR && HR.back) HR.back(J); if (SK && SK.back) SK.back(J);
   const HM0 = haloAt ? null : [hx - 0.6, hy - 13.6 + halo * 0.7], hasHalo = !SK?.crown && !(HR && HR.noHalo), hM = M((HR && HR.halo) || 'halo');
   // The cape streams out as he moves (cape -9 at a dash, +3 knocked back).
-  capeP(F, [cx - 3 + X, 29 + B], gown ? 27 : 28, gown ? 5.6 : 6.2, J.ph, M(K.cape), { q: q * 1.05 + 0.1, hem: M(K.capeHem), teeth: SK?.rag || HR?.rag ? 4 : 3, rag: HR?.rag || 2, floor: g0 - 1.6 });
+  if (!SK?.noCape) capeP(F, [cx - 3 + X, 29 + B], (gown ? 27 : 28) * (SK?.capeK?.[0] || 1), (gown ? 5.6 : 6.2) * (SK?.capeK?.[1] || 1), J.ph, M(K.cape), { q: q * 1.05 + 0.1, hem: M(K.capeHem), teeth: SK?.rag || HR?.rag ? 4 : 3, rag: HR?.rag || 2, floor: g0 - 1.6 });
+  if (SK && SK.tail) SK.tail(J);
   // ---- arms
   const bell = gown ? 3.9 : 0;
   const arm = (s, h, far, side, near) => {
@@ -95,7 +99,7 @@ export function saintModel(pose = {}) {
         const a = lerp(kn, an, 0.3), b = lerp(kn, an, 0.82); F.piece(poly([[a[0] - 0.6, a[1]], [a[0] + 2.8, a[1] - 0.4], [b[0] + 2.5, b[1]], [b[0] + 1, b[1] + 1.4], [b[0] - 0.2, b[1]]], { r: 0.3 }), plate, { shift: sf, bev: 1.4 }); F.line([[a[0] + 0.6, a[1] + 0.6], [b[0] + 0.6, b[1] - 0.4]], plate.t[sf ? 2 : 1]); F.line([[lerp(a, b, 0.55)[0] - 3, lerp(a, b, 0.55)[1]], [lerp(a, b, 0.55)[0] - 0.8, lerp(a, b, 0.55)[1]]], 'outline');
         F.piece(poly([[kn[0] - 1.6, kn[1] - 1], [kn[0] + 1, kn[1] - 2.6], [kn[0] + 3.4, kn[1] - 0.4], [kn[0] + 1.4, kn[1] + 2.2], [kn[0] - 1.2, kn[1] + 1.6]]), plate, { shift: sf, bev: 1.4 }); F.dot(kn[0] + 0.8, kn[1] - 0.6, sf ? trD : tr); F.dot(kn[0] - 0.4, kn[1] - 1.2, plate.t[sf ? 1 : 0]);
       } else if (kit === 'vesper') { // straps wound up the shin; on the near thigh a knife in its sheath
-        for (const t of [0.34, 0.56, 0.78]) { const a = lerp(kn, an, t); F.line([[a[0] - 2.6, a[1] + 0.8], [a[0] + 2.6, a[1] - 0.6]], sf ? 'wood7' : 'wood2'); }
+        for (const t of [0.34, 0.56, 0.78]) { const a = lerp(kn, an, t); F.line([[a[0] - 2.6, a[1] + 0.8], [a[0] + 2.6, a[1] - 0.6]], premium ? (sf ? trD : tr) : sf ? 'wood7' : 'wood2'); }
         if (side < 0) { const a = lerp(hp, kn, 0.62); F.piece(chain([[a[0] - 3.4, a[1] - 0.6, 0.9], [a[0] + 3, a[1] + 0.2, 0.9]]), C.leather, { cast: 0 }); F.piece(chain([[a[0] - 2.6, a[1] - 1.6, 1.2], [a[0] - 2, a[1] + 4.4, 0.7]]), C.leatherD, { cast: 0 }); F.dot(a[0] - 3, a[1] - 3.6, 'iron0'); F.dot(a[0] - 3, a[1] - 2.6, 'gold2'); }
       } else F.line([[an[0] - 1.6, an[1] - 3], [an[0] + 1.4, an[1] - 3]], sf ? trD : tr);
     }
@@ -130,7 +134,7 @@ export function saintModel(pose = {}) {
   if (haloAt && hasHalo) F.piece(ring([cx + haloAt[0], g0 - 1.6 + haloAt[1]], 6, haloAt[1] > -3 && haloAt[1] < 0 ? 2.2 : 5, 1.7), hM);
   // ---- round 234, the shoulders: plates one under the other with a bright rim (the Saint), hard leather on one side (the Vesper)
   const pad = (m, sf) => {
-    const p = (x, y) => [cx + X + m * x, y + B], N = kit === 'saint' ? 2 : 3;
+    const p = (x, y) => [cx + X + m * x, y + B], N = kit === 'saint' ? 2 : 3; if (SK && SK.shoulder) { J.sh = p(7.4, 28); SK.shoulder(J, m, sf); return; }
     if (kit === 'vesper' && m > 0) return; if (kit === 'anchoress' || !kit) return;
     if (m > 0) { const id = F.piece(poly([p(5.4, 28.6), p(8, 27.8), p(10.8, 29.4), p(12.2, 32.4), p(9.8, 33.4), p(6.8, 32.8), p(5, 31)], { r: 0.6 }), plate, { shift: sf, bev: 2.2 }); F.line([p(5.4, 31.4), p(7, 32.2), p(9.8, 32.8), p(11.4, 32.2)], trD, id); return; }
     for (let i = N - 1; i >= 0; i--) { const o = i * (N === 2 ? 3.2 : 2.4), t = i * 0.6, id = F.piece(poly([p(2.6 + t, 27.4 + o), p(6.4, 25.8 + o), p(10 - t, 27 + o), p(12.4 - t * 1.6, 30.6 + o), p(9.6 - t, 31.8 + o), p(6, 31.4 + o), p(2.8 + t, 30.2 + o)], { r: 0.6 }), plate, { shift: sf, bev: 2.4 }); if (kit === 'vesper') F.fold([p(3 + t, 30 + o), p(6, 31 + o), p(9.6 - t, 31.2 + o), p(11 - t * 1.6, 30.6 + o)], 2, id); else F.line([p(3.6 + t, 30 + o), p(6, 30.8 + o), p(9.4 - t, 31.2 + o), p(11.4 - t * 1.6, 30.4 + o)], i ? trD : tr, id); if (!i && kit === 'saint') F.dot(...p(7.4, 28.6), 'outline', id); }
@@ -157,7 +161,7 @@ export function saintModel(pose = {}) {
   // A holy light over the raised palm; a cast flares it.
   if (!HR && !SK?.noLight) { const g = [hd[0] + 2.4, hd[1] - 4.4]; F.stamp(g[0] - 2, g[1] - 3, reach > 0.5 ? ['...h.....', 'h..w..h..', '.h.w.h...', '..www....', 'hwwwwwh.h', '..www....', '.h.w.h...', '...w...h.', '...h.....'] : ['..h..', '..w..', 'hwwwh', '..w..', '..h..'], { w: 'white', h: 'holy1' }); if (reach <= 0.5) for (const [a, b] of [[-1, -1], [1, 1], [1, -1], [-1, 1]]) F.dot(g[0] + a, g[1] + b - 1, 'holy0'); }
   if (HR && HR.hand) HR.hand(J); if (SK && SK.hand) SK.hand(J);
-  const out = F.frame(cx, g0); out.head = [hx * F.k, hy * F.k]; return out;
+  const out = F.frame(cx, g0); if (SK && SK.post) SK.post(J, out); out.head = [hx * F.k, hy * F.k]; return out;
 }
 // A bust for the HUD and the character screens: the same figure at one and a half times the size, cut round the head.
 export function bust(skin, hero, w = 34, h = 34) {
@@ -171,10 +175,10 @@ export function bust(skin, hero, w = 34, h = 34) {
 // A curved dagger: grip in the fist, crossguard, a blade broad in the belly with a bright edge.
 function dagger(F, g, a, len, sf = 0, K) {
   const d = [cos(a), sin(a)], P = (l, n = 0) => [g[0] + d[0] * l - d[1] * n, g[1] + d[1] * l + d[0] * n], cu = (t) => -t * t * 3.2;
-  F.piece(chain([[...P(-3.4), 1], [...P(1), 1]]), C.leatherD, { shift: sf }); F.piece(ell(P(-4), 1.3), C.gold, { shift: sf });
+  F.piece(chain([[...P(-3.4), 1], [...P(1), 1]]), C.leatherD, { shift: sf }); const kn = K && K.knife ? M(K.knife) : C.steel, gd = K && K.knife ? M(K.trim) : C.gold; F.piece(ell(P(-4), 1.3), gd, { shift: sf });
   const up = [], dn = []; for (const [t, w] of [[0, 1.2], [0.25, 1.5], [0.5, 1.7], [0.75, 1.5], [0.92, 0.9]]) { up.push(P(2 + t * (len - 2), cu(t) - w)); dn.unshift(P(2 + t * (len - 2), cu(t) + w)); }
-  const id = F.piece(poly([...up, P(len + 1, cu(1) - 0.8), ...dn]), C.steel, { shift: sf, bev: 1.6 }); F.line([P(3, 0), P(2 + (len - 2) * 0.45, cu(0.45)), P(2 + (len - 2) * 0.8, cu(0.8))], sf ? 'iron4' : 'iron3', id);
-  F.piece(chain([[...P(1.4, -2.6), 0.95], [...P(1.4, 2.6), 0.95]]), C.gold, { shift: sf });
+  const id = F.piece(poly([...up, P(len + 1, cu(1) - 0.8), ...dn]), kn, { shift: sf, bev: 1.6 }); F.line([P(3, 0), P(2 + (len - 2) * 0.45, cu(0.45)), P(2 + (len - 2) * 0.8, cu(0.8))], K && K.knife ? K.edge : sf ? 'iron4' : 'iron3', id);
+  F.piece(chain([[...P(1.4, -2.6), 0.95], [...P(1.4, 2.6), 0.95]]), gd, { shift: sf });
 }
 const PANE = { a: mat('crimson', 2, 4, 5, 7), b: mat('teal', 3, 5, 6, 8), c: mat('gold', 3, 5, 6, 8), d: mat('violet', 3, 5, 6, 8) }; // old glass, dirty
 // A gutting hook: a wooden grip, a shank and a barbed curl of iron.
@@ -187,8 +191,8 @@ export const HEROES = {
   mendicant: {
     kit: 'vesper', point: true, slim: true, glint: 'vesper', noHalo: true, over: true, eyes: ['crimson0', 'crimson1', 'crimson3'],
     mats: { robe: 'duskRobe', robeDark: 'inkRobe', hood: 'duskRobe', cowl: 'duskScarf', cape: 'inkRobe', capeHem: 'duskScarf', tabard: 'duskFlap', trim: 'duskScarf', cross: 'crimson', hose: 'inkRobe', boot: 'leather', plate: 'leather', hand: 'leather', brace: 'cream' },
-    weapon2: ({ F, bh, swing2 }) => dagger(F, bh, swing2, 16, 0),
-    weapon: ({ F, hand, swing }) => dagger(F, hand, swing, 17),
+    weapon2: ({ F, bh, swing2, K }) => dagger(F, bh, swing2, 16, 0, K),
+    weapon: ({ F, hand, swing, K }) => dagger(F, hand, swing, 17, 0, K),
     // A crimson sash from the shoulder to the hip, throwing knives on it.
     body: ({ F, cx, X, B, K, q, ph, own }) => {
       // The scarf's two tails stream out behind, over the cloak (round 234).
@@ -204,7 +208,7 @@ export const HEROES = {
     body: ({ F, cx, X, B, sway }) => { for (let i = 0; i < 8; i++) { const u = i / 7; F.dot(cx - 5 + X * 0.6 + u * 5, 43 + B + sin(u * PI) * 5, i % 2 ? 'wood1' : 'gold1'); } F.stamp(cx - 4 + X * 0.6, 48 + B, ['.g.', 'ggg', '.g.', '.g.'], { g: 'gold1' }); },
     // The veil: from the crown of the hood down the back to the waist.
     head: ({ F, hx, hy, cx, X, B, q, K, premium, crown }) => { const w = Math.max(0, q), id = F.piece(poly([[hx - 2, hy - 9], [hx + 3, hy - 8], [hx - 0.6, hy - 6], [hx - 4, hy - 2], [hx - 5.6, hy + 6], [cx - 6.4 + X - w * 3, 34 + B], [cx - 8 + X - w * 7, 43 + B - w * 3], [cx - 10.6 + X - w * 8, 41 + B - w * 4], [cx - 12 + X - w * 8, 43.6 + B - w * 5], [cx - 11 + X - w * 4, 32 + B], [hx - 9, hy + 3], [hx - 7.6, hy - 5]], { r: 0.8 }), premium ? M(K.cape) : C.cream, { bev: 2.4 }); F.fold([[hx - 4, hy - 6], [hx - 6.6, hy + 2], [cx - 9 + X - w * 4, 38 + B - w * 2]], 1, id); F.line([[hx + 1.6, hy - 8], [hx - 2.4, hy - 5], [hx - 4.6, hy - 1.4], [hx - 6, hy + 6], [cx - 7.4 + X - w * 3, 34 + B], [cx - 9 + X - w * 7, 41.6 + B - w * 3]], premium ? 'outline' : 'bone4', id); if (!crown) { F.piece(chain([[hx - 1.6, hy - 6, 0.7], [hx + 1.6, hy - 6.6, 0.9], [hx + 7, hy - 3.6, 0.8]]), M(K.trim), { cast: 0 }); F.dot(hx + 1.6, hy - 7, 'violet0'); F.dot(hx + 1.6, hy - 6, 'violet2'); } },
-    hand: ({ F, hand, K }) => { const [x, y] = [hand[0] + 1.8, hand[1] - 5]; F.piece(rect(x - 3.4, y - 2.6, 6.8, 6, 0.5), C.gold); F.piece(poly([[x - 4, y - 2.4], [x, y - 6.4], [x + 4, y - 2.4]]), C.gold, { shift: 1 }); F.stamp(x - 1, y - 1, ['vv', 'Vv', 'VV'], { v: 'violet0', V: 'violet1' }, { line: true }); F.stamp(x - 1, y - 9, ['.g.', 'ggg', '.g.'], { g: 'gold0' }); for (const [a, b, c] of [[4, -6, 'violet0'], [-5, -5, 'violet1'], [5, 0, 'violet1']]) F.dot(x + a, y + b, c); },
+    hand: ({ F, hand, K }) => { const g = K.knife ? M(K.trim) : C.gold, [l0, l1] = K.knife ? [K.edge, trimC(K.cross)[0]] : ['violet0', 'violet1'],  [x, y] = [hand[0] + 1.8, hand[1] - 5]; F.piece(rect(x - 3.4, y - 2.6, 6.8, 6, 0.5), g); F.piece(poly([[x - 4, y - 2.4], [x, y - 6.4], [x + 4, y - 2.4]]), g, { shift: 1 }); F.stamp(x - 1, y - 1, ['vv', 'Vv', 'VV'], { v: l0, V: l1 }, { line: true }); F.stamp(x - 1, y - 9, ['.g.', 'ggg', '.g.'], { g: K.knife ? l0 : 'gold0' }); for (const [a, b, c] of [[4, -6, l0], [-5, -5, l1], [5, 0, l1]]) F.dot(x + a, y + b, c); },
   },
   // Stratum IV: an earlier Saint's empty robe, faded to grey, in strips.
   husk: { glint: 'husk', noSkin: true, noStrap: true, point: true, noHalo: true, rag: 5, eyes: ['holy0', 'holy2', 'holy5'],
@@ -250,42 +254,7 @@ const crownP = (F, hx, hy, Mt, tips, w = 7) => { F.piece(poly([[hx - w, hy - 3.6
 const lamp = (F, x, y, r, M2) => { F.piece(ell([x, y], r), M2, { cast: 0 }); };
 const sheath = (F, a, b, cap) => { F.piece(chain([[...a, 1.6], [...b, 1.1]]), C.leatherD); const u = Math.atan2(a[1] - b[1], a[0] - b[0]), p = [a[0] + cos(u) * 5, a[1] + sin(u) * 5]; F.piece(chain([[...a, 1], [...p, 1]]), C.leather); F.piece(chain([[a[0] - sin(u) * 2.4, a[1] + cos(u) * 2.4, 0.9], [a[0] + sin(u) * 2.4, a[1] - cos(u) * 2.4, 0.9]]), cap); F.piece(ell(p, 1.3), cap); };
 const eyesOf = (a, b, c) => [a, b, c];
-export const PREMIUM = {
-  // Enlightened: night-black robes, lilac wings, a violet halo.
-  enlightened: { premium: true, crown: true, noLight: true, eyes: eyesOf('violet0', 'violet1', 'violet3'),
-    mats: { robe: 'inkRobe', robeDark: 'void', hood: 'inkRobe', cowl: 'violetDark', cape: 'void', capeHem: 'shardGlow', trim: 'violet', tabard: 'violetDark', cross: 'shardGlow', hose: 'ink', boot: 'ink' },
-    back: ({ F, cx, X, B, hx, hy, q }) => { const f = q * 0.14; wing(F, [cx - 1 + X, 31 + B], -1.75 + f, -2.75 + f, 23, 5, C.violetD, C.violetD, { w: 2.1, shift: 1 }); wing(F, [cx - 4 + X, 32 + B], -1.95 + f, -3.3 + f, 25, 7, M('violet'), C.violet, { w: 2.2 }); F.piece(ring([hx - 1, hy - 12.6], 6.6, 3.4, 1.7), C.spirit); } },
-  // The Void: black robes latticed in gold, a small gold crown, rose rings adrift.
-  void: { premium: true, crown: true, noLight: true, eyes: eyesOf('rose0', 'rose1', 'rose3'),
-    mats: { robe: 'inkRobe', robeDark: 'void', hood: 'void', cowl: 'void', cape: 'void', capeHem: 'gold', trim: 'gold', tabard: 'void', cross: 'roseGlow', hose: 'ink', boot: 'ink' },
-    body: ({ F, cx, X, B, sway }) => { for (let i = 0; i < 3; i++) for (const d of [-5.6, -2.6]) { const x = cx + d + X * 0.7 - sway * i * 0.3, y = 34 + B + i * 6 + (d < -4 ? 3 : 0); F.stamp(x - 1, y - 1, ['.g.', 'g.g', '.g.'], { g: 'gold2' }); } },
-    head: ({ F, hx, hy, cx, X, B }) => { crownP(F, hx, hy, C.gold, [[-4.6, 3.6], [0, 6], [4.6, 3.6]]); F.dot(hx - 0.4, hy - 5, 'rose1'); for (const [dx, dy, r] of [[-15, 24, 2.8], [14, 17, 2.2], [-12, 9, 2]]) F.piece(ring([cx + dx + X, dy + B], r, r, 1.1), M('roseGlow'), { cast: 0 }); } },
-  // Psychedelic: robes in running bands of every colour, a ring of bright petals round the head.
-  psychedelic: { premium: true, crown: true, noLight: true, eyes: eyesOf('gold0', 'rose0', 'rose2'),
-    mats: { robe: 'psyRed', robeDark: 'psyViolet', hood: 'psyViolet', cowl: 'psyRose', cape: 'psyViolet', capeHem: 'roseGlow', trim: 'psyGold', cross: 'psyBlue', tabard: 'white', hose: 'psyBlue', boot: 'psyViolet' },
-    back: ({ F, hx, hy }) => { for (let k = 0; k < 11; k++) { const a = k / 11 * PI * 2 - 0.3; F.piece(ell([hx - 0.5 + cos(a) * 10.4, hy - 0.6 + sin(a) * 10.4], 3.6, 2.6, a), M(PSY[k % 7])); } },
-    body: ({ F, cx, X, B, gown, sway }) => { PSY.forEach((m, i) => { const y = 30 + B + i * 3.4, w = i < 3 ? 6 : 4.8 + (i - 3) * 1.1, x = cx - (i < 3 ? 0 : 2) + X * 0.7; for (let r = 0; r < 2; r++) { const mm = M(m), pts = []; for (let u = -w; u <= (i < 3 ? w : 1); u += 2) pts.push([x + u - (i > 3 ? sway * 0.3 * (i - 3) : 0), y + r + sin(u * 0.8) * 1.2]); for (let s = 0; s < pts.length - 1; s++) F.line([pts[s], pts[s + 1]], mm.t[r ? 2 : 1] === undefined ? 'gold1' : PSYC[i][r]); } }); } },
-  // The Dread: a black cowl and shroud, green lights, a scythe across the back.
-  dread: { premium: true, crown: true, noLight: true, rag: true, eyes: eyesOf('flame0', 'flame1', 'flame3'),
-    mats: { robe: 'inkRobe', robeDark: 'void', hood: 'void', cowl: 'void', cape: 'void', capeHem: 'vial', trim: 'slateDark', tabard: 'void', cross: 'vial', hose: 'ink', boot: 'ink' },
-    back: ({ F, cx, X, B }) => { const top = [cx + 4 + X, 6 + B]; F.piece(chain([[cx - 13 + X, 54 + B, 1.2], [...top, 1.2]]), C.wood, { tex: bands(4, 0.9) }); F.piece(poly([[top[0] + 2, top[1] - 1], [top[0] - 6, top[1] - 6.6], [top[0] - 16, top[1] - 5], [top[0] - 23, top[1] + 3], [top[0] - 14, top[1] - 0.6], [top[0] - 6, top[1] + 0.4], [top[0] + 0.6, top[1] + 3.4]], { r: 0.4 }), C.steel, { bev: 2.4 }); F.line([[top[0] - 1, top[1] + 1], [top[0] - 8, top[1] - 1.6], [top[0] - 16, top[1] - 1]], 'flame1'); },
-    head: ({ F, cx, X, B }) => { for (const [dx, dy] of [[-15, 30], [14, 22], [10, 48]]) lamp(F, cx + dx + X, dy + B, 1.7, C.flame); } },
-  // The Radiant: violet and teal under gold, a sunburst behind the head.
-  radiant: { premium: true, crown: true, noLight: true, eyes: eyesOf('holy0', 'holy1', 'holy3'),
-    mats: { robe: 'violetRobe', robeDark: 'violetDark', hood: 'rose', cowl: 'gold', cape: 'tealRobe', capeHem: 'gold', trim: 'gold', tabard: 'cream', cross: 'rose', hose: 'slateDark' },
-    back: ({ F, hx, hy }) => { for (let k = 0; k < 16; k++) { const a = k / 16 * PI * 2, r1 = k % 2 ? 15 : 20, c = [hx - 0.5, hy - 1]; F.piece(poly([[c[0] + cos(a - 0.14) * 8, c[1] + sin(a - 0.14) * 8], [c[0] + cos(a) * r1, c[1] + sin(a) * r1], [c[0] + cos(a + 0.14) * 8, c[1] + sin(a + 0.14) * 8]]), M('halo'), { cast: 0, shift: k % 2 }); } F.piece(ring([hx - 0.5, hy - 1], 10.6, 10.6, 1.9), C.gold); } },
-  // The Divine: white and gold over a crimson flap, a great gold ring behind with teal stones.
-  divine: { premium: true, crown: true, noLight: true, eyes: eyesOf('teal0', 'teal1', 'teal3'),
-    mats: { robe: 'white', robeDark: 'creamDark', hood: 'white', cowl: 'gold', cape: 'cream', capeHem: 'gold', trim: 'gold', tabard: 'crimson', cross: 'gold', hose: 'creamDark', boot: 'bronze' },
-    back: ({ F, hx, hy }) => { const c = [hx - 1.5, hy + 2]; F.piece(ring(c, 15.4, 15.4, 2.2), M('halo')); F.piece(ring(c, 12.4, 12.4, 1), C.goldD, { cast: 0 }); for (let k = 0; k < 6; k++) { const a = k * PI / 3 - PI / 6; F.piece(ell([c[0] + cos(a) * 14.6, c[1] + sin(a) * 14.6], 2.2), M('tealGlow'), { cast: 0 }); } } },
-  // Demonic: charred robes with a molten hem, horns, wings of bone and ember.
-  demonic: { premium: true, crown: true, noLight: true, soles: 'smoulder', rag: true, eyes: eyesOf('ember0', 'ember2', 'ember4'),
-    mats: { robe: 'charred', robeDark: 'void', hood: 'void', cowl: 'crimsonDark', cape: 'void', capeHem: 'smoulder', trim: 'molten', tabard: 'crimsonDark', cross: 'smoulder', hose: 'ink', boot: 'ink' },
-    back: ({ F, cx, X, B, q }) => { const R = [cx - 3 + X, 32 + B], f = q * 0.12, at = (a, l) => [R[0] + cos(a + f) * l, R[1] + sin(a + f) * l], A = [-1.8, -2.25, -2.7, -3.15], L = [25, 27, 24, 19]; F.piece(poly([R, at(A[0], L[0]), at(-2.02, 21), at(A[1], L[1]), at(-2.47, 21), at(A[2], L[2]), at(-2.92, 17), at(A[3], L[3]), at(-3.5, 6)]), M('molten'), { bev: 7 }); A.forEach((a, i) => { F.piece(chain([[...R, 1.6], [...at(a, L[i] * 0.6), 1.2], [...at(a, L[i] + 1.4), 0.6]]), C.char); F.piece(ell(at(a, L[i] + 1), 1), C.bone); }); },
-    head: ({ F, hx, hy }) => { for (const s of [-1, 1]) F.piece(poly([[hx - 0.5 + s * 2.4, hy - 6], [hx - 0.5 + s * 6.4, hy - 4.4], [hx - 0.5 + s * 9, hy - 9], [hx - 0.5 + s * 7, hy - 15.6], [hx - 0.5 + s * 6, hy - 10]], { r: 0.4 }), C.bone, { tex: bands(3, 0.4), shift: s > 0 ? 1 : 0 }); } },
-};
-export const PSY = ['psyRed', 'psyOrange', 'psyGold', 'lime', 'psyBlue', 'psyViolet', 'psyRose'];
-const PSYC = [['crimson1', 'crimson2'], ['ember1', 'ember2'], ['gold0', 'gold1'], ['flame1', 'flame2'], ['holy1', 'holy2'], ['violet1', 'violet2'], ['rose1', 'rose2']];
+export { PREMIUM }; // round 265: their own file
 const GAMBLER = mat('roof', 2, 3, 5, 7);
 export const SKINS = {
   // ---- The Vesper's own (ids kept from the class he was) ----

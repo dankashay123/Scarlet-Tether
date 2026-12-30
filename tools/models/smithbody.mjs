@@ -26,10 +26,10 @@ export const SWORD = {
   apron: { iron: C.ironD, cr: mat('blood', 1, 2, 4, 6, 7, { bright: 1 }), core: ['blood1', 'blood2'], edge: 'blood1', haft: C.rope, band: C.ironD },
   enlightened: { iron: mat('ink', 8, 7, 5, 3), cr: mat('violet', 0, 1, 3, 5, 7, { shiny: 1, bright: 1 }), core: ['white', 'violet0'], edge: 'violet0', haft: mat('ink', 8, 7, 5, 3), band: C.violet, kind: 'crack' },
   void: { iron: mat('ink', 6, 5, 3, 1), cr: mat('rose', 1, 2, 4, 6, 7, { shiny: 1, bright: 1 }), core: ['rose0', 'rose1'], edge: 'rose1', haft: C.goldD, band: C.gold, kind: 'crack' },
-  psychedelic: { iron: mat('violet', 0, 1, 2, 4), cr: mat('rose', 0, 1, 3, 5, 6, { shiny: 1, bright: 1 }), core: ['gold0', 'holy0'], edge: 'gold0', haft: mat('violet', 0, 1, 2, 4), band: mat('holy', 0, 2, 3, 5), kind: 'thorn' },
+  psychedelic: { iron: mat('violet', 3, 5, 6, 7), cr: mat('rose', 0, 1, 3, 5, 6, { shiny: 1, bright: 1 }), core: ['white', 'sea0'], edge: 'sea0', haft: mat('cloth', 0, 1, 2, 4), band: mat('sea', 0, 1, 3, 5), kind: 'spore' },
   dread: { iron: C.boneD, cr: mat('flame', 1, 2, 4, 6, 7, { bright: 1 }), core: ['flame0', 'flame1'], edge: 'flame0', haft: C.bone, band: C.boneD, kind: 'thorn' },
-  radiant: { iron: mat('cloth', 0, 1, 2, 4), cr: mat('gold', 0, 1, 2, 4, 6, { shiny: 1, bright: 1 }), core: ['white', 'gold0'], edge: 'white', haft: C.violet, band: C.gold, kind: 'cage' },
-  divine: { iron: mat('cloth', 0, 1, 2, 4), cr: mat('teal', 0, 0, 2, 4, 6, { shiny: 1, bright: 1 }), core: ['white', 'teal0'], edge: 'white', haft: mat('cloth', 0, 1, 2, 4), band: C.gold, kind: 'cage' },
+  radiant: { iron: mat('cloth', 0, 0, 1, 3), cr: mat('gold', 0, 1, 2, 4, 6, { shiny: 1, bright: 1 }), core: ['ember0', 'gold1'], edge: 'white', haft: C.violet, band: C.gold, kind: 'sun' },
+  divine: { iron: mat('sea', 0, 1, 2, 4, 5, { bright: 1 }), cr: mat('cloth', 0, 0, 1, 3, 5, { shiny: 1, bright: 1 }), core: ['white', 'sea0'], edge: 'gold1', haft: mat('cloth', 0, 1, 2, 4), band: C.gold, kind: 'mend' },
   demonic: { iron: C.char, cr: mat('ember', 1, 2, 4, 6, 7, { shiny: 1, bright: 1 }), core: ['gold0', 'ember1'], edge: 'ember1', haft: C.boneD, band: C.bone, kind: 'crack' },
 };
 export const REACH = [38, 45, 52]; // from the front hand to the point, by size
@@ -45,6 +45,10 @@ export function greatsword(F, g, a, size, W, len = REACH[size]) {
     out.push(...side(-1), [len - 7, -w - 0.8], ...(sq ? [[len - 1, -w - 0.4], [len, w * 0.3], [len - 3, w + 0.6]] : [[len, 0]]), [len - 8, w + 0.7], ...side(1).reverse()); }
   const id = F.piece(poly(pt(out), { th: 3 }), W.cr, { bev: 2.4 });
   if (W.kind === 'thorn') for (const [l, m] of [[s0 + 5, -1], [s0 + 12, 1], [s0 + 19, -1]]) if (l < len - 8) F.piece(poly([P(l, m * w), P(l + 5.4, m * (w + 4 + size)), P(l + 5, m * w)]), W.cr, { cast: 0 });
+  // round 265: 'sun' burns along both edges, 'mend' is stone cracked and filled with gold, 'spore' grows caps
+  if (W.kind === 'sun') for (let i = 0, l = s0 + 1; l < len - 9; i++, l += 4.6) for (const m of [-1, 1]) F.piece(poly([P(l, m * w), P(l + 3, m * (w + 2.6 + size * 0.8)), P(l + 7.4, m * (w + 1.6 + size * 0.6)), P(l + 5, m * w)], { r: 0.2 }), W.cr, { cast: 0, shift: m > 0 ? 1 : 0 });
+  if (W.kind === 'spore') for (const [l, m, r] of [[s0 + 3, -1, 2.6], [s0 + 9, 1, 3.2], [s0 + 16, -1, 3.4], [s0 + 22, 1, 2.4]]) if (l < len - 8) { const R = r + size * 0.5, c = P(l, m * (w + 0.6)); F.piece(ell(c, R), W.cr, { cast: 0 }); F.dot(c[0] - 1, c[1] - 1, 'sea0'); F.dot(c[0], c[1] - 1, 'sea0'); F.dot(c[0] + 1, c[1] + 0.6, 'sea1'); }
+  if (W.kind === 'mend') for (const q of [[[s0 + 3, -w], [s0 + 6, -w * 0.4], [s0 + 5, w * 0.5], [s0 + 8, w]], [[s0 + 14, w], [s0 + 13, w * 0.3], [s0 + 17, -w * 0.5], [s0 + 16, -w]], [[s0 + 21, -w], [s0 + 23, 0], [s0 + 22, w]]]) if (q[0][0] < len - 9) F.line(pt(q), 'gold2', id);
   if (W.kind === 'hook') F.piece(poly([P(len - 13, w), P(len - 11, w + 4.4), P(len - 15.4, w + 7.6), P(len - 13.4, w + 4.6), P(len - 16, w + 1)]), C.steel, { bev: 1.2 });
   // the iron: a wedge down the middle, lit on one side of its ridge
   const iw = w * [0.72, 0.62, 0.5][size], tip = len - [4.6, 8, 12][size], ir = F.piece(poly(pt([[G, -iw - 0.3], [tip - 5, -iw * 0.8], ...(sq ? [[tip + 1, -iw * 0.8], [tip + 1, iw * 0.8]] : [[tip, 0]]), [tip - 5, iw * 0.8], [G, iw + 0.3]]), { th: 2 }), W.iron, { bev: 1.8, cast: 0 });
@@ -69,7 +73,7 @@ export function smithModel(pose = {}) {
   const { bob = 0, legs = 0, lift = [0, 0], bend = [0, 0], cape = 0, lean = 0, blink = false, skin = null, swing = -0.9, fh = [4, 9, 3], bh: bhT = null, ph = null, nod = [0, 0], weapon = 0, layer = false, noWeapon = false, two = true, carry = false } = pose;
   const SK = skin ? SKINS[skin] : null, premium = !!(SK && SK.premium), sm = (SK && SK.mats) || {};
   // A premium skin was cut for a robe: its robe is the apron here, its hood the helm, its cowl the plates.
-  const K = premium ? { ...SMITH, apron: sm.tabard || sm.robe, robe: sm.robe, robeDark: sm.robeDark, hood: sm.hood, cowl: sm.cowl, cape: sm.cape, capeHem: sm.capeHem || sm.trim, trim: sm.trim, tabard: sm.tabard, cross: sm.cross, hose: sm.hose || 'ink', boot: sm.boot || 'leather', brace: sm.trim, door: sm.trim, lampC: SK.eyes, lamp: glow(SK.eyes[0].replace(/\d.*/, ''), 0, 1, 3) } : { ...SMITH, ...sm, ...pose.plain };
+  const K = premium ? { ...SMITH, apron: sm.tabard || sm.robe, robe: sm.robe, robeDark: sm.robeDark, hood: sm.hood, cowl: sm.cowl, cape: sm.cape, capeHem: sm.capeHem || sm.trim, trim: sm.trim, tabard: sm.tabard, cross: sm.cross, hose: sm.hose || 'ink', boot: sm.boot || 'leather', brace: sm.trim, door: sm.trim, lampC: SK.eyes, lamp: glow(SK.eyes[1].replace(/\d.*/, ''), 0, 1, 3) } : { ...SMITH, ...sm, ...pose.plain };
   const ox = noWeapon ? OX : OX + 20, oy = noWeapon ? OY : OY + 12, F = new Fig(72 + ox + (noWeapon ? OX : OX + 24), 68 + oy + 6).soft(), cx = 34 + ox, B = bob + oy - 5, X = lean, g0 = 62 + oy, q = Math.max(-0.45, Math.min(1.35, -cape / 6)), sway = q * 1.6, trim = M(K.trim), plate = M(K.cowl), W = SWORD[skin] || SWORD.base;
   const rimC = premium || (sm.trim && sm.trim !== 'bronze') ? RIM[K.trim] : ['gold3', 'gold5'];
   const legX = (Array.isArray(legs) ? legs : [-legs, legs]).slice();
@@ -79,10 +83,11 @@ export function smithModel(pose = {}) {
   // Where the near hand is: on the grip behind the front one, or where the pose puts it.
   const held = two && !carry && !noWeapon; let bh = held ? [hd[0] - d[0] * 5.6, hd[1] - d[1] * 5.6] : bhT ? [bs[0] + bhT[0], bs[1] + bhT[1]] : [cx - 11 + X - sway * 1.6, 45 + B];
   if (held) { const l = hyp(bh[0] - bs[0], bh[1] - bs[1]); if (l > 14.8) { const k = Math.min(5, l - 14.8); bs[0] += (bh[0] - bs[0]) / l * k; bs[1] += (bh[1] - bs[1]) / l * k * 0.6; } } // the shoulder follows a long reach
-  const J = { F, cx, B, X, hx, hy, hand: carry ? bh : hd, bh, hero: 'smith', K, q, sway, ph: phase, blink, swing, gown: false, slim: false, premium };
+  const J = { F, cx, B, X, hx, hy, hand: carry ? bh : hd, bh, hero: 'smith', K, q, sway, ph: phase, t: phase / 4, k: 1.16, blink, swing, gown: false, slim: false, premium };
   if (SK && SK.back) SK.back(J);
   // ---- the cloak: long, burnt away along its edge
-  capeP(F, [cx - 4.6 + X, 28 + B], 29, 9.8, phase, M(K.cape), { q: q * 0.98 + 0.26, hem: M(K.capeHem), teeth: 4, rag: 3.6, floor: g0 - 2 });
+  if (!SK?.noCape) capeP(F, [cx - 4.6 + X, 28 + B], 29, 9.8, phase, M(K.cape), { q: q * 0.98 + 0.26, hem: M(K.capeHem), teeth: 4, rag: 3.6, floor: g0 - 2 });
+  if (SK && SK.tail) SK.tail(J);
   let w0 = 0, w1 = 0; const sword = () => { w0 = F.n; if (!noWeapon) greatsword(F, carry ? bh : hd, swing, weapon, W); w1 = F.n; };
   // An arm: mail to the elbow, then a plate vambrace that flares over the wrist, a plated fist.
   const arm = (s, h, far, side) => F.limb(() => {
@@ -134,11 +139,11 @@ export function smithModel(pose = {}) {
   if (SK && SK.head) SK.head(J);
   if (!carry) sword();
   // ---- the shoulders: three plates one under the other, sweeping out and down from the neck to a point
-  const pad = (m, sf, k) => { const c = cx + X + (m < 0 ? bs[0] - cx - X + 7.8 : 0), y = 30.6 + B, p = (x, v) => [c + m * x * k, y + v];
+  const pad = (m, sf, k) => { const c = cx + X + (m < 0 ? bs[0] - cx - X + 7.8 : 0), y = 30.6 + B, p = (x, v) => [c + m * x * k, y + v]; if (SK && SK.shoulder) { J.sh = p(9, -2.4); SK.shoulder(J, m, sf); return; }
     for (let i = 2; i >= 0; i--) { const o = i * 2.6, t = i * 0.5, id = F.piece(poly([p(4 + t, -3.6 + o), p(8.4, -4 + o), p(12 - t, -1.4 + o), p(14.2 - i * 1.6, 1.4 + o), p(11 - t, 2.4 + o), p(7.6, 1.4 + o), p(4 + t, 1 + o)], { r: 0.5 }), plate, { shift: sf, bev: 2 }); if (i === 0) { if (rimC) F.line([p(4, 0.8), p(7.6, 1.2), p(11, 2.2), p(13.6, 1.4)], rimC[sf], id); F.dot(...p(8.4, -1.6), 'outline'); } } };
   arm(fs, hd, true, sideOf(fs, hd, -0.25)); pad(1, 1, 0.86); if (over) cowl(); if (!near) arm(bs, bh, false, sideOf(bs, bh, -0.3)); pad(-1, 0, 1); if (carry || noWeapon) cowl();
   if (SK && SK.hand) SK.hand(J);
   let mask = null; if (layer) { mask = new Uint8Array(F.px.length); for (let i = 0; i < mask.length; i++) mask[i] = (F.id[i] > w0 && F.id[i] <= w1) || (F.ln[i] > w0 && F.ln[i] <= w1) ? 1 : 0; }
-  const out = F.frame(cx, g0); if (mask) for (let i = 0; i < mask.length; i++) if (!mask[i]) out.px[i] = -1;
+  const out = F.frame(cx, g0); if (SK && SK.post) SK.post(J, out); if (mask) for (let i = 0; i < mask.length; i++) if (!mask[i]) out.px[i] = -1;
   out.head = [hx * F.k, hy * F.k]; return out;
 }

@@ -30,7 +30,7 @@ export const SLING = {
   psychedelic: K1(mat('holy', 0, 2, 3, 5), mat('rose', 0, 1, 2, 4), C.hot, 'star', ['gold0', 'rose1', 'holy2']),
   dread: K1(C.ironD, C.boneD, C.flame, 'coal', ['flame0', 'flame2', 'flame4'], { links: true }),
   radiant: K1(C.gold, mat('violet', 0, 1, 2, 4), C.hot, 'star', ['white', 'gold0', 'gold2']),
-  divine: K1(mat('cloth', 0, 0, 1, 3), C.gold, glow('teal', 0, 1, 3), 'orb', ['white', 'teal0', 'teal2'], { ringed: true }),
+  divine: K1(mat('cloth', 0, 0, 1, 3), C.gold, glow('sea', 0, 1, 3), 'orb', ['white', 'sea0', 'sea2'], { ringed: true }),
   demonic: K1(C.char, C.boneD, C.ember, 'coal', ['gold0', 'ember1', 'ember3'], { links: true }),
 };
 // The sling from the fist at h: two cords spreading to a cupped pouch. sl: the pouch from the hand; bow: how much the cords sag.
@@ -107,7 +107,7 @@ export function slingModel(pose = {}) {
   if (!lift[0] && !lift[1]) { const sp = 5 * Math.max(0, 1 - Math.max(Math.abs(legX[0]), Math.abs(legX[1])) / 6); legX[0] -= sp; legX[1] += sp; }
   const hx = cx + 1.8 + X * 1.15 + nod[0], hy = 21 + B + nod[1], bc = [cx - 13.4 + X * 0.7, 30.4 + B], ba = -0.1 + lean * 0.022;
   const rise = (h) => Math.max(0, Math.min(3.4, (-h[1] - 5) * 0.5)), fs = [cx + 5 + X, 32 + B - rise(fh)], bs = [cx - 5 + X, 32 + B - rise(bhT)], hd = [fs[0] + fh[0], fs[1] + fh[1]], bh = [bs[0] + bhT[0], bs[1] + bhT[1]];
-  const J = { F, cx, B, X, hx, hy, hand: hd, bh, hero: 'sling', K, q, sway, ph: phase, blink, gown: false, slim: true, premium, box: bc, tilt: ba };
+  const J = { F, cx, B, X, hx, hy, hand: hd, bh, hero: 'sling', K, q, sway, ph: phase, t: phase / 4, k: 0.9, blink, gown: false, slim: true, premium, box: bc, tilt: ba };
   if (SK && SK.back) SK.back(skin === 'dread' ? { ...J, cx: cx + 9 } : J); // the scythe stands clear of the casket
   if (SK && SK.beside) SK.beside(J); // things strapped on behind the casket
   // ---- the coat's two long tails, blown back as he moves
@@ -153,7 +153,7 @@ export function slingModel(pose = {}) {
   // ---- the short cape over the shoulders, its hem cut in points
   const cp = [[-8, 36], [-8.4, 31.8], [-5.6, 27.6], [-1, 25.8], [5, 26.2], [8, 29.8], [8.2, 34], [6.8, 36.6], [4.2, 38.4], [1.6, 36], [-1, 39.2], [-3.6, 36.4], [-6, 38.8]].map(([a, b], i) => [cx + a + X - (i < 2 || i > 9 ? sway * 0.5 : 0), b + B - (i < 2 ? Math.max(0, q) * 1.6 : 0)]);
   const cape0 = F.piece(poly(cp, { r: 0.4 }), cw, { bev: 2.8 }); F.fold([cp[2], lerp(cp[2], cp[12], 0.7)], 1, cape0); F.fold([[cx - 1 + X, 29 + B], [cx - 1 + X, 35 + B]], 1, cape0); F.fold([[cx + 5 + X, 29 + B], [cx + 5.4 + X, 33 + B]], 1, cape0);
-  F.line([cp[0], cp[12], cp[11], cp[10], cp[9], cp[8], cp[7], cp[6]].map(([a, b]) => [a, b - 1.2]), tr, cape0); if (SK && SK.cape) SK.cape(J);
+  F.line([cp[0], cp[12], cp[11], cp[10], cp[9], cp[8], cp[7], cp[6]].map(([a, b]) => [a, b - 1.2]), tr, cape0); if (SK && SK.cape) SK.cape(J); if (SK && SK.shoulder) for (const m of [1, -1]) { J.sh = [cx + X + m * 6.6, 28.6 + B]; SK.shoulder(J, m, m > 0 ? 1 : 0); }
   // the wide strap that carries the casket, with its buckle
   { const a = [cx - 6 + X, 28.4 + B], b = [cx + 4.2 + X * 0.75, wY - 1], s = F.piece(chain([[...a, 1.7], [...b, 1.6]]), M(K.strap)); for (const t of [0.2, 0.4, 0.8, 0.94]) F.dot(...lerp(a, b, t), tr, s); const m = lerp(a, b, 0.6); F.piece(rect(m[0] - 1.9, m[1] - 1.7, 3.8, 3.6), M(K.box), { cast: 0 }); F.dot(m[0] - 0.4, m[1], 'outline'); }
   if (back || bhT[0] > 5) arm(bs, bh, false, sideOf(bs, bh, back ? 0.6 : -0.6));
@@ -173,5 +173,5 @@ export function slingModel(pose = {}) {
   if (pane) for (const [h, sf] of [[H2, 0], [H1, 1]]) handP(F, h, M(K.hand), 'fist', -1.57, { shift: sf });
   if (dust) for (const [a, b, r] of [[-3, 1, 1.4], [-6, -1.4, 1.8], [-9.4, 1.6, 1.6], [-12, -2, 1.2], [-7, 3.6, 1.1], [-14.4, 1, 0.8]].slice(0, dust > 1 ? 6 : 4)) F.piece(ell([H2[0] + a * (dust > 1 ? 1.15 : 0.8), H2[1] + b], r, r * 0.8), C.creamD, { cast: 0, line: 'bone6' });
   if (SK && SK.hand) SK.hand(J);
-  const out = F.frame(cx, g0); out.head = [hx * F.k, hy * F.k]; out.at = { hand: H1.map((v, i) => v - [cx, g0][i]), pouch: J.pouch && J.pouch.map((v, i) => v - [cx, g0][i]), box: bc.map((v, i) => v - [cx, g0][i]), hood: [hx - cx, hy - g0], face: [fc[0] - cx, fc[1] - g0], top: hy - 11.8 - g0 }; return out;
+  const out = F.frame(cx, g0); if (SK && SK.post) SK.post(J, out); out.head = [hx * F.k, hy * F.k]; out.at = { hand: H1.map((v, i) => v - [cx, g0][i]), pouch: J.pouch && J.pouch.map((v, i) => v - [cx, g0][i]), box: bc.map((v, i) => v - [cx, g0][i]), hood: [hx - cx, hy - g0], face: [fc[0] - cx, fc[1] - g0], top: hy - 11.8 - g0 }; return out;
 }
