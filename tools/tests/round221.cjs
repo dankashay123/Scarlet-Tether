@@ -31,6 +31,15 @@ const STR = { tideBishop: 2, organist: 2, ossuarch: 3, ashWidow: 3, doorkeeper: 
         console.log('seen', id, JSON.stringify(await run)); await shut(p); });
     },
     // Each phase, standing and at the blow, on the same spot.
+    async clear() { // round 263: how much of the ground round the Saint lies under the HUD or off the screen, and what comes out from under it: marks and shots seen for less than 0.45 s before they reach the Saint
+      await pool(await ids(), 4, async (id) => { const p = await open(id, { auto: true, dpr: +(process.env.DPR || 2) }), r = await p.evaluate(async ([id, secs]) => { for (const e of enemies) e.dead = true; { const A = room.arena; if (A && A.room) { player.x = A.x + 70; player.y = A.y + 40; unstick(player, 5); } } spawnWarden(id); const e = game.warden; e.hp = e.maxHp *= 40;
+          const o = { n: 0, under: 0, near: 0, late: {}, all: 0, W, H, worst: {} }, boxes = () => { const Z = hudZones().map((z) => [z.x, z.y, z.w, z.h, z.k || 'zone']); for (const [k, v] of Object.entries(HUD)) if (v && typeof v === 'object' && v.r && v.x != null) Z.push([v.x - v.r, v.y - v.r, 2 * v.r, 2 * v.r, k]); return Z; }; const t0 = performance.now(), sn = new WeakMap();
+          while (performance.now() - t0 < secs * 1000) { await new Promise((ok) => requestAnimationFrame(ok)); if (game.state !== 'play' || e.dead || e.spawnDelay > 0) continue; for (const q of enemies) if (q !== e && !q.minion) q.dead = true; e.hp = e.maxHp * (o.n % 900 < 450 ? 0.9 : 0.5); const Z = boxes(), hid = (x, y) => { x -= cam.x; y -= cam.y; if (x < 0 || y < 0 || x > W || y > H) return 'off'; const z = Z.find((q) => x > q[0] && x < q[0] + q[2] && y > q[1] && y < q[1] + q[3]); return z ? z[4] : ''; };
+            o.n++; for (let a = 0; a < 12; a++) for (const d of [34, 62]) { const h = hid(player.x + Math.cos(a * 0.5236) * d, player.y - 8 + Math.sin(a * 0.5236) * d); o.near++; if (h) { o.under++; o.worst[h] = (o.worst[h] || 0) + 1; } }
+            for (const s of shots) { const h = hid(s.x, s.y); let q = sn.get(s); if (!q) sn.set(s, q = { t: 0, was: '' }); if (h) { q.was = h; q.t = 0; } else q.t = (q.t || 0) + 1 / 60; if (!q.done && Math.hypot(s.x - player.x, s.y - player.y + 10) < 26) { q.done = 1; o.all++; if (q.was && q.t < 0.45) o.late[q.was] = (o.late[q.was] || 0) + 1; } } }
+          return o; }, [id, SECS]);
+        const top = (O) => Object.entries(O).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${v}`).join(', '), u = (r.under / Math.max(1, r.near) * 100); console.log(`${id.padEnd(12)} ground round the Saint out of sight ${u.toFixed(1)}% (${top(r.worst)})  shots close ${r.all}, seen late: ${top(r.late) || 'none'}  view ${r.W}x${r.H}`); await shut(p); });
+    },
     async phases() {
       await pool(await ids(), 3, async (id) => { const p = await open(id);
         await p.evaluate(async (id) => { for (const e of enemies) e.dead = true; await new Promise((ok) => setTimeout(ok, 100)); spawnWarden(id); game.toast = null; const e = game.warden; e.spawnDelay = Math.min(e.spawnDelay, 0.01); game.enter = null; }, id);

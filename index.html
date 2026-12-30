@@ -1243,7 +1243,7 @@ function pointerDown(id, cx, cy) {
   if (game.state === 'title' && hitBtn(HUD.mute, x, y)) { AUDIO.unlock(); AUDIO.setMuted(!AUDIO.muted); sfx('tap'); return; }
   if (onTap(x, y)) return;
   if (game.state !== 'play') return;
-  if (HUD.minimap && inRect(HUD.minimap, x, y)) { sfx('tap'); game.state = 'map'; return; }
+  if (HUD.minimap && !(game.fold > 0.5) && inRect(HUD.minimap, x, y)) { sfx('tap'); game.state = 'map'; return; }
   if (hitBtn(HUD.pause, x, y)) { sfx('tap'); game.state = 'pause'; return; }
   if (hitBtn(HUD.bag, x, y)) { openInventory(); return; }
   if (game.trackR && inRect(game.trackR, x, y)) { SAVE.trackFold = !SAVE.trackFold; persist(); sfx('tap', { vol: 0.5 }); return; } // round 153: fold the quest tracker
@@ -3046,6 +3046,11 @@ function strataPal() {
   const P = Object.create(PAL);
   for (const [from, [to, k]] of Object.entries(st === 'u' ? GRAVE_PAL : st === 5 ? ORCH_PAL : st === 4 ? { teal: ['violet', 3], brick: ['violet', 1] } : OSSUARY_PAL)) { const a = rampOf(from), b = rampOf(to); a.forEach((n, i) => { P[n] = PAL[b[Math.max(0, Math.min(b.length - 1, i + k))]]; }); }
   return P;
+}
+// More of the deepest rock where the view leaves the map (round 263).
+function rockBeyond() {
+  let c = room.rockTile; if (!c) { game.buildUnder = isUnder(); game.buildStratum = (game.run && game.run.stratum) || 1; const T0 = rockStones(PAL), N = T0.N, L = T0.tones[T0.tones.length - 1]; c = room.rockTile = document.createElement('canvas'); c.width = c.height = N * 2; const g = c.getContext('2d'), im = g.createImageData(N * 2, N * 2), D = new Uint32Array(im.data.buffer); for (let y = 0; y < N * 2; y++) for (let x = 0; x < N * 2; x++) D[y * N * 2 + x] = L[T0.part[(y >> 1) * N + (x >> 1)]]; g.putImageData(im, 0, 0); }
+  const n = c.width; for (let y = Math.floor(cam.y / n) * n; y < cam.y + H; y += n) for (let x = Math.floor(cam.x / n) * n; x < cam.x + W; x += n) if (x < 0 || x + n > room.pw || y + n > room.ph) ctx.drawImage(c, x, y);
 }
 // Round 145 (the owner: do something with the empty dark space): the solid ground round a map is rough bedrock, not
 // flat black: cracked stone blocks, brighter near the floor and dimmer far from it, with the odd old bone set in the rock.
@@ -17251,11 +17256,11 @@ function twinkles(x, y, r, seed, ri = 3, n = 3) {
 const actLabel = () => { const l = String(game.interact.label), A = HUD.act; return A.x - textW(l) / 2 < W / 2 + 50 && l.includes(' ') ? l.split(' ')[0] : l; };
 function hudZones() {
   const Z = [{ x: 0, y: 0, w: HUD_X() + hudW() + 6, h: hudY + 2 }], B = topBand(), M = HUD.minimap, bar = game.warden && !game.warden.dead || game.focus && !game.focus.dead;
-  Z.push({ x: B.L - 8, y: 0, w: B.w + 16, h: game.warden && !game.warden.dead ? (HUD.bossH || 40) + 2 : bar ? 62 : 27 }); if (M) Z.push({ x: M.x - 4, y: M.y - 4, w: M.w + 8, h: M.h + 26 }); // with the gold and kills under it
+  Z.push({ x: B.L - 8, y: 0, w: B.w + 16, h: game.warden && !game.warden.dead ? (HUD.bossH || 40) + 2 : bar ? 62 : 27 }); if (M && !(game.fold > 0.5)) Z.push({ x: M.x - 4, y: M.y - 4, w: M.w + 8, h: M.h + 26 }); // with the gold and kills under it
   if (game.real - (game.cardAt || 0) < 3.5) { const N = game.nameR; Z.push(N && game.real - N.t < 0.2 ? { x: N.x - 4, y: N.y - 2, w: N.w + 8, h: N.h + 2, note: true } : { x: Math.round(W / 2 - 84), y: Math.round(H * 0.22) - 4, w: 168, h: 24 }); } // the place's name on arriving, where it was really drawn (round 208)
   if (autoHudShown()) { const A = autoIcons(); for (const b of [A.play, A.wounds]) Z.push({ x: b.x - b.r - 2, y: b.y - b.r - 2, w: b.r * 2 + 4, h: b.r * 2 + 4 }); }
   if (HUD.say && game.real - HUD.say.t < 0.1) Z.push(HUD.say);
-  if (game.scene === 'wound' && game.run && !game.run.hall) Z.push({ x: Math.round(W * 0.375) - 4, y: H - 22, w: Math.round(W * 0.25) + 8, h: 22 }); // round 226: the level at the foot
+  if (game.scene === 'wound' && game.run && !game.run.hall && !(game.fold > 0.5)) Z.push({ x: Math.round(W * 0.375) - 4, y: H - 22, w: Math.round(W * 0.25) + 8, h: 22 }); // round 226: the level at the foot
   if (HUD.told) Z.push(HUD.told); if (game.interact && HUD.act) { const A = HUD.act, w = Math.max(A.r * 2, textW(actLabel())) + 8; Z.push({ x: A.x - w / 2, y: A.y - A.r - 2, w, h: A.r * 2 + 18 }); } // round 216: the use button and its label
   if (game.toast && HUD.note && game.real - HUD.note.t < 1) Z.push(HUD.note); // round 203: the message on the screen
   if (game.banner && game.banner.box) Z.push(game.banner.box); else if (game.banner && !game.banner.foe) Z.push({ x: 0, y: (game.banner.y ?? Math.round(H * 0.3)) - 8, w: W, h: 38, note: true }); // round 207: a place's banner
@@ -21814,8 +21819,10 @@ function fightLean(EE) {
 }
 function camFollow() {
   const O = game.camOff || { x: 0, y: 0 }, tx = Math.round(player.x + O.x) - Math.floor(W / 2), ty = Math.round(player.y + O.y) - (game.scene === 'town' ? Math.round(H * 0.26) : 20) - Math.floor(H / 2);
-  cam.x = room.pw <= W ? (room.pw - W) / 2 : Math.max(0, Math.min(room.pw - W, tx));
-  cam.y = room.ph <= H ? (room.ph - H) / 2 : Math.max(0, Math.min(room.ph - H, ty));
+  // Round 263: below ground the view goes on past a map's edge, over more of the same rock, so that nobody stands under the buttons there.
+  const R = game.scene === 'wound' && !room.region && room.rockD ? [40, 96, 30] : [0, 0, 0];
+  cam.x = room.pw <= W ? (room.pw - W) / 2 : Math.max(-R[0], Math.min(room.pw - W + R[1], tx));
+  cam.y = room.ph <= H ? (room.ph - H) / 2 : Math.max(0, Math.min(room.ph - H + R[2], ty));
 }
 
 // --------------------------------------------------------------- render ---
@@ -21987,6 +21994,7 @@ function render() {
   ctx.save(); ctx.translate(-cx, -cy);
   // Only the visible part of the baked floor and the stain layer.
   { const x0 = Math.max(0, cx), y0 = Math.max(0, cy), x1 = Math.min(roomCanvas.width, cx + W), y1 = Math.min(roomCanvas.height, cy + H);
+    if (room.rockD && !room.region && (cam.x < 0 || cam.x + W > room.pw || cam.y + H > room.ph)) rockBeyond();
     if (x1 > x0 && y1 > y0) ctx.drawImage(roomCanvas, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); }
   for (const d of room.decals) if (d.kind === 'weedmat' || d.kind === 'bonepile' || d.kind === 'web' || d.kind === 'hangchain') continue; else if (d.kind === 'kelp') spr('props', 'kelp', Math.floor(game.real * 2.5 + d.ph), d.x, d.y); else d.kind === 'skullcandle' ? spr('hall', 'skullcandle', Math.floor(game.real * 9 + d.x), d.x, d.y) : spr('props', 'candles', Math.floor(game.real * 9 + d.x), d.x, d.y);
   windTick(); safe('waves', () => drawWaves(cx, cy)); safe('live', () => drawLive(cx, cy)); if (game.scene === 'town') safe('tapers', () => drawTapers(cx, cy)); // round 206
@@ -23722,6 +23730,12 @@ function renderTownMap() {
 // The left HUD block's x and width, and the free band across the top
 // between it and the minimap, where the Toll and the name bars go.
 const HUD_X = () => 8 + SAFE.l, hudW = () => Math.round(Math.min(150, W * 0.28));
+// Round 263: on the narrowest phones the minimap and the level bar cover a third of a Warden's fight: both slide away while the Warden is
+// up and near, and come back when it dies or is left behind. The room they stood in stays free, so nothing else moves.
+function mapFold() {
+  const e = game.warden, up = W < 520 && game.scene === 'wound' && e && !e.dead && !(e.spawnDelay > 0) && player && Math.hypot(e.x - player.x, e.y - player.y) < (game.foldT ? 330 : 270); if (!!up !== !!game.foldT) { game.foldT = up ? 1 : 0; }
+  const dt = Math.min(0.05, Math.max(0, game.real - (game.foldAt || 0))); game.foldAt = game.real; const k = game.fold || 0; return (game.fold = game.foldT ? Math.min(1, k + dt * 4) : Math.max(0, k - dt * 4));
+}
 function topBand() { const L = HUD_X() + hudW() + 10, R = (HUD.minimap ? HUD.minimap.x : W - 150 - SAFE.r) - 10 - (autoHudShown() ? AUTO_ICON_R * 2 + 6 : 0); return { L, R, w: Math.max(80, R - L), cx: Math.round((L + R) / 2) }; }
 // Round 130: active timed buffs as small round icons on the left of the HUD, under the Zeal block. Each shows the
 // buff's icon; the time spent sweeps grey clockwise from twelve while the rest of the rim stays in the buff's colour;
@@ -23917,19 +23931,20 @@ function renderHud() {
   }
   hudY = drawQuestTracker(X, hudY); // round 151
   // Top-right: minimap and pause.
-  const { mx, my, mw, mh } = renderMinimap();
+  const fold = mapFold(); ctx.save(); ctx.translate(0, -Math.round(fold * 140)); const { mx, my, mw, mh } = renderMinimap(); ctx.restore();
   button(HUD.pause);
   button(HUD.bag);
   const fresh = SAVE.bag.filter((it) => it.isNew).length;
   if (fresh) { ctx.fillStyle = PAL.outline; ctx.fillRect(HUD.bag.x + 3, HUD.bag.y - 12, 11, 10); ctx.fillStyle = PAL.blood1; ctx.fillRect(HUD.bag.x + 4, HUD.bag.y - 11, 9, 8); text(String(Math.min(9, fresh)), HUD.bag.x + 9, HUD.bag.y - 10, PAL.white, { align: 'center', outline: null, small: true }); }
   // Gold, kills, active shrine buff, massacre streak.
   const gold = tripPurse() ? game.run.gold : SAVE.gold || 0;
+  ctx.save(); ctx.translate(0, -Math.round(fold * 140));
   ctx.drawImage(hudPic(`gs|${mw}`, mw + 4, 16, (R) => { R(0, 0, mw + 4, 15, PAL.outline); R(1, 0, mw + 2, 14, IRON[3]); R(2, 0, mw, 13, '#0c1120'); R(2, 0, mw, 1, '#05080f'); R(2, 12, mw, 1, '#141b2e'); }), mx - 2, my + mh + 4); // round 201: one strip under the map
   sprC('loot', 'coin', 0, mx + 7, my + mh + 11);
   text(gold.toLocaleString('en-US'), mx + 14, my + mh + 7, PAL.gold1);
   if (game.scene === 'wound') text(`${game.kills} KILLED`, mx + mw - 3, my + mh + 7, PAL.cloth2, { align: 'right' });
   else if (game.scene === 'town') { const D = dailyDone(), S = SITES.find((t) => t.id === 'board'); if (D && S && siteDone(S)) text(`TODAY ${D.n}/${D.of}`, mx + mw - 2, my + mh + 7, D.n >= D.of ? PAL.gold1 : PAL.cloth2, { align: 'right', small: true }); } // round 207: the day's quests done, moved here off the map
-  renderCrier(mx, my + mh + 23, mw);
+  ctx.restore(); renderCrier(mx, my + mh + 23, mw);
   if (autoHudShown()) { // round 116: Auto Play and Auto Wounds as icons left of the minimap, grey off and green on
     const I = autoIcons(), P = I.play, Q = I.wounds; // round 193: small reliefs (ui `auto_play`, `auto_wounds`: off, on)
     sprC('ui', 'auto_play', autoRun() && !game.run.autoOff ? 1 : 0, P.x, P.y); sprC('ui', 'auto_wounds', autoWoundsOn() ? 1 : 0, Q.x, Q.y);
@@ -23959,8 +23974,8 @@ function renderHud() {
   if (penReady) { ctx.globalCompositeOperation = 'lighter'; glow(HUD.pen.x, HUD.pen.y, 28 + Math.sin(game.real * 6) * 4, 'rgba(224,32,46,0.6)'); ctx.globalCompositeOperation = 'source-over'; }
   button(HUD.pen, { active: penReady, ring: penReady ? 1 : p.penance / T.penance.charge, ringColor: penReady ? PAL.blood0 : PAL.blood2 });
   }
-  if (game.scene === 'wound') renderXpBar();
-  if (game.scene === 'wound' || game.scene === 'town') renderSaintBar();
+  ctx.save(); ctx.translate(0, Math.round(fold * 30)); if (game.scene === 'wound') renderXpBar();
+  if (game.scene === 'wound' || game.scene === 'town') renderSaintBar(); ctx.restore();
   if (game.interact) { HUD.act.icon = game.interact.icon; button(HUD.act); text(actLabel(), HUD.act.x, HUD.act.y + HUD.act.r + 4, PAL.cloth0, { align: 'center' }); }
   // Bottom-left: joystick.
   const jx = stick.active ? stick.ox : HUD.joy.x, jy = stick.active ? stick.oy : HUD.joy.y;
