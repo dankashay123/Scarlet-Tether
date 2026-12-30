@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-30, after round 262 (build 262 on `master`). Read
+Last updated 2026-12-30, after round 263 (build 263 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -36,6 +36,9 @@ their own rites, the Vesper's near deaths deep down, and shorter texts in chapte
 met in a descent stands in plain view, and (the owner's report) taking a part of a dev build off no longer undoes what was done meanwhile.
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
+
+**Round 263** ("All, and also do a graphics pass"): new title and loading pictures, bedrock drawn stone by stone and on past a map's edge, chapters 6 to 10 kinder in weak gear, nothing earned is ever lost by closing or leaving a run, Warden
+fights clear on the smallest phone, fewer drawing calls in crowds, three of the Anchoress's rites made visible, three foes given detail. Still polish only: nothing new until the owner says so.
 
 **Round 260** ("All"): a Warden's fans of shots are aimed before they are fired and shown on the floor, the Tide-Bishop's waves and the Charnel King's charges are fairer, chapters 2 to 5 start calmer, all five
 classes are level without a set (measured, nothing to lift), and nobody in the regions stands behind a landmark's piece.
@@ -1117,6 +1120,12 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 263 (build 263):** (1) Speed: calls a frame in the Ossuarist's biggest crowd 3,050 to 2,030; timed stage by stage with a flush no part stands out any more, and a kept minimap picture was tried and dropped (no gain).
+  (2) Chapters 6 to 10, all classes. One Station under the need with four set pieces: 34 of 80 runs died before; after thinner first rooms, fewer foes and the softer story blows chapter 6 0 of 35, 7 4 of 35, 8 3 of 30, 9 1 of 30, 10 8 of 35. One level above the need: none of 60.
+  (3) Without a set at XII the Saint was the slowest (2.6 kills a second, the others 3.6 to 5.5): now 3.9. Four pieces still give 5.2 to 8.1.
+  (4) Gold and finds: every kind of run closed by a real reload (`round263.cjs`); regions, the Vigil, cells, halls and seams used to lose finds or the floor.
+  (5) Wardens at 667x375: 4 to 10% of the ground round the Saint was hidden, now mostly 4 to 7%: the map, gold and level bar slide away, the view may look past a map's edge.
+  (6) Graphics pass: title, loading screens, bedrock, halo stands' shadows, Ember Relic, Votive Shards, Shard Ward, the Nave Eel, the rat, the Last Sweep, Tarmouth's row in the Codex. All foes, Wardens, people, pets and 32 menus were looked at side by side.
 - **Round 262 (build 262):** (1) Stations V to XV, build 260 against 261, five classes, with and without a set, five to eight maps each: health lost and deaths the same within luck; nothing changed. (2) Chapters 1 to 4 in gear of item level 1, played by the pilot 24 to 72 times a class:
   chapters 1 and 2 never killed; in chapter 3 the Tide-Bishop killed the Bloodsmith in 15% and the Anchoress in 13% of the runs, chapter 4 the Anchoress in 10 to 15%. Now 0 to 8% (`earlyStory`, `storyEase`). (3) The Hollow Saint "two minutes long for the Ossuarist" was a measuring mistake (a set name that does not exist, so no set at all): with its
   own set 49 s against the Saint's 41, in starter sets 161 to 197 s for everybody. (4) Drawing calls a frame in a dense crowd, before and after: Anchoress 18,000 to 3,100, Vesper 16,000 to 2,300, Bloodsmith 11,000 to 2,600, Ossuarist 8,000 to 3,200, Saint 4,500 to 2,200 (`pxOpen`); the picture is the same. (5) Dev menu: 209 buttons pressed on a rich

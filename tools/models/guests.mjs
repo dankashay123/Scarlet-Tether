@@ -72,6 +72,10 @@ function sweep(t = 0, atk = -1) {
   arm(F, [B + 9, S + 4], g2, { sleeve: ASHD, fore: SOOT, r: [4.4, 3.4, 2.2], len: [18, 18], shift: 1, side: 1, hand: SOOT, kind: 'fist', hk: 1.8 });
   // a long coat, burnt through along its edges
   robe(F, cx, hip - 12, gy - 9, 10, 18, ASH, { sway: PV(w, k, 0, 7, -s * 3), n: 7, belly: 0.3, jag: 6, tex: pleats(cx, hip - 12, gy - 9, 10, 18, 5) }); torso(F, B, S, cx, hip - 4, 13, 9, ASH, { bev: 6 }); for (let i = 0; i < 22; i++) { const u = hh(i, 5) * 2 - 1, y = gy - 12 - hh(i, 6) * 13; F.dot(cx + u * 17, y, ['ember2', 'ember3', 'crimson4'][i % 3]); } void ember;
+  // round 263: the hem charred, patches sewn over old burns, a belt with the hearth's own shovel and a ring of dampers on it
+  const lean = PV(w, k, 0, 5, -s * 2); for (const [x, y, q, M, st] of [[-9, 13, 4, C.brownD, 'sand2'], [6, 22, 4.6, ASHD, 'crimson2'], [-4, 31, 3.6, C.crimsonD, 'sand2']]) { const X = cx + x + lean * y / 40, Y = hip - 12 + y, id = F.piece(poly([[X - q, Y - q * 0.8], [X + q * 0.9, Y - q], [X + q, Y + q * 0.9], [X - q * 0.8, Y + q]]), M, { bev: 1.2, cast: 0 }); for (const [a, b] of [[-0.8, -1.05], [0.1, -1.1], [1.1, -0.2], [0.4, 1.05], [-1, 0.3]]) F.dot(X + a * q, Y + b * q, st, id); }
+  F.piece(chain([[cx - 11, hip - 6, 2.3], [cx + 1, hip - 3, 2.6], [cx + 11, hip - 7, 2.3]]), C.brownD); F.piece(rect(cx + 2, hip - 4, 4.4, 4.4), C.gold, { bev: 1 });
+  { const X = cx - 10 + s, Y = hip - 2; F.piece(chain([[X, Y - 3, 1], [X - 1.4, Y + 8, 1]]), C.wood, { cast: 0 }); F.piece(poly([[X - 5, Y + 8], [X + 2, Y + 8.6], [X + 2.6, Y + 17], [X - 1.6, Y + 19], [X - 6, Y + 16.4]]), C.iron, { bev: 1.4 }); }
   F.piece(chain([[B - 12, S + 1, 2.4], [B - 1, S + 13, 2.4], [cx + 9, hip - 5, 2.2]]), C.brownD); for (const [x, y] of [[-6, 7], [2, 17]]) F.piece(rect(B + x, S + y, 2.4, 3.4), C.iron, { bev: 1 });
   F.piece(poly([[B - 17, S + 7], [B - 15, S - 3], [B - 5, S - 8], [B + 8, S - 6], [B + 15, S + 2], [B + 13, S + 9], [B + 2, S + 5], [B - 8, S + 9]], { smooth: true }), GREY, { bev: 5 }); // ash lies on its shoulders
   // the bucket
