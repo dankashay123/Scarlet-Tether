@@ -395,3 +395,12 @@ The Font: `SETK.fontCd` 1 (a kill in a pool takes a second off Holy Water, was h
 |---|---|---|
 | Font, Choir, Nails | 8.6, 9.8, 11.4 | 9.2, 8.7, 8.4 |
 | Last Ember, Red Chain, Furnace | 9.9, 8.0, 9.3 | 7.7, 7.1, 9.4 |
+
+## Round 268: Wardens from XVI to XXX
+
+`LATE` in `index.html`. Seconds a Warden takes and what its great blow costs, five classes, all Wardens of the Station (`KIT=best fights.cjs`, `KIT=<set> OWN=1`):
+
+| | XX | XXX before | XXX now |
+|---|---|---|---|
+| Strongest whole build | 45 to 60 | 26 to 34, 0 to 1% a blow | 40 to 60, 13 to 22% |
+| Six pieces, matched gear | 45 to 60 | 45 to 60 | 60 to 100, 1 to 4.5% a second |

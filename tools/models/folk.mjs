@@ -4,9 +4,9 @@
 import { Fig, chain, ell, poly, rect, mat, bands, C, sin, cos } from './kit.mjs';
 import { person, walk, CAST, HOLD, PROP } from './townfolk.mjs';
 
-const PI2 = Math.PI * 2, N = (n, f) => Array.from({ length: n }, (_, i) => f(i / n, i)), mix = (a, b, t) => a + (b - a) * t, ease = (u) => u * u * (3 - 2 * u);
+export const PI2 = Math.PI * 2, N = (n, f) => Array.from({ length: n }, (_, i) => f(i / n, i)), mix = (a, b, t) => a + (b - a) * t, ease = (u) => u * u * (3 - 2 * u);
 // A value that runs through keys [[time, value], ...], time 0 to 1.
-const key = (K, t) => { for (let i = 1; i < K.length; i++) if (t <= K[i][0]) return mix(K[i - 1][1], K[i][1], ease((t - K[i - 1][0]) / (K[i][0] - K[i - 1][0] || 1))); return K[K.length - 1][1]; };
+export const key = (K, t) => { for (let i = 1; i < K.length; i++) if (t <= K[i][0]) return mix(K[i - 1][1], K[i][1], ease((t - K[i - 1][0]) / (K[i][0] - K[i - 1][0] || 1))); return K[K.length - 1][1]; };
 
 // ------------------------------------------------------------ what they work with ---
 // a birch broom, swept across the front of the body; pose.a leans the stick
@@ -30,11 +30,11 @@ PROP.lash = ({ F, pose }, h) => { const a = pose.a || 0, over = a > 0.5, L = (d)
 
 // ---------------------------------------------------------------- what everybody does ---
 // Breath: the chest first, the head a little after it, the hands last. Half a pixel at a time, one pixel in all.
-const B = (t) => 0.5 - 0.5 * cos(t * PI2), idle = (sp, k = 1) => N(8, (t) => person(sp, { bob: B(t) * k, nod: [0, (B(t - 0.12) - B(t)) * 1.2], grip: [0, (B(t - 0.2) - B(t)) * 1.4], t: 0 }));
+export const B = (t) => 0.5 - 0.5 * cos(t * PI2), idle = (sp, k = 1) => N(8, (t) => person(sp, { bob: B(t) * k, nod: [0, (B(t - 0.12) - B(t)) * 1.2], grip: [0, (B(t - 0.2) - B(t)) * 1.4], t: 0 }));
 // Talking: the far hand comes up from the side, opens, turns over once and goes down again; the head follows the words.
-const say = (sp) => N(8, (t) => { const u = key([[0, 0], [0.25, 1], [0.7, 0.85], [1, 0]], t), w = sin(t * PI2 * 2) * u; return person(sp, { bob: 0.4 * B(t * 2), lean: 0.6 * u, nod: [0.5 * u, 0.7 * B(t * 2) * u], far: [mix(1, 9.6, u) + w * 0.9, mix(12.4, 4.6 - (sp.wide || 1), u) + w * 1.1], palm: u > 0.3, pa: -0.5 + w * 0.35, fs: 1 }); });
-const bow = (sp) => [0.15, 0.45, 0.8, 1, 1].map((u, i) => person(sp, { lean: 4.6 * u, nod: [1.4 * u, 2.6 * u + (i === 4 ? 0.4 : 0)], bob: 1.2 * u, grip: [0, 1.2 * u] }));
-const looks = (sp) => N(8, (t) => { const s = sin(t * PI2); return person(sp, { bob: B(t * 2) * 0.6, lean: s * 0.9, nod: [s * 1.5, Math.abs(s) * 0.4], grip: [s * 0.4, 0] }); });
+export const say = (sp) => N(8, (t) => { const u = key([[0, 0], [0.25, 1], [0.7, 0.85], [1, 0]], t), w = sin(t * PI2 * 2) * u; return person(sp, { bob: 0.4 * B(t * 2), lean: 0.6 * u, nod: [0.5 * u, 0.7 * B(t * 2) * u], far: [mix(1, 9.6, u) + w * 0.9, mix(12.4, 4.6 - (sp.wide || 1), u) + w * 1.1], palm: u > 0.3, pa: -0.5 + w * 0.35, fs: 1 }); });
+export const bow = (sp) => [0.15, 0.45, 0.8, 1, 1].map((u, i) => person(sp, { lean: 4.6 * u, nod: [1.4 * u, 2.6 * u + (i === 4 ? 0.4 : 0)], bob: 1.2 * u, grip: [0, 1.2 * u] }));
+export const looks = (sp) => N(8, (t) => { const s = sin(t * PI2); return person(sp, { bob: B(t * 2) * 0.6, lean: s * 0.9, nod: [s * 1.5, Math.abs(s) * 0.4], grip: [s * 0.4, 0] }); });
 
 // ----------------------------------------------------------------- what each one does ---
 const HOOK = { needle: (sp) => N(10, (t) => { const u = key([[0, 0], [0.35, 1], [0.55, 1], [0.8, 0], [1, 0]], t); return person(sp, { lean: 1.2, nod: [1.2, 1.6 - u * 0.6], grip: [u * 3.4, -u * 7], far: [4.6, 7.4], bob: u * -0.4 + 0.4, t: Math.round(u * 2) - 1 }); }) };

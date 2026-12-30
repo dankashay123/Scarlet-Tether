@@ -10,6 +10,7 @@ Every sound effect and every piece of music in the game is made here.
 | `players.py` | The orchestra by note: `note('harp', 60)`, `held('cello', 48, 3)`, `chord(...)` |
 | `pieces.py` | the other twelve pieces (round 207): Vael and its choir, the strata, the regions, the Wardens |
 | `music.py` | `music_fen`, `music_ossuary`, `music_warden_ossuary`, `amb_rain`, `amb_embers` |
+| `rites.py`, last block | Round 268: ten sounds for the rites of the older three classes (`RITE_SND` in `index.html`) |
 | `smith.py` | Round 232: the Bloodsmith's 22 sounds (`far='smith'`: they go into `smith.pack`, which loads only for that class) |
 | `sling.py` | Round 252: the Ossuarist's 30 sounds (`far='sling'`: `sling.pack`, only for that class) |
 | `build.py` | Builds `assets/audio/core.pack`, `near.pack`, `far.pack`, `skin.pack`, `smith.pack`, `sling.pack` and `sounds.json` |

@@ -3,7 +3,7 @@
 // Round 217: the auto pilot fights Wardens alone in a six-piece set at the Station's own gear, nothing drawn: seconds and share of health lost a second
 // before the last stand and in it, near deaths in each, and what hurt it there. The stand should cost more than the fight before it, not kill by itself.
 const { chromium } = (() => { try { return require('/opt/node-tools/node_modules/playwright'); } catch { return require('playwright'); } })();
-const HERO = process.env.HERO || 'saint', SET = process.env.SET || { saint: 'choir', mendicant: 'gaol', anchoress: 'psalter' }[HERO], ST = +(process.env.STATION || 21), TR = +(process.argv[3] || 2), GS = +(process.env.GEAR || ST); // round 218: GEAR is the Station the gear comes from, SET=none wears plain pieces, FROM=0.45 starts at that share of its health
+const HERO = process.env.HERO || 'saint', SET = process.env.SET || { saint: 'choir', mendicant: 'gaol', anchoress: 'psalter', smith: 'vein', sling: 'lights' }[HERO], ST = +(process.env.STATION || 21), TR = +(process.argv[3] || 2), GS = +(process.env.GEAR || ST); // round 218: GEAR is the Station the gear comes from, SET=none wears plain pieces, FROM=0.45 starts at that share of its health
 const ALL = ['bellwright', 'candlemass', 'cardinal', 'charnelKing', 'ladyOfNails', 'tideBishop', 'organist', 'ossuarch', 'ashWidow', 'doorkeeper', 'hollowSaint', 'tallyman'], IDS = process.argv[2] && process.argv[2] !== 'all' ? process.argv[2].split(',') : ALL;
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 300)));
