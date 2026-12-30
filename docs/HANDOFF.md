@@ -1,17 +1,83 @@
 # Handoff
 
-Last updated 2026-12-30, after round 271 (build 271 on `master`). Read
-this first, then `CLAUDE.md`. The history of every round is at the bottom;
-the sections above it describe the game as it is now.
+Last updated 2026-12-30, after round 271 (build 271, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
+Order here: right now, starting a session, shipping a round, where the game stands, the owner's preferences, then the older plans and the history.
 
-**Every reply that completes a prompt ends with two lists: what was done,
-and 5 suggestions for what to do next, at least 2 of them revisiting
-things already built.** (The owner's standing request;
-see "The owner's preferences".) When the owner answers with numbers
-("1, 2, 5" or "All"), they mean those suggestions from the last reply.
+## Right now
 
-**Polish only, from build 243 on.** The owner: nothing new until they say so; polish what is there and get the game's state perfect. All 5 suggestions of a reply revisit things already built.
-**No class balance for now (round 270).** The owner paused every suggestion about how strong classes, sets and builds are, until they bring it up.
+- **Nothing is open.** Build 271 is on `master` and deployed; all 88 jobs of `ship.sh` came back without errors. No bug is known.
+- **The owner was last offered these five** (they answer with numbers or "All"; that means build 272):
+  1. **Chests, shrines and other things you can use:** do they stand out in every Stratum and region, and can you see when they are used up?
+  2. **Damage numbers and small messages in a fight:** size, colour and overlap at phone size.
+  3. **Elite and rare deaths:** the same look at sound and timing the Wardens and classes got in round 271.
+  4. **Arriving and leaving:** the first two seconds of a descent, a region and Vael (loading screens, names, sounds).
+  5. **Vibration and screen shake:** hits, deaths, big finds and Warden blows should each feel different, and none too much.
+
+**Rules that hold now**
+- **Polish only** (since build 243, the owner): nothing new is built or suggested until they say so. A wish they send themselves is done all the same.
+- **No class, set or build balance** (since round 270) until they bring it up.
+- **Hard is right** (round 264): mend only what is unfair, a blow that could not be seen or dodged.
+- **Never ask or suggest anything about payments** (round 233). `STORE_PAY` is null, the pet shop charges nothing.
+- **Auto Play's pay cut is off** (`AUTO_CUT = false`) at the owner's wish; remind them every few rounds. Last reminded in the report of round 269: next by about round 273.
+- **Every reply that completes a prompt ends with what was done and 5 suggestions**, all five about things already built.
+- The owner said no, for now, to a Summoner class and a sixth region above the orchard.
+- **Not checked by ear:** all sound is judged by measurement. Ask which sounds are too loud, too quiet or wrong.
+
+## Starting a new session
+
+1. Read this file and `CLAUDE.md`. `docs/SETS.md`, `BUILDS.md`, `COMBAT.md` and `STORY.md` hold the details of their subjects.
+2. Work on the branch the session names (since round 235 `claude/jolly-pasteur-20ru2z`; older rounds each had their own), and push every finished round to `master` too. GitHub Pages deploys from `master`. No pull requests.
+3. Serve the repo: `nohup python3 -m http.server 8123 &`. It dies between sessions: a test that prints nothing or `ERR_CONNECTION_REFUSED` wants it again. Open `/?town` or `/?run`, with `?dev` for the dev menu.
+4. Photograph or film first, then change. `round271.cjs`, `round244.cjs film`, `round224.cjs`, `places.cjs` and `round158.cjs` show foes, rites, rooms, regions and Warden deaths; `tools/tests/people.py` lays figures from the sheets side by side, `tools/tests/sheet.py` puts photos into one picture.
+   Look at 667x375 (the smallest phone) as well as 844x390 and 932x430.
+5. At most four browsers at once: with more, tests poke the page before it has loaded and fail. Run a failed test alone before looking for a bug.
+6. After an edit made by a script check that the page still parses: take the longest `<script>` out of `index.html` and run `node --check` on it. A comment in the middle of a line must be `/* */`: `//` cuts off the code behind it (`swallow.mjs` finds it).
+7. The game swallows errors so that it never stops: a test must print `HS.ERRS` too, not only page errors.
+8. To compare with the shipped build, unpack `git archive HEAD` in the scratchpad and serve it on another port (`PORT=8124`, `ab.cjs`).
+9. The sound packs' sources are not in the repo: `tools/sound/README.md` says how to fetch them. `build.py --swap <names>` builds single sounds.
+
+## Shipping a round
+
+1. Raise `BUILD` in `index.html` (near line 28) and add `CHANGES['<n>']`, plain lines for the player.
+2. `node tools/sprites.mjs` (everything, about 2 minutes; a sheet nobody touched may change by tiny shades), `node tools/swallow.mjs` (prints nothing), `node tools/symcheck.mjs` (0 not mirrored), `node tools/floaters.mjs` (0).
+3. `bash tools/tests/ship.sh <outDir> > ship.log 2>&1` in the background (about an hour; do not edit `index.html` meanwhile). Count the names in the log: 60 and 28. Nothing may report errors, `bad` or problems above 0. Then look at the photos.
+4. `git checkout -- undefined` (a tracked photo folder the tests write into).
+5. Docs: this file (date, "Right now" with the new five, a line under "Recent rounds", an entry in the history) and `CLAUDE.md` (the round's notes above the last round's, new tests under Commands).
+6. Commit, fetch `master`, make sure it is an ancestor, push the branch and `master`, and wait for both deploy runs.
+
+## Where the game stands
+
+A complete action RPG for iPhone, always landscape (held upright the canvas turns a quarter), in one file (`index.html`, about 27,000 lines). Desktop works with keys. How each part works is in `CLAUDE.md` under the round named here; the notes of a later round win over an earlier one.
+
+- **Look:** fine pixel art (one art pixel is one world pixel), a dark line round every figure, hard tones, whole-number scaling, a view 305 px tall. Everything is on the palette. Nobody has a face. Attacks have nine frames (round 220), Wardens a body for each phase (221).
+- **Five classes** (`HEROES`; up to four characters, each its own save with a fixed class):
+
+  | Class | id | How it fights |
+  |---|---|---|
+  | the Saint | `saint` | a floating crossbow that aims itself |
+  | the Vesper | `mendicant` (old notes: the Mendicant) | two blades, every third attack a cross; two floating daggers spin as a storm |
+  | the Anchoress | `anchoress` | crystal shards in a ring over her head |
+  | the Bloodsmith (232) | `smith` | a greatsword that grows; pays for rites with its own health |
+  | the Ossuarist (252) | `sling` | throws bones that leave slivers; stakes, lights and walls |
+
+  Each has 18 rites and one more from the Red Orchard, five vestment sets with arms, a starter set and one orchard set, its own Wounds, Hallowed pieces, enchants and Calling. The Bloodsmith and the Ossuarist have 24 passives each of their own, the others share 24.
+- **The descent:** Stations I to XXX in five Strata (the Undercroft, the Drowned Nave, the Ossuary Spire, the Hollow Below, the Red Orchard). A Stratum opens after 15 Stations of the one before (248). Maps are rooms or open ground, built from a seed; kills fill the Toll, then the Warden rises, in its own room if it was found.
+  Thirteen Wardens, each with an entrance, two or three phases, a last stand from Station XX and its own death, and the Tallyman under the sixth grave. One to three special things a descent (`EV`, 226): rare rooms, prisoners who come along, the Leechwife, other Saints, Seams, two Saints quarrelling. Also vows, omen cards, the week's descent and the hunting Warden.
+- **The story:** an opening in narrated pictures, ten chapters (the first five gate the Stations; the last ones come after the ending at Station XXX), side quests in Vael and the regions, the other Saints' and the companions' own stories.
+- **Six regions** (Hollow Moor, Sallow Fen, Ashfields, Saltreach, Abbey Isle, Tarmouth), each with a camp, landmarks, lore, a hunt, a night procession, a strange place, a world boss, a cache a day, storms and seasons. They follow your Sanctity (253).
+- **Vael:** a dense walled city most people have left; nine houses to enter, four seasons by the calendar, people at their own work, the white tree. Its places: the Forge, Enchanter, Altar, Canonry, Pell's stall, the Scrying Pool, Bounty Board, Vigil Roll, Offering Wall, needle table, Training Yard, Penitent Cells.
+- **Other modes:** the Bleeding Vigil (to level 200), the Gaol, Those Before You, the Muster, the descent under the sixth grave. **Each pays its own kind of thing** and holds one Hallowed piece found nowhere else (`HOME`, 249).
+- **Gear:** ten slots, five rarities, Graven and Beatified lines, reforging and tempering, 36 enchants (16 for all, ten rare ones, two for each class: ask `myEnch()`), 94 Hallowed pieces, gems, the Window of glass, grafts, Rubrics for rites, talents, Testaments, pets (28, numbers only, never fighting). The best whole build of each class is in `BEST` and `docs/BUILDS.md`.
+- **Auto Play and Auto Wounds:** the pilot plays descents and trips and uses everything it finds (250). The pay cut is off.
+- **The shop:** pets (dollar prices, nothing is charged), seven premium skins (265), eight portal looks (266), Indulgence packs (free for now).
+- **Sound:** about 350 effects from CC0 recordings and synthesis (`tools/sound/`), all music written for the game, levelled for a phone's speaker (264).
+- **Speed and memory:** sheets load when needed and are let go again (228, 244), effects are laid as one picture (262), effects thin out by themselves on slow phones (`autoFx`).
+- **Dev menu:** `?dev`, twelve tabs. BUILD puts on the strongest build whole or in parts, also cut to the character's own level, and never costs progress; QUESTS and EVENTS call up anything.
+
+## Recent rounds, in short
+
+"The owner has not played it yet" was true when each line was written. Wishes and bugs came back after rounds 250 to 255 and 260 and are done; since then the owner has mostly chosen from the suggestions, with two wishes: new premium skins (265, they no longer liked the old ones) and portal looks (266).
+
 **Round 232 added the fourth class, the Bloodsmith** (id `smith`; design in `docs/BLOODSMITH.md`, code notes in `CLAUDE.md` under round 232). Everything in
 its table is in. The owner has not played it yet: expect wishes about how it feels, its cost of health, and its strength against the other classes.
 **Round 233** gave the Bloodsmith a story of three quests, levelled the full sets of all four classes and searched the best builds again, redrew the class with a greatsword and added a portal home on the pause screen. **The owner asked not to be
@@ -86,309 +152,6 @@ at 0). Once three landmarks are left the maps mark them (`marksHint`). `questInf
 blank); `trackList` orders the tracker, a new quest first. Sheep, scarecrows, the bell and the strongbox start their owner's quest when used
 (`rsideFind`) and lose their button when it no longer counts (`rsideWants`). `round206.cjs` checks all of it.
 
-## Starting a new session
-
-1. Read this file and `CLAUDE.md`. `docs/SETS.md` and `docs/COMBAT.md` hold
-   the set and monster details.
-2. Serve the repo (`python3 -m http.server 8123`) and open `/?town` or
-   `/?run`. Add `?dev` for the dev menu (sets, items, levels, Stations,
-   strata I to V, Wardens, Bloodrose Keys, Chrism, Censer upgrades).
-   The server dies between sessions: if a test prints nothing or
-   `ERR_CONNECTION_REFUSED`, start it again.
-3. Work on a round branch (round 32 used `round32-ossuary`), then
-   fast-forward `master` and push both. GitHub Pages deploys from `master`.
-4. Before shipping: raise `BUILD` and add `CHANGES[BUILD]`; run the tests
-   listed in `CLAUDE.md` (each prints `errors 0 []`), `menus.cjs` at
-   932x430, 844x390 and 667x375 (and `TEXT=large` once), a soak per class
-   (`SOAK_HERO=saint|mendicant|anchoress SOAK_DEATH=0.04 node
-   tools/tests/soak.cjs <dir> 300`; three run fine in parallel), and look at the
-   screenshots at phone sizes (game widths run about 445 to 620 px, heights
-   250 to 290). Text must fit: prefer shorter wording to `fitText` chopping.
-5. Big art or sound jobs can go to helper agents in parallel (round 31 did
-   this): give them the art rules from `CLAUDE.md`, tell them not to touch
-   `index.html` or commit, and review their previews yourself before
-   wiring anything in.
-6. Run at most four Playwright tests at once: with more, a test can poke
-   the page before it has loaded (`HS.player` or `HS.shards` undefined) and
-   fail; rerun it alone before looking for a bug. `setbal.cjs` runs take
-   minutes per build; three classes in parallel is fine.
-7. Rounds 74-81 were worked on the branch `claude/pensive-archimedes-wuz1yw`
-   and pushed to `master` each round; rounds 82-85 on `claude/nifty-darwin-4oposd`;
-   rounds 86-106 on `claude/laughing-babbage-0cov0r`; rounds 107-117 on
-   `claude/brave-brown-mytba1`; rounds 118-124 on `claude/pensive-lamport-s9smvm`; rounds 125-135 on
-   `claude/brave-fermi-kw8he3`; rounds 136-153 on `claude/lucid-wright-lmjzi4`.
-8. Start the server with `nohup python3 -m http.server 8123 &` and check it
-   (`curl -s -o /dev/null -w "%{http_code}" localhost:8123`): it dies between
-   sessions and tests then fail with `ERR_CONNECTION_REFUSED`. With 73+ sheets
-   a test run alongside three soaks can drop a request; `loadAssets` retries
-   (build 118), but read every soak result before pushing.
-9. Balance jobs in a shell script: do not pass `WOUNDS='{"x":1}'` through
-   `xargs` (it strips the quotes and the run prints nothing).
-10. After any edit to `index.html` made by a script, check the page still
-   parses: extract the main `<script>` and run `node --check` on it:
-   `python3 -c "import re;s=open('index.html').read();open('/tmp/g.js','w').write(max(re.findall(r'<script>(.*?)</script>',s,re.S),key=len))" && node --check /tmp/g.js`
-   (write the file to the scratchpad in a cloud session). Never put a `//` comment in the middle of a line
-   that has more code after it: twice (rounds 121 and 124) that cut off code
-   and broke the page or the Hallowed icons.
-11. To compare balance against the shipped build, copy `HEAD` to the
-   scratchpad (`git archive HEAD | tar -x`), serve it on another port and
-   point a copy of `setbal.cjs` at it (round 118 did this).
-
-## Where the game stands
-
-A playable action-RPG slice for iPhone, always landscape (held upright the
-canvas turns a quarter, `PORTRAIT` in `resize`, and `toLocal` maps taps).
-Desktop works with keys. 55-60 fps in dense crowds on a phone.
-
-- **Look:** fine pixel art (one art pixel is one world pixel) with a dark line round every figure and hard tones, whole-number scaling, a
-  305 px tall view, torch light on dark stone. Every pixel is on the palette (`tools/palette.mjs`). Figures come from `ink.mjs` (`Fig`), buildings
-  and furniture from `build.mjs` (`Art`). `resize()` sizes from `visualViewport` and re-checks twice a second (iPhone Safari's toolbars once left
-  a black band). Every monster attack has three frames.
-- **Text and HUD (rounds 29-30, case from round 66, font and bars from round 201):** all text is
-  Grenze, window titles Grenze Gotisch (`assets/fonts/grenze*.woff2`), in mixed case (`caseOf`: short labels in Title Case,
-  longer ones as sentences, game names and Roman numerals kept), drawn at screen resolution over the
-  pixel art (`text()` queues, `flushText()` draws, `layerBreak()` between
-  windows). HP and Zeal bars sit top left with the damage bonus and Zeal
-  step under them, then the kill streak; a slim level bar is centred at
-  the bottom. Crits are gold, orange or crimson by size; the Zeal bar
-  flashes at each step; big hits shake the HP bar; a red edge pulses below
-  25% health. TEXT SIZE setting (small, normal, large).
-- **Vael, the town (round 204):** a dense walled city most people have left: terraced streets (`TERRACES`), a canal with three bridges, the
-  cathedral (the descent) at the top, the market square with the fountain, every vendor round it, gates to the regions, the Quiet Acre, the
-  Training Yard and the Gaol. Nine houses can be entered (`HOMES`). Four seasons take turns by the calendar (round 211, `SEASONS`), each with its own
-  ground, light, weather, quests and elite. `HS.townOverlaps()` must stay empty. With `?dev`, the pause screen's LAYOUT button opens the town designer.
-- **The descent:** the Descent panel at the cathedral doors picks a Station
-  (I-XXX, `DIFF`), a stratum, omens, and holds the Bleeding Vigil. Three
-  and more strata: each opens once 15 Stations of the one before it are
-  cleared, starts at a deeper Station and is harder (`STRAT`). Maps are
-  random 11-12 room layouts packed with 500+ monsters (`populate()`,
-  seeded so a suspended run rebuilds the same map). Kills ring the Toll;
-  at 90% the Warden comes: five in Stratum I, two each in II and III, each
-  with its own roar, fall, earned halo and battle music. Monsters climb
-  faster than gear (`MON_STEP` 1.5 against `POWER_STEP` 1.36), so progress
-  needs farming (`tools/tests/balance.cjs`).
-- **The campaign and the open world (rounds 150-178):** a new character gets the opening (narrated pictures, the
-  Vestry, a walk through Vael with an arrow to each person, a night fight in the Quiet Acre), then six story chapters
-  (`STORY`; the first five, `STORY_MAIN`, gate the Stations). Chapters 2-6 start out in a region and end in its
-  station. Five regions, each an open map with a camp (Waystone, a person, a REST fire halfway), seven landmarks, six
-  lore pieces (Codex section 6), a world boss (calls its region's foes at half health, drops a Hallowed piece, back
-  after 20 minutes) and its own music, creatures and weather: the Hollow Moor (Pilgrims' Gate), the Sallow Fen (South
-  Gate), the Ashfields (East Gate), the Saltreach (West Gate) and, after the ending, the Abbey Isle (SAIL from the
-  Saltreach camp). Gates open the travel map (GO, HARD four Stations deeper once Station V is cleared; each card shows
-  lore and places found, the world boss, the weather and the day's region daily). One of the three dailies is a region
-  goal; each region has a cache a day at one landmark; one region a day has a storm that the Crier calls. The ending
-  plays at the first Warden of Station XXX; after it Vael changes (slow bells, new lines, a LANTERN-BEARING title).
-  Region foes drop 1.6x gear and gold (2x on HARD).
-- **The Training Yard (round 31):** a practice run (`run.yard`): a dummy
-  that shows damage a second, a summon panel at the statue (any foe or
-  Warden, any open Station, foes calm or attacking), no gains, no death.
-  Round 48 added a RECORDS tab (`YARD_REC`, `yardRecords`): every build's
-  best 5 s window and best 30 s test (`SAVE.yardTest`, `YARD_TEST`), a
-  START 30 S TEST button (3 s count, then the HUD shows time left and the
-  average) and RESET RECORDS (asks first).
-  It keeps the best damage a second per build (`SAVE.yardBest`, keyed by
-  `yardKey()`: the set worn at 4+ pieces and the three rites; counted once
-  3 s of hits are in the window).
-- **Ossuary rooms (round 32):** Stratum III dresses its rooms with its own
-  props (`props` sheet, `tools/models/props.mjs`): skull shelves on most
-  back-wall bays (`boneshelf`), skull heaps in corners (`skullheap`), a
-  candle cairn in the centre plan of ossuary rooms (`cairn`, any stratum),
-  stone pews with skull knobs (`bonepew`) and loose bones baked into the
-  floor (`bonestrew`). Flag `ossuary` in `populate()`, like `drowned`.
-- **The Bleeding Vigil** (timed endless trial): each one costs a Bloodrose
-  Key (`SAVE.vkeys`), dropped by Wardens of Station X and deeper half the
-  time. Ten minutes to fill the Toll and kill the Warden.
-- **Characters and classes (rounds 70-73):** up to four characters
-  (`roster()`, `MAX_CHARS`), each a whole save with a class fixed when it is
-  made; no switching in game. Front screens: splash, character select,
-  creation with three class cards (`HEROES`). Three classes:
-  - **The Saint:** a floating auto-aiming crossbow (`updateCrossbow`).
-  - **The Vesper (rounds 118-124; the Mendicant with a mace before):** an
-    assassin with two blades. The id is still `mendicant` (saves, sheets,
-    sets, rites, `isMelee()`); older notes below call him the Mendicant.
-    - Attack: two quick cuts in a narrow arc, front blade then back
-      (`updateMelee`, `MELEE`: `cut`, `strike`, `strike2`), through
-      `boltStrike(b, e)` with `b.melee` and `b.cut` (light knockback). A
-      foe beside him comes before a far elite (round 124). 10% less damage
-      taken, runs 25% faster (`MELEE.move`), dashes recharge 25% faster
-      (`MELEE.dashK`), lunges onto a foe up to 46 px past his reach
-      (`MELEE.lunge`).
-    - Two floating daggers (`player.vd`, `VDAG`): every 10th attack they
-      fly at the nearest elite or Warden, else the biggest pack, and spin
-      there as a blade storm for 3 s (10 hits a second), flying on to the
-      next pack when the circle is empty. Ten pips under the Zeal bar count
-      toward it. Their look follows his premium skin or set.
-    - Looks: hands posed by target with a two-bone elbow solve (`fh`/`bh`,
-      `ik()` in `base.mjs`): an eight-frame two-cut attack, a combat stance,
-      a run with the arms pumping, spin, throw, clash, flurry. The rites
-      that whirl spin him; the Whirlwind spins him the whole time.
-    - Rites (`MRITES`, ids kept): Venom Strike, Fan of Knives, Shadow Rush,
-      Cinder Whirl, Serpent's Coil, Crippling Cut; Blood Hook, Steel Chime,
-      Knife Belt, Shadow Cloak, Wire Sweep, Antidote; the Whirlwind, the
-      Thousand Cuts, Blades From Above, Duskfire, Venom Flood, the Red Hour.
-      They land as crossing slashes (`maceHit`), his thrown nails fly as
-      knives, his pools are venom green. Blade sounds `slash`, `shing`,
-      `stab`, `whirl` (`tools/build-blades.py`, synthesised).
-  - **The Anchoress (round 71):** reliquary shards that fire on their own
-    (`SHARD`, `shardCount`, `updateShards`, `fireShard`). Since round 73
-    they are ice-blue crystal blades hovering in a ring over her head (fx
-    `crystal`, 16 headings); rites that throw them bring them to the
-    ground. In flight they draw as a slimmer crystal (`crystalbolt`) with a
-    faint ice trail, burst ice-blue on a hit and fire with a glass `chime`
-    at four pitches. Fewer shards hit harder each, so every extra shard is about
-    +10-15%. She raises her reliquary as they fire (`raise` anim). Rites
-    `ARITES` (`castAM1`/`castAM2`; her Reckonings `shattered` and
-    `cathedral` run in `updateShards`).
-  Each class has 18 rites (6 per slot, one per set), its own Hallowed
-  pieces (`LEGENDS` with `hero`), its own five sets and starter set (below)
-  and its own level-up cards (Wounds with `hero`; `rollStigmata` also
-  filters by equipped rites). Text that names a weapon goes through
-  `heroText` (`HERO_TEXT` for him, `HERO_TEXT_A` for her).
-- **Combat:** each class's basic attack (above), dash with a perfect dodge,
-  the Censer, two rites and a Reckoning chosen from the class's 18 (6 per slot, one per
-  set; `RITES`, `MRITES`, `ARITES`; 15 of them open by Saint level, `RITE_LV`, and each slot lists them lowest level first), with ranks from use (`RANK_AT`), 6-piece twists
-  (`TWIST`), and drag-to-aim (`AIMABLE`). Passives: four slots opened by
-  Saint level (1, 10, 25, 50), 24 in all, 8 earned by deeds (`PASSIVES`). Zeal steps give
-  +10% damage each. Kill streaks and the Carnage bonus (no executions since
-  round 100).
-  Monsters are punishing: telegraphed snipes, blight pools, novas,
-  barrages, homing shots, the Sentence. A death recap names what hurt most.
-- **Run levels and Wounds (rounds 73, 80-81):** up to 15 levels
-  (`MAX_LEVEL`). Each level offers 3 Wounds: shared ones, the class's own (7
-  each since round 80) and those of its chosen rites (`round73.cjs` and
-  `round80.cjs` check). The level-up screen also has:
-  - **REROLL:** new cards for `REROLL_BASE` (500) x the Station's gold rate
-    (500 at I, about 1,380 at VI, 2,430 at XII; about a quarter of a full
-    clear), paid from the run's gold only. Each reroll in the same level
-    costs 1.5 times the last (`REROLL_UP`); the next level starts at the base.
-  - **SACRIFICE:** asks first, then takes 7 random ranks for a random
-    mythic Wound (one rank each, never on a card; 3 shared plus 2 per
-    class, each with its own emblem). The owner wants it random: a gamble.
-    Round 82: the seven ranks fly in and break one by one (`renderSacrifice`,
-    1.15 s, sound `sacrifice`), then the mythic card.
-  - **Held Wounds:** small rarity-framed tiles with ranks in the top
-    corners (`heldStrip`). Tapping one shows its card (round 82).
-- **Auto Wounds and auto play (rounds 108-116):**
-  - **Auto Wounds** picks the Wound at each level by the player's weights
-    for damage, defence and utility (LOW, MEDIUM, HIGH; `SAVE.autoW`, kept
-    until changed). Extra switches: STOP FOR A STIGMA (opens the screen
-    for a gold card) and REROLL A WEAK DRAW. Turn it on with the icon left
-    of the minimap, AUTO PICK on the level-up screen, or the AUTO window
-    (a pause tile), which holds the weights and the other settings.
-  - **Auto Play** is a button on the Descent panel for Stations already
-    cleared (`SAVE.autoPlay`, `run.auto`), and an icon left of the minimap
-    that turns it on during a descent after an ask. A pilot (`autoPilot`)
-    plays the run: it follows a path to foes and the Waystone, keeps range
-    with a clear line (`autoSees`), dodges pools, shots, aimed lines,
-    wind-ups and rings, dashes along the way and out of crowds, casts
-    rites at the biggest crowd, and ignores loot (drops fly to it as they
-    fall; health orbs are left). The stick steers by hand at any time.
-  - **Pay:** the whole descent pays 25% of the gold, gear and other drops
-    and 50% of the Saint XP (`AUTO_PAY`), even if the pilot is turned off
-    again. AUTO SELL (OFF, COMMON, BLESSED AND BELOW, CONSECRATED AND
-    BELOW) sells gear as it is picked up and makes room in a full bag;
-    never Hallowed or set pieces. The tally says what the cut cost and
-    what Auto Sell sold.
-  - **Descent panel:** it turns red when Sanctity is under the Station
-    two deeper (the pilot is safe about two Stations below the gear).
-  - **Wounds page:** a pause tile in any descent lists held Wounds and
-    sacrifices 8 ranks for a mythic Wound without a level-up choice.
-- **Premium skins (round 117):** the shop's SKINS tab sells seven skins
-  (Enlightened, the Void, Psychedelic, the Dread, the Radiant, the Divine,
-  Demonic) for 1,500 Indulgences each. A skin dresses the hero, the
-  crossbow or the Anchoress's shards, the bolts and their trails, and adds
-  an aura; looks only. Owned account-wide, worn per character.
-- **HUD (rounds 107-116):** the play screen's buttons are raised icons in
-  a gold bezel; pause and bag are one smaller size; the sound switch is on
-  the pause screen only; two auto icons sit left of the minimap. The pause
-  screen hides the HUD and shows held Wounds as tiles. A death returns
-  straight to Vael.
-- **Gear:** 10 slots (8 vestments plus two arms slots: crossbow and quiver,
-  blades and a satchel for the Vesper, a reliquary and phylactery for her), 5
-  rarities, item level = Station (Sanctity). Drops are rare on purpose
-  (`DROP`); Hallowed pieces are about 1-1.8% of drops.
-- **Sets (round 72):** each class finds only its own five 6-piece sets and
-  starter set (`HERO_SETS`, `STARTER`, `mySets()`): the Saint the Hundred
-  Nails, Penitent's Stride, Drowned Font, Last Confessor, Burning Choir and
-  Odile's Habit; the Vesper the Nightblade, Dusk Walker, Viper's Fang
-  (Venom), Bloodletter (Bleeds), Whirling Veil (whirls) and his Wraps (ids
-  `iron`, `road`, `alms`, `gaol`, `bell`, `rags`); the Anchoress
-  the Shattered Reliquary, Glass Martyr, Mother's Psalter, Veiled Lantern,
-  Thorned Crucible and her Shroud. Each has 2/4/6 bonuses (4 pieces also
-  give +110% damage, 6 pieces +25% plus the set's own big 6-piece bonus),
-  2-piece arms, a skin, item icons, a badge, a sigil and a Penitent Cell.
-  Strength in `SETK`; check with `setbal.cjs` per class. `docs/SETS.md` has
-  the table.
-- **Hallowed and the altar (round 124):** 58 named pieces in `LEGENDS`
-  (shared ones, and pieces for one class with `hero`), each with a power no
-  other piece has (`round124.cjs` checks). A class only finds, and the
-  altar only lists and applies, its own and the shared pieces
-  (`legendMine`, `altarPickLegends`). `LEGEND_ICONS` follows `LEGENDS` order
-  exactly: add new pieces at the end of both.
-- **Premium skins (rounds 117 and 123):** seven skins sold in the shop's
-  SKINS tab (Enlightened, the Void, Psychedelic, the Dread, the Radiant, the
-  Divine, Demonic), each with a hero look for every class, an aura, and its
-  own crossbow, daggers and shards in a shape of their own (`PXBOW` in
-  `weapon.mjs`, `PDAG`/`PCRY` in `vfx.mjs`). Bolts follow the skin's colours
-  only.
-- **Affix tiers (round 71):** besides basic stats, a piece holds up to two
-  Graven (advanced) and two Beatified (ultimate) lines (`GRAVEN`,
-  `BEATIFIED`, `it.adv`, `it.ult`). Graven lines sometimes drop on rare+
-  pieces; Beatified never drop. The forge's AFFIXES tab cuts them (Graven 8
-  Emberstones and gold; Beatified 40 Emberstones, much more gold and a
-  Reliquary Tear, `SAVE.tears`, from the Weeping Reliquary and deep
-  Wardens). ALL LINES lists every line and range. Proc lines (round 72):
-  hit twice, lightning every 12th hit, kills that burst.
-- **Menus (rounds 66-69):** Torchlight-style panels after the owner's
-  reference screens (`panelFrame`, `headerBar`, `inset`, `rowPlate`,
-  `tabPlate`, `invButton`), one character hub with tabs (Gear, Items,
-  Ingredients, Rites, Talents, Censer), item cards that fade in, town
-  services in list panels, a pause panel of tiles, a settings page.
-  Hits on one foe within 0.35 s add into one damage number.
-- **The Ember Forge and the Enchanter (round 33):** reforging spends an
-  Emberstone (`SAVE.embers`; every Warden drops 2 + 1 per two Stations, Vigils
-  2 + level / 3, `wardenMats`) and rolls a quality (`QUALITY`: common 50%,
-  rare 30%, epic 14%, legendary 5%, mythic 1%) that scales the stat's range
-  (`qualRange`); the stat keeps its quality as `st[2]` and shows in its
-  colour (`statCol`). The VALUES tab lists every range. The Enchanter (town
-  site `ench`, opens after Station V; `town2` `enchanter` table, badge
-  `ench`) puts one of 16 enchants (`ENCHANTS`, read with `ench(id)`) on a
-  piece (`it.ench`); each needs three ingredients (`SAVE.ingr`, loot `ingr`
-  frame = enchant * 3 + k) that Wardens of Station X and deeper drop 1% of
-  the time each (`ENCH_FROM`, `ENCH_DROP`; about 0.5 ingredients a Warden,
-  about 180 Warden kills for one chosen enchant).
-- **The Codex and Warden trophies (round 84):** a CODEX tile on the pause
-  screen opens a page with five sections: Monsters (kills each), Wardens
-  (trophies: kills, deepest Station, fastest kill per Station), Sets (pieces
-  found), Hallowed (found) and Wounds (times taken). Unseen entries show a
-  question mark. It counts per character from build 84 on; an older save
-  starts with the pieces it wears and holds. The Vigil Roll in town has a TROPHIES button to the Wardens
-  section.
-- **Icons (rounds 82-85):** every rite icon of all three classes (54) and
-  the 24 passive icons are coloured reliefs: a navy disc with the glyph
-  raised in its set's colour (passives: crimson offence, blue defence, gold
-  utility), lit top-left with a dark lower edge and a shadow (`riteButton`,
-  `RITE_INK` in `props.mjs`; rite names in `RICH_BTN` in `index.html` so the
-  HUD's `navyBtn` leaves them alone). Gear, set, Hallowed and mythic icons
-  and the three class busts on the pause panel use the `rich` shading. HUD
-  buttons that are not rites (dash, pause, talk, bag) are still flat glyphs
-  that `navyBtn` recolours.
-- **Account systems:** the Saint level (1-100) and its talent webs (Canonry), the Calling, the Ember Forge
-  (reforge, temper), the Ashen Altar (burn a Hallowed piece to learn its
-  power; three sockets; Chrism and pity raise the odds), the Censer's 12
-  deed upgrades, the Bounty Board, Penitent Cells, Odile's Gift, the
-  Scrying Pool, the Martyr's vow, suspend and resume.
-- **Settings and tools:** settings panel (effects, shake, damage numbers,
-  text size, haptics, music, sounds, voices, monster cries, left-handed),
-  dev menu (`devRows()`), `?prof` and `?fps` profiling.
-- **Sound (round 205, everything made again):** 180 effects in about 700 takes, from CC0 recordings and our own
-  synthesis (`tools/sound/`, read its README), in two packs of 8.9 MB. Blows sound like what is hit and what hits;
-  things sound from where they are, with the echo of the place; monsters cry when they notice the Saint and before a
-  long attack; footsteps by the ground; a heartbeat under 30% health; far-off sounds in every place. The Sallow Fen,
-  the Ossuary and its Wardens have music written for the game. Tune a sound's loudness by `mix` in its recipe.
-- **Not checked by ear:** the machine that builds this has no ears. Everything was judged by measurement (loudness,
-  clipping, spectrum, what a phone speaker loses, pitch against the chords): ask the owner which sounds are too loud,
-  too quiet or wrong.
 ## The owner's preferences
 
 - **REMIND THE OWNER (round 146): auto play's pay cut is OFF.** The owner asked for it off to farm without playing,
@@ -408,8 +171,7 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   outside the 5-8 kills a second band at Station XII). Do not use balance
   re-checks to fill the "revisit" suggestions: pick polish, bugs or looks.
 - **After every completed prompt, reply with (1) a short list of what was
-  done and (2) 5 suggestions for what to do next, at least 2 of which go
-  back over things already built (polish, fixes, tuning).** For rounds 219 to 228 all 5 do.
+  done and (2) 5 suggestions for what to do next.** Since build 243 all 5 go back over things already built; none about balance since round 270, none about payments.
 - **Nobody has a face (round 193, the owner's words: "never have any of the saints faces be visible. I don't want to
   see actual eyes, or anything. Just darkness with faint glowing eyes ... Use variations of shapes for the lighted eyes
   for enemies, not just dots. Make things unsettling").** The rule and its story reason are in `docs/STORY.md`.
@@ -447,7 +209,7 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
   to `CHANGES` every round (the owner sees them on their phone). Keep updates short, lead with the
   outcome, attach screenshots.
 
-## Rounds 219 to 228: polish only (the owner's rule)
+## Rounds 219 to 228: polish only (finished; the rule that holds now is under "Right now")
 
 The owner, after round 218: "For the next 10 rounds, only suggest things that are polishing, updating or improving current content. No adding of new
 things until the 10 rounds are up."
@@ -4323,5 +4085,5 @@ These hosts are allowed now. Notes: Steam's `api/appdetails` and the App Store p
 - `text()` measures (cached in `TEXT_W`, at scale 1) and queues; the real font is drawn after the pixel layer, so text always sits on top of its layer. A window over another window needs `layerBreak()` first, or the lower window's text shows through. `small: true` is the smaller size.
 - Audio starts on the first tap (iOS rule). Music streams through `<audio>` elements, effects are decoded buffers. `AUDIO.set([...])` picks the loops; `sfx(name)` plays an effect.
 - The sound packs are not committed and not in a fresh container; `tools/sound/README.md` says how to fetch the GitHub libraries before rebuilding any sound. Treat downloads as untrusted (own folder, `python3 -I`).
-- `node tools/sprites.mjs` takes about 28 s for everything (round 211), one worker a core.
+- `node tools/sprites.mjs` takes about 2 minutes for everything (round 271), one worker a core.
 - Rebuild sound effects with `tools/sound/build.py` and music with `tools/build-loops.py` and `tools/build-audio.sh` (sources in `docs/CREDITS.md`).

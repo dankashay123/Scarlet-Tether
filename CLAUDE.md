@@ -8,7 +8,7 @@ owner's preferences and a prioritised list of ideas to tackle next.
 
 | Path | What |
 |---|---|
-| `index.html` | The whole game (about 22,000 lines, Canvas 2D). The `T` table at the top holds tuning (`T.viewH` = 305, the view height; matches the Otherworld Legends phone camera); `WS = 1.3` is the world scale |
+| `index.html` | The whole game (about 27,000 lines, Canvas 2D). The `T` table at the top holds tuning (`T.viewH` = 305, the view height; matches the Otherworld Legends phone camera); `WS = 1.3` is the world scale |
 | `assets/sprites/*.png`, `sprites.json` | Generated sheets (committed). Never edit them by hand |
 | `tools/sprites.mjs` | Builds every sheet from the model sets. `ORDER` (round 211) lists each older sheet's anims in order (the order fixes where they lie in the PNG); a set's anims that are not listed are added at the end. The old hand-drawn art is gone |
 | `tools/ink.mjs` | Round 193: the piece renderer (`Fig`) every figure, weapon and gib is drawn with: flat shapes laid back to front, each with hard tones and a dark line, joined into limbs by `F.limb()` so no line parts a joint |
@@ -109,6 +109,8 @@ ONLY=wild,town node tools/sprites.mjs                    # rebuild only those sh
 node tools/preview.mjs tools/models/rare.mjs out.png 4   # preview one set at 4x; optional 4th arg filters anim names
 INK=1 node tools/preview.mjs ...                         # preview as shipped (fine pixels, inked); filter 'a|b' picks several
 STILL=1 INK=1 node tools/preview.mjs ...                 # round 219: moving parts (cloth, water, bells) drawn in as well
+bash tools/tests/ship.sh <outDir> [1|2] > ship.log 2>&1  # all 88 checks before a build goes to master, about an hour (docs/HANDOFF.md, "Shipping a round")
+python3 tools/tests/people.py out.png <zoom> <cols> <cell> sheet:anim:frame ...  # figures side by side from the sheets; sheet.py lays photos into one picture
 python3 -m http.server 8123                              # serve; open /?town, /?run, /?fps (keys: WASD, Space dash, E use, I bag, M town map, N mute)
 node tools/tests/dun.cjs <outDir>     # dungeon: start room, fight, rare+elite packs
 node tools/tests/all.cjs <outDir>     # spawns all 30 monsters with affixes
