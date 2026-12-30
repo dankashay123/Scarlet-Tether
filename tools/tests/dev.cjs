@@ -32,7 +32,7 @@ const S = process.argv[2], WH = (process.argv[3] || '').split('x').map(Number);
   await press('CLEAR BAG'); await press('ADD 5'); log.push('items ' + await p.evaluate(() => HS.SAVE.bag.map((it) => it.ri).join('')));
   await press('LESSER VOW'); log.push('vow ' + await p.evaluate(() => HS.SAVE.bag.some((it) => it.power === 'vow')));
   // HERO
-  await tab(0); await press('GOD MODE'); await press('ALL RITES, RANK 5'); log.push('god ' + await p.evaluate(() => `${HS.DEV.god} rank ${HS.riteRank('water')}`));
+  await tab(0); await press('GOD MODE'); await press('RITES RANK 5'); log.push('god ' + await p.evaluate(() => `${HS.DEV.god} rank ${HS.riteRank('water')}`));
   // FORGE: Emberstones, a forced mythic reforge, an enchant on every worn piece.
   await tab(2); await press('+50'); await press('< NEXT ROLL', -1);
   log.push('forge ' + await p.evaluate(() => { HS.openForge(); const L = HS.featLayout(); HS.forgeTap(L.btnA.x + 4, L.btnA.y + 4); const it = HS.SAVE.equip.hood || Object.values(HS.SAVE.equip)[0]; HS.openDev(); return `embers ${HS.SAVE.embers} q ${JSON.stringify(Object.values(HS.SAVE.equip).filter(Boolean)[0].stats.map((st) => st[2]))}`; }));

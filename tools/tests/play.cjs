@@ -17,6 +17,7 @@ const HERO = process.env.HERO || 'saint', ST = +(process.env.STATION || 12), SEC
   await p.goto(`http://localhost:${process.env.PORT || 8123}/?run&plain`); await p.waitForFunction(() => window.HS && HS.room && HS.room.props, null, { timeout: 30000 }); await p.waitForTimeout(300);
   await p.evaluate(`SAVE.hero = '${HERO}'; persist = () => {}; tut.on = false; SAVE.story = 10; SAVE.opts = { ...(SAVE.opts || {}), gore: 'off' }; ${process.env.STORY ? `window.STORYK = ${process.env.STORY};` : ''} window.TALK = ${process.env.TALK ? 1 : 0}; window.PIECESN = ${+(process.env.PIECES || 0)}; window.STRK = ${+(process.env.STRATUM || 1)}; ${process.env.WALK ? 'startDash = () => {};' : ''} var NORITE = ${process.env.NORITE ? 1 : 0}; ${process.env.JS || ''}; 0`);
   const sets = process.env.SETS ? process.env.SETS.split(',') : [...await p.evaluate('mySets()'), 'none'];
+  for (const q of sets) if (!['none', 'best'].includes(q.split('+')[0]) && !(await p.evaluate(`!!VSETS['${q.split('+')[0]}']`))) { console.log('no such set:', q); await b.close(); process.exit(1); } // round 262: a wrong name used to play without a set
   for (const set of sets) { const R = [], W = [];
     for (const seed of SEEDS) for (const wid of [null, ...WD]) { const r = await p.evaluate(`(${((set, seed, st, wid, secs, gst) => { const swap = set.split('+').slice(1).map((q) => q.split(':')); set = set.split('+')[0];
       let z = 991 * seed + 7; Math.random = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 4294967296; };

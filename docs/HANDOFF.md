@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-29, after round 261 (build 261 on `master`). Read
+Last updated 2026-12-30, after round 262 (build 262 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -34,6 +34,8 @@ their own rites, the Vesper's near deaths deep down, and shorter texts in chapte
 **Round 244** (the first of the polish rounds; the owner took all eight ideas: "Ideally all of them"): done are the play-through of new characters, the deep Warden fights, the two weakest sets, memory, and the side-by-side look at the art, and the dev BUILD tab puts on single parts of a build (the owner's wish).
 **Round 261** ("All"): foes begin an attack only when they see the Saint, beams end at walls, Auto Play no longer stands still or gives up too soon, the Bellwright's story fight is fairer, the Saint and the Anchoress hold out better without a set, everybody
 met in a descent stands in plain view, and (the owner's report) taking a part of a dev build off no longer undoes what was done meanwhile.
+**Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
+can take away or overwrite real progress any more.
 
 **Round 260** ("All"): a Warden's fans of shots are aimed before they are fired and shown on the floor, the Tide-Bishop's waves and the Charnel King's charges are fairer, chapters 2 to 5 start calmer, all five
 classes are level without a set (measured, nothing to lift), and nobody in the regions stands behind a landmark's piece.
@@ -1115,6 +1117,10 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 262 (build 262):** (1) Stations V to XV, build 260 against 261, five classes, with and without a set, five to eight maps each: health lost and deaths the same within luck; nothing changed. (2) Chapters 1 to 4 in gear of item level 1, played by the pilot 24 to 72 times a class:
+  chapters 1 and 2 never killed; in chapter 3 the Tide-Bishop killed the Bloodsmith in 15% and the Anchoress in 13% of the runs, chapter 4 the Anchoress in 10 to 15%. Now 0 to 8% (`earlyStory`, `storyEase`). (3) The Hollow Saint "two minutes long for the Ossuarist" was a measuring mistake (a set name that does not exist, so no set at all): with its
+  own set 49 s against the Saint's 41, in starter sets 161 to 197 s for everybody. (4) Drawing calls a frame in a dense crowd, before and after: Anchoress 18,000 to 3,100, Vesper 16,000 to 2,300, Bloodsmith 11,000 to 2,600, Ossuarist 8,000 to 3,200, Saint 4,500 to 2,200 (`pxOpen`); the picture is the same. (5) Dev menu: 209 buttons pressed on a rich
+  save; about 30 lost or overwrote something before, none now (`round262.cjs`). Gold of a trip left for another was lost too, also outside the dev menu.
 - **Round 261 (build 261):** (1) Foes and walls: about 500 shots a class went into stone in fourteen long descents, and beams and rings hit through it; now attacks need a clear view (`sightClear`, `wallLen`), foes that cannot see the Saint walk round (fliers too). (2) Auto Play: `round261.cjs` plays whole descents and trips and lists every place it stands still; giving up counted walking time (now only time without coming nearer), emptied regions, wind-ups behind walls. The Anchoress's shards asked every foe of the map three times a frame: 14.5 s of computing for 50 s of play, now 5.0. (3) Chapter 5 in weak gear without refills: 13 deaths in 70 runs, now 7 (`STORY_BLOW`). (4) No set at XII on 24 maps: the Anchoress kills as fast as the rest (3.0 a second) but died twice as often, like the Saint; `BARE_GUARD` 0.84 for both brings deaths from 0.5 to 0.26 a map; four pieces of any set are still better in kills and safety. (5) Prisoners, the Leechwife, the quarrelling Saints, chests, shrines and all buttons on 200 maps: only the quarrelling Saints could stand behind a piece (`duoSpot`). (6) The dev BUILD page keeps progress (`bestMerged`, `build261.cjs`). (7) Found by the long Auto Play runs: the Marrow Abbot's spikes and one barrage each of the Ossuarch, the Doorkeeper and the Hollow Saint had no delay, so their circles never struck and stayed; `numbers.cjs` lets every attack loose and finds such things. (8) Foes called up in play could stand inside a rock, out of everybody's reach (the pilot looked for them for minutes); `stepOut`.
 - **Round 260 (build 260):** (1) Lady of Nails, Organist, Tide-Bishop and every other Warden with a `spread` or `volley`: the fan is aimed until `aimedBy(e)` and then stands, dashed lines on the floor turn red when it is set;
   later fans of a volley turn after the Saint by at most `FAN_TURN` a second. Lady of Nails against a Vesper without a set at IX: 16 shots taken a fight before, about 5 now. (2) Tide-Bishop: slows 0.9 s, gap 0.5, four

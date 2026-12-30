@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '261';
+const BUILD = '262';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,15 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '262': [
+    'THE GAME RUNS SMOOTHER IN BIG CROWDS, MOST OF ALL FOR THE VESPER, THE ANCHORESS AND THE BLOODSMITH.',
+    'THE FIRST FIVE CHAPTERS ARE KINDER WHEN YOUR GEAR IS WEAK. COMMON FOES HIT LESS HARD THERE.',
+    'THE TIDE-BISHOP HITS LESS HARD IN CHAPTER 3.',
+    'THE BLOODSMITH MEETS THE FIRST STORY WARDENS AT FULL HEALTH, AND RITES COST LESS HEALTH THERE.',
+    'GOLD FROM A TRIP IS KEPT WHEN YOU LEAVE IT FOR ANOTHER ONE.',
+    'DEV MENU: TRYING OUT LEVELS, TALENTS AND STATIONS NEVER TOUCHES YOUR OWN. MINE AGAIN BRINGS THEM BACK.',
+    'DEV MENU: ANYTHING THAT TAKES SOMETHING AWAY ASKS FIRST.',
+  ],
   '261': [
     'FOES ATTACK ONLY WHEN THEY CAN SEE YOU. BEAMS, CHAINS AND RINGS STOP AT WALLS.',
     'SOME CIRCLES OF THE MARROW ABBOT, THE OSSUARCH, THE DOORKEEPER AND THE HOLLOW SAINT NEVER STRUCK AND STAYED ON THE FLOOR. FIXED.',
@@ -4442,7 +4451,7 @@ function wardenSlain(e) {
     // The Vigil: rise by how much of the candle is left.
     const V = game.vigil, L = df.vigil, left = V.out ? 0 : V.t;
     const up = V.out ? 0 : left > 300 ? 3 : left > 180 ? 2 : 1;
-    if (up) { SAVE.vigilBest = Math.max(SAVE.vigilBest || 0, L); SAVE.vigilOpen = Math.min(VIGIL_MAX, Math.max(SAVE.vigilOpen || 1, L + up)); rollVigil(L, left); }
+    if (up) { SAVE.vigilBest = Math.max(SAVE.vigilBest || 0, L); SAVE.vigilOpen = Math.min(VIGIL_MAX, Math.max(SAVE.vigilOpen || 1, L + up)); if (devOwn() && devOwn().st) devOwn().st.vigilOpen = Math.min(VIGIL_MAX, Math.max(devOwn().st.vigilOpen, L + up)); rollVigil(L, left); }
     persist();
     game.run.vigilResult = { L, left, up };
     game.banner = { text: up ? `VIGIL ${L} KEPT` : 'THE WARDEN FALLS', sub: up ? `VIGIL ${L + up} UNLOCKED` : 'OUT OF TIME. NO LEVEL GAINED.', t: 0, color: up ? PAL.gold0 : PAL.stone1 };
@@ -4579,7 +4588,7 @@ function finishDescent() {
 // Keep the gold and finds (or tithe half of them on death).
 function bankRun(died) {
   if (game.seamOut && game.run) { game.run.stratum = game.seamOut.stratum; game.run.hunted = game.seamOut.hunted; } // round 216: the run ends inside a seam
-  const R = game.run;
+  const R = game.run; R.banked = true;
   if (!(SAVE.suspend && SAVE.suspend.portal)) SAVE.suspend = null; delete SAVE.tripGold; // round 233: a descent behind an open portal waits
   R.tithe = died ? (R.martyr ? R.gold : Math.floor(R.gold / 2)) : 0;
   SAVE.gold = (SAVE.gold || 0) + R.gold - R.tithe; lifeBump('gold', R.gold - R.tithe); censerCheck();
@@ -5105,7 +5114,7 @@ const stratNeed = (k) => `CLEAR ${STRAT_N} STATIONS IN ${STRATA[k - 1].name}`, s
 // A Station is cleared in a stratum: the next one may open.
 function stratClear(k, i) {
   const S = stratS(), was = STRATA_OPEN.filter(strataOpen); if (k > 1 && strataOpen(k) && i >= stFrom(k)) S.c[k] = (S.c[k] || 0) | (1 << i);
-  SAVE.cleared = Math.max(SAVE.cleared ?? -1, i); { const W = SAVE.bestWas, P = bestPutOf(); if (P && P.cleared != null) W.cleared = Math.max(W.cleared ?? -1, i); } const now = STRATA_OPEN.filter(strataOpen).find((q) => !was.includes(q)); for (const q of STRATA_OPEN) if (q > 1 && strataOpen(q)) { S.o[q] = 1; if (q === 5) SAVE.orchard = 1; }
+  SAVE.cleared = Math.max(SAVE.cleared ?? -1, i); { const W = SAVE.bestWas, P = bestPutOf(); if (P && P.cleared != null) W.cleared = Math.max(W.cleared ?? -1, i); const O = devOwn(), Q = O && O.st; if (Q) { Q.cleared = Math.max(Q.cleared, i); if (k > 1) Q.strat.c[k] = (Q.strat.c[k] || 0) | (1 << i); } } const now = STRATA_OPEN.filter(strataOpen).find((q) => !was.includes(q)); for (const q of STRATA_OPEN) if (q > 1 && strataOpen(q)) { S.o[q] = 1; if (q === 5) SAVE.orchard = 1; }
   if (now) later(6, () => { toast(`${STRATA[now].name} IS OPEN AT THE CATHEDRAL.`, 4); game.toastColor = PAL.gold1; });
 }
 const stratDf = (df, k) => { const K = STRAT[k]; return K ? { ...df, strat: k, il: Math.min(DIFF.length, df.n + K.il), hp: df.hp * K.hp, dmg: df.dmg * K.dmg, dens: (df.dens || 1) * K.dens, aff: df.aff + K.aff, gold: df.gold * K.gold, drop: df.drop * K.drop, boost: df.boost + K.boost, xp: df.xp * K.xp } : df; };
@@ -7636,7 +7645,7 @@ const riteOpen = (id) => (ORCH_RITES.has(id) ? riteGot(id) : saintLv() >= (RITE_
 const nextRite = () => { const id = Object.keys(RITE_LV).filter((k) => !riteOpen(k) && RITE_SLOTS.some(([sl]) => riteList(sl).some((r) => r.id === k))).sort((a, b) => RITE_LV[a] - RITE_LV[b])[0]; return id ? { id, lv: RITE_LV[id] } : null; };
 function gainSaintXp(n) {
   n *= (1 + gm('wisdom') / 100) * (wallHas(50) ? 1.1 : 1) * (1 + omenV('learning') / 100); if (autoRun()) n *= AUTO_PAY.xp; // round 108: an auto play run gives half the Saint XP
-  bestXp(n); SAVE.lvl = SAVE.lvl || 1; SAVE.lxp = (SAVE.lxp || 0) + n;
+  bestXp(n); ownXp(n); SAVE.lvl = SAVE.lvl || 1; SAVE.lxp = (SAVE.lxp || 0) + n;
   while (SAVE.lvl < MAX_SAINT && SAVE.lxp >= lvNeed(SAVE.lvl)) {
     SAVE.lxp -= lvNeed(SAVE.lvl); SAVE.lvl++; game.saintUp = { t: game.real, lv: SAVE.lvl }; // round 168: the Saint bar flashes
     const r = Object.keys(RITE_LV).find((id) => RITE_LV[id] === SAVE.lvl && RITE_SLOTS.some(([sl]) => riteList(sl).some((q) => q.id === id))), nx = nextRite(); // this class's rites only
@@ -9790,7 +9799,7 @@ const devIl = () => DEV.il;
 function devSet(id, wear) {
   const S = VSETS[id], made = [];
   for (const sl of S.slots) { const it = makeItem(sl, 4, `${S.piece} ${pick(SLOTS[sl])}`, undefined, devIl()); it.set = id; it.isNew = !wear; made.push(it); }
-  if (wear) { for (const it of made) { const old = SAVE.equip[it.slot]; if (old && SAVE.bag.length < BAG_SIZE) SAVE.bag.push(old); SAVE.equip[it.slot] = it; } applyGear(); toast(`WEARING ${S.name}`, 2); }
+  if (wear) { for (const it of made) { const old = SAVE.equip[it.slot]; if (old) bagAdd(old, true); /* round 262: also into a full bag, it was lost */ SAVE.equip[it.slot] = it; } applyGear(); toast(`WEARING ${S.name}`, 2); }
   else { let n = 0; for (const it of made) if (SAVE.bag.length < BAG_SIZE) { SAVE.bag.push(it); n++; } toast(n < made.length ? `BAG FULL: ${n} OF ${made.length} ADDED` : `${S.name} IN YOUR BAG`, 2); }
   game.toastColor = RARITY[4].color; persist();
 }
@@ -10063,8 +10072,34 @@ function bestGo(hero, how) {
 // strata follow the game's own rule; all of them opens everything, the story included).
 const devStep = (V, now, d) => d > 0 ? V.find((v) => v > now) ?? V[0] : V.slice().reverse().find((v) => v < now) ?? V[V.length - 1];
 const talOver = () => talSpent() > saintLv() - 1 + stationPts();
-function devSaint(n) { SAVE.lvl = n; SAVE.lxp = 0; if (talOver()) { const C = new Set(CALLING[heroId()].nodes.map((t) => t.id)); SAVE.talents = Object.fromEntries(Object.entries(SAVE.talents || {}).filter(([id]) => C.has(id))); if (SAVE.talPages) SAVE.talPages[talPageNo()] = SAVE.talents; } TS.t = -1; applyGear(true); bestRefit(); persist(); toast(`SAINT LEVEL ${n}   TALENT POINTS ${talPts()}`, 1.4); }
-function devStations(n) { SAVE.cleared = n - 1; delete SAVE.shop; /* the stall sells for the new depth */ SAVE.diff = Math.min(SAVE.diff || 0, n); if (n >= DIFF.length) { stratAll(); SAVE.story = STORY.length; } else { SAVE.strat = { c: {}, o: {} }; SAVE.orchard = 0; } if (talOver()) devSaint(saintLv()); applyGear(true); bestRefit(); persist(); toast(n >= DIFF.length ? 'EVERY STATION AND STRATUM OPEN' : `${n} STATION${n === 1 ? '' : 'S'} CLEARED`, 1.4); }
+// Round 262: trying another Saint level or other Stations no longer costs the player's own: `SAVE.devOwn` keeps them (and talents that did not fit), what is
+// earned meanwhile goes to both, and the picker stops at the own value, which gives everything back; so does MINE AGAIN. Under a build the build's own note does that.
+const devOwn = () => (SAVE.bestWas ? null : SAVE.devOwn || null);
+function devKeep(k) {
+  if (SAVE.bestWas) return; const O = (SAVE.devOwn ||= {}); if (O[k]) return;
+  if (k === 'lv') O.lv = { lvl: saintLv(), lxp: SAVE.lxp || 0 }; else O.st = { cleared: SAVE.cleared ?? -1, strat: copyOf(stratS()), orchard: SAVE.orchard || 0, story: storyN(), put: storyN(), vigilOpen: SAVE.vigilOpen || 1, descents: SAVE.descents || 0, dput: SAVE.descents || 0 };
+}
+function devTalents() {
+  const O = devOwn(); if (O && O.tal) { const t = SAVE.talents; SAVE.talents = copyOf(O.tal.t); const fits = !talOver(); SAVE.talents = t; if (fits) { if (!SAVE.talents || talSpent() <= O.tal.n) { SAVE.talents = O.tal.t; if (SAVE.talPages) SAVE.talPages[talPageNo()] = SAVE.talents; } delete O.tal; } }
+  if (!talOver()) return; if (O && !O.tal) O.tal = { t: copyOf(SAVE.talents), n: talSpent() };
+  const C = new Set(CALLING[heroId()].nodes.map((t) => t.id)); SAVE.talents = Object.fromEntries(Object.entries(SAVE.talents || {}).filter(([id]) => C.has(id))); if (SAVE.talPages) SAVE.talPages[talPageNo()] = SAVE.talents;
+}
+function devDone(msg) { devTalents(); const O = SAVE.devOwn; if (O && !O.lv && !O.st && !O.tal) delete SAVE.devOwn; TS.t = -1; applyGear(true); bestRefit(); persist(); toast(msg, 1.4); }
+function devSaint(n) {
+  const O = devOwn(), mine = O && O.lv && O.lv.lvl === n; if (!mine) devKeep('lv'); SAVE.lvl = n; SAVE.lxp = mine ? O.lv.lxp : 0; if (mine) delete O.lv;
+  devDone(`${mine ? 'YOUR OWN ' : ''}SAINT LEVEL ${n}   TALENT POINTS ${talPts()}`);
+}
+function devStations(n) {
+  const O = devOwn(), mine = O && O.st && O.st.cleared === n - 1; if (!mine) devKeep('st'); delete SAVE.shop; /* the stall sells for the new depth */ SAVE.diff = Math.min(SAVE.diff || 0, n);
+  if (mine) { const Q = O.st; SAVE.cleared = Q.cleared; SAVE.strat = Q.strat; SAVE.orchard = Q.orchard; if (storyN() === Q.put) SAVE.story = Q.story; SAVE.vigilOpen = Q.vigilOpen; SAVE.descents = Q.descents + Math.max(0, (SAVE.descents || 0) - Q.dput); delete O.st; }
+  else { SAVE.cleared = n - 1; if (n >= DIFF.length) { stratAll(); SAVE.story = STORY.length; } else { SAVE.strat = { c: {}, o: {} }; SAVE.orchard = 0; } if (SAVE.devOwn && SAVE.devOwn.st && !SAVE.bestWas) SAVE.devOwn.st.put = storyN(); }
+  devDone(mine ? `YOUR OWN ${n} STATIONS` : n >= DIFF.length ? 'EVERY STATION AND STRATUM OPEN' : `${n} STATION${n === 1 ? '' : 'S'} CLEARED`);
+}
+function devMine() { const O = devOwn(); if (!O || (!O.lv && !O.st)) { toast(SAVE.bestWas ? 'A BUILD IS ON: PUT MINE BACK, ON THE BUILD TAB' : 'THIS IS YOUR OWN PROGRESS', 1.8); return; } if (O.st) devStations(O.st.cleared + 1); if (devOwn() && devOwn().lv) devSaint(devOwn().lv.lvl); toast('YOUR OWN LEVEL AND STATIONS AGAIN', 1.8); }
+const devStops = (V, own) => (own == null || V.includes(own) ? V : [...V, own].sort((a, b) => a - b));
+// What is earned while others are tried counts for the own ones as well.
+function ownXp(n) { const O = devOwn(), W = O && O.lv; if (!W) return; W.lxp += n; while (W.lvl < MAX_SAINT && W.lxp >= lvNeed(W.lvl)) { W.lxp -= lvNeed(W.lvl); W.lvl++; } if (W.lvl >= MAX_SAINT) W.lxp = 0; }
+const devQ = (id) => { const q = qOf(id); if (!q || q.st !== 'done') QS()[id] = { st: 'done', step: 1, c: {} }; }; // a quest the dev menu counts as done; one that was done stays as it is
 function bestArrive() { let how = null; try { how = sessionStorage.getItem(BEST_GO); sessionStorage.removeItem(BEST_GO); } catch { /* private mode */ } if (!how || !BEST[heroId()]) return; const lv = how.endsWith('+'), own = lv && SAVE.introSeen; if (lv) { how = how.slice(0, -1); DEV.own = true; } SAVE.dev = true; if (how === 'wear' || how === 'own') { bestNote(); SAVE.bestLv = lv; } if (!own) bestPast(); tut.on = false; SAVE.tutDone = SAVE.tutorialDone = true; SAVE.bag = SAVE.bag || []; bestPutNote(); setTimeout(() => bestGo(heroId(), how), 900); }
 // One line for each part of a build, for the BUILD tab.
 function bestSay(B, hero) {
@@ -10090,7 +10125,7 @@ function devQuestDone(id) {
 function devQuestAll(ids, say = 'QUEST') {
   const away = inRun() && ((storyRun() && ids.some((id) => id === `story${game.run.story}`)) || (regionRun() && room.region === 'acre')); let n = 0; game.hush = true;
   try { for (const id of ids) { try { if (devQuestDone(id)) n++; } catch (err) { logError('quest ' + id, err); const q = QS()[id]; if (q && q.st !== 'done') { q.st = 'done'; n++; } } } ensureQuests(); } finally { game.hush = false; }
-  game.trackWas = null; persist(); if (away) { closeDev(); enterTown(false); } // the run of a chapter that is over has nothing left to do
+  game.trackWas = null; persist(); if (away) { closeDev(); bankTrip(); enterTown(false); } // the run of a chapter that is over has nothing left to do
   toast(n ? `${n} ${say}${n > 1 ? 'S' : ''} DONE AND PAID` : `NO ${say} TO FINISH`, 1.8); return n;
 }
 function devStory(all) { let n = 0; do { if (!SAVE.walkDone) { SAVE.walkStart = SAVE.walkDone = SAVE.introSeen = SAVE.metOdile = SAVE.storyPro = true; if (qOf('walk_vael')) qOf('walk_vael').st = 'done'; } const id = `story${storyN()}`; if (!STORY[storyN()] || !storyOpenN(storyN())) break; if (!qOf(id)) qOffer(id); n += devQuestAll([id], 'CHAPTER'); } while (all); if (n > 1) toast(`${n} CHAPTERS DONE AND PAID`, 1.8); else if (!n) toast(STORY[storyN()] ? 'THE NEXT ONE OPENS AFTER THE ENDING' : 'EVERY CHAPTER IS DONE', 1.8); }
@@ -10111,8 +10146,8 @@ function devRows() {
       R('LEVELS', B('+1 LEVEL', run(() => gainXp(xpNeed(game.run.level)))), B('+5 LEVELS', run(() => { for (let i = 0; i < 5; i++) gainXp(xpNeed(game.run.level + i)); })), B('MAX LEVEL', run(() => { for (let i = game.run.level; i < MAX_LEVEL; i++) gainXp(xpNeed(i)); }))),
       R('WOUND', B(`< ${WOUNDS[DEV.wound].name} >`, (d) => { DEV.wound = cyc(DEV.wound, WOUNDS.length, d); }, { w: 2 }), B('TAKE IT', run(() => { const w = WOUNDS[DEV.wound]; game.run.wounds[w.id] = Math.min(w.max, (game.run.wounds[w.id] || 0) + 1); applyGear(); toast(`${w.name} ${game.run.wounds[w.id]}/${w.max}`, 1.2); }))),
       R('WOUNDS', B('ALL SKILL WOUNDS', run(() => { for (const w of WOUNDS) if (w.r === 2 || w.id === 'orbit' || w.id === 'nova') game.run.wounds[w.id] = w.max; applyGear(); })), B('CLEAR WOUNDS', () => { if (game.run) game.run.wounds = {}; applyGear(); }), B('SHRINE BUFF', () => { const ks = Object.keys(SHRINES); game.buff = { kind: ks[Math.floor(rng() * ks.length)], t: 30 }; })),
-      R('SAINT LEVEL', B(`< SAINT LEVEL ${saintLv()} >`, (d) => { const V = [1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100]; devSaint(devStep(V, saintLv(), d)); }), B('SAINT LV MAX', () => { while (saintLv() < MAX_SAINT) gainSaintXp(lvNeed(saintLv())); persist(); }), B('ALL RITES, RANK 5', () => { (SAVE.riteGot ||= {})[ORCH_RITE[heroId()]] = 1; SAVE.riteXp = Object.fromEntries(Object.keys(RITE_BY).map((id) => [id, RANK_AT[RANK_AT.length - 1]])); persist(); toast('EVERY RITE AT RANK 5, THE ORCHARD\'S TOO', 1.4); })),
-      R('CALLING', B('+5 TESTAMENTS', () => { SAVE.testaments = Math.min(TEST_MAX, testaments() + 5); persist(); toast(`TESTAMENTS ${testaments()}/${TEST_MAX}`, 1.2); }), B('DROP ONE HERE', run(() => { drops.push({ kind: 'testament', x: player.x + 24, y: player.y, z: 8, vx: 0, vy: 0, vz: 100, t: 0 }); })), B('CLEAR', () => { SAVE.testaments = 0; for (const t of CALLING[heroId()].nodes) delete (SAVE.talents || {})[t.id]; applyGear(); persist(); toast('CALLING CLEARED', 1.2); }, { danger: true })),
+      R('SAINT LEVEL', B(`< LEVEL ${saintLv()} >`, (d) => { const V = [1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100]; devSaint(devStep(devStops(V, devOwn() && devOwn().lv ? devOwn().lv.lvl : saintLv()), saintLv(), d)); }), B('MINE AGAIN', () => devMine()), B('LEVEL 100', () => { devSaint(MAX_SAINT); levelLooks(); persist(); }), B('RITES RANK 5', () => { (SAVE.riteGot ||= {})[ORCH_RITE[heroId()]] = 1; SAVE.riteXp = Object.fromEntries(Object.keys(RITE_BY).map((id) => [id, Math.max((SAVE.riteXp || {})[id] || 0, RANK_AT[RANK_AT.length - 1])])); persist(); toast('EVERY RITE AT RANK 5, THE ORCHARD\'S TOO', 1.4); })),
+      R('CALLING', B('+5 TESTAMENTS', () => { SAVE.testaments = Math.min(TEST_MAX, testaments() + 5); persist(); toast(`TESTAMENTS ${testaments()}/${TEST_MAX}`, 1.2); }), B('DROP ONE HERE', run(() => { drops.push({ kind: 'testament', x: player.x + 24, y: player.y, z: 8, vx: 0, vy: 0, vz: 100, t: 0 }); })), B('CLEAR', () => { SAVE.testaments = 0; for (const t of CALLING[heroId()].nodes) delete (SAVE.talents || {})[t.id]; applyGear(); persist(); toast('CALLING CLEARED', 1.2); }, { danger: true, sure: 'GIVE UP ALL TESTAMENTS AND YOUR CALLING?' })),
       R('TEST', B('KILL ME', () => { DEV.god = false; player.hp = 1; hurtPlayerRaw(99999, PAL.blood0); closeDev(); }, { danger: true }), B('RESET BREATH', run(() => { game.run.breath = false; toast('SECOND BREATH READY', 1.2); })), B('OPEN RITES', () => openRites('dev'))),
       { info: `HP ${Math.round(player ? player.hp : 0)}/${player ? player.maxHp : 0}   LEVEL ${game.run ? game.run.level : '-'}   SAINT ${saintLv()}   ZEAL ${Math.round(game.fervor || 0)}` },
     ];
@@ -10120,20 +10155,20 @@ function devRows() {
       R('MAKE AT', stnPick(), B(`< ${RARITY[DEV.ri].name} >`, (d) => { DEV.ri = cyc(DEV.ri, RARITY.length, d); }), B(`< ${DEV.slot ? slotKey().toUpperCase() : 'ANY SLOT'} >`, (d) => { DEV.slot = cyc(DEV.slot, Object.keys(SLOTS).length + 1, d); })),
       R('ADD ITEMS', B('ADD 1', () => devItem(1)), B('ADD 5', () => devItem(5)), B('FILL BAG', () => devItem(BAG_SIZE))),
       R('SET', B(`< ${VSETS[devSets()[DEV.set % 6]].name} >`, (d) => { DEV.set = cyc(DEV.set, devSets().length, d); }), B('WEAR SET + ARMS', () => { devSet(devSets()[DEV.set % 6], true); devArms(devSets()[DEV.set % 6]); for (const sl of ['bow', 'quiver']) { const it = SAVE.bag.find((q) => q.wset === devSets()[DEV.set % 6] && q.slot === sl); if (it) equip(it); } }), B('SET TO BAG', () => devSet(devSets()[DEV.set % 6], false))),
-      R('SPECIAL', B('STARTER TO BAG', () => devSet(starterSet(), false)), B('LESSER VOW', () => { const it = makeItem('seal', 3, 'THE LESSER VOW', undefined, devIl()); it.power = 'vow'; if (SAVE.bag.length < BAG_SIZE) SAVE.bag.push(it); persist(); toast('THE LESSER VOW IN YOUR BAG', 1.5); }), B('+3 HALLOWED', () => { for (let k = 0; k < 3; k++) { const it = makeItem(pick(Object.keys(SLOTS).filter((q) => LEGENDS.some((L0) => L0.slot === q))), 3, 'X', undefined, devIl()); const lg = pick(LEGENDS.filter((L0) => L0.slot === it.slot)); it.name = lg.name; it.power = lg.id; bagAdd(it); } persist(); toast('THREE HALLOWED PIECES', 1.2); })),
-      R('BAG', B('OPEN BAG', () => openInventory()), B('CLEAR BAG', () => { SAVE.bag = []; persist(); toast('BAG EMPTIED', 1); }, { danger: true }), B('SELL BAG', () => { let g = 0; for (const it of SAVE.bag) g += sellFor(it.ri); SAVE.bag = []; SAVE.gold = (SAVE.gold || 0) + g; persist(); toast(`SOLD FOR ${g}`, 1.2); })),
-      R('WORN', B('TAKE ALL OFF', () => { for (const sl of Object.keys(SAVE.equip)) { if (SAVE.equip[sl] && SAVE.bag.length < BAG_SIZE) SAVE.bag.push(SAVE.equip[sl]); delete SAVE.equip[sl]; } applyGear(); persist(); toast('ALL GEAR IN THE BAG', 1.2); }), B('TEMPER WORN', () => { for (const it of worn()) it.il = devIl(); applyGear(); persist(); toast(`WORN GEAR AT STATION ${ROMAN[DEV.il - 1]}`, 1.5); }), B('DROP LOOT HERE', run(() => dropLoot(player.x + 20, player.y, { item: 3, itemBoost: 3 })))),
-      R('GEMS', B('+4 OF THIS RARITY', () => { for (let c = 0; c < 4; c++) gems().push(gemMake(DEV.ri, c)); persist(); toast('ONE OF EACH STONE', 1.2); }), B('+4 BEATIFIED', () => { for (let c = 0; c < 4; c++) gems().push(gemMake(4, c)); persist(); toast('ONE OF EACH STONE', 1.2); }), B('CLEAR GEMS', () => { SAVE.gems = []; SAVE.gsock = null; SAVE.gemsSeen = 0; applyGear(); persist(); toast('GEMS CLEARED', 1); }, { danger: true })),
+      R('SPECIAL', B('STARTER TO BAG', () => devSet(starterSet(), false)), B('LESSER VOW', () => { const it = makeItem('seal', 3, 'THE LESSER VOW', undefined, devIl()); it.power = 'vow'; bagAdd(it, true); persist(); toast('THE LESSER VOW IN YOUR BAG', 1.5); }), B('+3 HALLOWED', () => { for (let k = 0; k < 3; k++) { const it = makeItem(pick(Object.keys(SLOTS).filter((q) => LEGENDS.some((L0) => L0.slot === q))), 3, 'X', undefined, devIl()); const lg = pick(LEGENDS.filter((L0) => L0.slot === it.slot)); it.name = lg.name; it.power = lg.id; bagAdd(it); } persist(); toast('THREE HALLOWED PIECES', 1.2); })),
+      R('BAG', B('OPEN BAG', () => openInventory()), B('CLEAR BAG', () => { SAVE.bag = []; persist(); toast('BAG EMPTIED', 1); }, { danger: true, sure: 'EMPTY THE BAG? EVERYTHING IN IT IS LOST.' }), B('SELL BAG', () => { let g = 0; for (const it of SAVE.bag) g += sellFor(it.ri); SAVE.bag = []; SAVE.gold = (SAVE.gold || 0) + g; persist(); toast(`SOLD FOR ${g}`, 1.2); }, { danger: true, sure: 'SELL EVERYTHING IN THE BAG, HALLOWED AND SET PIECES TOO?' })),
+      R('WORN', B('TAKE ALL OFF', () => { for (const sl of Object.keys(SAVE.equip)) { if (SAVE.equip[sl]) bagAdd(SAVE.equip[sl], true); delete SAVE.equip[sl]; } applyGear(); persist(); toast('ALL GEAR IN THE BAG', 1.2); }), B('TEMPER WORN', () => { const go = () => { for (const it of worn()) it.il = devIl(); applyGear(); persist(); toast(`WORN GEAR AT STATION ${ROMAN[DEV.il - 1]}`, 1.5); }; if (worn().some((it) => it.il > devIl())) ask(`SOME OF WHAT YOU WEAR IS FROM A DEEPER STATION THAN ${ROMAN[DEV.il - 1]}. LOWER IT?`, go, 'LOWER IT'); else go(); }), B('DROP LOOT HERE', run(() => dropLoot(player.x + 20, player.y, { item: 3, itemBoost: 3 })))),
+      R('GEMS', B('+4 OF THIS RARITY', () => { for (let c = 0; c < 4; c++) gems().push(gemMake(DEV.ri, c)); persist(); toast('ONE OF EACH STONE', 1.2); }), B('+4 BEATIFIED', () => { for (let c = 0; c < 4; c++) gems().push(gemMake(4, c)); persist(); toast('ONE OF EACH STONE', 1.2); }), B('CLEAR GEMS', () => { SAVE.gems = []; SAVE.gsock = null; SAVE.gemsSeen = 0; applyGear(); persist(); toast('GEMS CLEARED', 1); }, { danger: true, sure: 'THROW AWAY ALL YOUR GEMS?' })),
       { info: `BAG ${SAVE.bag.length}/${BAG_SIZE}   SANCTITY ${playerSanctity()}   GOLD ${SAVE.gold || 0}   SKIN ${G && G.skin ? G.skin.toUpperCase() : 'NONE'}` },
     ];
     case 'FORGE': return [
       R('EMBERSTONES', B('+500', () => { SAVE.embers = embers() + 500; persist(); toast('+500 EMBERSTONES', 1.2); }), B('OPEN FORGE', () => openForge()), B('+5 TEARS', () => { SAVE.tears = tears() + 5; persist(); toast('+5 RELIQUARY TEARS', 1.2); })),
       R('REFORGE', B(`< NEXT ROLL: ${DEV.q < 0 ? 'RANDOM' : QUALITY[DEV.q].name} >`, (d) => { DEV.q = cyc(DEV.q + 1, QUALITY.length + 1, d) - 1; }, { w: 2 }), B('WORN TO MYTHIC', () => { for (const it of worn()) it.stats = it.stats.map((st) => [st[0], qualRange(st[0], it.ri, 4, it.il)[1], 4]); applyGear(); persist(); toast('EVERY WORN STAT AT MYTHIC', 1.2); })),
       R('ENCHANT', B(`< ${E.name} >`, (d) => { const M = myEnch(); DEV.ench = M[cyc(M.indexOf(DEV.ench), M.length, d)]; }, { w: 2 }), B('ITS 3 INGREDIENTS', () => { for (let k = 0; k < 3; k++) ingrs()[DEV.ench * 3 + k]++; persist(); toast(`INGREDIENTS FOR ${E.name}`, 1.2); })),
-      R('PUT IT ON', B(`< ${DEV.slot ? (SLOT_NAME[slotKey()] || slotKey()).toUpperCase() : 'ALL WORN'} >`, (d) => { DEV.slot = cyc(DEV.slot, Object.keys(SLOTS).length + 1, d); }), B('PUT ON', () => { let n = 0; for (const it of worn()) if (!DEV.slot || it.slot === slotKey()) { it.ench = E.id; n++; } applyGear(); persist(); toast(n ? `${E.name} ON ${n} PIECE${n > 1 ? 'S' : ''}` : 'NOTHING WORN THERE', 1.2); }), B('WORN TO TIER II', () => { for (const it of worn()) if (it.ench) it.enchT = 2; applyGear(); persist(); toast('WORN ENCHANTS AT TIER II', 1.2); })),
+      R('PUT IT ON', B(`< ${DEV.slot ? (SLOT_NAME[slotKey()] || slotKey()).toUpperCase() : 'ALL WORN'} >`, (d) => { DEV.slot = cyc(DEV.slot, Object.keys(SLOTS).length + 1, d); }), B('PUT ON', () => { const L0 = worn().filter((it) => !DEV.slot || it.slot === slotKey()), n = L0.length, over = L0.filter((it) => it.ench && it.ench !== E.id).length, go = () => { for (const it of L0) it.ench = E.id; applyGear(); persist(); toast(n ? `${E.name} ON ${n} PIECE${n > 1 ? 'S' : ''}` : 'NOTHING WORN THERE', 1.2); }; if (over) ask(`${over} OF THESE PIECES CARR${over > 1 ? 'Y' : 'IES'} ANOTHER ENCHANT. REPLACE IT?`, go, 'REPLACE'); else go(); }), B('WORN TO TIER II', () => { for (const it of worn()) if (it.ench) it.enchT = 2; applyGear(); persist(); toast('WORN ENCHANTS AT TIER II', 1.2); })),
       R('INGREDIENTS', B('+1 OF EACH', () => { const a = ingrs(); for (let i = 0; i < a.length; i++) a[i]++; persist(); toast('ONE OF EACH INGREDIENT', 1.2); }), B('WARDEN DROPS', run(() => wardenMats({ x: player.x + 30, y: player.y }, curDiff()))), B('OPEN ENCHANTER', () => openEnchant())),
-      R('CLEAR', B('CLEAR ENCHANTS', () => { for (const it of [...worn(), ...SAVE.bag]) delete it.ench; applyGear(); persist(); toast('ENCHANTS REMOVED', 1.2); }, { danger: true }), B('CLEAR INGREDIENTS', () => { SAVE.ingr = []; persist(); toast('INGREDIENTS CLEARED', 1.2); }, { danger: true }), B('CLEAR QUALITIES', () => { for (const it of [...worn(), ...SAVE.bag]) it.stats = it.stats.map((st) => [st[0], st[1]]); persist(); toast('STATS BACK TO PLAIN', 1.2); }, { danger: true })),
-      R('ALTAR', B('+4 CHRISM', () => { const C = chrisms(); for (let i = 0; i < 4; i++) C[i]++; persist(); toast('ONE OF EACH CHRISM', 1.2); }), B('LEARN ALL POWERS', () => { altar().known = LEGENDS.map((L0) => L0.id); persist(); toast('THE ALTAR KNOWS EVERY POWER', 1.2); }), B('OPEN ALTAR', () => openAltar())),
+      R('CLEAR', B('CLEAR ENCHANTS', () => { for (const it of [...worn(), ...SAVE.bag]) { delete it.ench; delete it.enchT; } applyGear(); persist(); toast('ENCHANTS REMOVED', 1.2); }, { danger: true, sure: 'TAKE EVERY ENCHANT OFF WHAT YOU WEAR AND CARRY?' }), B('CLEAR INGREDIENTS', () => { SAVE.ingr = []; persist(); toast('INGREDIENTS CLEARED', 1.2); }, { danger: true, sure: 'THROW AWAY ALL YOUR INGREDIENTS?' }), B('CLEAR QUALITIES', () => { for (const it of [...worn(), ...SAVE.bag]) it.stats = it.stats.map((st) => [st[0], st[1]]); persist(); toast('STATS BACK TO PLAIN', 1.2); }, { danger: true, sure: 'LOWER EVERY REFORGED STAT ON WHAT YOU WEAR AND CARRY?' })),
+      R('ALTAR', B('+4 CHRISM', () => { const C = chrisms(); for (let i = 0; i < 4; i++) C[i]++; persist(); toast('ONE OF EACH CHRISM', 1.2); }), B('LEARN ALL POWERS', () => { altar().known = [...new Set([...(altar().known || []), ...LEGENDS.map((L0) => L0.id)])]; persist(); toast('THE ALTAR KNOWS EVERY POWER', 1.2); }), B('OPEN ALTAR', () => openAltar())),
       { info: `EMBERSTONES ${embers()}   TEARS ${tears()}   INGREDIENTS ${ingrs().filter((n) => n > 0).length}/${ENCHANTS.length * 3}   ENCHANTS WORN ${G && G.ench ? G.ench.size : 0}` },
     ];
     case 'WORLD': return [
@@ -10160,36 +10195,36 @@ function devRows() {
       R('GO', B(`< ${REGIONS[Object.keys(REGIONS)[DEV.reg || 0]].name} >`, (d) => { DEV.reg = cyc(DEV.reg || 0, Object.keys(REGIONS).length, d); }, { w: 2 }), B('GO THERE', () => { tut.on = false; const id = Object.keys(REGIONS)[DEV.reg || 0]; if (id === 'acre') openAcre(); else travelRegion(id); closeDev(); })),
       R('LANDMARKS', B('FIND ALL', run(() => { for (const m of room.marks || []) m.found = true; })), B('REVEAL MAP', run(() => devReveal())), B('READ ALL LORE', () => { for (const L of Object.values(REGION_LORE).flat()) loreFound()[L.id] = 1; persist(); toast('ALL LORE MARKED READ', 1.2); })),
       R('STORY', B('OPEN THE GATE', () => { SAVE.story = Math.max(storyN(), 1); persist(); toast('THE PILGRIMS\' GATE IS OPEN', 1.2); }), B('SKIP THE WALK', () => { SAVE.walkDone = true; const q = qOf('walk_vael'); if (q) q.st = 'done'; ensureQuests(); persist(); toast('THE WALK IS DONE', 1.2); }), B('CHAPTER STEPS', run(() => { const k = game.run && game.run.story; if (k != null) for (const g of STORY[k].steps || []) questBump(g); }))),
-      R('PEOPLE', B('RESET TALKS', () => { SAVE.rtalk = {}; persist(); }), B('RESET SIDE QUESTS', () => { for (const k in RSIDE) delete QS()[`rside_${k}`]; persist(); }), B('RESET LORE', () => { SAVE.lore = {}; persist(); })),
-      R('SIXTH GRAVE', B('OPEN IT', () => { for (const rg of HUNT_FIVE) for (const k of ['t', 'b', 'h']) QS()[`rside_${k}_${rg}`] = { st: 'done', step: 1, c: {} }; QS().side_tally = { st: 'active', step: 0, c: {} }; persist(); toast('THE SIXTH GRAVE IS OPEN', 1.2); }), B(DEV.two ? 'GO DOWN: TWICE' : 'GO DOWN: ONCE', () => goUnder(!!DEV.two)), B('ONCE OR TWICE', () => { DEV.two = !DEV.two; })),
-      R('HUNT', B('OPEN THE HUNT', () => { const rg = room && HUNT[room.region] ? room.region : Object.keys(HUNT)[DEV.hunt = ((DEV.hunt ?? -1) + 1) % Object.keys(HUNT).length], g = RSIDE[`t_${rg}`].giver; (SAVE.rtalk = SAVE.rtalk || {})[g] = 1; for (const k of ['t', 'b', 'h']) delete QS()[`rside_${k}_${rg}`]; rsideStart(`t_${rg}`); }), B('NEXT PART', run(() => { const rg = room.region, k = huntPart(rg); if (!k) { toast('NO HUNT IS OPEN HERE', 1.2); return; } qOf(`rside_${k}_${rg}`).st = 'done'; if (k !== 'h') rsideStart(`${k === 't' ? 'b' : 'h'}_${rg}`); persist(); })), tog('GRAVES WAKE', !!game.nextWake, () => { game.nextWake = game.nextWake ? null : true; })),
-      R('STRANGE PLACES', tog('ONE EACH TRIP', !!game.forceOdd, () => { game.forceOdd = !game.forceOdd; }), B('NONE FOUND', () => { SAVE.odd = {}; persist(); toast('NO STRANGE PLACE FOUND YET', 1.2); })),
+      R('PEOPLE', B('RESET TALKS', () => { SAVE.rtalk = {}; persist(); }, { danger: true, sure: 'FORGET EVERY TALK WITH THE PEOPLE OF THE REGIONS?' }), B('RESET SIDE QUESTS', () => { for (const k in RSIDE) delete QS()[`rside_${k}`]; persist(); }, { danger: true, sure: 'START EVERY QUEST OF THE REGIONS AGAIN?' }), B('RESET LORE', () => { SAVE.lore = {}; persist(); }, { danger: true, sure: 'FORGET ALL THE LORE YOU HAVE READ?' })),
+      R('SIXTH GRAVE', B('OPEN IT', () => { for (const rg of HUNT_FIVE) for (const k of ['t', 'b', 'h']) devQ(`rside_${k}_${rg}`); if (!qOf('side_tally') || qOf('side_tally').st !== 'done') QS().side_tally = { st: 'active', step: 0, c: {} }; persist(); toast('THE SIXTH GRAVE IS OPEN', 1.2); }), B(DEV.two ? 'GO DOWN: TWICE' : 'GO DOWN: ONCE', () => goUnder(!!DEV.two)), B('ONCE OR TWICE', () => { DEV.two = !DEV.two; })),
+      R('HUNT', B('OPEN THE HUNT', () => { const rg = room && HUNT[room.region] ? room.region : Object.keys(HUNT)[DEV.hunt = ((DEV.hunt ?? -1) + 1) % Object.keys(HUNT).length], g = RSIDE[`t_${rg}`].giver, go = () => { (SAVE.rtalk = SAVE.rtalk || {})[g] = 1; for (const k of ['t', 'b', 'h']) delete QS()[`rside_${k}_${rg}`]; rsideStart(`t_${rg}`); }; if (['t', 'b', 'h'].some((k) => (qOf(`rside_${k}_${rg}`) || {}).st === 'done')) ask(`YOU HAVE DONE PART OF THIS HUNT. START IT AGAIN FROM THE FIRST TRACK?`, go, 'START AGAIN'); else go(); }), B('NEXT PART', run(() => { const rg = room.region, k = huntPart(rg); if (!k) { toast('NO HUNT IS OPEN HERE', 1.2); return; } qOf(`rside_${k}_${rg}`).st = 'done'; if (k !== 'h') rsideStart(`${k === 't' ? 'b' : 'h'}_${rg}`); persist(); })), tog('GRAVES WAKE', !!game.nextWake, () => { game.nextWake = game.nextWake ? null : true; })),
+      R('STRANGE PLACES', tog('ONE EACH TRIP', !!game.forceOdd, () => { game.forceOdd = !game.forceOdd; }), B('NONE FOUND', () => { SAVE.odd = {}; persist(); toast('NO STRANGE PLACE FOUND YET', 1.2); }, { danger: true, sure: 'FORGET THE STRANGE PLACES YOU HAVE FOUND?' })),
       { info: room && room.region ? `${room.name}: LANDMARKS ${(room.marks || []).filter((m) => m.found).length}/${(room.marks || []).length}, LORE ${Object.keys(SAVE.lore || {}).length}` : 'NOT IN A REGION. PICK ONE AND TAP GO THERE.' },
     ];
     case 'TOWN': return [
-      R('UNLOCK', B(`< ${stratN(1)} STATIONS >`, (d) => devStations(devStep([0, 1, 2, 3, 5, 8, 10, 12, 15, 18, 20, 25, 30], stratN(1), d))), B('ALL TOWN SITES', () => { SAVE.descents = Math.max(SAVE.descents || 0, 20); SAVE.cleared = Math.max(SAVE.cleared ?? -1, 5); persist(); toast('EVERY SITE OPEN', 1.2); }), B(`VIGIL 1-${VIGIL_MAX}`, () => { SAVE.vigilOpen = VIGIL_MAX; persist(); toast(`VIGILS 1-${VIGIL_MAX} OPEN`, 1.2); })),
+      R('STATIONS DONE', B(`< ${stratN(1)} >`, (d) => devStations(devStep(devStops([0, 1, 2, 3, 5, 8, 10, 12, 15, 18, 20, 25, 30], devOwn() && devOwn().st ? devOwn().st.cleared + 1 : stratN(1)), stratN(1), d))), B('MINE AGAIN', () => devMine()), B('ALL SITES', () => { devKeep('st'); SAVE.descents = Math.max(SAVE.descents || 0, 20); if (devOwn()) devOwn().st.dput = SAVE.descents; SAVE.cleared = Math.max(SAVE.cleared ?? -1, 5); persist(); toast('EVERY SITE OPEN', 1.2); }), B(`VIGIL 1-${VIGIL_MAX}`, () => { devKeep('st'); SAVE.vigilOpen = VIGIL_MAX; persist(); toast(`VIGILS 1-${VIGIL_MAX} OPEN`, 1.2); })),
       R('CURRENCY', B('+10000 GOLD', () => { if (inRun()) game.run.gold += 10000; else SAVE.gold = (SAVE.gold || 0) + 10000; persist(); toast('+10000 GOLD', 1); }), B('+3 BLOODROSE KEYS', () => { SAVE.vkeys = (SAVE.vkeys || 0) + 3; persist(); toast('THREE BLOODROSE KEYS', 1.2); }), B("+1 ODILE'S GIFT", () => { SAVE.gifts = (SAVE.gifts || 0) + 1; persist(); toast('TALK TO SISTER ODILE', 1.2); })),
-      R('LOOKS', B('ALL PLUSH LOOKS', () => { const K = looks(); K.own = [...DYES.map((q) => `d:${q.id}`), ...HALOS.map((q) => `h:${q.id}`), ...TRAILS.map((q) => `b:${q.id}`), ...DASHES.map((q) => `s:${q.id}`)]; persist(); toast('EVERY DYE AND HALO', 1.2); }), B('OPEN PLUSH STALL', () => openPlush()), B('OPEN THE GIFT', () => { SAVE.gifts = Math.max(1, SAVE.gifts || 0); openGift(); })),
+      R('LOOKS', B('ALL PLUSH LOOKS', () => { const K = looks(); K.own = [...new Set([...K.own, ...DYES.map((q) => `d:${q.id}`), ...HALOS.map((q) => `h:${q.id}`), ...TRAILS.map((q) => `b:${q.id}`), ...DASHES.map((q) => `s:${q.id}`)])]; persist(); toast('EVERY DYE AND HALO', 1.2); }), B('OPEN PLUSH STALL', () => openPlush()), B('OPEN THE GIFT', () => { SAVE.gifts = Math.max(1, SAVE.gifts || 0); openGift(); })),
       R('CENSER', tog('ALL UPGRADES', SAVE.censerDev, () => { SAVE.censerDev = !SAVE.censerDev; persist(); }), B('OPEN CENSER', () => openCenser()), B('RESTOCK PELL', () => { SAVE.shop = null; toast("PELL'S STALL RESTOCKED", 1.2); })),
-      R('BOUNTIES', B('OPEN BOUNTIES', () => openBoard()), B('FILL BOUNTIES', () => { for (const b of bounties().list) b.have = b.need; persist(); }), B('RESET YARD BESTS', () => { SAVE.yardBest = {}; for (const len of YARD_TESTS) SAVE[yardTestKey(len)] = {}; persist(); toast('YARD RECORDS CLEARED', 1.2); })),
+      R('BOUNTIES', B('OPEN BOUNTIES', () => openBoard()), B('FILL BOUNTIES', () => { for (const b of bounties().list) b.have = b.need; persist(); }), B('RESET YARD BESTS', () => { SAVE.yardBest = {}; for (const len of YARD_TESTS) SAVE[yardTestKey(len)] = {}; persist(); toast('YARD RECORDS CLEARED', 1.2); }, { danger: true, sure: 'CLEAR YOUR TRAINING YARD RECORDS?' })),
       R('CELL', B(`< ${mySets()[DEV.cell].toUpperCase()} >`, (d) => { DEV.cell = cyc(DEV.cell, mySets().length, d); }), B('ENTER CELL', () => { tut.on = false; game.nextCell = mySets()[DEV.cell]; game.nextDiff = Math.max(0, SAVE.cleared ?? 0); game.nextStratum = 1; game.nextOmens = []; game.nextVigil = 0; game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; }), B('ABSOLVE ALL', () => { SAVE.cells = Object.fromEntries(mySets().map((id) => [id, true])); persist(); toast('EVERY BANNER HANGS', 1.2); })),
-      R('SEASON', B(`< ${game.forceSeason == null ? 'TODAY' : SEASONS[game.forceSeason].name} >`, (d) => { const n = cyc((game.forceSeason ?? -1) + 1, 5, d) - 1; game.forceSeason = n < 0 ? null : n; }), B('GO THERE', () => { closeDev(); seasonTurn(); seasonArt(seasonNow().S.fall).then(() => enterTown(false)); }), B('ITS ELITE NEXT', () => { game.nextGuest = true; toast('IN THE NEXT DESCENT', 1.2); })),
+      R('SEASON', B(`< ${game.forceSeason == null ? 'TODAY' : SEASONS[game.forceSeason].name} >`, (d) => { const n = cyc((game.forceSeason ?? -1) + 1, 5, d) - 1; game.forceSeason = n < 0 ? null : n; }), B('GO THERE', () => { closeDev(); seasonTurn(); seasonArt(seasonNow().S.fall).then(() => { bankTrip(); enterTown(false); }); }), B('ITS ELITE NEXT', () => { game.nextGuest = true; toast('IN THE NEXT DESCENT', 1.2); })),
       { info: `CLEARED ${(SAVE.cleared ?? -1) + 1} STATIONS   DESCENTS ${SAVE.descents || 0}   GIFTS ${SAVE.gifts || 0}   KEYS ${SAVE.vkeys || 0}` },
     ];
     case 'HALLS': return [ // round 210
-      R('THE GAOL', B('+5 CAPTIVES', () => { const T = ELITE_POOL; for (let i = 0; i < 5; i++) { const t = T[Math.floor(Math.random() * T.length)]; gaolAdd({ name: `${MON[t].name} ${ROMAN[i]}`, type: t, affixes: AFFIX_POOL.slice().map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((q) => q[1]) }); } persist(); toast('FIVE MORE CAPTIVES', 1.2); }), B('OPEN THE GAOL', () => { closeDev(); openGaol(); }), B('FREE THEM ALL', () => { SAVE.gaol = { l: [], n: 0 }; persist(); toast('THE GAOL IS EMPTY', 1.2); }, { danger: true })),
-      R('BEFORE YOU', B('FIVE CANDLES', () => { pastS().c = PAST.candles; persist(); toast('FIVE CANDLES LIT', 1.2); }), B('OPEN THE HALL', () => { closeDev(); openPast(); }), B('FORGET THEM', () => { SAVE.past = null; persist(); toast('YOUR EARLIER BUILDS ARE CLEARED', 1.2); }, { danger: true })),
-      R('THE MUSTER', B('ALL WARDENS KILLED', () => { SAVE.trophies ||= {}; for (const id of MUSTER.order) if (!musterHas(id)) SAVE.trophies[id] = { n: 1, st: { 1: 90 } }; persist(); toast('EVERY BELL IS UNTIED', 1.2); }), B('OPEN IT', () => { closeDev(); openMuster(); }), B('CLEAR RECORDS', () => { SAVE.muster = null; SAVE.musterDay = 0; persist(); toast('NO RECORDS', 1.2); }, { danger: true })),
-      R('THE WINDOW', B(`< ${RARITY[DEV.gr || 0].name} >`, (d) => { DEV.gr = cyc(DEV.gr || 0, 4, d); }), B('+8 PANES', () => { for (let i = 0; i < 8; i++) winPanes().push(paneMake(DEV.gr || 0, i % 4)); persist(); toast('EIGHT PANES', 1.2); }), B('PICTURE', () => { const p = picPiece(); if (p) { winPanes().push(p); persist(); toast(winName(p), 1.4); } else toast('YOU HAVE THEM ALL', 1.2); }), B('CLEAR PANES', () => { SAVE.win = null; applyGear(); persist(); toast('THE WINDOW IS EMPTY', 1.2); }, { danger: true })),
-      R('WALL, MARKS', B('WALL +10 LEVELS', () => { const S = wallS(); let k = 0; while (k < 10 && wallAll() < 100) { const sl = SLOT_ORDER.reduce((a, q) => wallLv(q) < wallLv(a) ? q : a, 'hood'); S.p[sl] = wallSum(wallLv(sl) + 1); S.n += 4; if (!S.best[sl]) S.best[sl] = { slot: sl, ri: 2, il: 5, name: 'TEST' }; k++; WALL_V.src = null; } applyGear(); wallHeap(); persist(); toast(`${wallAll()} LEVELS ON THE WALL`, 1.2); }), B('EMPTY THE WALL', () => { SAVE.wall = null; WALL_V.src = null; applyGear(); wallHeap(); persist(); toast('THE WALL IS BARE', 1.2); }, { danger: true }), B('CLEAR MARKS', () => { SAVE.woundMark = null; persist(); toast('NO WOUND IS MARKED', 1.2); }, { danger: true })),
-      R('COMPANION', B(`< ${CAPTIVE[Object.keys(CAPTIVE)[DEV.kin || 0]].short} >`, (d) => { DEV.kin = cyc(DEV.kin || 0, 3, d); }), B('FREED, BOND +1', () => { const id = Object.keys(CAPTIVE)[DEV.kin || 0]; (SAVE.freed = SAVE.freed || {})[id] = 1; kinS().on = id; const l = kinLv(id); if (l < 10) kinB(id).x = KIN_XP[l]; ensureQuests(); persist(); toast(`${CAPTIVE[id].short}: BOND ${kinLv(id)}`, 1.2); }), B('TELL A PART', () => { const id = Object.keys(CAPTIVE)[DEV.kin || 0], k = kinTold(id); if (k > 2) { toast('TOLD TO THE END', 1.2); return; } QS()[`side_kin_${id}_${k}`] = { st: 'done', step: 1, c: {} }; ensureQuests(); persist(); toast(`${k + 1} OF 3 PARTS TOLD`, 1.2); }), B('CLEAR', () => { SAVE.comp = null; for (const id in CAPTIVE) for (const k of [0, 1, 2]) delete QS()[`side_kin_${id}_${k}`]; persist(); toast('COMPANIONS START AGAIN', 1.2); }, { danger: true })),
-      R('OMEN CARDS', B('ONE OF EACH', () => { SAVE.deck = Object.fromEntries(CARDS.map((c) => [c.id, 1])); SAVE.deckSeen = 1; persist(); toast('ONE OF EVERY CARD', 1.2); }), B('TEN OF EACH', () => { SAVE.deck = Object.fromEntries(CARDS.map((c) => [c.id, 10])); SAVE.deckSeen = 1; persist(); toast('TEN OF EVERY CARD', 1.2); }), B('ONLY THE FIRST', () => { SAVE.deck = {}; SAVE.deckSeen = 0; persist(); toast('BACK TO THE FIRST SIX CARDS', 1.2); }, { danger: true })),
+      R('THE GAOL', B('+5 CAPTIVES', () => { const T = ELITE_POOL; for (let i = 0; i < 5; i++) { const t = T[Math.floor(Math.random() * T.length)]; gaolAdd({ name: `${MON[t].name} ${ROMAN[i]}`, type: t, affixes: AFFIX_POOL.slice().map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((q) => q[1]) }); } persist(); toast('FIVE MORE CAPTIVES', 1.2); }), B('OPEN THE GAOL', () => { closeDev(); openGaol(); }), B('FREE THEM ALL', () => { SAVE.gaol = { l: [], n: 0 }; persist(); toast('THE GAOL IS EMPTY', 1.2); }, { danger: true, sure: 'FREE EVERY CAPTIVE IN THE GAOL?' })),
+      R('BEFORE YOU', B('FIVE CANDLES', () => { pastS().c = PAST.candles; persist(); toast('FIVE CANDLES LIT', 1.2); }), B('OPEN THE HALL', () => { closeDev(); openPast(); }), B('FORGET THEM', () => { SAVE.past = null; persist(); toast('YOUR EARLIER BUILDS ARE CLEARED', 1.2); }, { danger: true, sure: 'CLEAR YOUR EARLIER BUILDS IN THE HALL?' })),
+      R('THE MUSTER', B('ALL WARDENS KILLED', () => { SAVE.trophies ||= {}; for (const id of MUSTER.order) if (!musterHas(id)) SAVE.trophies[id] = { n: 1, st: { 1: 90 } }; persist(); toast('EVERY BELL IS UNTIED', 1.2); }), B('OPEN IT', () => { closeDev(); openMuster(); }), B('CLEAR RECORDS', () => { SAVE.muster = null; SAVE.musterDay = 0; persist(); toast('NO RECORDS', 1.2); }, { danger: true, sure: 'CLEAR YOUR RECORDS IN THE MUSTER?' })),
+      R('THE WINDOW', B(`< ${RARITY[DEV.gr || 0].name} >`, (d) => { DEV.gr = cyc(DEV.gr || 0, 4, d); }), B('+8 PANES', () => { for (let i = 0; i < 8; i++) winPanes().push(paneMake(DEV.gr || 0, i % 4)); persist(); toast('EIGHT PANES', 1.2); }), B('PICTURE', () => { const p = picPiece(); if (p) { winPanes().push(p); persist(); toast(winName(p), 1.4); } else toast('YOU HAVE THEM ALL', 1.2); }), B('CLEAR PANES', () => { SAVE.win = null; applyGear(); persist(); toast('THE WINDOW IS EMPTY', 1.2); }, { danger: true, sure: 'THROW AWAY ALL THE GLASS OF YOUR WINDOW?' })),
+      R('WALL, MARKS', B('WALL +10 LEVELS', () => { const S = wallS(); let k = 0; while (k < 10 && wallAll() < 100) { const sl = SLOT_ORDER.reduce((a, q) => wallLv(q) < wallLv(a) ? q : a, 'hood'); S.p[sl] = wallSum(wallLv(sl) + 1); S.n += 4; if (!S.best[sl]) S.best[sl] = { slot: sl, ri: 2, il: 5, name: 'TEST' }; k++; WALL_V.src = null; } applyGear(); wallHeap(); persist(); toast(`${wallAll()} LEVELS ON THE WALL`, 1.2); }), B('EMPTY THE WALL', () => { SAVE.wall = null; WALL_V.src = null; applyGear(); wallHeap(); persist(); toast('THE WALL IS BARE', 1.2); }, { danger: true, sure: 'TAKE EVERYTHING OFF THE OFFERING WALL?' }), B('CLEAR MARKS', () => { SAVE.woundMark = null; persist(); toast('NO WOUND IS MARKED', 1.2); }, { danger: true, sure: 'CLEAR YOUR ALWAYS AND NEVER MARKS ON WOUNDS?' })),
+      R('COMPANION', B(`< ${CAPTIVE[Object.keys(CAPTIVE)[DEV.kin || 0]].short} >`, (d) => { DEV.kin = cyc(DEV.kin || 0, 3, d); }), B('FREED, BOND +1', () => { const id = Object.keys(CAPTIVE)[DEV.kin || 0]; (SAVE.freed = SAVE.freed || {})[id] = 1; kinS().on = id; const l = kinLv(id); if (l < 10) kinB(id).x = KIN_XP[l]; ensureQuests(); persist(); toast(`${CAPTIVE[id].short}: BOND ${kinLv(id)}`, 1.2); }), B('TELL A PART', () => { const id = Object.keys(CAPTIVE)[DEV.kin || 0], k = kinTold(id); if (k > 2) { toast('TOLD TO THE END', 1.2); return; } QS()[`side_kin_${id}_${k}`] = { st: 'done', step: 1, c: {} }; ensureQuests(); persist(); toast(`${k + 1} OF 3 PARTS TOLD`, 1.2); }), B('CLEAR', () => { SAVE.comp = null; for (const id in CAPTIVE) for (const k of [0, 1, 2]) delete QS()[`side_kin_${id}_${k}`]; persist(); toast('COMPANIONS START AGAIN', 1.2); }, { danger: true, sure: 'START THE COMPANIONS AGAIN, THEIR BONDS AND STORIES?' })),
+      R('OMEN CARDS', B('ONE OF EACH', () => { SAVE.deck = Object.fromEntries(CARDS.map((c) => [c.id, Math.max(1, (SAVE.deck || {})[c.id] || 0)])); SAVE.deckSeen = 1; persist(); toast('ONE OF EVERY CARD', 1.2); }), B('TEN OF EACH', () => { SAVE.deck = Object.fromEntries(CARDS.map((c) => [c.id, Math.max(10, (SAVE.deck || {})[c.id] || 0)])); SAVE.deckSeen = 1; persist(); toast('TEN OF EVERY CARD', 1.2); }), B('ONLY THE FIRST', () => { SAVE.deck = {}; SAVE.deckSeen = 0; persist(); toast('BACK TO THE FIRST SIX CARDS', 1.2); }, { danger: true, sure: 'GIVE UP ALL OMEN CARDS BUT THE FIRST SIX?' })),
       R('HUNTER, GRAFTS', B('ONE IS AFTER YOU', () => { SAVE.hunter = { id: pick(['bellwright', 'candlemass', 'cardinal', 'tideBishop', 'ossuarch']), n: 1 + Math.floor(Math.random() * 3), how: pick([['rites'], ['weapon', 'wounded'], ['swift', 'wounded'], ['rites', 'swift']]), i: 0, at: Date.now() }; persist(); toast(`${MON[SAVE.hunter.id].name} IS LOOKING FOR YOU`, 1.5); }), tog('EACH DESCENT', !!game.forceHunter, () => { game.forceHunter = !game.forceHunter; }), B('+1 OF EACH GRAFT', () => { SAVE.graftN = (SAVE.graftN || 0) + 1; for (const g of GRAFTS) { const a = (SAVE.grafts = SAVE.grafts || {})[g.id] = SAVE.grafts[g.id] || [0, 0, 0]; a[1]++; } persist(); toast('A CURED ONE OF EACH GRAFT', 1.2); })),
       { info: `CAPTIVES ${gaolNames().length}   CANDLES ${pastS().c}   PANES ${winPanes().length}   GEMS ${(SAVE.gems || []).length}   MARKS ${Object.keys(SAVE.woundMark || {}).length}` },
     ];
     case 'PETS': return [
-      R('INDULGENCES', B('+500', () => { SAVE.indul = indul() + 500; persist(); }), B('+5000', () => { SAVE.indul = indul() + 5000; persist(); }), B('CLEAR', () => { SAVE.indul = 0; persist(); }, { danger: true })),
-      R('OWN', B('EVERY PET', () => { SAVE.pets = PETS.map((P) => P.id); applyGear(); persist(); toast('EVERY PET OWNED', 1.2); }), B('ALL AT LEVEL 6', () => { SAVE.pets = PETS.map((P) => P.id); for (const P of PETS) petFull(P.id); applyGear(); persist(); toast('EVERY PET AT LEVEL 6', 1.2); }), B('NO PETS', () => { SAVE.pets = []; SAVE.petD = {}; SAVE.petDry = 0; SAVE.petEq = null; PETF.on = false; applyGear(); persist(); toast('PETS CLEARED', 1.2); }, { danger: true })),
+      R('INDULGENCES', B('+500', () => { SAVE.indul = indul() + 500; persist(); }), B('+5000', () => { SAVE.indul = indul() + 5000; persist(); }), B('CLEAR', () => { SAVE.indul = 0; persist(); }, { danger: true, sure: 'GIVE UP ALL YOUR INDULGENCES?' })),
+      R('OWN', B('EVERY PET', () => { SAVE.pets = PETS.map((P) => P.id); applyGear(); persist(); toast('EVERY PET OWNED', 1.2); }), B('ALL AT LEVEL 6', () => { SAVE.pets = PETS.map((P) => P.id); for (const P of PETS) if (petLv(P.id) < PET_MAX || petD(P.id).r.length < PET_MAX - 1) { const D = petD(P.id), R0 = D.r.slice(); if (!R0.length) R0.push(0); for (let k = 0; k < 8 && R0.length < PET_MAX - 1; k++) for (const v of R0.slice()) for (const w of [(v + 1) % 8, (v + 7) % 8]) if (R0.length < PET_MAX - 1 && !R0.includes(w)) R0.push(w); D.n = Math.max(D.n, PET_MAX - D.k); D.r = R0; } applyGear(); persist(); toast('EVERY PET AT LEVEL 6', 1.2); }), B('NO PETS', () => { SAVE.pets = []; SAVE.petD = {}; SAVE.petDry = 0; SAVE.petEq = null; PETF.on = false; applyGear(); persist(); toast('PETS CLEARED', 1.2); }, { danger: true, sure: 'GIVE UP EVERY PET AND ALL THEIR LEVELS?' })),
       R('ONE PET', B(`< ${PETS[DEV.pet || 0].name} >`, (d) => { DEV.pet = cyc(DEV.pet || 0, PETS.length, d); }), B('FIND ONE', () => { closeDev(); petGain(PETS[DEV.pet || 0].id); }), B('+5000 KILLS', () => { for (const id of petsOn()) if (petLv(id) < PET_MAX) petD(id).x += 5000; persist(); toast('EQUIPPED PETS: +5000 KILLS', 1.2); })),
       R('FOLLOWER', B('< NEXT PET >', (d) => { const E = petEq(), all = [...E.battle, ...E.drop].filter(Boolean); if (all.length) { E.show = all[cyc(Math.max(0, all.indexOf(petShown())), all.length, d)]; PETF.on = false; persist(); } }, { w: 2 })),
       R('A DESCENT WITH', ...[['A CAGE', 'cage'], ['A NEST', 'nest']].map(([t, k]) => B(t, () => { tut.on = false; game.nextPet = k; game.nextRegion = null; game.nextStratum = 1; game.nextDiff = DEV.stn; game.nextOmens = []; game.nextVigil = 0; game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; })), B('TRACKS', () => { tut.on = false; game.nextPet = 'nest'; game.nextRegion = 'moor'; game.nextStratum = 1; game.nextDiff = DEV.stn; game.nextOmens = []; game.nextVigil = 0; game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; })),
@@ -10201,8 +10236,8 @@ function devRows() {
       R('GOALS ONLY', B('MEET EVERY GOAL, HAND THEM IN MYSELF', () => { let n = 0; for (const id of devQuests('active')) { const q = QS()[id], d = qDef(id); if (d.walk || d.daily || d.site || q.step === 1) continue; for (const [k, m] of d.goals) q.c[k] = m; q.step = 1; n++; } persist(); toast(n ? `${n} READY TO HAND IN` : 'NOTHING TO MEET', 1.6); }, { w: 3 })),
       R('ON OFFER', B('TAKE THEM ALL', () => { let n = 0; for (const id of devQuests('offer')) { Object.assign(QS()[id], { st: 'active', step: 0, c: {} }); n++; } game.trackWas = null; persist(); toast(n ? `${n} TAKEN` : 'NOTHING ON OFFER', 1.6); }), B('ONLY COMPLETE THESE', () => devQuestAll(devQuests('offer')), { w: 2 })),
       R('STORY', B('NEXT CHAPTER', () => devStory(false)), B('EVERY CHAPTER', () => devStory(true)), B('MARK THE ENDING', () => { SAVE.ending = SAVE.homecoming = 1; ensureQuests(); persist(); toast('THE ENDING COUNTS AS SEEN', 1.6); })),
-      R('WHITE TREE', B(`< SIZE ${treeStage() + 1} >`, (d) => { for (const k of [0, 1, 2]) QS()[`side_orch${k}`] = { st: 'done', step: 1, c: {} }; const T0 = (SAVE.trophies ||= {}); T0.firstTree = { st: {}, ...T0.firstTree, n: 0 }; T0.pruner = { st: {}, ...T0.pruner, n: TREE_AT[cyc(treeStage(), 3, d)] }; persist(); }), B(`< ${appleBy(treeOf().lies) ? appleBy(treeOf().lies).name : 'NO APPLE'} >`, (d) => { const L0 = [null, ...APPLES.map((q) => q.id)]; treeOf().lies = L0[cyc(Math.max(0, L0.indexOf(treeOf().lies)), L0.length, d)]; persist(); }), B('GO THERE', () => { closeDev(); enterTown(false); player.x = WHITE_AT[0] - 26; player.y = WHITE_AT[1] + 30; camFollow(); })),
-      R('GARDENER', B('MOVES IN', () => { for (const k of [0, 1, 2]) QS()[`side_orch${k}`] = { st: 'done', step: 1, c: {} }; treeOf().gard = 1; ensureQuests(); persist(); toast('THE GARDENER STANDS BY THE WHITE TREE', 1.6); }), B('TWO OF EACH APPLE', () => { for (const A of APPLES) basket()[A.id] = Math.max(2, basketN(A.id)); persist(); toast('IN THE BASKET', 1.6); }), B('GRAFTING OPEN', () => { for (const k of [0, 1]) QS()[`side_gard${k}`] = { st: 'done', step: 1, c: {} }; ensureQuests(); persist(); toast('TWO APPLES CAN BE GRAFTED', 1.6); })),
+      R('WHITE TREE', B(`< SIZE ${treeStage() + 1} >`, (d) => { for (const k of [0, 1, 2]) devQ(`side_orch${k}`); const n = cyc(treeStage(), 3, d); delete treeOf().size; if (treeStage() !== n) treeOf().size = n; /* round 262: a size to look at; the count of Wardens killed is not touched */ persist(); }), B(`< ${appleBy(treeOf().lies) ? appleBy(treeOf().lies).name : 'NO APPLE'} >`, (d) => { const L0 = [null, ...APPLES.map((q) => q.id)]; treeOf().lies = L0[cyc(Math.max(0, L0.indexOf(treeOf().lies)), L0.length, d)]; persist(); }), B('GO THERE', () => { closeDev(); bankTrip(); enterTown(false); player.x = WHITE_AT[0] - 26; player.y = WHITE_AT[1] + 30; camFollow(); })),
+      R('GARDENER', B('MOVES IN', () => { for (const k of [0, 1, 2]) devQ(`side_orch${k}`); treeOf().gard = 1; ensureQuests(); persist(); toast('THE GARDENER STANDS BY THE WHITE TREE', 1.6); }), B('TWO OF EACH APPLE', () => { for (const A of APPLES) basket()[A.id] = Math.max(2, basketN(A.id)); persist(); toast('IN THE BASKET', 1.6); }), B('GRAFTING OPEN', () => { for (const k of [0, 1]) devQ(`side_gard${k}`); ensureQuests(); persist(); toast('TWO APPLES CAN BE GRAFTED', 1.6); })),
       R('HELD NOW', L(held.length ? held.map((id) => qDef(id).title).join(', ') : 'NOTHING', 3, PAL.cloth1)), R('OFFERED NOW', L(off.length ? off.map((id) => qDef(id).title).join(', ') : 'NOTHING', 3, PAL.cloth1)),
       { info: `HELD ${held.length}   ON OFFER ${off.length}   CHAPTERS DONE ${storyN()} OF ${STORY.length}   GOLD ${SAVE.gold || 0}` },
     ]; }
@@ -10273,6 +10308,7 @@ function devTap(x, y) {
   for (const c of devCells(L)) if (!c.it.lab && inRect(c, x, y)) {
     const keep = c.it.t.startsWith('TAP AGAIN') || c.it.t === 'RESET SAVE';
     if (!keep) DEV.confirm = 0;
+    if (c.it.sure) { ask(c.it.sure, () => { try { c.it.f(1); } catch (err) { logError('dev', err); } }, 'YES'); return; } // round 262: what cannot be had back asks first
     try { c.it.f(x < c.x + c.w / 2 ? -1 : 1); } catch (err) { logError('dev', err); toast(`FAILED: ${err.message}`.toUpperCase().slice(0, 40), 2); }
     sfx('tap', { vol: 0.5 }); return;
   }
@@ -10561,7 +10597,7 @@ const APPLES = [
   { id: 'bitter', at: 2, name: 'THE BITTER APPLE', rgb: '150,100,230', text: 'YOUR RITES COME BACK TWICE AS FAST. EACH ONE TAKES 4% OF YOUR HEALTH.' },
 ];
 const TREE_AT = [0, 4, 12], appleBy = (id) => APPLES.find((q) => q.id === id), appleOn = (id) => !!(game.run && game.run.apple && game.scene === 'wound' && game.run.apple.includes(id)), appleFr = (id) => APPLES.findIndex((q) => q.id === id);
-const orchKills = () => ['pruner', 'firstTree'].reduce((n, k) => n + (((SAVE.trophies || {})[k] || {}).n || 0), 0), treeStage = () => (orchKills() >= TREE_AT[2] ? 2 : orchKills() >= TREE_AT[1] ? 1 : 0), treeOf = () => (SAVE.tree ||= { dry: 0, seen: [] });
+const orchKills = () => ['pruner', 'firstTree'].reduce((n, k) => n + (((SAVE.trophies || {})[k] || {}).n || 0), 0), treeStage = () => (SAVE.tree && SAVE.tree.size != null ? SAVE.tree.size : orchKills() >= TREE_AT[2] ? 2 : orchKills() >= TREE_AT[1] ? 1 : 0), treeOf = () => (SAVE.tree ||= { dry: 0, seen: [] });
 // Round 239: what is eaten is one apple or two grafted into one ('red+wasp'; no id is part of another's).
 const appleSet = (s) => (s ? s.split('+').map(appleBy).filter(Boolean) : []), appleName = (s) => (s && s.includes('+') ? 'THE GRAFTED APPLE' : (appleSet(s)[0] || APPLES[0]).name), appleText = (s) => (appleSet(s).length ? appleSet(s) : [APPLES[0]]).map((A) => A.text).join(' ');
 function appleFall(R) { // after a descent that ended, in bankRun
@@ -12594,7 +12630,7 @@ function travelTap(x, y) {
   if (inRect(L.go, x, y) || (!hard && inRect(L.hard, x, y))) { game.travel = null; game.state = 'play'; travelRegion(id, false); } else if (hard && inRect(L.hard, x, y)) { game.travel = null; game.state = 'play'; travelRegion(id, true); }
 }
 // Round 207: what the road paid is kept when a door out there starts another run (newRun asks for it; it was lost at the station's door).
-function bankTrip() { const R = game.run; if (!R || !R.region) return; if (R.gold) { SAVE.gold = (SAVE.gold || 0) + R.gold; lifeBump('gold', R.gold); R.gold = 0; } delete SAVE.tripGold; for (const it of SAVE.bag) it.run = false; persist(); }
+function bankTrip() { const R = game.run; if (!R || R.banked || R.hall || R.yard || R.cell) return; if (R.gold) { SAVE.gold = (SAVE.gold || 0) + R.gold; lifeBump('gold', R.gold); R.gold = 0; } delete SAVE.tripGold; for (const it of SAVE.bag) it.run = false; persist(); }
 // Where a region's door leads: to its chapter while that runs, else (once the Stations are open) down to any Station.
 const doorLeads = () => { const k = game.run && game.run.story, C = k != null ? STORY[k] : null; return !!(C && C.region === room.region) || storyDone(); };
 // The door to a region's story station: open once the chapter's steps out here are done.
@@ -15133,7 +15169,7 @@ function hzRuns(r, sq) {
 let HZ_OPEN = null; // round 246: the opening of the ring being drawn: hzRim leaves it out
 function hzRim(x, y, r, sq, R, i = 1, full = 1, al = 1) {
   if (r < 2) return; r = Math.round(r); x = Math.round(x); y = Math.round(y); const g0 = ctx.globalAlpha, Q = hzRuns(r, sq); ctx.fillStyle = rgbFill(R[i]); if (al < 1) ctx.globalAlpha = g0 * al; let pc = -1, on = true;
-  for (let k = 0; k < Q.length; k += 4) { if (full < 1 && Q[k + 3] !== pc) { pc = Q[k + 3]; on = hzN(pc, r) <= full; } if (HZ_OPEN && inOpen(HZ_OPEN, HZ_OPEN.x + Q[k] + Q[k + 2] / 2, HZ_OPEN.y + Q[k + 1])) continue; if (on) ctx.fillRect(x + Q[k], y + Q[k + 1], Q[k + 2], 1); }
+  for (let k = 0; k < Q.length; k += 4) { if (full < 1 && Q[k + 3] !== pc) { pc = Q[k + 3]; on = hzN(pc, r) <= full; } if (HZ_OPEN && inOpen(HZ_OPEN, HZ_OPEN.x + Q[k] + Q[k + 2] / 2, HZ_OPEN.y + Q[k + 1])) continue; if (on && PXB) pxAdd(x + Q[k], y + Q[k + 1], Q[k + 2], 1, R[i]); else if (on) ctx.fillRect(x + Q[k], y + Q[k + 1], Q[k + 2], 1); }
   ctx.globalAlpha = g0;
 }
 // The three scores of a swipe or a cone of breath, cut from one side to the other as it winds up.
@@ -15294,7 +15330,7 @@ function drawTelegraphs() {
         if (h.shot === 'fruit') sprC('orchfolk', 'fruit', Math.floor(h.t * 9) & 1, x, y); else sprC('loot', h.shot, 0, x, y);
       }
       if (h.style === 'bell' && h.t > h.delay - 0.12) for (let j = 0; j < 40; j++) px2(h.x - 1 + (hzN(j, 3) < 0.3 ? 1 : 0), h.y - j * 3, j % 3 ? '255,209,85' : '255,244,176', 1, 2 + (j & 1));
-    } else if (h.kind === 'pool') hzPool(h);
+    } else if (h.kind === 'pool') { pxOpen(); hzPool(h); PXB = false; } // round 262: what is alive on all the pools is laid as one, below
     else if (h.kind === 'ring') { if (h.net) hzNet(h); else if (!(h.wait > 0)) hzRing(h); else if (h.warn) ringSoon(h, 1 - h.wait / h.warn); }
     else if (h.kind === 'line') {
       if ((h.wait && h.t < h.wait) || h.style === 'none') continue; // round 200: the second rank's lines wait for it; 'none' is drawn by what sent it
@@ -15309,6 +15345,7 @@ function drawTelegraphs() {
       hardLine(e.x, e.y - e.hy, a, 240, 1, hot ? (pulse > 0.5 ? '255,120,110' : '224,32,46') : '180,30,40', hot ? 0 : 4, hot ? 0 : Math.floor(game.real * 30));
     } else if (h.kind === 'flash') hzSector(h.x, h.y, h.len, h.ang, h.arc, 1, h.color, 0.4 * (1 - h.t / h.dur));
   }
+  pxClose();
   // Windup tells on the monsters themselves.
   for (const e of enemies) {
     const again = e.state === 'act' && e.subWind > 0; if (e.dead || (e.state !== 'windup' && !again)) continue;
@@ -15378,7 +15415,10 @@ function drawShots() {
 const perfWin = () => T.dash.perfectWindow * (pas('deft') ? 1.5 : 1) * (1 + ts('deft') / 100);
 // One Warden blow takes at most this share of the Saint's health, so deep
 // Stations stay heavy but a single mistake is not death from full health.
-const WARDEN_BLOW = 0.4, FOE_BLOW = 0.35, SMALL_BLOW = 0.25, STORY_BLOW = 0.28 /* round 261: a Warden's in the first five chapters */; // round 247: a rare or an elite, and a common foe, have a limit too
+// Round 262: in the first five chapters whoever is behind in gear is hurt less (a third at most): they had killed the Anchoress and the Bloodsmith in their
+// first pieces once in six tries. Nothing changes for gear that meets the Station.
+const storyEase = () => (isAnch() ? 0.84 : 1) * Math.min(1, Math.max(0.67, 0.1 + 0.9 * playerSanctity() / Math.max(1, stationNeed(curDiff().n - 1))));
+const WARDEN_BLOW = 0.4, FOE_BLOW = 0.35, SMALL_BLOW = 0.25, STORY_BLOW = 0.28 /* round 261: a Warden's in the first five chapters */, STORY_SMALL = 0.16 /* round 262: a common foe's there */, earlyStory = () => storyRun() && game.run.story < STORY_MAIN; // round 247: a rare or an elite, and a common foe, have a limit too
 // Round 247: what comes many at a time (one shot of a fan, one beam, one ring) takes less than the great blow that was marked on the floor.
 const HOW_SHARE = { shot: 0.6, homing: 0.6, line: 0.8, ring: 0.8 };
 // Round 247: a blow that costs much gives a longer breath before the next one can land (0.4 s, up to 0.9 s from a third of the health):
@@ -15410,7 +15450,8 @@ function damagePlayer(src, dmg, contacts, how) {
   dmg = gemGuard(src, dmg, how); if (dmg && rareGot('worn') && Math.random() * 100 < WORN.miss) dmg = 0; if (src && (src.blindT || 0) > game.time && rng() < (src.boss ? 0.2 : 0.5)) dmg = 0; // round 238; round 252: blinded by bone dust
   if (!dmg) { player.iframes = T.hurtIframes * 0.6; nums.push({ x: player.x, y: player.y - 56, v: 'MISSED', t: 0, color: PAL.flame1, small: true }); sfx('swing', { vol: 0.4, rate: 1.5 }); return; } // round 209, a graveglass
   dmg = Math.max(1, Math.round(dmg * G.armorK * setGuard()));
-  dmg = Math.min(dmg, Math.ceil(player.maxHp * (isWardenSrc(src) || !src || !src.tier ? (storyRun() && game.run.story < STORY_MAIN ? STORY_BLOW : WARDEN_BLOW) : src.tier === 'common' || src.minion ? SMALL_BLOW : FOE_BLOW) * (HOW_SHARE[how] || 1) * deepCap()));
+  dmg = Math.min(dmg, Math.ceil(player.maxHp * (isWardenSrc(src) || !src || !src.tier ? (earlyStory() ? STORY_BLOW : WARDEN_BLOW) : src.tier === 'common' || src.minion ? (earlyStory() ? STORY_SMALL : SMALL_BLOW) : FOE_BLOW) * (HOW_SHARE[how] || 1) * deepCap()));
+  if (earlyStory()) dmg = Math.max(1, Math.round(dmg * storyEase() * (game.run.story === 2 && isWardenSrc(src) ? 0.8 : 1))); // the Tide-Bishop meets the player earliest of all for her strength
   if (tal('unbroken')) dmg = Math.min(dmg, Math.ceil(player.maxHp * 0.3));
   dmg = ribsTake(dmg); if ((dmg = gemVeil(dmg)) <= 0) { player.iframes = T.hurtIframes; return; }
   if (isSmith() && (dmg = smithTake(dmg, src)) <= 0) { player.iframes = T.hurtIframes; petStruck(); return; } // round 232: Iron took it
@@ -16180,7 +16221,30 @@ const shotRamp = () => { const ps = pskin(); if (ps) { const P = PSKIN_BY[ps]; r
 const RGB_FILL = new Map(), rgbFill = (c) => { let f = RGB_FILL.get(c); if (!f) { f = `rgb(${c})`; RGB_FILL.set(c, f); } return f; };
 // Round 191: cached fill strings; a part alpha goes through globalAlpha (same result, no string built per pixel).
 // Round 193: a brush of s pixels set down on the fine grid (it used to snap to 2x2 blocks).
-function px2(x, y, rgb, a = 1, s = 2) { ctx.fillStyle = rgbFill(rgb); if (a >= 1) { ctx.fillRect(Math.round(x), Math.round(y), s, s); return; } const g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * Math.max(0, a); ctx.fillRect(Math.round(x), Math.round(y), s, s); ctx.globalAlpha = g0; }
+function px2(x, y, rgb, a = 1, s = 2) { if (PXB) { pxAdd(x, y, s, s, rgb, a); return; } ctx.fillStyle = rgbFill(rgb); if (a >= 1) { ctx.fillRect(Math.round(x), Math.round(y), s, s); return; } const g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * Math.max(0, a); ctx.fillRect(Math.round(x), Math.round(y), s, s); ctx.globalAlpha = g0; }
+// Round 262: pixels by the thousand. A crowd asked for up to 18,000 little rectangles a frame (trails, cuts, pools, splinters), one call each. Between `pxOpen()` and
+// `pxClose()` they are only noted; closing sets them down in memory and lays the whole of them as one picture (a handful is drawn as before). What draws
+// pictures meanwhile lies beneath them. Only for plain drawing in the world at its own scale; never leave it open.
+let PXB = false, PXN = 0, PXO = new Int32Array(6 * 4096), PXV = null, PX_FEW = 140; const PX_COL = new Map();
+function pxCol(c) { c = c || '0,0,0'; let v = PX_COL.get(c); if (v === undefined) { const m = c[0] === '#' ? (c.length === 4 ? [1, 2, 3].map((i) => parseInt(c[i] + c[i], 16)) : [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))) : (c.match(/\d+/g) || [0, 0, 0]).slice(0, 3).map(Number); v = m[0] | m[1] << 8 | m[2] << 16; PX_COL.set(c, v); } return v; }
+function pxAdd(x, y, w, h, col, a = 1) {
+  const al = Math.round(Math.min(1, Math.max(0, a)) * ctx.globalAlpha * 255); if (!al) return; if (PXN + 6 > PXO.length) { const o = new Int32Array(PXO.length * 2); o.set(PXO); PXO = o; }
+  PXO[PXN++] = Math.round(x); PXO[PXN++] = Math.round(y); PXO[PXN++] = Math.max(1, Math.round(w)); PXO[PXN++] = Math.max(1, Math.round(h)); PXO[PXN++] = pxCol(col); PXO[PXN++] = al;
+}
+function pxOpen() { PXB = true; }
+function pxClose() {
+  PXB = false; const n = PXN, O = PXO; PXN = 0; if (!n) return; const g0 = ctx.globalAlpha, M = n >= PX_FEW * 6 ? ctx.getTransform() : null;
+  if (!M || M.a !== 1 || M.d !== 1 || M.b || M.c || M.e % 1 || M.f % 1) { let c0 = -1, a0 = -1; for (let i = 0; i < n; i += 6) { const c = O[i + 4], a = O[i + 5]; if (c !== c0) { c0 = c; ctx.fillStyle = `rgb(${c & 255},${c >> 8 & 255},${c >> 16 & 255})`; } if (a !== a0) { a0 = a; ctx.globalAlpha = a / 255; } ctx.fillRect(O[i], O[i + 1], O[i + 2], O[i + 3]); } ctx.globalAlpha = g0; return; }
+  const vw = buf.width, vh = buf.height; if (!PXV || PXV.w !== vw || PXV.h !== vh) { const img = new ImageData(vw, vh); PXV = { w: vw, h: vh, img, d: new Uint32Array(img.data.buffer), C: [], i: 0 }; }
+  const D = PXV.d, ex = M.e, ey = M.f; let l = vw, t = vh, rr = 0, bb = 0;
+  for (let i = 0; i < n; i += 6) {
+    let x0 = O[i] + ex, y0 = O[i + 1] + ey, x1 = x0 + O[i + 2], y1 = y0 + O[i + 3]; if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > vw) x1 = vw; if (y1 > vh) y1 = vh; if (x0 >= x1 || y0 >= y1) continue; if (x0 < l) l = x0; if (y0 < t) t = y0; if (x1 > rr) rr = x1; if (y1 > bb) bb = y1;
+    const c = O[i + 4], a = O[i + 5], v = (c | a << 24) >>> 0;
+    for (let y = y0; y < y1; y++) for (let x = x0, q = y * vw + x0; x < x1; x++, q++) { const u = D[q]; if (a === 255 || !u) { D[q] = v; continue; } const da = (u >>> 24) * (255 - a) / 255, oa = a + da, k = a / oa, k2 = da / oa; D[q] = (Math.round((c & 255) * k + (u & 255) * k2) | Math.round((c >> 8 & 255) * k + (u >> 8 & 255) * k2) << 8 | Math.round((c >> 16 & 255) * k + (u >> 16 & 255) * k2) << 16 | Math.round(oa) << 24) >>> 0; }
+  }
+  if (l >= rr) return; const w = rr - l, h = bb - t, j = PXV.i = (PXV.i + 1) % 8; let C = PXV.C[j]; if (!C) { C = document.createElement('canvas'); C.width = vw; C.height = vh; PXV.C[j] = C; } // eight in turn: a picture just drawn from is not written to again at once
+  (C.g ||= C.getContext('2d', { willReadFrequently: true })).putImageData(PXV.img, 0, 0, l, t, w, h); ctx.globalAlpha = 1; ctx.drawImage(C, l, t, w, h, l - ex, t - ey, w, h); ctx.globalAlpha = g0; for (let y = t; y < bb; y++) D.fill(0, y * vw + l, y * vw + rr);
+}
 // A ray from (x, y): thick and hot at the root, one pixel wide and cool at the tip.
 function pxRay(x, y, a, len, R, w = 1) { const ux = Math.cos(a), uy = Math.sin(a) * 0.8; for (let d = 0; d < len; d++) { const k = d / Math.max(1, len), z = k < (w > 1 ? 0.45 : 0.2) ? 2 : 1; px2(x + ux * d, y + uy * d, R[Math.min(R.length - 1, 1 + Math.floor(k * 3))], 1, z); if (z > 1) d++; } }
 // A ring (squashed for the floor) of fine strokes with small gaps; wider gaps when `gap` is set.
@@ -16223,6 +16287,7 @@ function drawPfx(ground) {
   }
   // Round 245: the Vesper's knife belt: one small blade round the waist for every attack it still serves.
   if (player && isMelee() && player.shardN > 0 && game.state !== 'dead') { const P = player, n = Math.min(10, player.shardN), R = dimR(shotRamp()); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + game.real * 2.6, sy = Math.sin(a); if ((sy < 0) !== ground) continue; const x = Math.round(P.x + Math.cos(a) * 25), y = Math.round(P.y - 17 + sy * 9); for (let j = -8; j <= 4; j++) { const w = j === 1 ? 2 : j > 1 || j === -7 ? 0 : 1; if (j > -8) for (const d of [-w - 1, w + 1]) px2(x + d, y + j, '14,10,20', 0.9, 1); else px2(x, y + j, '14,10,20', 0.9, 1); if (j > -8) for (let d = -w; d <= w; d++) px2(x + d, y + j, j === 1 ? '255,209,85' : j > 1 ? '150,40,44' : d < 0 ? R[0] : d ? R[3] : R[1], 1, 1); } } }
+  pxOpen();
   for (const f of pfx) { if (f.t < 0) continue;
     if (!!f.ground !== ground) continue;
     const k = f.t / f.max, R = dimR(f.ramp);
@@ -16305,6 +16370,7 @@ function drawPfx(ground) {
       for (const seg of f.segs) for (let i = 0; i < seg.length; i++) { const [x, y] = seg[i], z = i < seg.length * 0.4 ? 2 : 1, q = seg[i + 1], col = glowK > 0 ? R[Math.min(R.length - 1, 2 + Math.floor((1 - glowK) * 3))] : '42,34,54', al = a * (glowK > 0 ? 1 : 0.75); px2(x, y, col, al, z); if (q) px2((x + q[0]) / 2, (y + q[1]) / 2, col, al, 1); }
     }
   }
+  pxClose();
 }
 function drawPfxGlow() {
   { const L = lastOn(), e = game.warden; if (L && !e.under) { glowRGB(e.x, e.y - 6, 58, L.D.rgb, 0.3 + 0.1 * Math.sin(game.real * 3)); for (const p of L.props || []) if (p.anim === 'candlemass_low' && !p.frame) glowRGB(p.x, p.y - 14, 46, '255,192,74', 0.6 + 0.08 * Math.sin(game.real * 11 + p.x)); if (L.pulls) glowRGB(L.dx, L.dy - 30, 60, L.D.rgb, 0.5); } }
@@ -16388,7 +16454,8 @@ const vcol = (p) => p.ramp[Math.min(p.ramp.length - 1, Math.floor((p.t / p.life)
 function drawVparts() {
   // Round 191: culled to the view; fill strings cached per colour (one per ramp step, not one per particle a frame).
   const cx = cam.x, cy = cam.y;
-  for (const p of vparts) { if (!onScreen(p.x, p.y - p.z, cx, cy, 4)) continue; const s = p.t / p.life > 0.35 ? Math.max(1, p.s - 1) : p.s; ctx.fillStyle = rgbFill(vcol(p)); ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - p.z - s / 2), s, s); }
+  for (const p of vparts) { if (!onScreen(p.x, p.y - p.z, cx, cy, 4)) continue; const s = p.t / p.life > 0.35 ? Math.max(1, p.s - 1) : p.s; pxAdd(p.x - s / 2, p.y - p.z - s / 2, s, s, vcol(p)); }
+  pxClose();
 }
 // Round 191: culled to the view and drawn through glowRGB (no colour string to build and parse per particle per frame).
 function glowVparts() { const cx = cam.x, cy = cam.y; if (LOWFX) return; const step = LITE ? 3 : vparts.length > 220 ? 2 : 1, gk = step > 1 ? 1.3 : 1, ak = step === 3 ? 0.85 : step === 2 ? 0.75 : 0.55; // round 198: in a storm of particles every second one lights, a little wider
@@ -17632,7 +17699,7 @@ function gainSurge(n) {
 function smithPay(id, pct) {
   const p = player, s = SM(), sixth = G.powers.has('sixthBreath') && (s.n + 1) % 6 === 0, frenzy = (s.frenzyT || 0) > game.time, free = smFree() || sixth || frenzy || DEV.nocd; s.n++; s.actT = game.time;
   const K = (pas('glassfurn') ? 1.35 : 1) * (sixth ? 2 : 1) * (sb('furnace', 2) ? 1.2 : 1);
-  const full = p.hp * pct / 100 * (pas('glassfurn') ? 1.25 : 1), cost = Math.max(0, Math.min(p.hp - 1, full * Math.pow(0.88, wound('bThrift')) * (sb('apron', 4) ? 0.85 : 1)));
+  const full = p.hp * pct / 100 * (pas('glassfurn') ? 1.25 : 1), cost = Math.max(0, Math.min(p.hp - 1, full * Math.pow(0.88, wound('bThrift')) * (sb('apron', 4) ? 0.85 : 1) * (earlyStory() ? 0.7 : 1)));
   if (free) { if (!smFree()) gainSurge(SMITH.surge.floor); if (sixth) { nums.push({ x: p.x, y: p.y - 60, v: 'SIXTH BREATH', t: 0, color: PAL.gold0, small: true }); pfxHit(p.x, p.y - 24, true, 'fire'); } return { K, cost: full, paid: 0 }; }
   p.hp -= cost; p.hpSeen = p.hp; s.hp = p.hp; p.graceT = game.time + SMITH.grace; s.payT = game.real;
   gainSurge(Math.max(SMITH.surge.floor, full / p.maxHp * 100 * SMITH.surge.spent));
@@ -17660,7 +17727,7 @@ function smithHeal(v) {
 // Round 241: new players met every Warden at about half health, because the rites on the way there are paid in it (the
 // other classes come with all of theirs). On the first Stations a Warden's rise fills it up to three quarters. Not
 // deeper: there builds stay low on purpose.
-function smithRise() { const p = player, to = Math.min(smCap(), p.maxHp * SMITH.rise[1]); if (!(p.hp > 0) || p.hp >= to) return; p.hp = to; SM().hp = to; vemit(p.x, p.y - 20, { n: LOWFX ? 8 : 24, ramp: 'blood', sp: 46, up: 50, life: 0.9, size: 2, glow: 4, spread: 16 }); }
+function smithRise() { const p = player, to = Math.min(smCap(), p.maxHp * (earlyStory() ? 1 : SMITH.rise[1])); if (!(p.hp > 0) || p.hp >= to) return; p.hp = to; SM().hp = to; vemit(p.x, p.y - 20, { n: LOWFX ? 8 : 24, ramp: 'blood', sp: 46, up: 50, life: 0.9, size: 2, glow: 4, spread: 16 }); }
 // ---- Iron: takes damage before health does
 function addIron(v, hold = 0) {
   const p = player, s = SM(); if (!(v > 0)) return; v *= (1 + 0.2 * wound('bScale')) * (pas('anvilheart') ? 1.3 : 1) * (ench('bloodtemper') ? E2('bloodtemper', 1.25, 1.4) : 1) * (sb('anvil', 2) ? 1.25 : 1) * (tal('c_biron') ? 1.25 : 1);
@@ -21618,7 +21685,7 @@ function update(realDt) {
   if (game.state === 'stig') { if (game.stig.sac) updateSacrifice(realDt); else game.stig.t += realDt; if (game.stig && game.stig.peek) game.stig.peek.t += realDt; }
   if (game.state === 'play' && game.scene === 'wound' && game.time > 3 && !((game.goT = (game.goT || 0) - realDt) > 0)) { game.goT = 3; wardenSheetGo(); }
   if (game.state === 'fetch') { game.fetchT += realDt; if (game.fetchT > 0.35 && tierIn('town') === 1) { game.state = 'title'; enterTown(); } }
-  if (game.state === 'loading') { game.loadT += realDt; if (game.loadT > 1.8 && nextIn() === 1 && (game.loadT > 6 || !landWait())) { if (game.scene === 'wound' && game.run && game.run.region) bankTrip(); newRun(); } }
+  if (game.state === 'loading') { game.loadT += realDt; if (game.loadT > 1.8 && nextIn() === 1 && (game.loadT > 6 || !landWait())) { if (game.scene === 'wound' && game.run) bankTrip(); /* round 262: any run left for another (the dev menu's DESCEND) keeps its gold and finds */ newRun(); } }
   if (AP.page || (game.state === 'petnew' && game.run)) safe('autopages', () => autoPages(realDt), () => { AP.page = 0; });
   if (DEV.want && game.state === 'play' && game.scene === 'wound') safe('devwants', devWants, () => { DEV.want = null; });
   if (game.state !== 'play') return;
@@ -21867,7 +21934,7 @@ let markT = 0;
 function mark(k) { if (!PROFON) return; const t = performance.now(); if (k) PROF['r:' + k] = (PROF['r:' + k] || 0) * 0.98 + (t - markT); markT = t; }
 function render() {
   if (STALE) picturesAgain();
-  mark(); LOWFX = opt('fx') === 'low'; LITE = opt('fx') === 'auto' && AFX.on; UI_SOFT = false;
+  PXB = false; PXN = 0; mark(); LOWFX = opt('fx') === 'low'; LITE = opt('fx') === 'auto' && AFX.on; UI_SOFT = false;
   { const k = TEXT_SIZES[opt('text')] || 1; if (k !== TEXT_K) { TEXT_K = k; TEXT_W.clear(); } }
   ctx.fillStyle = '#0b0710'; ctx.fillRect(0, 0, W, H);
   if (game.state === 'designer' && DES) { renderDesigner(); if (game.ask) { layerBreak(); renderAsk(); } if (game.toast) text(game.toast.msg, W / 2, Math.round(H * 0.4), game.toastColor || PAL.gold1, { align: 'center' }); blit(); flushText(); return; }
@@ -21983,7 +22050,7 @@ function render() {
   if (game.scene === 'wound') { drawShots(); drawDropLabels(cx, cy); } else NAMES_UP.length = 0;
   if (game.scene === 'town') drawTownWorld();
   for (const g of gibs) { if (g.sheet === 'gore') { const f = frameOf('gore', g.anim, gibFrame(g)); spr('gore', g.anim, gibFrame(g), Math.round(g.x), Math.round(g.y - g.z), { ax: f.w / 2, ay: f.h / 2 }); } else spr('fx', g.anim, g.i, g.x, g.y - g.z, { ax: 5, ay: 5 }); }
-  for (const p of parts) { ctx.fillStyle = p.c; if (p.g) { const X = Math.round(p.x), Y = Math.round(p.y - p.z), z = p.s; ctx.fillRect(X, Y, z, z); const sx = p.vx, sy = p.vy - p.vz, l = Math.hypot(sx, sy); if (l > 60) { const L = Math.min(4, l / 45); for (let d = 1; d <= L; d++) ctx.fillRect(Math.round(p.x - sx / l * d), Math.round(p.y - p.z - sy / l * d), d < 2 ? z : 1, d < 2 ? z : 1); } } else ctx.fillRect(Math.round(p.x), Math.round(p.y - p.z), p.s || 1, p.s || 1); } // round 193: fine drops, a tail behind the fast ones
+  for (const p of parts) { const z = p.s || 1; if (!onScreen(p.x, p.y - p.z, cam.x, cam.y, 6)) continue; pxAdd(p.x, p.y - p.z, z, z, p.c); if (p.g) { const sx = p.vx, sy = p.vy - p.vz, l = Math.hypot(sx, sy); if (l > 60) { const L = Math.min(4, l / 45); for (let d = 1; d <= L; d++) pxAdd(p.x - sx / l * d, p.y - p.z - sy / l * d, d < 2 ? z : 1, d < 2 ? z : 1, p.c); } } } pxClose(); // round 193: fine drops, a tail behind the fast ones
   const boltAnim = wskin() && SPR.fx.anims[`bolt_${wskin()}`] ? `bolt_${wskin()}` : 'bolt', psk = pskin();
   for (const b of bolts) {
     // Round 75: a fired shard is the same crystal that hovers over her head, turned to its heading (16 frames, no rotation so pixels stay square).
@@ -21998,8 +22065,8 @@ function render() {
     ctx.drawImage(IMG.fx, f.x, f.y, f.w, f.h, -f.w + 3, -Math.floor(f.h / 2), f.w, f.h); ctx.restore();
   }
   // Chunky pixel trails behind the bolts, cooling down the shot's ramp (round 60).
-  { const R0 = dimR(shotRamp()), RI = dimR(shardRamp()), st = LOWFX ? 4 : 2; for (const b of bolts) if (b.trail && b.trail.length) { const R = b.shard ? RI : R0, pts = [[b.x, b.y], ...b.trail], tot = pts.length - 1, w0 = b.big ? 8 : b.crit ? 5 : 3.4; for (let i = 0; i < tot; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0); for (let d = 0; d < L; d += st) { const u = (i + d / Math.max(1, L)) / tot, x = x0 + (x1 - x0) * d / L, y = y0 + (y1 - y0) * d / L;
-    if (b.shard) { const w = w0 * (1 - u) * (1 - u * 0.4), c = Math.min(R.length - 1, 1 + Math.floor(u * 3)); if (w < 0.7) continue; const z = w > 5 ? 3 : w > 2 ? 2 : 1; if (w > 2.5) { px2(x - w / 2, y - w / 2, R[Math.min(R.length - 1, c + 1)], 0.75 * (1 - u), Math.round(w)); } px2(x - z / 2, y - z / 2, R[c - 1], 0.9 - u * 0.6, z); } else px2(x, y, R[Math.min(R.length - 1, Math.floor(u * 4))], 1 - u * 0.75); } } } } // round 235: a shard is followed by a tapering tail of ice
+  { const R0 = dimR(shotRamp()), RI = dimR(shardRamp()), st = LOWFX ? 4 : 2; pxOpen(); for (const b of bolts) if (b.trail && b.trail.length) { const R = b.shard ? RI : R0, pts = [[b.x, b.y], ...b.trail], tot = pts.length - 1, w0 = b.big ? 8 : b.crit ? 5 : 3.4; for (let i = 0; i < tot; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0); for (let d = 0; d < L; d += st) { const u = (i + d / Math.max(1, L)) / tot, x = x0 + (x1 - x0) * d / L, y = y0 + (y1 - y0) * d / L;
+    if (b.shard) { const w = w0 * (1 - u) * (1 - u * 0.4), c = Math.min(R.length - 1, 1 + Math.floor(u * 3)); if (w < 0.7) continue; const z = w > 5 ? 3 : w > 2 ? 2 : 1; if (w > 2.5) { px2(x - w / 2, y - w / 2, R[Math.min(R.length - 1, c + 1)], 0.75 * (1 - u), Math.round(w)); } px2(x - z / 2, y - z / 2, R[c - 1], 0.9 - u * 0.6, z); } else px2(x, y, R[Math.min(R.length - 1, Math.floor(u * 4))], 1 - u * 0.75); } } } pxClose(); } // round 235: a shard is followed by a tapering tail of ice
   drawFxs(false);
   if (player.target) drawMarker(player.target, player.lock === player.target);
   ctx.restore();
@@ -22056,10 +22123,10 @@ function render() {
   { let n = 0; for (const p of parts) if (p.kind === 'spark') n++; const a = Math.min(0.4, 5 / Math.max(1, n)); /* round 246: many sparks share one light, or a crowd burns out to white */ for (const p of parts) if (p.kind === 'spark' && onScreen(p.x, p.y, cx, cy, 6)) glowRGB(p.x, p.y, 4, '255,192,74', a); }
   for (const f of fxs) if (f.anim === 'impact' && !f.small) glow(f.x, f.y, 18 * (1 - f.t * f.fps / f.n), 'rgba(255,209,85,0.35)');
   if (game.aim && game.aim.on && game.state === 'play') renderAim();
-  for (const r of rings) {
+  pxOpen(); for (const r of rings) {
     const k = r.t / r.max;
     const q = 6 + r.r * k, sq = r.flat ? 0.6 : 1, R = [r.color]; hzRim(r.x, r.y, q, sq, R, 0, 1.05 - k * 0.6, 1 - k * 0.7); if (k < 0.6) hzRim(r.x, r.y, q - 1, sq, R, 0, 1 - k, 1 - k); if (k < 0.3) hzRim(r.x, r.y, q - 2, sq, R, 0, 0.8 - k, 0.8 - k); // round 197: hard pixels, breaking up as it spreads
-  }
+  } pxClose();
   ctx.restore();
   GLOW_TO = null; gctx.globalAlpha = 1; litSaint(cx, cy);
   ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true;
