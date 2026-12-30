@@ -8,8 +8,9 @@ import { Art, hash, noise, rect, pg, oval, arch, but, clamp, sin, cos, PI, floor
 
 export const WD = 660; const CX = WD / 2;
 const ground = (x) => { const d = max(0, abs(x - CX) - 66); return 236 + (d / 264) ** 1.5 * 128 + (noise(x * 0.05, 3, 7) - 0.5) * 9; };
-function hill() {
-  const H = 640, A = new Art(WD, H), win = [];
+// `whole` (round 263, the title screen): the hill as it stands, not cut open.
+export function hill(whole = false) {
+  const H = whole ? 400 : 640, A = new Art(WD, H), win = [];
   const lamp = (x, y, w, h) => { A.fill(rect(x, y, x + w - 1, y + h - 1), 'ink', 1); win.push([x, y, w, h]); };
   // A small house: walls, a gable or a long roof, a chimney, a few windows. `far` ones are only shapes against the sky.
   const house = (cx, base, w, h, k, far) => { const x0 = round(cx - w / 2), x1 = x0 + w - 1, y0 = base - h, up = round(w * (0.55 + hash(k, 1) * 0.35)), ramp = far ? 'slate' : ['stone', 'earth', 'stone', 'wood'][k & 3], b = far ? 7.2 : 5.4;
@@ -28,6 +29,12 @@ function hill() {
   for (let i = 0, x = 44; x < WD - 40; i++) { const w = 22 + floor(hash(i, 61) * 14), gap = hash(i, 63) > 0.8 ? 14 : 2; if (abs(x - CX) > 84) house(x, round(ground(x)) + 2, w, 18 + floor(hash(i, 62) * 22), i, false); x += w + gap; }
   // The wall at both ends of the city.
   for (const s of [-1, 1]) { const x = CX + s * 300, b = round(ground(x)) + 4, f = rect(x - 13, b - 52, x + 13, b + 8); A.rim(f); A.stones(f, { bw: 7, bh: 4, base: 4.6, seed: 77 + s, k: (X) => (X < x - 9 ? -1 : X > x + 9 ? 1.2 : 0) }); for (let k = -2; k <= 2; k++) { const m = rect(x + k * 7 - 2, b - 58, x + k * 7 + 2, b - 52); A.rim(m); A.fill(m, 'stone', 4); } lamp(x - 1, b - 40, 3, 8); }
+  if (whole) { // turf with old field banks and a road that winds up to the gate
+    const T = rect(0, 200, WD - 1, H - 1), road = (y) => CX - 40 - (y - 236) * 1.15 + sin((y - 236) * 0.075) * 26;
+    A.each(T, (x, y) => { const g = ground(x), d = y - g; if (d < 0) return; const n = noise(x * 0.05, y * 0.12, 6), bank = abs((d + noise(x * 0.03, 2, 9) * 14) % 24 - 12) < 1.2 && d > 8; let r = 'grass', t = 6.3 + d / 90 + (n > 0.6 ? -0.7 : n < 0.3 ? 0.6 : 0) + (hash(x, y, 3) > 0.94 ? -0.8 : 0); if (d < 1) t = 5; if (bank) { r = 'stone'; t = 6.6 + hash(floor(x / 4), floor(d / 24), 5); } const w = 3 + (y - 236) * 0.035, u = abs(x - road(y)); if (y > 246 && u < w + noise(y * 0.3, 1, 2) * 1.5) { r = 'earth'; t = 5.4 + u / w * 1.2; } A.set(x, y, r, t); });
+    for (let x = 4; x < WD; x += 3) if (hash(x, 9) > 0.5) { const g = round(ground(x)); for (let k = 1; k < 3; k++) if (!A.has(x, g - k)) A.set(x, g - k, 'grass', 5.5); }
+    return { ...A.frame({ line: true }), win };
+  }
   // The ground, cut open: turf, earth with roots, coffins and bones in it, then beds of rock.
   const pit = (y) => { const d = clamp((y - 252) / 380, 0, 1); return [CX + sin(y * 0.021) * 9 * d + (noise(y * 0.07, 5, 3) - 0.5) * 13, 13 + d ** 0.8 * 74 + (noise(y * 0.13, 9, 4) - 0.5) * 13]; };
   const caves = [[196, 372, 40, 17], [472, 398, 46, 19], [148, 470, 52, 20], [520, 512, 54, 22], [180, 572, 60, 22]], rockAt = rect(0, 200, WD - 1, H - 1), inPit = (x, y) => { if (y < ground(x) + 9) return false; const [c, w] = pit(y); if (abs(x - c) < w) return true; for (const [a, b, rx, ry] of caves) { const n = (noise(x * 0.09, y * 0.12, 21) - 0.5) * 0.6; if (((x - a) / rx) ** 2 + ((y - b) / ry) ** 2 < 1 + n) return true; const y0 = b + ry * 0.45 + sin(x * 0.08) * 2.5; if (x > min(a, c) && x < max(a, c) && abs(y - y0) < 6.5 + n * 4) return true; } return false; };

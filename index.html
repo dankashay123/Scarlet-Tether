@@ -385,7 +385,7 @@ function lookOf(e) { const s = e.def.sheet; if (s !== 'mon_warden') return s; fo
 // when somebody wears it, a Warden's torn bodies and the narrated pictures when they are due. A sheet that is not here yet is an empty
 // picture: whoever asks for it (`IMG[name]`) sends for it at once, and when it lands every kept picture is made again (`picturesAgain`).
 // `got(name)`: is it here? Ask that before anything is made from a sheet and kept. A new sheet of Vael needs its name in TOWN_SHEETS.
-const FRONT_SHEETS = ['ui', 'town2', 'saint', 'mendicant', 'anchoress', 'smith', 'smithw', 'sling'], TOWN_SHEETS = 'city town wild floor salt weapon folk street loot fx props inside pets season offer captive gems omens hunt past home graft gaol maker portal plant muster'.split(' ');
+const FRONT_SHEETS = ['ui', 'front', 'town2', 'saint', 'mendicant', 'anchoress', 'smith', 'smithw', 'sling'], TOWN_SHEETS = 'city town wild floor salt weapon folk street loot fx props inside pets season offer captive gems omens hunt past home graft gaol maker portal plant muster'.split(' ');
 const LATER = /^(saint|mendicant|anchoress|smithw?|sling)_|^mon_w\d_|^opening$|^pets\d$/, LOAD_ALL = /[?&](run|town)\b/.test(location.search) && !/[?&]lazy\b/.test(location.search); // the tests' addresses load everything first
 const SHEET_P = {}, MISS = new Set(), BLANK = document.createElement('canvas'), WHEN = {}; let VER = {}, STALE = false; BLANK.width = BLANK.height = 1;
 WHEN.town = new Promise((ok) => { WHEN.townOk = ok; }); WHEN.all = new Promise((ok) => { WHEN.allOk = ok; });
@@ -3048,27 +3048,24 @@ function strataPal() {
   return P;
 }
 // Round 145 (the owner: do something with the empty dark space): the solid ground round a map is rough bedrock, not
-// flat black. Three tiling patterns of cracked stone blocks, brighter near the floor and dimmer far from it, with the
-// odd old bone set in the rock. Built once per stratum (ROCK_PAT), stamped per tile at bake time.
+// flat black: cracked stone blocks, brighter near the floor and dimmer far from it, with the odd old bone set in the rock.
+// `rockStones` is one tiling piece of it (80 cells of 2 px): which stone a cell belongs to, where each stone's middle is, which part
+// of the stone a cell is (0 crack, 1 face, 2 lighter face, 3 lit edge), and the four colours of each depth.
 const ROCK_PAT = new Map();
-function rockPattern(P, lvl) {
-  const key = `${game.buildUnder ? 'g' : game.buildStratum || 1},${lvl}`; if (ROCK_PAT.has(key)) return ROCK_PAT.get(key);
-  const N = 80, L = 10, M = N / L, hh = (a, b, s) => (((a * 73856093) ^ (b * 19349663) ^ (s * 83492791)) >>> 0) % 1000 / 1000;
-  const c = document.createElement('canvas'); c.width = c.height = N * 2; const x = c.getContext('2d');
-  const id = new Int16Array(N * N);
+function rockStones(P) {
+  const key = `${game.buildUnder ? 'g' : game.buildStratum || 1}`; if (ROCK_PAT.has(key)) return ROCK_PAT.get(key);
+  const N = 80, L = 10, M = N / L, hh = (a, b, s) => (((a * 73856093) ^ (b * 19349663) ^ (s * 83492791)) >>> 0) % 1000 / 1000, id = new Int16Array(N * N), part = new Uint8Array(N * N), sx = [], sy = [];
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { sx.push((i + 0.15 + 0.7 * hh(i, j, 1)) * L); sy.push((j + 0.15 + 0.7 * hh(i, j, 2)) * L); }
   for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
     let best = 1e9, bi = 0; const ci = Math.floor(gx / L), cj = Math.floor(gy / L);
-    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const wi = (i + M) % M, wj = (j + M) % M, sx = (i + 0.15 + 0.7 * hh(wi, wj, 1)) * L, sy = (j + 0.15 + 0.7 * hh(wi, wj, 2)) * L, d = (gx - sx) ** 2 + ((gy - sy) * 1.5) ** 2; if (d < best) { best = d; bi = wj * M + wi; } }
+    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const wi = (i + M) % M, wj = (j + M) % M, k = wj * M + wi, x = sx[k] + (i - wi) / M * N, y = sy[k] + (j - wj) / M * N, d = (gx - x) ** 2 + ((gy - y) * 1.5) ** 2; if (d < best) { best = d; bi = k; } }
     id[gy * N + gx] = bi;
   }
   const at = (gx, gy) => id[((gy + N) % N) * N + ((gx + N) % N)];
-  const [crack, lo, hi, lit] = game.buildUnder || game.buildStratum === 5 ? [[P.ink0, P.earth3h, P.earth3, P.earth2], [P.ink0, P.earth4, P.earth3h, P.earth3], [P.ink0, P.ink1, P.ink2, P.earth4]][lvl] : lvl === 0 ? [P.ink0, P.ink2, P.ink3, P.ink4 || P.stone4] : lvl === 1 ? [P.ink0, P.ink1, P.ink2, P.ink3] : [P.ink0, P.ink1, P.ink1, P.ink2];
-  for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
-    const k = at(gx, gy), t = hh(k, 7, 3);
-    x.fillStyle = at(gx + 1, gy) !== k || at(gx, gy + 1) !== k ? crack : (at(gx - 1, gy) !== k || at(gx, gy - 1) !== k) && t < (lvl === 2 ? 0.45 : 0.8) ? lit : t < 0.4 ? hi : lo;
-    x.fillRect(gx * 2, gy * 2, 2, 2);
-  }
-  ROCK_PAT.set(key, c); return c;
+  for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) { const k = at(gx, gy), t = hh(k, 7, 3); part[gy * N + gx] = at(gx + 1, gy) !== k || at(gx, gy + 1) !== k ? 0 : (at(gx - 1, gy) !== k || at(gx, gy - 1) !== k) && t < 0.8 ? 3 : t < 0.4 ? 2 : 1; }
+  const earth = game.buildUnder || game.buildStratum === 5, mix = (a, b, k) => { const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), A = p(a), B = p(b); return `#${A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; }, q4 = P.ink4 || P.stone4;
+  const E = [[P.ink0, P.earth4, P.earth3h, P.earth3], [P.ink0, mix(P.earth4, P.ink2, 0.3), P.earth4, P.earth3h], [P.ink0, mix(P.earth4, P.ink1, 0.6), mix(P.earth4, P.ink1, 0.4), P.earth4], [P.ink0, P.ink1, P.ink2, mix(P.earth4, P.ink2, 0.5)], [P.ink0, P.ink1, P.ink1, P.ink2]], K = [[P.ink0, P.ink2, P.ink3, q4], [P.ink0, mix(P.ink2, P.ink1, 0.4), mix(P.ink3, P.ink2, 0.4), mix(q4, P.ink3, 0.5)], [P.ink0, P.ink1, P.ink2, P.ink3], [P.ink0, P.ink1, mix(P.ink2, P.ink1, 0.5), P.ink2], [P.ink0, P.ink1, P.ink1, mix(P.ink2, P.ink1, 0.4)]];
+  const tones = (earth ? E : K).map((r) => r.map((c) => rgbCell([1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))))), out = { N, M, id, part, sx, sy, tones }; ROCK_PAT.set(key, out); return out;
 }
 // Round 201: the sixth grave. Its ground is a trodden earth floor with boards where the chapel has its carpet, its back walls
 // beds of earth with coffin ends sticking out of them, its pilasters timber shoring (sheet `grave`). UNDER_PROP says what
@@ -3165,12 +3162,15 @@ function bakeRock(rc, w, h, isFloor) {
   const P = strataPal(), INF = 99, d = new Uint8Array(w * h).fill(INF), q = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (isFloor(x, y)) { d[y * w + x] = 0; q.push(x, y); }
   for (let i = 0; i < q.length; i += 2) { const x = q[i], y = q[i + 1], v = d[y * w + x]; if (v >= 9) continue; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h || d[ny * w + nx] <= v + 1) continue; d[ny * w + nx] = v + 1; q.push(nx, ny); } }
-  const pats = [0, 1, 2].map((l) => rockPattern(P, l)), S = pats[0].width, hh = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0) % 1000 / 1000;
+  const hh = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0) % 1000 / 1000;
   const face = (x, y) => [1, 2, 3, 4].some((k) => isFloor(x, y + k));
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const v = d[y * w + x]; if (!v || face(x, y)) continue;
-    rc.drawImage(pats[v <= 3 ? 0 : v <= 6 ? 1 : 2], (x * TILE) % S, (y * TILE) % S, TILE, TILE, x * TILE, y * TILE, TILE, TILE);
-  }
+  // Round 263: every stone has one tone all over, darker the deeper it lies in the rock (the tones used to change along the edges of tiles, in
+  // large dark rectangles). Laid in cells of 2 px on a small picture and drawn at twice the size.
+  { const R = rockStones(P), N = R.N, M = R.M, cw = w * 8, ch = h * 8, o = document.createElement('canvas'); o.width = cw; o.height = ch; const g = o.getContext('2d'), im = g.createImageData(cw, ch), D = new Uint32Array(im.data.buffer), lv = new Map();
+    const level = (k, px, py) => { const key = (py * 4096 + px) * 256 + k; let v = lv.get(key); if (v === undefined) { const sx = (px * N + R.sx[k]) / 8, sy = (py * N + R.sy[k]) / 8, tx = Math.max(0, Math.min(w - 1, Math.floor(sx))), ty = Math.max(0, Math.min(h - 1, Math.floor(sy))), far = d[ty * w + tx]; v = Math.max(0, Math.min(R.tones.length - 1, Math.round((Math.min(far, 10) - 1.6) * 0.62 + (hh(k * 7 + px * 31, py * 17 + 5) - 0.5) * 1.5))); lv.set(key, v); } return v; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!d[y * w + x] || face(x, y)) continue;
+      for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) { const X = x * 8 + u, Y = y * 8 + v, gx = X % N, gy = Y % N, q = gy * N + gx, k = R.id[q]; let px = (X - gx) / N, py = (Y - gy) / N; if (R.sx[k] - gx > N / 2) px--; else if (gx - R.sx[k] > N / 2) px++; if (R.sy[k] - gy > N / 2) py--; else if (gy - R.sy[k] > N / 2) py++; D[Y * cw + X] = R.tones[level(k, px + 1, py + 1)][R.part[q]]; } }
+    g.putImageData(im, 0, 0); rc.imageSmoothingEnabled = false; rc.drawImage(o, 0, 0, cw * 2, ch * 2); o.width = o.height = 1; }
   // Old bones set in the rock, a few tiles in from the walls (more of them in the Ossuary).
   const bf = SPR.props.anims.bonestrew, rate = (game.buildStratum || 1) === 3 ? 0.03 : 0.012;
   rc.save(); rc.globalAlpha = 0.22;
@@ -3300,19 +3300,20 @@ function populate() {
   const df = curDiff(), tutorial = tut.on && tut.step <= 8;
   // Density climbs with the Station (and with Vigil levels and omens).
   const story = !!(game.run && game.run.story != null) && !room.region; // round 172: a story chapter's station is a quarter denser
-  const dens = Math.min(room.region ? 1.6 : 99, (1 + (df.n - 1) * 0.07) * (df.dens || 1) * (story ? 1.25 : 1)); // round 176: regions stay walkable at deep Stations (a phone, an open map)
+  const dens = Math.min(room.region ? 1.6 : 99, (1 + (df.n - 1) * 0.07) * (df.dens || 1) * (!story ? 1 : game.run.story < STORY_MAIN ? 1.25 : game.run.story === 9 ? 0.5 : 0.75)); // round 263: the late chapters play at deep Stations, where the rooms are full enough (up to 130 foes were on the Saint in the first minute); round 176: regions stay walkable at deep Stations (a phone, an open map)
   const before = enemies.length, own = REGION_ELITE[room.region]; let nE = 0; const MX = isUnder() ? UNDER_MIX[game.run.mix] || UNDER_MIX.five : null, five = MX ? MX.rg || HUNT_FIVE : null, eliteId = () => { const id = pick(ELITE_POOL); return five ? (five.length < 5 && nE % 2 ? (nE++, id) : REGION_ELITE[five[nE++ % five.length]][0]) : own && nE++ % 2 === 0 ? own[0] : id; }; // round 200: under the sixth grave each room keeps one region's dead, and the five lead the packs
   const DK = room.region || df.vigil ? 0 : deepK(df.n), cap = MAX_FOES * (MX ? Math.min(1, 0.8 * (MX.k || 1)) : 1) * (1 - (1 - DEEP_MAP.foes) * DK) * (df.vigil || room.region ? 1 : Math.min(df.strat ? 1.6 : 1.4, Math.max(1, df.dens || 1)) * (df.strat ? 1 + STRAT[df.strat].rooms * 0.05 : 1)); // round 248: a deeper stratum's rooms hold their share too
   // round 212: THE RESTLESS raises the cap too (from Station XII its 40% more foes never came)
   // Round 251: the rooms beside the start hold fewer foes the deeper the Station (up to 45% fewer), and no extra packs: a full crowd met there before the first Wound. What they lack stands further in.
   // Round 258: so does the very first descent; nobody there shoots from afar or comes with a rare pack (two of five new characters had died within 25 s).
   // Round 260: chapters 2 to 5 as well, a little less, and no rare pack beside the start (chapter 4 killed two of eight Saints in 40 s).
-  const first = story && game.run.story === 0, calm = room.region || df.vigil || MX || tutorial ? 0 : first ? 1 : story && game.run.story < STORY_MAIN ? 0.7 : Math.min(1, Math.max(0, (df.n - 5) / 10) + (df.strat > 1 ? 0.4 : 0)), quiet = (q) => calm > 0 && q.depth <= 1, inner = (L) => { const I = L.filter((q) => !quiet(q)); return I.length ? I : L; };
+  // Round 263: chapters 6 to 10 play at deep Stations: the first two rings of rooms are thin and have no rare or elite pack, and there are fewer rare packs in all.
+  const late = story && game.run.story >= STORY_MAIN, first = story && game.run.story === 0, calm = room.region || df.vigil || MX || tutorial ? 0 : first ? 1 : story && game.run.story < STORY_MAIN ? 0.7 : Math.min(1, Math.max(0, (df.n - 5) / 10) + (df.strat > 1 ? 0.4 : 0)), quiet = (q) => calm > 0 && q.depth <= (late ? 2 : 1), inner = (L) => { const I = L.filter((q) => !quiet(q)); return I.length ? I : L; };
   for (const r of room.rooms) {
     if (r.type === 'start') continue;
     const d = Math.min(3, Math.max(0, r.depth - 1) + Math.floor(df.n / 3));
     const acre = room.region === 'acre', RGP = MX && MX.commons ? { pool: MX.commons().filter(([, m]) => m <= d).map(([id]) => id), rares: MX.rares() } : five ? REGIONS[five[room.rooms.indexOf(r) % five.length]] : room.region && REGIONS[room.region], commons = acre ? ['risen'] : tutorial ? ['risen', 'crawler'] : RGP && RGP.pool ? RGP.pool : poolC().filter(([id, min]) => min <= d && !(first && quiet(r) && id === 'acolyte')).map(([id]) => id);
-    const clusters = acre ? 1 : tutorial ? 2 : Math.round((3 + r.ak * 2.4) * Math.pow(dens, 0.6) * (quiet(r) ? 1 - 0.45 * calm : 1) * (room.region ? 0.6 : 1) * (MX && MX.k || 1)) - (r.type === 'shrine' || r.type === 'treasury' ? 2 : 0); // round 170: a region is roomier
+    const clusters = acre ? 1 : tutorial ? 2 : Math.round((3 + r.ak * 2.4) * Math.pow(dens, 0.6) * (quiet(r) ? 1 - (late && r.depth <= 1 ? 0.65 : 0.45) * calm : 1) * (room.region ? 0.6 : 1) * (MX && MX.k || 1)) - (r.type === 'shrine' || r.type === 'treasury' ? 2 : 0); // round 170: a region is roomier
     for (let k = 0; k < clusters; k++) {
       if (enemies.length - before > cap * (room.rooms.indexOf(r) + 1) / room.rooms.length) break; // a cap so phones stay smooth; round 201: shared out over the rooms (from Station XIV the first half of a map used to take it all and the rest stood empty)
       const id = pick(commons), per = MON[id].group || 1, n = Math.max(1, Math.round(Math.min(DK ? DEEP_MAP.heap : 99, (4 + rng() * 3 + (room.region ? Math.min(df.n, 8) : df.n) * 0.25) * Math.pow(dens, 0.4)) / per));
@@ -3320,9 +3321,9 @@ function populate() {
       for (let i = 0; i < n; i++) for (let g = 0; g < per; g++) spawnMonster(id, x + rand(-18, 18), y + rand(-12, 12), { room: r.id });
     }
     if (tutorial || acre) continue;
-    if (r.type === 'combat' && !((first || (story && game.run.story < STORY_MAIN)) && quiet(r)) && rng() < (story ? 0.55 : 0.35 + df.n * 0.02) * Math.min(1.8, dens)) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(RGP && RGP.rares ? RGP.rares : poolR()), 'rare', x, y, 1 + df.aff + (rng() < 0.4 ? 1 : 0), r.id); }
+    if (r.type === 'combat' && !(story && quiet(r)) && rng() < (story ? 0.55 : 0.35 + df.n * 0.02) * (late ? 1 : Math.min(1.8, dens))) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(RGP && RGP.rares ? RGP.rares : poolR()), 'rare', x, y, 1 + df.aff + (rng() < 0.4 ? 1 : 0), r.id); }
     if (weekRule('court') && r.type === 'combat') { const [x, y] = spawnPoint(r, 120); spawnPack(pick(poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 212
-    if (DK && !MX && r.type === 'combat' && !quiet(r) && rng() < DEEP_MAP.rare * DK) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 202: a second rare pack
+    if (DK && !MX && !late && r.type === 'combat' && !quiet(r) && rng() < DEEP_MAP.rare * DK) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 202: a second rare pack
     if (MX && r.type === 'combat') for (let k = 1; k < (MX.rare || 1); k++) { const [x, y] = spawnPoint(r, 120); spawnPack(pick(RGP.rares || poolR()), 'rare', x, y, 1 + df.aff, r.id); } // round 201
     if (r.type === 'elite') { const [x, y] = spawnPoint(r, 120); spawnPack(eliteId(), 'elite', x, y, 2 + df.aff + (rng() < 0.4 ? 1 : 0), r.id); }
   }
@@ -15417,8 +15418,9 @@ const perfWin = () => T.dash.perfectWindow * (pas('deft') ? 1.5 : 1) * (1 + ts('
 // Stations stay heavy but a single mistake is not death from full health.
 // Round 262: in the first five chapters whoever is behind in gear is hurt less (a third at most): they had killed the Anchoress and the Bloodsmith in their
 // first pieces once in six tries. Nothing changes for gear that meets the Station.
+// Round 263: all ten chapters, not only the first five (in gear two Stations behind, the later ones killed six of ten times).
 const storyEase = () => (isAnch() ? 0.84 : 1) * Math.min(1, Math.max(0.67, 0.1 + 0.9 * playerSanctity() / Math.max(1, stationNeed(curDiff().n - 1))));
-const WARDEN_BLOW = 0.4, FOE_BLOW = 0.35, SMALL_BLOW = 0.25, STORY_BLOW = 0.28 /* round 261: a Warden's in the first five chapters */, STORY_SMALL = 0.16 /* round 262: a common foe's there */, earlyStory = () => storyRun() && game.run.story < STORY_MAIN; // round 247: a rare or an elite, and a common foe, have a limit too
+const WARDEN_BLOW = 0.4, FOE_BLOW = 0.35, SMALL_BLOW = 0.25, STORY_BLOW = 0.28 /* round 261: a Warden's in a chapter */, STORY_SMALL = 0.16 /* round 262: a common foe's there */, earlyStory = () => storyRun() && game.run.story < STORY_MAIN; // round 247: a rare or an elite, and a common foe, have a limit too
 // Round 247: what comes many at a time (one shot of a fan, one beam, one ring) takes less than the great blow that was marked on the floor.
 const HOW_SHARE = { shot: 0.6, homing: 0.6, line: 0.8, ring: 0.8 };
 // Round 247: a blow that costs much gives a longer breath before the next one can land (0.4 s, up to 0.9 s from a third of the health):
@@ -15450,8 +15452,8 @@ function damagePlayer(src, dmg, contacts, how) {
   dmg = gemGuard(src, dmg, how); if (dmg && rareGot('worn') && Math.random() * 100 < WORN.miss) dmg = 0; if (src && (src.blindT || 0) > game.time && rng() < (src.boss ? 0.2 : 0.5)) dmg = 0; // round 238; round 252: blinded by bone dust
   if (!dmg) { player.iframes = T.hurtIframes * 0.6; nums.push({ x: player.x, y: player.y - 56, v: 'MISSED', t: 0, color: PAL.flame1, small: true }); sfx('swing', { vol: 0.4, rate: 1.5 }); return; } // round 209, a graveglass
   dmg = Math.max(1, Math.round(dmg * G.armorK * setGuard()));
-  dmg = Math.min(dmg, Math.ceil(player.maxHp * (isWardenSrc(src) || !src || !src.tier ? (earlyStory() ? STORY_BLOW : WARDEN_BLOW) : src.tier === 'common' || src.minion ? (earlyStory() ? STORY_SMALL : SMALL_BLOW) : FOE_BLOW) * (HOW_SHARE[how] || 1) * deepCap()));
-  if (earlyStory()) dmg = Math.max(1, Math.round(dmg * storyEase() * (game.run.story === 2 && isWardenSrc(src) ? 0.8 : 1))); // the Tide-Bishop meets the player earliest of all for her strength
+  dmg = Math.min(dmg, Math.ceil(player.maxHp * (isWardenSrc(src) || !src || !src.tier ? (storyRun() ? STORY_BLOW : WARDEN_BLOW) : src.tier === 'common' || src.minion ? (storyRun() ? STORY_SMALL : SMALL_BLOW) : FOE_BLOW) * (HOW_SHARE[how] || 1) * deepCap()));
+  if (storyRun()) dmg = Math.max(1, Math.round(dmg * storyEase() * (game.run.story === 2 && isWardenSrc(src) ? 0.8 : 1))); // the Tide-Bishop meets the player earliest of all for her strength
   if (tal('unbroken')) dmg = Math.min(dmg, Math.ceil(player.maxHp * 0.3));
   dmg = ribsTake(dmg); if ((dmg = gemVeil(dmg)) <= 0) { player.iframes = T.hurtIframes; return; }
   if (isSmith() && (dmg = smithTake(dmg, src)) <= 0) { player.iframes = T.hurtIframes; petStruck(); return; } // round 232: Iron took it
@@ -17699,7 +17701,7 @@ function gainSurge(n) {
 function smithPay(id, pct) {
   const p = player, s = SM(), sixth = G.powers.has('sixthBreath') && (s.n + 1) % 6 === 0, frenzy = (s.frenzyT || 0) > game.time, free = smFree() || sixth || frenzy || DEV.nocd; s.n++; s.actT = game.time;
   const K = (pas('glassfurn') ? 1.35 : 1) * (sixth ? 2 : 1) * (sb('furnace', 2) ? 1.2 : 1);
-  const full = p.hp * pct / 100 * (pas('glassfurn') ? 1.25 : 1), cost = Math.max(0, Math.min(p.hp - 1, full * Math.pow(0.88, wound('bThrift')) * (sb('apron', 4) ? 0.85 : 1) * (earlyStory() ? 0.7 : 1)));
+  const full = p.hp * pct / 100 * (pas('glassfurn') ? 1.25 : 1), cost = Math.max(0, Math.min(p.hp - 1, full * Math.pow(0.88, wound('bThrift')) * (sb('apron', 4) ? 0.85 : 1) * (storyRun() ? 0.7 : 1)));
   if (free) { if (!smFree()) gainSurge(SMITH.surge.floor); if (sixth) { nums.push({ x: p.x, y: p.y - 60, v: 'SIXTH BREATH', t: 0, color: PAL.gold0, small: true }); pfxHit(p.x, p.y - 24, true, 'fire'); } return { K, cost: full, paid: 0 }; }
   p.hp -= cost; p.hpSeen = p.hp; s.hp = p.hp; p.graceT = game.time + SMITH.grace; s.payT = game.real;
   gainSurge(Math.max(SMITH.surge.floor, full / p.maxHp * 100 * SMITH.surge.spent));
@@ -17727,7 +17729,7 @@ function smithHeal(v) {
 // Round 241: new players met every Warden at about half health, because the rites on the way there are paid in it (the
 // other classes come with all of theirs). On the first Stations a Warden's rise fills it up to three quarters. Not
 // deeper: there builds stay low on purpose.
-function smithRise() { const p = player, to = Math.min(smCap(), p.maxHp * (earlyStory() ? 1 : SMITH.rise[1])); if (!(p.hp > 0) || p.hp >= to) return; p.hp = to; SM().hp = to; vemit(p.x, p.y - 20, { n: LOWFX ? 8 : 24, ramp: 'blood', sp: 46, up: 50, life: 0.9, size: 2, glow: 4, spread: 16 }); }
+function smithRise() { const p = player, to = Math.min(smCap(), p.maxHp * (storyRun() ? 1 : SMITH.rise[1])); if (!(p.hp > 0) || p.hp >= to) return; p.hp = to; SM().hp = to; vemit(p.x, p.y - 20, { n: LOWFX ? 8 : 24, ramp: 'blood', sp: 46, up: 50, life: 0.9, size: 2, glow: 4, spread: 16 }); }
 // ---- Iron: takes damage before health does
 function addIron(v, hold = 0) {
   const p = player, s = SM(); if (!(v > 0)) return; v *= (1 + 0.2 * wound('bScale')) * (pas('anvilheart') ? 1.3 : 1) * (ench('bloodtemper') ? E2('bloodtemper', 1.25, 1.4) : 1) * (sb('anvil', 2) ? 1.25 : 1) * (tal('c_biron') ? 1.25 : 1);
@@ -24528,24 +24530,40 @@ const ODDS = ['3 TO 1', '5 TO 2', '7 TO 4', '2 TO 1', 'EVENS', '9 TO 2'];
 // (chars) and making a character (create), after the owner's references.
 // Start and Create sit just below the middle so a tap there goes straight on.
 function menuButtons() { return [{ id: 'begin', label: 'TAP TO START', x: W / 2, y: Math.round(H * 0.84), w: W, h: 24 }]; }
+// Round 263: Vael on its hill at night, with the old road up to it (sheet `front`, tools/models/front.mjs). What stands still is laid
+// once per screen size; windows, candles, clouds and leaves move. The hill keeps to the right, clear of the name of the game.
+const frontY = () => Math.round(H * 0.74); // where the hero stands
+function frontStill() {
+  const K = frontStill, key = `${W},${H}`; if (K.key === key && K.c) return K; if (!got('front')) return null; const mk = (c) => { c = c || document.createElement('canvas'); c.width = Math.ceil(W); c.height = Math.ceil(H); return c; }, sky = mk(K.sky), c = mk(K.c); let x = sky.getContext('2d'); const hy = frontY(), F = (n, i = 0) => frameOf('front', n, i), put = (g, f, X, Y) => g.drawImage(IMG.front, f.x, f.y, f.w, f.h, Math.round(X), Math.round(Y), f.w, f.h);
+  ['#0b0a18', '#0e0d1f', '#121127', '#17152f', '#1d1937', '#241d3e', '#2c2245', '#35284b'].forEach((q, i) => { x.fillStyle = q; x.fillRect(0, Math.round(hy * i / 8), W, Math.ceil(hy / 8) + 1); });
+  for (let k = 0; k < 90; k++) { x.fillStyle = k % 7 ? (k % 3 ? '#4a5272' : '#6f7a9c') : '#cdd6ee'; x.fillRect(Math.floor(whash(k, 1, 7) * W), Math.floor(whash(k, 2, 7) ** 1.3 * hy * 0.72), 1, 1); }
+  x = c.getContext('2d'); // what stands before the moon and the clouds; every layer is cooled by the night on its own, the far ones more
+  const night = (w, h, a, draw) => { const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d'); draw(g); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(13,11,38,${a})`; g.fillRect(0, 0, w, h); return o; };
+  { const f = F('far', 0); x.drawImage(night(f.w, f.h, 0.3, (g) => put(g, f, 0, 0)), Math.round(W / 2 - f.w / 2), hy - 118); } { const f = F('far', 1); put(x, f, W / 2 - f.w / 2, hy - 108); }
+  const f = F('city'), cx = Math.round(Math.min(W / 2 + 208, W - 74)), X0 = cx - 330, Y0 = hy - 44 - 236, cc = night(f.w, f.h, 0.42, (g) => put(g, f, 0, 0)); x.drawImage(cc, X0, Y0);
+  { const t = F('tree'); x.drawImage(night(t.w, t.h, 0.55, (g) => put(g, t, 0, 0)), Math.round(Math.max(-26, W * 0.05 - 40)), hy - 246); }
+  const n = F('near'), nx = Math.round(W / 2 - n.w / 2), ny = hy - 34; x.drawImage(night(n.w, n.h, 0.34, (g) => put(g, n, 0, 0)), nx, ny);
+  for (let i = 0; i < 6; i++) { x.fillStyle = 'rgba(6,5,14,0.13)'; x.fillRect(0, hy + 6 + i * 11, W, H); } // the foot of the screen goes dark, in steps
+  K.sky = sky; K.c = c; K.key = key; K.win = (f.win || []).map(([a, b, w, h], i) => [X0 + a, Y0 + b, w, h, i]).filter((q) => q[0] > -4 && q[0] < W && q[1] < hy - 10 && whash(q[4], 3, 11) < 0.4); K.wick = (n.wick || []).map(([a, b]) => [nx + a, ny + b]); K.door = [cx, Y0 + 236]; return K;
+}
 function frontBack() {
-  const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0d1424'); sky.addColorStop(0.6, '#0b0912'); sky.addColorStop(1, '#06050a');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  // A moon behind thin cloud, high on the right.
-  const mx = Math.round(W * 0.78), my = Math.round(H * 0.16), mg = ctx.createRadialGradient(mx, my, 4, mx, my, 70); mg.addColorStop(0, 'rgba(210,225,255,0.28)'); mg.addColorStop(1, 'rgba(210,225,255,0)'); ctx.fillStyle = mg; ctx.fillRect(mx - 70, my - 70, 140, 140);
-  ctx.fillStyle = '#d9e2f2'; ctx.beginPath(); ctx.arc(mx, my, 11, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(13,20,36,0.85)'; ctx.beginPath(); ctx.arc(mx + 5, my - 3, 10, 0, Math.PI * 2); ctx.fill();
-  if (IMG.town2) { const f = frameOf('town2', 'cathedral', 0), fw = f.w / TK, fh = f.h / TK, x0 = Math.round(W / 2 - fw / 2), y0 = Math.round(H * 0.74 - fh); ctx.globalAlpha = 0.24; ctx.drawImage(IMG.town2, f.x, f.y, f.w, f.h, x0, y0, fw, fh); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(8,8,16,0.5)'; ctx.fillRect(x0, y0, fw, fh); } // round 172: the cathedral is drawn twice as big now; the title keeps its old size
-  const g = ctx.createRadialGradient(W / 2, H * 0.66, 6, W / 2, H * 0.66, H * 0.5); g.addColorStop(0, 'rgba(255,150,70,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const gr = ctx.createLinearGradient(0, H * 0.72, 0, H); gr.addColorStop(0, '#0b0a12'); gr.addColorStop(1, '#040308'); ctx.fillStyle = gr; ctx.fillRect(0, Math.round(H * 0.74), W, H);
-  for (let i = 0; i < 18; i++) { const x = (i * 131 + game.real * (5 + i % 4) * 3) % W, y = (i * 71 + game.real * (9 + i % 5) * 2) % H; ctx.globalAlpha = 0.55; ctx.fillStyle = i % 3 ? PAL.ember1 : PAL.gold1; ctx.fillRect(Math.round(x), Math.round(H - y), 2, 2); }
+  const K = frontStill(), T = game.real, hy = frontY(), r = Math.round; ctx.fillStyle = '#0b0a18'; ctx.fillRect(0, 0, W, H); if (!K) return; ctx.drawImage(K.sky, 0, 0);
+  // The moon, with clouds that drift past it.
+  { const mx = r(W * 0.19), my = r(H * 0.27), m = frameOf('front', 'moon', 0); if (!LOWFX) { ctx.globalCompositeOperation = 'lighter'; glowRGB(mx, my, 78, '150,165,215', 0.3); ctx.globalCompositeOperation = 'source-over'; } ctx.drawImage(IMG.front, m.x, m.y, m.w, m.h, mx - 24, my - 24, m.w, m.h);
+    ctx.save(); ctx.globalAlpha = 0.8; for (let i = 0; i < 4; i++) { const w = [230, 170, 280][i % 3], x = ((whash(i, 4, 5) * (W + 300) + T * (2.2 + i * 0.7)) % (W + 300)) - 290, f = frameOf('front', 'cloud', i % 3); ctx.drawImage(IMG.front, f.x, f.y, f.w, f.h, r(x), r(H * [0.24, 0.13, 0.33, 0.05][i]), w, f.h); } ctx.restore(); }
+  ctx.drawImage(K.c, 0, 0);
+  for (const [x, y, w, h, i] of K.win) { const fl = whash(i, Math.floor(T * 6), 2) > 0.9; ctx.fillStyle = fl ? '#d07a30' : i % 3 ? '#f2a648' : '#ffd060'; ctx.fillRect(x, y, w, h); if (w > 2) { ctx.fillStyle = '#7a3a1c'; ctx.fillRect(x + (w >> 1), y, 1, h); } }
+  for (const [x, y] of K.wick) spr('front', 'flick', Math.floor(T * 9 + x), x, y + 1);
+  if (!LOWFX) { ctx.globalCompositeOperation = 'lighter'; for (const [x, y, w, h, i] of K.win) if (i % 4 === 0) glowRGB(x + w / 2, y + h / 2, 16, '255,150,60', 0.2); for (const [x, y] of K.wick) glowRGB(x, y, 22, '255,170,80', 0.2 + Math.sin(T * 7 + x) * 0.03); glowRGB(K.door[0], K.door[1] - 14, 40, '255,190,90', 0.32 + Math.sin(T * 1.6) * 0.05); ctx.globalCompositeOperation = 'source-over'; }
+  // Sparks and dead leaves on the wind.
+  for (let i = 0; i < 18; i++) { const leaf = i % 3 === 0, x = (i * 131 + T * (leaf ? 26 + i : 9 + i % 4 * 3)) % (W + 20) - 10, y = leaf ? hy - 90 + (i * 37) % 120 + Math.sin(T * 1.3 + i) * 14 : H - (i * 71 + T * (9 + i % 5) * 2) % (H * 0.7); ctx.globalAlpha = leaf ? 0.9 : 0.6; ctx.fillStyle = leaf ? (i % 2 ? '#5a3524' : '#7a4a2a') : i % 2 ? PAL.ember1 : PAL.gold1; ctx.fillRect(r(x), r(y), leaf && Math.sin(T * 5 + i) > 0 ? 3 : 2, 1); if (!leaf) ctx.fillRect(r(x), r(y), 1, 2); }
   ctx.globalAlpha = 1;
 }
 // A hero standing on a lit ring of floor.
 function frontHero(hero, x, y, k, live = false) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k);
-  const g = ctx.createRadialGradient(0, -20, 2, 0, -20, 46); g.addColorStop(0, 'rgba(255,200,120,0.22)'); g.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = g; ctx.fillRect(-46, -66, 92, 92);
-  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.ellipse(0, 0, 15, 4, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,209,85,0.5)'; ctx.lineWidth = 1 / k; ctx.beginPath(); ctx.ellipse(0, 0, 17, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
+  // Round 263: light on the ground in hard steps and a shadow in rows of pixels, as everywhere else (it was a drawn ellipse with a soft glow).
+  for (const [rx, ry, c] of [[40, 11, 'rgba(255,196,110,0.07)'], [30, 8, 'rgba(255,196,110,0.09)'], [21, 6, 'rgba(255,205,120,0.11)'], [13, 3, 'rgba(8,5,14,0.6)']]) { ctx.fillStyle = c; for (let v = -ry; v <= ry; v++) { const w = Math.round(rx * Math.sqrt(1 - (v / (ry + 0.5)) ** 2)); ctx.fillRect(-w, v, w * 2, 1); } }
   spr(live ? saintSheet() : HEROES[hero].sheet, 'idle', Math.floor(game.real * 6), 0, 0); ctx.restore();
 }
 // A head-and-shoulders crop of a hero in a box.
@@ -24721,11 +24739,41 @@ function renderDialog() {
 // Round 228: how far the sheets still missing have come, as a thin line (the front screens' way into Vael, and before a descent).
 function loadLine(y, k) { const bw = 120, x = Math.round(W / 2 - bw / 2); ctx.fillStyle = PAL.ink3; ctx.fillRect(x, y, bw, 2); ctx.fillStyle = PAL.gold1; ctx.fillRect(x, y, Math.round(bw * k), 2); }
 function renderFetch() { const y = Math.round(H / 2 - 20); text('VAEL', W / 2, y, PAL.gold1, { align: 'center', sc: 2 }); loadLine(y + 34, tierIn('town')); }
+// Round 263: the way there, behind the words of a loading screen: down a stair along a wall of the stratum's colour, or along the road
+// outside the walls. The Saint walks, the picture goes by. Hard pixels only; the wall is one kept tile.
+const WAY_TINT = { 1: ['stone', '255,176,96', 'rgba(30,18,22,0.46)'], 2: ['slate', '120,210,255', 'rgba(6,34,48,0.5)'], 3: ['stone', '170,235,170', 'rgba(16,24,26,0.5)'], 4: ['stone', '180,130,255', 'rgba(34,14,72,0.54)'], 5: ['earth', '255,170,90', 'rgba(44,14,18,0.44)'], g: ['earth', '150,215,170', 'rgba(20,14,14,0.5)'] };
+const WAY = {};
+function wayTile(st) { // 264 x 220, no seam: courses of cut stone
+  if (WAY[st]) return WAY[st]; const [rp, , tint] = WAY_TINT[st], c = WAY[st] = document.createElement('canvas'), n = (k) => PAL[`${rp}${k}`] || PAL.stone4; c.width = 264; c.height = 220; const g = c.getContext('2d');
+  for (let j = 0; j < 20; j++) { const y = j * 11; for (let i = 0; i < 12; i++) { const x = i * 22 + (j % 2) * 11, q = whash(i, j, 61), t = q > 0.8 ? 3 : 4; for (const X of [x, x - 264]) { g.fillStyle = PAL.ink1; g.fillRect(X, y, 22, 11); g.fillStyle = n(t); g.fillRect(X + 1, y + 1, 20, 9); g.fillStyle = n(t === 3 ? '2h' : '3h'); g.fillRect(X + 1, y + 1, 20, 1); g.fillRect(X + 1, y + 1, 1, 8); if (q < 0.3) { g.fillStyle = PAL.ink2; g.fillRect(X + 5 + Math.floor(q * 30), y + 4, 6, 1); g.fillRect(X + 9 + Math.floor(q * 30), y + 5, 1, 4); } if (q > 0.93) { g.fillStyle = PAL.ink2; g.fillRect(X + 1, y + 1, 20, 9); } } } }
+  g.fillStyle = tint; g.fillRect(0, 0, 264, 220); return c;
+}
+function drawWay(k) {
+  const T = game.loadT, r = Math.round, land = game.nextRegion && REGIONS[game.nextRegion], fy = r(H * 0.8), hx = r(W / 2), smoke = (a, c = '7,5,11') => { ctx.fillStyle = `rgba(${c},${a})`; };
+  ctx.save(); ctx.globalAlpha = k;
+  if (land) { if (!got('front')) { ctx.restore(); return; }
+    ['#0b0a18', '#100f22', '#17152f', '#1f1a3a', '#282043', '#33284b'].forEach((q, i) => { ctx.fillStyle = q; ctx.fillRect(0, r(fy * i / 6), W, Math.ceil(fy / 6) + 1); }); for (let q = 0; q < 50; q++) { ctx.fillStyle = q % 6 ? '#4a5272' : '#cdd6ee'; ctx.fillRect(r(whash(q, 1, 7) * W), r(whash(q, 2, 7) * fy * 0.6), 1, 1); }
+    const roll = (n, i, sp, y) => { const f = frameOf('front', n, i), o = (T * sp + 40) % f.w; for (let x = -o; x < W; x += f.w) ctx.drawImage(IMG.front, f.x, f.y, f.w, f.h, r(x), r(y), f.w, f.h); }; roll('far', 0, 7, fy - 104); roll('far', 1, 16, fy - 92);
+    ctx.fillStyle = PAL.ink2; ctx.fillRect(0, fy - 6, W, H); ctx.fillStyle = PAL.earth4; ctx.fillRect(0, fy - 5, W, 14); ctx.fillStyle = PAL.earth3h; ctx.fillRect(0, fy - 5, W, 1);
+    for (let i = 0; i < 60; i++) { const x = (whash(i, 3, 9) * (W + 40) - T * 62) % (W + 40), X = r(x < -20 ? x + W + 40 : x), low = i % 3; ctx.fillStyle = PAL[low ? 'grass4' : 'earth2'] || PAL.pine3; if (low) for (let u = 0; u < 4; u++) ctx.fillRect(X + u * 2, fy - 6 + (i % 2 ? 0 : 16 + i % 11) - (u + i) % 4, 1, 3 + (u + i) % 4); else ctx.fillRect(X, fy - 2 + i % 9, 3, 1); } }
+  else { const st = game.nextUnder || (game.resumeRun && game.resumeRun.under) ? 'g' : (game.nextStory != null && STORY[game.nextStory] ? STORY[game.nextStory].stratum : (game.resumeRun && game.resumeRun.stratum) || game.nextStratum) || 1, tile = wayTile(st), off = T * 60, dy = off * 0.5, rgb = WAY_TINT[st][1], [rp] = WAY_TINT[st];
+    for (let y = -(dy % 220); y < H; y += 220) for (let x = -(off % 264); x < W; x += 264) ctx.drawImage(tile, r(x), r(y));
+    // Candles in niches down the wall.
+    const N = 156, gl = []; for (let i = Math.floor(off / N) - 1; i * N - off < W + 60; i++) { const x = r(i * N - off + 40), y = r(fy - 78 + (x - hx) * 0.5); ctx.fillStyle = PAL.ink0 || '#0b0710'; ctx.fillRect(x - 7, y - 18, 14, 20); ctx.fillRect(x - 5, y - 21, 10, 3); ctx.fillStyle = PAL[`${rp}2h`]; ctx.fillRect(x - 9, y + 2, 18, 2); ctx.fillRect(x - 9, y - 18, 2, 20); ctx.fillStyle = PAL.bone2; ctx.fillRect(x - 1, y - 6, 3, 8); if (got('front')) spr('front', 'flick', Math.floor(T * 9 + i * 3), x, y - 6); gl.push([x, y - 8]); }
+    // The stair: a lit tread, a dark riser, and the stone under it.
+    for (let i = Math.floor(off / 24) - 2; ; i++) { const x = r(i * 24 - off), y = r(fy + (i * 24 - off - hx) * 0.5); if (x > W) break; if (x < -30) continue; const at = whash(i, 5, 71); ctx.fillStyle = PAL.ink1; ctx.fillRect(x, y, 25, H); ctx.fillStyle = PAL[`${rp}4`]; ctx.fillRect(x, y + 1, 24, 11); ctx.fillStyle = PAL[`${rp}${at > 0.5 ? 2 : '2h'}`]; ctx.fillRect(x, y, 24, 2); ctx.fillStyle = PAL[`${rp}3h`]; ctx.fillRect(x, y + 2, 24, 2); if (at > 0.7) { ctx.fillStyle = PAL.ink1; ctx.fillRect(x + 4 + r(at * 12), y, 3, 2); } }
+    if (!LOWFX) { ctx.globalCompositeOperation = 'lighter'; for (const [x, y] of gl) glowRGB(x, y, 62, rgb, 0.3 * k); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = k; } }
+  spr(saintSheet(), 'run', Math.floor(T * 11), hx, land ? fy + 3 : fy + 1);
+  // Dark at the edges and behind the words, in steps.
+  for (let i = 0; i < 12; i++) { smoke(land ? 0.07 : 0.11); const d = i * r(W * 0.028), e = r(W * (land ? 0.24 : 0.3)); if (e > d) { ctx.fillRect(0, 0, e - d, H); ctx.fillRect(W - e + d, 0, W, H); } smoke(land ? 0.075 : 0.11); ctx.fillRect(0, 0, W, r(H * 0.52) - i * 5); ctx.fillRect(0, H - 30 + i * 3, W, 30); }
+  ctx.restore();
+}
 function renderLoading() {
   const k = Math.min(1, game.loadT * 2);
   ctx.fillStyle = `rgba(7,5,11,${k})`; ctx.fillRect(0, 0, W, H);
   if (k < 1) return;
-  const df = DIFF[game.nextDiff || 0], y = Math.round(H / 2 - 20), C = game.nextStory != null && !game.nextRegion ? STORY[game.nextStory] : null;
+  drawWay(Math.min(1, (game.loadT - 0.5) * 3.4));
+  const df = DIFF[game.nextDiff || 0], y = Math.round(H * 0.2), C = game.nextStory != null && !game.nextRegion ? STORY[game.nextStory] : null;
   if (game.nextRegion && REGIONS[game.nextRegion]) { text(game.nextRegion === 'acre' ? 'NIGHT IN VAEL' : 'OUTSIDE THE WALLS', W / 2, y - 16, PAL.stone2, { align: 'center', small: true, outline: null }); text(REGIONS[game.nextRegion].name, W / 2, y, PAL.gold1, { align: 'center', sc: 2 }); if (tierIn('next') < 1) loadLine(y + 34, tierIn('next')); return; } // round 171
   if (game.nextUnder || (game.resumeRun && game.resumeRun.under)) { text('UNDER THE QUIET ACRE', W / 2, y - 16, PAL.stone2, { align: 'center', small: true, outline: null }); text('THE SIXTH GRAVE', W / 2, y, PAL.gold1, { align: 'center', sc: 2 }); text(game.nextCount2 || (game.resumeRun && game.resumeRun.count2) ? `${df.name}, THE SECOND COUNT` : df.name, W / 2, y + 28, df.col, { align: 'center', outline: null }); return; } // round 200
   const st = C ? C.stratum : (game.resumeRun && game.resumeRun.stratum) || game.nextStratum || 1; text(C ? `CHAPTER ${game.nextStory + 1}` : game.nextVigil ? 'THE BLEEDING VIGIL' : `STRATUM ${ROMAN[st - 1]}`, W / 2, y - 16, PAL.stone2, { align: 'center', small: true, outline: null });
