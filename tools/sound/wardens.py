@@ -70,6 +70,69 @@ def _(t, r): return big('hall', 0.4, (0, fallv('ey_rr1', r, 0.85, 0.4)), (0.45, 
 def _(t, r): return big('below', 0.35, (0, wide(S('kr/creak2', rate=0.3, fade=0.6)), 0), (0.2, S('wm/wood_cracking_02', rate=0.4), -2), (0.5, K(choir(r, [73.4, 87.3, 110, 116.5], 2.4, 'u', 'a', voices=4, breath=0.3), (0, 0), (0.35, 1), (1, 0)), -4), (0.6, ork('oh_rr1', r, 12, sub=1.0, hz=14, shake=0.5), 0), (0.6, boom(), -2), (0.3, wide(S('vsco/brick_scrape', rate=0.4, fade=0.8)), -10))
 @fall('firstTree', mix=-13)
 def _(t, r): return big('below', 0.4, (0, fallv('oh_rr1', r, 0.6, 0.28)), (0.1, wide(S('kr/creak1', rate=0.25, fade=0.9)), -1), (0.9, S('wm/wood_breaking_01', rate=0.35), 0), (0.2, wide(S('rpg/spell_fire_03', rate=0.5, fade=1)), -6), (2.0, S('wm/wood_falling_05', rate=0.45), -1), (2.0, boom(), 0), (1.0, K(choir(r, [110, 130.8, 164.8], 2.8, 'a', 'u', voices=4), (0, 0.9), (1, 0)), -8))
+# Round 270: `wind_<id>` is a Warden's own breath as it winds up (all of them had growled alike), `wcast_<id>` its own instrument as a
+# spell leaves it (all had shared `mcast`), `wblow` what lies under a great blow of any of them.
+def wind(name, **k): return snd('wind_' + name, 2, k.pop('mix', -20), pr=2, vary=0.04, send=0.3, far=True, fade=0.25, bal=0.25, speak=k.pop('speak', 0.5), cap=1.3)
+def wcast(name, **k): return snd('wcast_' + name, 3, k.pop('mix', -22), pr=2, vary=0.03, send=0.35, far=True, fade=0.2, bal=0.2, speak=k.pop('speak', 0.3), cap=1.2)
+def thr(name, r, down, dur=0.75, **k): return edge(ork(name, r, down, dur=dur, sub=0.7, **k), 0.01, 0.2)
+@snd('wblow', 4, -17, send=0.3, pr=3, vary=0.05, bal=0.55, far=True, fade=0.2, speak=0.5)
+def _(t, r): return at((0, S(['m1/slam_05', 'm1/slam_06', 'm1/slam_07', 'm1/slam_01'][t], rate=0.62, dur=0.9, fade=0.4), 0), (0, S(f'bfh/bfh1_hit_0{[1, 3, 6, 8][t]}', pk=True, dur=0.4, rate=0.65), -2), (0, thump(120, 36, 0.06, 0.7, g=3), 0), (0.07, grains(r, [S(f'bfh/bfh1_rock_falling_0{i}', dur=0.15, pk=True) for i in (3, 4, 6, 8)], 22, 0.8, (0.6, 1.3), (-22, -8)), -4))
+@wind('bellwright')  # the clapper drawn back
+def _(t, r): return at((0, rev(struck('bell', [185, 174.6][t], 0.8, r, det=0.01)), -3), (0.05, thr(['argh_rr2', 'ugh_rr3'][t], r, 7), 0), (0.0, S('kr/creak1', rate=0.7, dur=0.7, fade=0.3), -9))
+@wcast('bellwright')
+def _(t, r): f = [220, 233.1, 207.7][t]; return at((0, struck('bell', f, 1.1, r, det=0.012), 0), (0, struck('bell', f * 1.06, 1.0, r, det=0.012), -5), (0, S('wm/hammer_01', rate=0.8), -6))
+@wind('candlemass')  # a hundred flames drawn in at once
+def _(t, r): return at((0, rev(S('rpg/spell_fire_03', rate=0.8, dur=0.8, fade=0.4)), -2), (0.0, K(choir(r, [[146.8, 174.6], [138.6, 164.8]][t], 0.95, 'o', 'a', voices=3, breath=0.3), (0, 0), (0.7, 1), (1, 0)), -1), (0.1, thr(['oh_rr1', 'ay_rr1'][t], r, 6), -5))
+@wcast('candlemass')
+def _(t, r): return at((0, S(f'rpg/spell_fire_0{[1, 5, 6][t]}', pk=True, rate=0.9, dur=0.8, fade=0.4), 0), (0, S('mud/mud_14', rate=0.7, dur=0.4, fade=0.2), -6), (0.02, K(choir(r, [293.7, 349.2], 0.8, 'a', 'o', voices=2, breath=0.2), (0, 1), (1, 0)), -8))
+@wind('cardinal')  # a breath before the verdict
+def _(t, r): return at((0, S('ork/inhale_rr6', rate=0.7, dur=0.5, fade=0.2), -6), (0.15, K(chord('reed', [[50, 53, 56], [49, 52, 55]][t], 0.9, a=0.06), (0, 0.2), (0.8, 1), (1, 0)), -2), (0.25, thr(['ay_rr1', 'oi_rr1'][t], r, 6), 0))
+@wcast('cardinal')
+def _(t, r): n = [62, 63, 60][t]; return at((0, K(chord('reed', [n - 12, n, n + 6], 0.9, a=0.005), (0, 1), (0.3, 0.7), (1, 0)), 0), (0, S('book/riffle pages 1', dur=0.35, fade=0.2), -9), (0, thump(140, 60, 0.04, 0.3), -4))
+@wind('charnelKing')  # many throats under one crown
+def _(t, r): return at(*[(0.05 * i, thr(k, r, 5 + 2 * i), -2 * i) for i, k in enumerate([['argh_rr1', 'ey_rr1', 'ugh_rr3'], ['oh_rr1', 'argh_rr2', 'ey_rr1']][t])], (0, rattle(r, 0.8, 26, (300, 900), lambda u: u ** 0.6), -5))
+@wcast('charnelKing')
+def _(t, r): return at((0, rattle(r, 0.7, 40, (300, 1200), lambda u: u ** 1.8), 0), (0, S(f'wm/wood_cracking_0{1 + t}', rate=0.7), -2), (0, thump(130, 48, 0.05, 0.35), -3), (0.05, breathy(r, 0.6, 'a'), -7))
+@wind('ladyOfNails')  # nails drawn out over iron
+def _(t, r): return at((0, S('vcsl/brakedrum1_bowed_rr2_mid', rate=[1.1, 1.0][t], dur=0.85, fade=0.3), -3), (0.05, S(['c1/scream_02', 'c1/scream_01'][t], rate=0.7, dur=0.75, fade=0.3), -4), (0.1, thr('ey_rr1', r, 3), -3))
+@wcast('ladyOfNails')
+def _(t, r): return at((0, grains(r, [S(f'ken/metal_light_00{i}') for i in range(5)], 16, 0.35, (1.1, 1.8), (-12, 0), lambda u: u ** 1.4), 0), (0, struck('plate', [932, 987, 880][t], 0.6, r), -5), (0, whoosh(r, 0.35, (900, 3600, 900), 0.8, 0.3, 2), -4))
+@wind('tideBishop')  # the water drawn back before the wave
+def _(t, r): v = thr(['oh_rr1', 'argh_rr2'][t], r, 7, hz=14, shake=0.7); return at((0, lp(v, 1800), 0), (0, rev(S('water/splash_05', rate=0.6, dur=0.9, fade=0.3)), -3), (0, S('water/loop_bubbles_02', rate=0.8, dur=0.9, fade=0.3), -7))
+@wcast('tideBishop')
+def _(t, r): return at((0, S(f'water/splash_{["03", "05", "12"][t]}', rate=0.7, dur=0.9, fade=0.4), 0), (0, held('tuba', [46, 47, 44][t], 0.6, r=0.3), -4), (0, whoosh(r, 0.7, (400, 1600, 400), 1, 0.2, 1.4), -5))
+@wind('organist')  # the bellows fill
+def _(t, r): return at((0, S('vcsl/rode_blower', dur=0.9, fade=0.3), -7), (0.2, K(chord('organ', [[43, 48, 54], [42, 48, 53]][t], 0.85, a=0.08), (0, 0.1), (0.85, 1), (1, 0)), 0), (0.3, thr('ay_rr1', r, 7, dur=0.6), -8))
+@wcast('organist')
+def _(t, r): n = [55, 54, 57][t]; return at((0, K(chord('organ', [n - 12, n, n + 5, n + 6], 0.95, a=0.003), (0, 1), (0.4, 0.7), (1, 0)), 0), (0, S('m1/slam_07', rate=0.9, dur=0.3, fade=0.1), -9))
+@wind('ossuarch')  # a chest of loose ribs fills
+def _(t, r): return at((0, rev(breathy(r, 0.6, 'a', size=0.7)), -2), (0.1, thr(['ugh_rr3', 'argh_rr1'][t], r, 8), 0), (0.0, S(f'vcsl/vibraslap_rr{1 + t}', rate=0.55, dur=0.7, fade=0.3), -4), (0.2, rattle(r, 0.6, 20, (260, 900)), -5))
+@wcast('ossuarch')
+def _(t, r): return at((0, S(f'vcsl/vibraslap_rr{1 + t}', rate=0.7, dur=0.7, fade=0.3), 0), (0, struck('bone', [310, 340, 280][t], 0.2, r), -2), (0.02, rattle(r, 0.6, 30, (380, 1400), lambda u: u ** 1.6), -3), (0, thump(140, 55, 0.05, 0.3), -3))
+@wind('ashWidow')  # a sob that catches fire
+def _(t, r): return at((0, S(['c1/scream_01', 'c1/scream_02'][t], rate=0.72, dur=0.85, fade=0.35), -2), (0.1, rev(S('rpg/spell_fire_04', rate=0.9, dur=0.7, fade=0.3)), -3), (0, crackle(r, 0.9, 60), -13))
+@wcast('ashWidow')
+def _(t, r): return at((0, S(f'rpg/spell_fire_0{[4, 3, 1][t]}', pk=True, rate=0.8, dur=0.9, fade=0.4), 0), (0, whoosh(r, 0.6, (500, 2200, 600), 1, 0.2, 1.6), -4), (0, S('shop/course fabric 1', dur=0.4, lo=500, fade=0.2), -6), (0, crackle(r, 0.7, 90), -11))
+@wind('doorkeeper')  # a hinge takes the weight
+def _(t, r): return at((0, S(f'kr/creak{2 - t}', rate=0.5, dur=0.95, fade=0.3), 0), (0.15, thr(['oh_rr1', 'ugh_rr3'][t], r, 9), -2))
+@wcast('doorkeeper')
+def _(t, r): return at((0, S('m1/slam_01', rate=0.8, dur=0.5, fade=0.2), 0), (0, struck('iron', [165, 175, 156][t], 0.9, r), -4), (0.04, S('m1/door_01', rate=0.7, dur=0.5, fade=0.3), -6))
+@wind('hollowSaint', speak=0.2)  # a choir breathing in
+def _(t, r): return at((0, rev(K(choir(r, [[164.8, 220, 233.1], [155.6, 207.7, 220]][t], 1.0, 'a', 'o', voices=3, breath=0.3), (0, 1), (1, 0))), 0), (0.2, thr('o_from_go_rr1', r, 5, dur=0.6), -9))
+@wcast('hollowSaint', speak=0.1)
+def _(t, r): q = [1, 0.944, 1.06][t]; return at((0, K(choir(r, [220 * q, 330 * q, 349.2 * q], 1.0, 'a', 'u', voices=3, breath=0.2), (0, 1), (0.3, 0.6), (1, 0)), 0), (0, S('vsco/glass_break2', rate=0.7, dur=0.35, fade=0.2), -9), (0, thump(130, 50, 0.05, 0.3), -5))
+@wind('pruner')  # the blades open
+def _(t, r): return at((0, S(f'knife/{["big knife - scrape 7", "big knife - scrape 1"][t]}', rate=0.6, dur=0.7, fade=0.2), -1), (0.1, thr('ey_rr1', r, 5), -1), (0.1, S('vcsl/brakedrum1_bowed_rr2_mid', rate=0.9, dur=0.7, fade=0.3), -8))
+@wcast('pruner')
+def _(t, r): return at((0, S('knife/big knife - unsheath 1', pk=True, rate=[0.75, 0.8, 0.7][t], dur=0.5, fade=0.2), 0), (0.0, struck('iron', [392, 415, 370][t], 0.7, r), -4), (0.09, struck('plate', [1245, 1319, 1175][t], 0.4, r), -7), (0, whoosh(r, 0.35, (500, 2600, 700), 0.8, 0.3, 2), -5))
+@wind('firstTree')  # the trunk bends
+def _(t, r): return at((0, S('kr/creak2', rate=[0.55, 0.62][t], dur=0.95, fade=0.3), 0), (0.1, thr('oh_rr1', r, 10, hz=14), -1), (0.05, S('wm/wood_cracking_02', rate=0.5, dur=0.7, fade=0.3), -5))
+@wcast('firstTree')
+def _(t, r): return at((0, S(f'wm/wood_cracking_0{1 + t}', rate=0.55), 0), (0.03, S('wm/wood_hit_05', rate=0.6), -3), (0.02, S(f'ken/footstep_grass_00{t}', rate=0.7), -5), (0, thump(110, 42, 0.06, 0.4), -2))
+@wind('tallyman')  # a bow set to the string
+def _(t, r): return at((0, K(note('arco', [38, 37][t], 0.95, r=0.3), (0, 0.1), (0.8, 1), (1, 0)), 0), (0, K(note('arco', [39, 38][t], 0.95, r=0.3), (0, 0.1), (0.8, 1), (1, 0)), -4), (0.2, thr('ugh_rr3', r, 7), -4))
+@wcast('tallyman')
+def _(t, r): return at((0, S('vsco/brick_scrape', skip=0.2 * t, rate=0.9, dur=0.45, fade=0.15), 0), (0.0, S('wm/wood_hit_08', rate=0.8), -2), (0.02, note('arco', [50, 51, 49][t], 0.5, r=0.3), -5))
 @snd('break_wood', 3, -15, pr=2, vary=0.05, st=False, far=True, fade=0.2)  # a bough gives way
 def _(t, r): return at((0, S(['wm/wood_breaking_01', 'wm/wood_cracking_02', 'wm/wood_cracking_03'][t], rate=0.75)), (0.02, S('wm/wood_hit_05', rate=0.6), -5), (0.12, S('wm/wood_falling_05', rate=0.8, dur=0.7, fade=0.4), -8))
 @snd('bees', 3, -24, pr=1, vary=0.05, st=False, far=True, fade=0.25)  # a handful of bees let go

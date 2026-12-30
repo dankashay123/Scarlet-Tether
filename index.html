@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '269';
+const BUILD = '270';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,12 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '270': [
+    'EVERY WARDEN HAS ITS OWN SOUNDS FOR WINDING UP AND CASTING, AND ITS HEAVY BLOWS LAND WITH MORE WEIGHT.',
+    'THE PRISONERS, CORVIN AND BERA CARRY THEIR OWN THINGS NOW, SO YOU CAN TELL THEM APART FROM AFAR.',
+    'THE SIGNS ON THE MAP AND MINIMAP ARE EASIER TO TELL APART.',
+    'HUSKS, PICKERS AND RED WASPS STAND OUT FROM THE GROUND IN THE DEEPER STRATA.',
+  ],
   '269': [
     'WARDENS FROM STATION IX TO XV HOLD OUT LONGER AGAINST THE STRONGEST BUILDS AND THEIR BLOWS ALWAYS COST SOMETHING.',
     'THE ANCHORESS WITHOUT A SET HITS WARDENS HARDER.',
@@ -1054,8 +1060,8 @@ const AUDIO = (() => {
   A.isVoice = (name) => /^(die_|cry_|atk_|roar|fall_|growl|pain)/.test(name);
   // Round 227: what a player has to hear through a crowd (FRONT: blows that land on the Saint, wind-ups, shots, roars) and what makes the crowd (CROWD).
   // A FRONT sound is never dropped, and the CROWD steps back for as long as it takes to hear it.
-  const FRONT = /^(hurt|heart|perfect|block|growl|charge|rush|atk_|roar|eshot|mcast|mswing|mblade|mclub|mclaw|mlash|hookthrow|mbeam|roll_|sting_)/, CROWD = /^(shoot|slash|stab|shing|whirl|glass$|chime|bolt_glass|swing|hit_|crit|kill|splat|pop|clatter|ash|burn|break|ember$|nail$|arc$|lash$|thunk|gold|pickup$|die_|pain|shot_|cut_|cast_|land_(enl|void|psy|dread|rad|div|dem)|storm|thurible|step_|drop$|slinghum|slingthrow|bone(click|hit)|stake|light(up|shot)|lead|skullthump|sealsnap)/;
-  const YIELD = { hurt: [0.3, 0.32], roar: [0.45, 0.7], growl: [0.5, 0.4], sting_warden: [0.4, 1.2], heart: [0.75, 0.12] }; // how far the crowd steps back, and for how long
+  const FRONT = /^(hurt|heart|perfect|block|growl|charge|rush|atk_|roar|eshot|mcast|mswing|mblade|mclub|mclaw|mlash|hookthrow|mbeam|roll_|wind_|wcast_|wblow|sting_)/, CROWD = /^(shoot|slash|stab|shing|whirl|glass$|chime|bolt_glass|swing|hit_|crit|kill|splat|pop|clatter|ash|burn|break|ember$|nail$|arc$|lash$|thunk|gold|pickup$|die_|pain|shot_|cut_|cast_|land_(enl|void|psy|dread|rad|div|dem)|storm|thurible|step_|drop$|slinghum|slingthrow|bone(click|hit)|stake|light(up|shot)|lead|skullthump|sealsnap)/;
+  const YIELD = { hurt: [0.3, 0.32], roar: [0.45, 0.7], growl: [0.5, 0.4], sting_warden: [0.4, 1.2], heart: [0.75, 0.12], wblow: [0.55, 0.3] }; // how far the crowd steps back, and for how long
   const yieldTo = (to, secs) => { const now = A.ctx.currentTime; if (now < (A.yieldEnd || 0) - 0.05 && to >= A.yieldK) return; A.yieldEnd = now + secs; A.yieldK = to; for (const n of [A.crowdBus, A.crowdVoice, A.crowdWet]) { const g = n.gain; g.cancelScheduledValues(now); g.setTargetAtTime(to, now, 0.012); g.setTargetAtTime(1, now + secs, 0.12); } };
   // Play an effect. Repeats of one sound are spaced at least `gap` seconds. `x`, `y`: where it is in the world.
   A.play = (name0, { vol = 1, rate = 1, gap = 0.045, vary, bus, x, y, pan = 0, wet = 1, take, warn } = {}) => {
@@ -1089,7 +1095,7 @@ const AUDIO = (() => {
     out.connect(crowd ? V ? A.crowdVoice : A.crowdBus : V ? A.voiceBus : A.sfxBus);
     const wet = S.r * o.wet * (1 + o.far / 160); if (wet > 0.03) { const w = c.createGain(); w.gain.value = Math.min(1.6, wet); out.connect(w); w.connect(crowd ? A.crowdWet : V ? A.voiceWet : A.sfxWet); }
     src.start(now, e.at); const end = now + (e.b.duration - e.at) / o.rate; A.live.push({ src, g, k: K, v, end, crowd });
-    if (front && o.vol > 0.25) { const Y = YIELD[name] || (name.startsWith('roar') ? YIELD.roar : null); if (Y) yieldTo(...Y); else if (/^(atk_|eshot)/.test(name) && (o.warn || now - (A.lastWarn || 0) > 0.9)) { A.lastWarn = now; yieldTo(o.warn ? 0.5 : 0.62, o.warn ? 0.36 : 0.24); } }
+    if (front && o.vol > 0.25) { const Y = YIELD[name] || (name.startsWith('roar') ? YIELD.roar : name.startsWith('wind_') ? YIELD.growl : null); if (Y) yieldTo(...Y); else if (/^(atk_|eshot)/.test(name) && (o.warn || now - (A.lastWarn || 0) > 0.9)) { A.lastWarn = now; yieldTo(o.warn ? 0.5 : 0.62, o.warn ? 0.36 : 0.24); } }
     if (S.k > 2 && o.vol > 0.3) dip(0.5, Math.min(1.6, end - now)); else if (name === 'hurt') dip(0.8, 0.25);
     if (A.played) A.played.push({ name, t: now, v, vol: o.vol, front, crowd, y: now < (A.yieldEnd || 0) ? A.yieldK : 1, yEnd: A.yieldEnd || 0, pan: +o.pan.toFixed(2), far: Math.round(o.far), wet: +wet.toFixed(2) });
   };
@@ -14728,7 +14734,7 @@ function updateEnemy(e, dt) {
         if (a.type === 'lunge' && d.tier === 'common') { const w = LEAP_GAP * (1 - leadK()); if (w > 0) { if (game.time < (room.leapT || 0)) continue; room.leapT = game.time + w; } } // round 260: the leaps of a pack take turns on the first Stations
         if (a.big) { if ((e.bigT || 0) > game.time) continue; e.bigT = game.time + a.big; } // round 200: marks that cover the room take turns
         e.state = 'windup'; e.t = 0; e.atk = a; e.cds[i] = a.cd * rand(0.85, 1.2); if (a.open) e.openA = openWay(e.x, e.y);
-        e.ang = Math.atan2(player.y - e.y, player.x - e.x); e.tx = player.x; e.ty = player.y; e.face = dx < 0 ? -1 : 1; e.hitDone = false; if (a.windup >= 0.3) { if (e.boss) { if (a.windup > 0.45) sfxAt('growl', e.x, e.y, { gap: 2.2, vol: 1.1, rate: 0.72 }); } else cryOut(e, 'atk'); }
+        e.ang = Math.atan2(player.y - e.y, player.x - e.x); e.tx = player.x; e.ty = player.y; e.face = dx < 0 ? -1 : 1; e.hitDone = false; if (a.windup >= 0.3) { if (e.boss) { { const own = AUDIO.has(`wind_${e.type}`); if (a.windup > 0.45 || own) sfxAt(own ? `wind_${e.type}` : 'growl', e.x, e.y, own ? { gap: a.windup > 0.75 ? 1.2 : 2.6, vol: a.windup > 0.75 ? 1.1 : 0.85, warn: true } : { gap: 2.2, vol: 1.1, rate: 0.72 }); } } else cryOut(e, 'atk'); }
         break;
       }
       break;
@@ -14839,6 +14845,7 @@ function performAttack(e) {
     else if (a.type === 'beam' || a.type === 'pull') sfxAt(a.type === 'beam' ? 'mbeam' : 'hookthrow', e.x, e.y, { vol: Math.max(0.9, vol), rate: 0.94 + Math.random() * 0.12, gap: 0.12 });
     else if (a.type === 'shockwave' || a.type === 'peal') sfxAt('mslam', e.x, e.y, { vol, rate: 0.9, gap: 0.1 }); // the ring has its own sound as it runs (updateHazards)
     else if (a.type === 'burrow') sfxAt('dig', e.x, e.y, { vol: 1.2, rate: 0.8, gap: 0.1 });
+    else if (e.boss && !['blink', 'explode'].includes(a.type) && AUDIO.has(`wcast_${e.type}`)) sfxAt(`wcast_${e.type}`, e.x, e.y, { vol: ['shot', 'spread', 'ring', 'spiral', 'volley', 'sweep'].includes(a.type) ? 0.7 : 1.1, rate: 0.97 + Math.random() * 0.06, gap: 0.15 }); // round 270: each Warden has its own
     else if (!['shot', 'spread', 'ring', 'spiral', 'volley', 'sweep', 'blink', 'explode'].includes(a.type)) sfxAt(a.shot === 'bee' ? 'bees' : 'mcast', e.x, e.y, { vol, rate: sz * (0.95 + Math.random() * 0.1), gap: 0.15 }); }
   switch (a.type) {
     case 'swipe': {
@@ -15188,7 +15195,7 @@ function updateHazards(dt) {
         if (open && h.root) player.rootT = h.root;
         if (h.pool) addPool(h.x, h.y, h.r * 0.9, h.poolLife || 4, h.poolDps || 10, h.pool, h.src, h.poolRate);
         const big = h.r > 20;
-        sfxAt('mslam', h.x, h.y, { vol: big ? 0.75 : 0.4, rate: big ? 0.85 : 1.15, gap: 0.1 }); sfxAt(LAND_OF[hzMat(h)] || 'land_blood', h.x, h.y, { vol: big ? 1.1 : 0.75, rate: big ? 0.9 : 1.1, gap: 0.06 });
+        if (big && h.src && h.src.boss && h.dmg) sfxAt('wblow', h.x, h.y, { vol: Math.min(1.1, 0.55 + h.r / 90), rate: 1.1 - Math.min(0.3, h.r / 260), gap: 0.3 }); /* round 270: the weight under a Warden's blow, once for all that land together */ sfxAt('mslam', h.x, h.y, { vol: big ? 0.75 : 0.4, rate: big ? 0.85 : 1.15, gap: 0.1 }); sfxAt(LAND_OF[hzMat(h)] || 'land_blood', h.x, h.y, { vol: big ? 1.1 : 0.75, rate: big ? 0.9 : 1.1, gap: 0.06 });
         hzLand(h, big); if (h.land) h.land();
         if (h.style === 'bell') rings.push({ x: h.x, y: h.y, t: 0, max: 0.3, r: h.r, color: '255,209,85', flat: true });
         game.shake = Math.max(game.shake, big ? 2.5 : 1.5);
@@ -23614,33 +23621,33 @@ function inkPaint(g, R, x0, y0, x1, y1, k, ox, oy) {
 // One picture a kind: the left half of nine rows, its last sign on the middle line. a: the colour, b: lit, d: deep, k: ink.
 const MAP_ICON = {
   portal: ['....b', '...ab', '..abk', '..abk', '..akk', '..abk', '..abk', '...ab', '....a'],   // a pane of light
-  seam: ['....k', 'aa..k', '..aak', '....a', 'aa..k', '..aak', '....a', 'aa..k', '..aak'],   // a cut and its stitches
+  seam: ['...ak', 'bbbbb', '...ak', '...ak', 'bbbbb', '...ak', '...ak', 'bbbbb', '...ak'],   // a cut and its stitches
   year: ['..aaa', '.abbk', 'abbbk', 'abbbk', 'akkkk', 'dbbbk', 'dbbbk', '.dbbk', '..ddd'],   // a wheel in four parts
   rare: ['....a', '...aa', '...ab', 'aaaab', '.abbb', '..abb', '..abb', '.abba', '.aa..'],   // a star
-  odo: ['..bbb', '.b...', '.a...', '.a.aa', '.a.a.', '.a.a.', '.d.d.', '..ddd', '.....'],   // two links of a chain
-  merrin: ['....b', '....b', '...bb', '...bb', '....b', '...aa', '...aa', '...aa', '..ddd'],   // a candle
-  tamsin: ['...aa', '....k', '....k', '....k', '..bbb', '..baa', '..aaa', '..aaa', '...dd'],   // a spade
+  odo: ['..aaa', '..a..', '..a..', '..aaa', '....b', '..aaa', '..a..', '..a..', '..ddd'],   // two links of a chain
+  merrin: ['....b', '...bb', '....b', '.....', '...ab', '...ab', '...ab', '..aab', '.dddd'],   // a candle
+  tamsin: ['.aaaa', '....a', '....a', '....a', '.bbbb', '.baaa', '.baaa', '..baa', '...dd'],   // a spade
   warden: ['....b', 'a...a', 'aa.ab', 'aaaab', 'aakaa', 'aaaaa', 'dkdkd', 'ddddd', '.....'],   // a crown with a nail's point in the middle
   bell: ['....a', '...ab', '..aab', '..aab', '..aab', '.aaab', 'aaaaa', 'ddddd', '....k'],
   gem: ['....b', '....b', '...ab', '..aab', 'bbbbb', '..daa', '...da', '....d', '....d'],      // a Hallowed piece on the floor
-  shrine: ['....b', '....a', '..aab', '....a', '....a', '...aa', '..kkk', '..ddd', '.dddd'],   // a cross on a step
+  shrine: ['....b', '....b', '.aaab', '....b', '....b', '....a', '....a', '..ddd', '.dddd'],   // a cross on a step
   treasury: ['.....', '.aaaa', 'abbbb', 'abbbb', 'kkkkk', 'aaaak', 'aaaab', 'ddddd', 'ddddd'],
-  start: ['..bbb', '.baaa', 'baakk', 'baakk', 'aakkk', 'aakkk', 'aakkk', 'ddkkk', 'ddddd'],    // an arch: the Waystone, the camp
-  mark: ['....b', '...ab', '...ab', '..aab', '..aab', '..aab', '.aaaa', '.dddd', 'ddddd'],     // a standing stone
-  lost: ['....b', '...bk', '...bk', '..bkk', '..bkk', '..bkk', '.bkkk', '.bkkk', 'bbbbb'],     // a landmark still to find: its outline only
+  start: ['....b', '...ab', '..aab', '.aaab', 'aaaab', '...ab', '...ab', '...ab', '..ddd'],    // round 270: an arrow up from a step: the way out (the Waystone, the camp)
+  mark: ['....b', '...ab', '..aab', '..aab', '..aab', '..aab', '..aaa', '.dddd', 'ddddd'],     // a standing stone
+  lost: ['....b', '...b.', '.....', '..b..', '..b..', '.....', '..b..', '.....', 'bb.bb'],     // a landmark still to find: its outline only
   door: ['...bb', '..aaa', '.aakk', '.akkk', '.akkk', '.akkk', '.akkk', '.dkkk', 'ddddd'],
   trade: ['....b', '....a', '...ab', '..aab', '..abb', '.aaba', '.aaaa', '.daaa', '..ddd'],     // a drop of blood
   captive: ['..aaa', '.abbb', '.b...', '.a...', 'aaaaa', 'abbbk', 'aaakk', 'daaak', 'ddddd'],  // a shackle
   bang: ['..aaa', '..abb', '..abb', '..aab', '...ab', '...aa', '.....', '...ab', '...dd'],      // somebody a quest is about
-  letter: ['aaaaa', 'babbb', 'bbabb', 'bbbaa', 'bbbba', 'bbbbk', 'bbbbk', 'ddddd', '.....'],   // the chapter's message
+  letter: ['.....', 'bbbbb', 'bkbbb', 'bbkbb', 'bbbkb', 'bbbbk', 'bbbbb', 'ddddd', '.....'],   // the chapter's message
   walk: ['....b', '...ab', '....k', '..aaa', '..abb', '..abb', '..abb', '..aaa', '...dd'],     // a lamp on a pole: the procession
-  r_hood: ['..aaa', '.....', '..aaa', '.aaab', '.aakk', '.aakb', '.aakk', '.daaa', '..ddd'],   // round 217: a hood under a halo: another Saint; the three things to do about them
+  r_hood: ['..bbb', '.....', '...aa', '..aab', '.aakk', '.aakk', '.aakk', '.aaak', '.dddd'],   // round 217: a hood under a halo: another Saint; the three things to do about them
   r_with: ['..bbb', '.....', '.b...', '.bb..', '.a...', 'aaa..', 'aab..', 'aab..', 'dddd.'], r_sack: ['..a.a', '..aab', '...kk', '..aaa', '.aabb', 'aabbb', 'aabbb', 'daaaa', '.dddd'], r_duel: ['b....', 'ab...', '.ab..', '..ab.', '...ab', '..aa.', 'kaa..', '.kd..', 'dd.k.'],
   pet: ['.....', '...a.', '.a.ab', '.aa..', '..b..', '...aa', '..aab', '..aaa', '..d.d'],     // a paw (round 229)
   odd: ['a...b', 'aa..a', 'aba.a', 'abbaa', '.abba', '..aba', '..aab', '.aa.d', '.a...'],     // a moth: a strange place (round 213)
 };
 MAP_ICON.ask = ['..aaaaa..', '.aabbbaa.', '.ab...ba.', '......ba.', '....aba..', '....ab...', '.........', '....ab...', '....dd...']; // round 255: hand a quest in here
-const ICON_COL = { ask: 'holy', portal: 'holy', pet: 'gold', seam: 'violet', lost: 'gold', rare: 'violet', bang: 'gold', warden: 'blood', bell: 'gold', gem: 'gold', shrine: 'holy', treasury: 'gold', start: 'teal', mark: 'stone', door: 'violet', trade: 'rose', captive: 'iron', letter: 'rose', walk: 'ember', odd: 'flame' };
+const ICON_COL = { ask: 'holy', portal: 'holy', pet: 'gold', seam: 'violet', lost: 'gold', rare: 'violet', bang: 'gold', warden: 'blood', bell: 'gold', gem: 'gold', shrine: 'holy', treasury: 'gold', start: 'teal', mark: 'cloth', door: 'violet', trade: 'rose', captive: 'iron', letter: 'rose', walk: 'ember', odd: 'flame' };
 function iconPic(name, ramp) {
   return hudPic(`mi|${name}|${ramp}`, 13, 13, (R) => {
     const G9 = MAP_ICON[name], C = ramp === 'dim' ? { a: '#8a7458', b: '#a28f70', d: '#6b5644', k: '#4b3a3a' } : { a: PAL[ramp + '1h'] || PAL[ramp + '2'], b: PAL[ramp + '0h'], d: PAL[ramp + '3'], k: INK.line }, at = (x, y) => (x < 0 || y < 0 || x > 8 || y > 8 ? '.' : G9[y].length > 5 ? G9[y][x] : G9[y][x < 5 ? x : 8 - x]);
@@ -23710,8 +23717,8 @@ function drawMapMarks(ox, oy, k, mx, my, mw, mh) {
 // A new map mark needs a line in MARK_TELL, a new kind of drop one in DROP_TELL, a new curse one in GUIDE (c_<id>) with its picture.
 const GUIDE_ICON = { // nine rows, the left half, as MAP_ICON
   graft: ['..a.a', 'a.a.a', 'a.a.a', 'aaaaa', '.aabb', '..abb', '..aaa', '..ddd', '...dd'],
-  toll: ['....a', '..aab', '.aaab', '.aabb', '.aaab', '.aaab', 'aaaab', 'ddddd', '....a'], zeal: ['....a', '...ab', '...ab', '...bb', '....k', '..aab', '..aab', '..aab', '.dddd'], streak: ['.b..a', 'ab.ab', 'aa.ab', 'aaaab', '.aaab', '.aaaa', '..aaa', '..ddd', '...dd'], sleep: ['.aaaa', 'abbbk', 'abbk.', 'abk..', 'ab...', 'abb..', 'aabbb', 'daaaa', '.dddd'], still: ['..aaa', '..abb', '..akk', '.aaab', 'aaabb', 'aaabb', '.aabb', '.aabb', 'ddddd'], orb: ['.....', '..aaa', '.abba', 'abbaa', 'abaaa', 'aaaaa', '.aaad', '..ddd', '.....'], omen: ['....a', '...a.', '..a..', '.a..b', 'a..bb', '.a..b', '..a..', '...a.', '....a'], curse: ['a...a', '.a..a', '..aab', '..abk', 'aabkk', '..abk', '..aab', '.a..a', 'a...a'], key: ['...aa', '..a.k', '..a..', '...aa', '....b', '....b', '...ab', '....b', '...ab'], tear: ['....b', '....b', '...ab', '...ab', '..aab', '..abb', '..aba', '..aaa', '...dd'], stone: ['....b', '...ab', '..aab', '..abb', '.aaba', '.abaa', '..aaa', '..daa', '...dd'], page: ['aaaaa', 'abbbb', 'abkkk', 'abbbb', 'abkkk', 'abbbb', 'abkkk', 'abbbb', 'ddddd'], jar: ['..aaa', '..kkk', '...aa', '..abb', '.abba', '.abaa', '.aaaa', '.aaad', '..ddd'], glass: ['....b', '..a.b', '..aab', 'a.abb', 'aaabk', '.aabk', '..abk', '...ab', '....b'], coin: ['..aaa', '.abbb', 'abbkk', 'abkbk', 'abbbk', 'abkbk', 'abbkk', '.abbb', '..ddd'],
-  hale: ['.aa..', 'abba.', 'abbba', 'aabbb', '.aabb', '..aab', '...aa', '....a', '.....'], swift: ['....a', '...ab', '..ab.', '.ab.a', 'ab.ab', '..ab.', '.ab..', 'ab...', '.....'], horde: ['....a', '...ab', '...aa', '.a..k', 'ab.a.', 'aa.ab', '.k.aa', '....k', '.....'], smoldering: ['....a', '...ab', '...ab', '..abb', '.aabb', '.abbk', '.abkk', '.aabk', '..aaa'], defiled: ['....a', '....a', '...ab', '..aab', '..aaa', '...aa', '.....', '.aaaa', 'ddddd'], hoarfrost: ['....b', '.a.ab', '..a.b', '...ab', 'bbabb', '...ab', '..a.b', '.a.ab', '....b'], venomous: ['....a', '...aa', '....a', '.a..a', 'aabab', '.a..a', '....a', '...aa', '....a'], mortar: ['....b', '...b.', '....a', '..aaa', '.aaba', '.abba', '.aaaa', '..aad', '...dd'], tolling: ['....a', '..aab', '..aab', '..aab', '.aaab', 'ddddd', '....k', 'a...a', '.aaa.'], shackling: ['.....', '.aaa.', 'a...a', 'a...b', 'a...a', '.aaab', '.d..a', '..ddd', '.....'], beckoning: ['....a', '....a', '....b', '....b', '.a..b', '.aa.b', '..aab', '...aa', '.....'], blinking: ['a.a.a', '.....', 'a..ab', '..abb', 'a.abb', '..abb', 'a..ab', '.....', 'a.a.a'], warded: ['aaaaa', 'abbbb', 'abbbk', 'abbbk', 'abkkk', 'aabbk', '.aabk', '..aab', '...dd'], vengeful: ['....b', '....b', '....b', '....b', '....b', '.aaaa', '....k', '....k', '....d'], mirrored: ['.aa..', 'abba.', 'abba.', '.aa.k', '.aa.k', 'abba.', 'abba.', 'abba.', 'd..d.'], smiting: ['.....', '.aaaa', 'aabbb', 'aabbb', '.aaaa', '....k', '....k', '....k', '....d'], walling: ['aaa.a', 'bbb.b', '.....', 'a.aaa', 'b.bbb', '.....', 'aaa.a', 'bbb.b', 'ddd.d'], chained: ['.aaa.', 'a...a', 'a...a', '.aaa.', '....b', '....b', '.aaa.', 'a...a', '.aaa.'], penitent: ['a...a', 'ba..a', '.ba.a', '..baa', 'aaaaa', '..daa', '.d..a', 'd...a', '....d'], blighted: ['..aaa', '.abba', 'abkba', 'abbaa', '.aaab', '..aaa', '.a..a', '....d', '.d..a'], sentencing: ['..aaa', '.a..a', 'a...a', 'a...b', 'aaabb', 'a...b', 'a...a', '.a..a', '..aaa'], hawkeyed: ['....b', '...ab', '..aab', '....k', '....k', '....k', '...ak', '..a.k', '.a..k'],
+  toll: ['....a', '..aab', '.aaab', '.aabb', '.aaab', '.aaab', 'aaaab', 'ddddd', '....a'], zeal: ['....a', '...ab', '...ab', '...bb', '....k', '..aab', '..aab', '..aab', '.dddd'], streak: ['.b..a', 'ab.ab', 'aa.ab', 'aaaab', '.aaab', '.aaaa', '..aaa', '..ddd', '...dd'], sleep: ['....a', '.....', '...aa', '...aa', '.....', '..aaa', '..abb', '..abb', '..aaa'], still: ['..aaa', '..abb', '..akk', '.aaab', 'aaabb', 'aaabb', '.aabb', '.aabb', 'ddddd'], orb: ['.....', '..aaa', '.aabb', 'aabbb', 'aaabb', 'aaaaa', '.aaad', '..ddd', '.....'], omen: ['....b', '...ab', '..aab', '.aabb', 'aabbb', '.aabb', '..aab', '...ab', '....d'], curse: ['a...a', '.a..a', '..aab', '..abk', 'aabkk', '..abk', '..aab', '.a..a', 'a...a'], key: ['...aa', '..a.k', '..a..', '...aa', '....b', '....b', '...ab', '....b', '...ab'], tear: ['....b', '....b', '...ab', '...ab', '..aab', '..abb', '..aba', '..aaa', '...dd'], stone: ['....b', '...ab', '..aab', '..abb', '.aabb', '.aabb', '..aaa', '..daa', '...dd'], page: ['aaaaa', 'abbbb', 'abkkk', 'abbbb', 'abkkk', 'abbbb', 'abkkk', 'abbbb', 'ddddd'], jar: ['..aaa', '..kkk', '...aa', '..abb', '.aabb', '.abbb', '.aaaa', '.aaad', '..ddd'], glass: ['....b', '..a.b', '..aab', 'a.abb', 'aaabk', '.aabk', '..abk', '...ab', '....b'], coin: ['..aaa', '.abbb', 'abbbk', 'abbbk', 'abkkk', 'abbbk', 'abbbk', '.abbb', '..ddd'],
+  hale: ['.aa..', 'abba.', 'abbba', 'aabbb', '.aabb', '..aab', '...aa', '....a', '.....'], swift: ['....a', '...ab', '..ab.', '.ab.a', 'ab.ab', '..ab.', '.ab..', 'ab...', '.....'], horde: ['....a', '...ab', '..aaa', '.....', '..a..', '.aba.', '.aaa.', '.ddd.', '.....'], smoldering: ['....a', '...ab', '...ab', '..abb', '.aabb', '.abbk', '.abkk', '.aabk', '..aaa'], defiled: ['....a', '....a', '...ab', '..aab', '..aaa', '...aa', '.....', '.aaaa', 'ddddd'], hoarfrost: ['....b', '.a.ab', '..a.b', '...ab', 'bbabb', '...ab', '..a.b', '.a.ab', '....b'], venomous: ['....a', '...aa', '....a', '.a..a', 'aabab', '.a..a', '....a', '...aa', '....a'], mortar: ['....b', '...b.', '....a', '..aaa', '.aabb', '.aabb', '.aaaa', '..aad', '...dd'], tolling: ['....a', '..aab', '..aab', '..aab', '.aaab', 'ddddd', '....k', 'a...a', '.aaa.'], shackling: ['..aaa', '..a..', '..a..', '..aaa', '....b', '..aaa', '..a..', '..a..', '..ddd'], beckoning: ['....a', '....a', '....b', '....b', '.a..b', '.aa.b', '..aab', '...aa', '.....'], blinking: ['a.a.a', '.....', 'a..ab', '..abb', 'a.abb', '..abb', 'a..ab', '.....', 'a.a.a'], warded: ['aaaaa', 'abbbb', 'abbbk', 'abbbk', 'abkkk', 'aabbk', '.aabk', '..aab', '...dd'], vengeful: ['....b', '....b', '....b', '....b', '....b', '.aaaa', '....k', '....k', '....d'], mirrored: ['.aa..', 'abba.', 'abba.', '.aa.k', '.aa.k', 'abba.', 'abba.', 'abba.', 'd..d.'], smiting: ['.....', '.aaaa', 'aabbb', 'aabbb', '.aaaa', '....k', '....k', '....k', '....d'], walling: ['aaa.a', 'bbb.b', '.....', 'a.aaa', 'b.bbb', '.....', 'aaa.a', 'bbb.b', 'ddd.d'], chained: ['.aaa.', 'a...a', 'a...a', '.aaa.', '....b', '....b', '.aaa.', 'a...a', '.aaa.'], penitent: ['a...a', 'ba..a', '.ba.a', '..baa', 'aaaaa', '..daa', '.d..a', 'd...a', '....d'], blighted: ['...a.', '.....', '.a..a', '....b', '..a..', '.....', '.aaaa', 'aabbb', '.dddd'], sentencing: ['..aaa', '...aa', '....a', 'a....', 'aab..', 'a....', '....a', '...aa', '..aaa'], hawkeyed: ['....b', '...ab', '..aab', '....k', '....k', '....k', '...ak', '..a.k', '.a..k'],
 };
 Object.assign(MAP_ICON, Object.fromEntries(Object.entries(GUIDE_ICON).map(([k, v]) => [`g_${k}`, v])));
 // id: [name, text, icon, ramp, chapter of the guide]

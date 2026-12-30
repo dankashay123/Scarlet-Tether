@@ -44,7 +44,7 @@ def main():
     index, packs = {'packs': {}, 'snd': {}}, ('core', 'near', 'far', 'skin', 'smith', 'sling')
     if '--swap' in sys.argv:
         index = json.load(open(os.path.join(OUT, 'sounds.json'))); was = {p: open(os.path.join(OUT, p + '.pack'), 'rb').read() for p in packs}
-        for n in names: index['snd'].setdefault(n, {'p': 'near', 't': []})  # round 268: a sound the packs do not hold yet goes into near.pack
+        for n in names: index['snd'].setdefault(n, {'p': {True: 'far', False: 'near'}.get(BOOK[n]['far'], BOOK[n]['far']), 't': []})  # round 268: a sound the packs do not hold yet goes into near.pack (round 270: or far.pack, as its recipe says)
         for pack in {index['snd'][n]['p'] for n in names}:
             blob = bytearray()
             for n, s in index['snd'].items():

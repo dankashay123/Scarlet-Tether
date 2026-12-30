@@ -6,7 +6,7 @@ import { HALF, reactions, rear, PV, blow } from './base.mjs';
 import { worn, rent, crack, bite, since, wardenSheets } from './worn.mjs';
 import { hash as hh } from './build.mjs';
 
-const BARK = mat('shroud', 1, 3, 5, 6, 8), BARKD = mat('shroud', 3, 5, 6, 7, 8), LEAF = mat('crimson', 2, 3, 4, 6, 7), LEAFD = mat('crimson', 4, 5, 6, 7, 8), STRAW = mat('sand', 1, 2, 4, 6, 7), STRAWD = mat('sand', 3, 4, 6, 7, 8), SMOCK = mat('sand', 1, 3, 5, 6, 7), VOID = mat('ink', 2, 1, 1, 0, 0), ROOTM = mat('shroud', 2, 4, 6, 7, 8), WAXC = mat('gold', 3, 5, 6, 7, 8), ROBE = mat('blood', 3, 4, 5, 7, 8), ROBED = mat('blood', 4, 5, 6, 7, 8);
+const BARK = mat('shroud', 1, 3, 5, 6, 8), BARKD = mat('shroud', 3, 5, 6, 7, 8), LEAF = mat('crimson', 2, 3, 4, 6, 7), LEAFD = mat('crimson', 4, 5, 6, 7, 8), STRAW = mat('sand', 1, 2, 4, 6, 7), STRAWD = mat('sand', 3, 4, 6, 7, 8), SMOCK = mat('bone', 2, 3, 5, 6, 7), VOID = mat('ink', 2, 1, 1, 0, 0), ROOTM = mat('shroud', 2, 4, 6, 7, 8), WAXC = mat('gold', 3, 5, 6, 7, 8), ROBE = mat('blood', 3, 4, 5, 7, 8), ROBED = mat('blood', 4, 5, 6, 7, 8);
 // A mass of leaves over a dark ground: L [x, y, r]. Lit at the upper left. sw sways the whole of it.
 function leafy(F, L, seed, o = {}) {
   const xs = L.map((q) => q[0]), ys = L.map((q) => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), W = Math.max(8, Math.max(...xs) - x0), H = Math.max(8, Math.max(...ys) - y0);
@@ -61,7 +61,7 @@ function windfall(t = 0, atk = -1) {
 // =============================================================== redwasp ===
 // A wasp as long as a forearm, its wings two pairs of red leaves.
 function redwasp(t = 0, atk = -1) {
-  const F = new Fig(66, 60), cx = 33, gy = 54, [w, k] = f01(atk), fl = PV(w, k, 0.4, -0.5, (Math.floor(t * 2) % 2 ? 0.55 : -0.35)), X = PV(w, k, -4, 5, 0), y = PV(w, k, -4, 3, sin(t * PI / 2) * 1.6), bx = cx + X, by = 27 + y, DK = mat('shroud', 2, 4, 6, 7, 8), Y = mat('gold', 2, 3, 5, 6, 7);
+  const F = new Fig(66, 60), cx = 33, gy = 54, [w, k] = f01(atk), fl = PV(w, k, 0.4, -0.5, (Math.floor(t * 2) % 2 ? 0.55 : -0.35)), X = PV(w, k, -4, 5, 0), y = PV(w, k, -4, 3, sin(t * PI / 2) * 1.6), bx = cx + X, by = 27 + y, DK = mat('shroud', 2, 4, 6, 7, 8), Y = mat('gold', 0, 1, 3, 5, 7);
   const lw = (r, a, l, sf) => { const n = [-sin(a), cos(a)], e = [r[0] + cos(a) * l, r[1] + sin(a) * l], q = (u, v) => [r[0] + cos(a) * l * u + n[0] * v, r[1] + sin(a) * l * u + n[1] * v], id = F.piece(poly([r, q(0.3, -4.4), q(0.62, -5), e, q(0.66, 3.6), q(0.3, 3.4)], { smooth: true }), LEAF, { shift: sf, bev: 2 }); F.line([r, q(0.5, -0.6), e], 'crimson7', id); for (const u of [0.35, 0.6]) { F.line([q(u, 0), q(u + 0.14, -3.4)], 'crimson7', id); F.line([q(u, 0), q(u + 0.14, 2.8)], 'crimson7', id); } };
   lw([bx + 1, by - 3], -1.9 + fl * 0.7, 20, 1); lw([bx - 2, by - 2], -2.6 + fl * 0.6, 15, 1);
   // abdomen: banded, curled forward to sting

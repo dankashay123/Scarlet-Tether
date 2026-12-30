@@ -43,7 +43,7 @@ function posts(F, broken, t = 0) { // two stone posts, an iron ring on each
 function one(id, t = 0, atk = -1, bound = false, grown = false) {
   const w = atk === 0 || atk === 1, k = atk === 2;
   const Q = WHO[id], F = new Fig(W, H).soft(), G = bound ? { B: [0, 0, 1, 1][t], s: 0, lean: 1 } : gait(t, PV(w, k, 0, 1, -1), id === 'odo' ? 4.6 : 5.2, 2.4, 5.6), y = G.B + (atk === 1 ? 1 : 0), legs = bound ? 11 : 23, hip = G0 - legs + y, sh = hip - 17 + (id === 'odo' ? -1 : 0), bx = CX + (G.lean + (atk === 1 ? -0.6 : 0)) * 0.9 + (bound ? 1 : 0), s = G.s, hx = bx + (bound ? 3.4 : 2.4), hy = sh - 10.6 + (bound ? 2.4 : 0), cx = CX;
-  if (bound) posts(F, false);
+  if (bound) posts(F, false); else LOAD[id](F, bx, sh, hip, s, t, grown);
   // Round 235: what hangs behind them: a torn cloak, and once their story is told a whole one with a band along its hem
   { const K = CLOAK[id], w = Q.w, y = bound ? G0 - 5 : grown ? G0 - 8 : G0 - 15, x = cx - w - 6 - s * 1.4 - (atk === 2 ? 5 : 0), j = grown ? 0.6 : 2.6, M = grown ? K.whole : K.torn, id2 = F.piece(poly([[bx + 4, sh], [bx - w + 1, sh - 1], [bx - w - 2.6, sh + 5], [x + 1, sh + 17], [x - 2, y - 3], [x - 1, y + 1], [x + 2, y - j], [x + 5, y + 1.4], [x + 8, y - j * 1.2], [x + 11, y + 1], [cx + 5, y - j]]), M, { bev: 3 });
     F.fold([[bx - w, sh + 4], [x + 3, sh + 18], [x + 2, y - 1]], 1, id2); F.fold([[bx - w + 3, sh + 8], [x + 7, y - 8], [x + 6.4, y]], 1, id2); if (grown) F.line([[x - 1, y - 2], [x + 5, y - 1], [x + 11, y - 1.6]], K.band, id2); }
@@ -82,6 +82,25 @@ function handbell(F, x, y, a, q) {
   const c = cos(a), n = sin(a), P = (u, v) => [x + (u * c - v * n) * q, y + (u * n + v * c) * q];
   F.piece(poly([P(-1.6, 0), P(1.6, 0), P(3.4, 2.4), P(4, 6.4), P(6, 9.4), P(-6, 9.4), P(-4, 6.4), P(-3.4, 2.4)], { smooth: true }), C.bronze, { bev: 3 }); F.line([P(-4.4, 7), P(4.4, 7)], 'gold1'); F.piece(ell(P(0, 10.4), 1.5 * q, 1.3 * q), irons, { cast: 0 });
 }
+// Round 270: what each carries on the back, so that they are told apart by their outline: Odo the half of the stocks that never came off (once
+// told: the wheel of the bell), Merrin a sheaf of long tapers, Tamsin markers for the graves still to come and the rope that lets a coffin down.
+const grain = (p, w) => (x, y) => (Math.abs((x * 0.35 + y) % p) < w ? 1 : 0);
+const LOAD = {
+  odo(F, x, y, hip, s, t, g) {
+    if (g) { const c = [x - 5, y + 3 + s * 0.3], R = 15.4, a0 = s * 0.12; for (let k = 0; k < 6; k++) { const a = a0 + k * Math.PI / 3 + 0.3; F.piece(chain([[c[0], c[1], 1.1], [c[0] + cos(a) * R, c[1] + sin(a) * R, 1.1]]), C.wood, { cast: 0 }); } F.piece(ring(c, R + 1.4, R + 1.4, 2.6, 0), C.wood, { bev: 1.6 }); for (let k = 0; k < 6; k++) { const a = a0 + k * Math.PI / 3 + 0.8; F.dot(c[0] + cos(a) * (R + 0.2), c[1] + sin(a) * (R + 0.2), 'iron2'); } F.piece(chain([[c[0] - R, c[1] + 2, 0.8], [c[0] - R - 1.4 - s, c[1] + 12, 0.8], [c[0] - R + 0.6 - s * 2, c[1] + 21, 0.7]]), C.rope, { cast: 0 }); return; }
+    const B = F.piece(poly([[x - 17, y - 9], [x - 7, y - 12], [x - 6, y - 6], [x - 1, y - 2], [x + 1, y + 6], [x - 13, y + 10], [x - 15.4, y + 4], [x - 18.4, y + 1]], { r: 0.6 }), C.wood, { bev: 2, tex: grain(4, 0.8) });
+    for (const [a, b, c, d] of [[-17.6, -4, -7, -7.4], [-15, 5.6, -3, 2]]) F.piece(chain([[x + a, y + b, 1.2], [x + c, y + d, 1.2]]), rustI, { cast: 0 }); F.dot(x - 15.6, y - 4.6, 'iron1', B); F.piece(chain([[x - 16.6, y - 9, 1], [x - 18.6, y - 13, 0.7]]), C.wood, { cast: 0 });
+    links(F, sag([x - 16, y + 2], [x - 19 - s, y + 14], 0, 4), irons, 1.3);
+  },
+  merrin(F, x, y, hip, s) {
+    for (const [d, h, k] of [[-13.6, 6, 0], [-11.6, 11, 1], [-9.4, 8, 2], [-7.4, 13, 3]]) { F.piece(chain([[x + d + 6.6, y + 15, 1.5], [x + d - s * 0.2, y - h, 1.35]]), k % 2 ? C.wax : C.cream, { cast: 0 }); F.line([[x + d - s * 0.2, y - h - 1.4], [x + d + 0.6 - s * 0.2, y - h - 3.4]], 'ink2'); }
+    for (const v of [1, 9]) F.piece(chain([[x - 14 + v * 0.3, y + v + 1, 1.1], [x - 3, y + v - 1, 1.1]]), C.rope, { cast: 0 });
+  },
+  tamsin(F, x, y, hip, s) {
+    for (const [a, b, h] of [[-9, -14, 15], [-6, -7.4, 19]]) { const tx = x + b, ty = y - h + 5; F.piece(chain([[x + a + 4, y + 13, 1.5], [tx, ty - 5, 1.4]]), C.wood, { tex: grain(5, 0.8) }); F.piece(chain([[tx - 5, ty + 0.4, 1.35], [tx + 4.4, ty - 1.4, 1.35]]), C.wood, { cast: 0.4 }); F.dot(tx - 0.2, ty - 0.6, 'iron1'); }
+    F.piece(ring([x - 9.6, y + 9 + s * 0.4], 6, 7.4, 2.4, 0), C.rope, { bev: 1.6, tex: (u, v) => ((u + v) % 3 < 1 ? 1 : 0) });
+  },
+};
 const CLOAK = {
   odo: { torn: mat('shroud', 2, 3, 5, 6), whole: mat('crimson', 2, 3, 5, 7), band: 'gold2' }, merrin: { torn: mat('slate', 3, 4, 6, 7), whole: mat('cloth', 0, 1, 3, 5), band: 'gold1' }, tamsin: { torn: mat('shroud', 3, 4, 6, 7), whole: mat('moss', 2, 4, 6, 7), band: 'gold3' },
 };

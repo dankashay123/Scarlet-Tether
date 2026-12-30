@@ -41,7 +41,7 @@ function wife(t) {
   const jx = cx + 28, jy = G - 24 + b; jar(F, jx, jy, 4.6, 12, t, 1, true);
   F.limb(() => { F.piece(chain([[cx - 1, sh + 13, 4.6], [cx + 11, sh + 23, 3.6], [jx - 5, jy + 1, 2.2]]), mat('shroud', 3, 4, 6, 7)); F.piece(chain([[jx - 5, jy + 1, 1.4], [jx - 1, jy + 1.6, 1.8]]), C.pale); for (let k = 0; k < 4; k++) F.piece(chain([[jx - 3 + k * 2.2, jy + 1.6, 0.9], [jx - 3.6 + k * 2.4, jy - 3 - (k % 2), 0.7]]), C.pale, { cast: 0 }); });
   // on the lid: a small scale of stones, a leech getting away
-  F.piece(ell([cx + 13, G - 12.4], 3, 1.6), C.char, { cast: 0 }); F.dot(cx + 12, G - 13, 'ember1'); F.dot(cx + 14, G - 12.4, 'ember2'); const q = [0, 0.6, 1.2, 0.6][t]; F.line([[cx + 5 - q, G - 11], [cx + 6.6, G - 12 - q * 0.8], [cx + 8 + q * 0.4, G - 11]], 'ink0'); F.dot(cx + 6.6, G - 13 - q * 0.8, 'blood4');
+  F.piece(ell([cx + 13, G - 12.4], 3, 1.6), C.char, { cast: 0 }); F.line([[cx + 11, G - 12.6], [cx + 15, G - 12.6]], 'ember3'); F.dot(cx + 12, G - 13, 'ember1'); const q = [0, 0.6, 1.2, 0.6][t]; F.line([[cx + 5 - q, G - 11], [cx + 6.6, G - 12 - q * 0.8], [cx + 8 + q * 0.4, G - 11]], 'ink0'); F.dot(cx + 6.6, G - 13 - q * 0.8, 'blood4');
   return F.frame(CX, G);
 }
 function left() { const F = new Fig(W, H); lid(F); F.piece(poly([[CX + 10, G - 11.6], [CX + 9.4, G - 16], [CX + 10, G - 22], [CX + 17, G - 22], [CX + 17.6, G - 16], [CX + 17, G - 11.6]], { smooth: true }), glass, { bev: 2 }); F.piece(poly([[CX + 11.4, G - 18], [CX + 11.4, G - 13], [CX + 15.6, G - 13], [CX + 15.6, G - 18]]), dark, { line: false, cast: 0 }); F.line([[CX + 11, G - 20], [CX + 11, G - 14]], 'slate0'); F.line([[CX + 22, G - 11], [CX + 26, G - 12], [CX + 30, G - 10.6]], 'blood5'); F.dot(CX + 31, G - 10.6, 'blood4'); return F.frame(CX, G); }
