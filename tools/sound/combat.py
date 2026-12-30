@@ -171,6 +171,32 @@ def _(t, r):
     n = int(0.5 * SR); y = swept(noise(r, 0.5, -2), np.exp(curve(200, (0, math.log(400)), (1, math.log(2600)))), 0.5) * curve(n, (0, 0), (0.75, 1), (1, 0))
     return at((0, norm(y)), (0, S(f'c2/{["human_01", "human_05", "human_06", "breath_02", "human_08"][t]}', rate=0.6, dur=0.55, fade=0.25, hi=5000), -7), (0.3, struck('plate', 330 + 40 * t, 0.45, r, soft=0.02), -14))
 
+# --- round 269: a foe's blow by what it holds, and the attacks that had been silent (chains, beams, rings that roll outward) ---
+@snd('mblade', 5, -26, send=0.14, pr=1, vary=0.06)  # iron with an edge
+def _(t, r): return at((0, whoosh(r, 0.26, (420, 3000 + 260 * (t % 3), 700), 0.55, 0.42, 2.6)), (0, S(f'air/swish {1 + t}', rate=0.85, dur=0.32), -6), (0.03, struck('iron', 760 + 90 * t, 0.42, r, soft=0.012), -9), (0.03, S(f'knife/{["big knife - unsheath 1", "big knife - unsheath 2"][t % 2]}', dur=0.22, lo=1500, rate=0.8, fade=0.12), -12))
+@snd('mclub', 5, -25, send=0.12, pr=1, vary=0.06, speak=0.15)  # something long and heavy brought round
+def _(t, r): return at((0, whoosh(r, 0.36, (180, 780 + 70 * t, 240), 1.0, 0.5, 2.0)), (0, S(f'air/swish {1 + t}', rate=0.55, dur=0.5), -4), (0.05, S(f'wm/wood_cracking_02', rate=0.75 + 0.06 * t, dur=0.2), -12), (0.12, thump(150, 60, 0.04, 0.2), -7))
+@snd('mclaw', 6, -26, send=0.08, pr=1, vary=0.08)  # claws, teeth, a beak
+def _(t, r): return at(*[(0.028 * i, whoosh(r, 0.09, (900, 3300 - 300 * i, 1100), 0.6, 0.35, 3), -1 - 1.5 * i) for i in range(3)], (0.05, S(WET[t % 4], pk=True, dur=0.12, rate=1.35), -8), (0.05, S(f'c1/{["grunt_01", "misc_04", "grunt_05", "misc_09", "grunt_02", "misc_02"][t]}', rate=1.25, dur=0.18, hi=4000), -9))
+@snd('mlash', 5, -24, send=0.18, pr=1, vary=0.06)  # cords and small chains
+def _(t, r): return at((0, whoosh(r, 0.2, (400, 3200, 1100), 0.7, 0.8, 2.6), -4), (0.16, hp(noise(r, 0.05), 800) * env(int(0.05 * SR), 0.0005, 0.02), -1), (0.15, S(f'rpg/chain_0{1 + t % 3}', pk=True, dur=0.26, rate=1.05), -5), (0.16, thump(200, 80, 0.015, 0.1), -4))
+@snd('hookthrow', 4, -21, send=0.25, pr=2, vary=0.04)  # a chain runs out and snaps tight
+def _(t, r): return at((0, whoosh(r, 0.3, (300, 1900, 900), 0.8, 0.6, 2), -5), (0, grains(r, [struck('iron', q, 0.05, r) for q in (620, 780, 940, 1180)], 11, 0.26, (0.9, 1.15), (-10, -2), lambda u: u)), (0, S(f'rpg/chain_0{1 + t % 3}', rate=1.15, dur=0.35), -4), (0.28, S(f'ken/plate_light_00{t}', pk=True, dur=0.25), -2), (0.28, struck('iron', 430 + 40 * t, 0.5, r), -5), (0.28, thump(150, 60, 0.03, 0.18), -4))
+@snd('mbeam', 4, -21, send=0.35, pr=2, vary=0.03)  # a line of light burns across the floor
+def _(t, r):
+    f = 330 * semi([0, 1, 3, -2][t]); n = int(0.5 * SR); y = np.sin(PI2 * f * T(0.5)) + 0.7 * np.sin(PI2 * f * 1.503 * T(0.5)) + 0.45 * np.sin(PI2 * f * 2.76 * T(0.5))
+    return at((0, rough(y, r, 46, 0.8) * env(n, 0.006, 0.34), -4), (0, hp(noise(r, 0.5), 1700) * env(n, 0.003, 0.26), -6), (0, whoosh(r, 0.4, (4200, 1500, 500), 0.8, 0.08, 1.3), -3), (0, thump(170, 60, 0.03, 0.2), -4), (0.04, crackle(r, 0.4, 80), -13))
+@snd('roll_stone', 3, -20, send=0.3, pr=2, vary=0.04, speak=0.25)  # the floor lifts in a ring and runs outward
+def _(t, r): return at((0, S(f'ken/mining_00{t}', pk=True, rate=0.7), -2), (0, thump(98, 36, 0.06, 0.6, g=3)), (0, whoosh(r, 1.0, (420, 900, 260), 1.1, 0.12, 1.2), -5), (0, grains(r, [S(f'bfh/bfh1_rock_falling_0{i}', dur=0.18, pk=True) for i in (3, 4, 6, 8)], 26, 1.0, (0.7, 1.3), (-16, -3), lambda u: u ** 0.9)))
+@snd('roll_bone', 3, -20, send=0.25, pr=2, vary=0.04)  # a wave of bones stands up and falls, outward
+def _(t, r): return at((0, thump(110, 42, 0.05, 0.4, g=2.6), -2), (0, grains(r, [struck('bone', q, 0.1, r, det=0.05) for q in (300, 380, 480, 640, 880, 1080)], 34, 0.95, (0.8, 1.25), (-13, -1), lambda u: u ** 0.95)), (0, whoosh(r, 0.9, (500, 1300, 400), 1.0, 0.15, 1.2), -9), (0, S(f'wm/wood_breaking_0{1 + t % 2}', rate=0.75), -5))
+@snd('roll_bell', 4, -19, send=0.5, pr=2, vary=0.01, fade=0.3)  # one stroke, and the air goes out in a ring
+def _(t, r): f = [246.9, 261.6, 220, 233.1][t]; return at((0, struck('bell', f, 1.7, r, det=0.004, soft=0.001)), (0, struck('bell', f / 2, 1.5, r, det=0.004), -4), (0, S(f'ken/bell_heavy_00{t}', dur=0.4, fade=0.2), -8), (0, whoosh(r, 0.9, (1600, 700, 260), 1.0, 0.1, 1.2), -8), (0, thump(120, 46, 0.05, 0.35), -3))
+@snd('roll_fire', 3, -20, send=0.2, pr=2, vary=0.04)  # fire or blood driven outward along the floor
+def _(t, r): return at((0, S(f'rpg/spell_fire_0{[6, 1, 5][t]}', pk=True, rate=0.8, dur=0.9, fade=0.5), 0), (0, whoosh(r, 0.95, (700, 1300, 300), 1.1, 0.12, 1.2), -2), (0.05, crackle(r, 0.8, 80, 900, 7000), -11), (0, thump(110, 40, 0.05, 0.4), -2))
+@snd('mblink', 4, -23, send=0.35, pr=1, vary=0.05)  # drawn in, gone, and there again
+def _(t, r): return at((0, rev(whoosh(r, 0.24, (2600, 900, 400), 0.7, 0.2, 1.8)), -1), (0.22, S(f'c2/breath_02', rate=0.8 + 0.08 * t, dur=0.3, fade=0.2, hi=5000), -8), (0.22, whoosh(r, 0.24, (500, 1700, 700), 0.9, 0.15, 1.4), -3), (0.22, thump(190, 80, 0.03, 0.14), -5))
+
 # ------------------------------------------- what comes down, by what it is made of ---
 @snd('land_blood', 4, -21, send=0.12, pr=2, bal=0.6)
 def _(t, r): return at((0, S(WET[t], pk=True, rate=0.65)), (0, S(f'water/splash_0{[2, 3, 9, 5][t]}', pk=True, dur=0.5, rate=0.7), -4), (0, thump(100, 36, 0.05, 0.4, g=2.6)))

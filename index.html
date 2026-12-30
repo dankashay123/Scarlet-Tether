@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '268';
+const BUILD = '269';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,13 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '269': [
+    'WARDENS FROM STATION IX TO XV HOLD OUT LONGER AGAINST THE STRONGEST BUILDS AND THEIR BLOWS ALWAYS COST SOMETHING.',
+    'THE ANCHORESS WITHOUT A SET HITS WARDENS HARDER.',
+    'FOES SOUND LIKE WHAT THEY HOLD: BLADES, CLUBS, CLAWS AND CORDS. CHAINS, BEAMS AND RINGS ON THE FLOOR ARE NO LONGER SILENT.',
+    'NINE PEOPLE OF VAEL ARE DRAWN ANEW, WITH THE TOOLS OF THEIR WORK.',
+    'ABOUT THIRTY ICONS ARE DRAWN ANEW, FROM WOUNDS AND TALENTS TO THE ARMS OF THE ANCHORESS.',
+  ],
   '268': [
     'WARDENS FROM STATION XVI TO XXX HOLD OUT LONGER AGAINST THE STRONGEST BUILDS, ATTACK MORE OFTEN AND HIT HARDER.',
     'THE FIRST TREE NO LONGER TAKES TWICE AS LONG AS THE OTHER WARDENS.',
@@ -1047,7 +1054,7 @@ const AUDIO = (() => {
   A.isVoice = (name) => /^(die_|cry_|atk_|roar|fall_|growl|pain)/.test(name);
   // Round 227: what a player has to hear through a crowd (FRONT: blows that land on the Saint, wind-ups, shots, roars) and what makes the crowd (CROWD).
   // A FRONT sound is never dropped, and the CROWD steps back for as long as it takes to hear it.
-  const FRONT = /^(hurt|heart|perfect|block|growl|charge|rush|atk_|roar|eshot|mcast|mswing|sting_)/, CROWD = /^(shoot|slash|stab|shing|whirl|glass$|chime|bolt_glass|swing|hit_|crit|kill|splat|pop|clatter|ash|burn|break|ember$|nail$|arc$|lash$|thunk|gold|pickup$|die_|pain|shot_|cut_|cast_|land_(enl|void|psy|dread|rad|div|dem)|storm|thurible|step_|drop$|slinghum|slingthrow|bone(click|hit)|stake|light(up|shot)|lead|skullthump|sealsnap)/;
+  const FRONT = /^(hurt|heart|perfect|block|growl|charge|rush|atk_|roar|eshot|mcast|mswing|mblade|mclub|mclaw|mlash|hookthrow|mbeam|roll_|sting_)/, CROWD = /^(shoot|slash|stab|shing|whirl|glass$|chime|bolt_glass|swing|hit_|crit|kill|splat|pop|clatter|ash|burn|break|ember$|nail$|arc$|lash$|thunk|gold|pickup$|die_|pain|shot_|cut_|cast_|land_(enl|void|psy|dread|rad|div|dem)|storm|thurible|step_|drop$|slinghum|slingthrow|bone(click|hit)|stake|light(up|shot)|lead|skullthump|sealsnap)/;
   const YIELD = { hurt: [0.3, 0.32], roar: [0.45, 0.7], growl: [0.5, 0.4], sting_warden: [0.4, 1.2], heart: [0.75, 0.12] }; // how far the crowd steps back, and for how long
   const yieldTo = (to, secs) => { const now = A.ctx.currentTime; if (now < (A.yieldEnd || 0) - 0.05 && to >= A.yieldK) return; A.yieldEnd = now + secs; A.yieldK = to; for (const n of [A.crowdBus, A.crowdVoice, A.crowdWet]) { const g = n.gain; g.cancelScheduledValues(now); g.setTargetAtTime(to, now, 0.012); g.setTargetAtTime(1, now + secs, 0.12); } };
   // Play an effect. Repeats of one sound are spaced at least `gap` seconds. `x`, `y`: where it is in the world.
@@ -1186,6 +1193,10 @@ const sfxAt = (name, x, y, o = {}) => { if (player) sfx(name, { ...o, x, y }); }
 // Round 205: which sound a thing makes. HIT_OF by the foe's material (GORE_MAT, WARDEN_MAT), LAND_OF by a blow's material (hzMat), SHOT_OF by the kind of shot.
 const HIT_OF = { blood: 'hit_flesh', dust: 'hit_bone', ecto: 'hit_spirit', iron: 'hit_iron', rust: 'hit_iron', gold: 'hit_iron', wax: 'hit_flesh', ash: 'hit_bone' };
 const LAND_OF = { salt: 'land_bone', ink: 'land_blood', blood: 'land_blood', stone: 'land_stone', bell: 'land_iron', bone: 'land_bone', nail: 'land_iron', wax: 'land_wax', frost: 'land_spirit', tide: 'land_water', seam: 'land_spirit', thorn: 'land_bone', venom: 'land_blood', ember: 'land_fire', chain: 'land_iron', beam: 'land_holy', root: 'land_stone' };
+// Round 269: what a foe swings (SWING_OF, by what it holds in its picture; else `mswing`), and how a ring sounds as it runs outward (ROLL_OF, by hzMat).
+const SWING_OF = {}, ROLL_OF = { stone: 'roll_stone', root: 'roll_stone', nail: 'roll_stone', bone: 'roll_bone', salt: 'roll_bone', thorn: 'roll_bone', bell: 'roll_bell', beam: 'roll_bell', seam: 'roll_bell', frost: 'crest', tide: 'crest', ember: 'roll_fire', blood: 'roll_fire', venom: 'roll_fire', wax: 'roll_fire' };
+for (const [snd, ids] of Object.entries({ mblade: ['barrowDead', 'knight', 'thrice', 'gravedigger', 'seraph', 'inquisitor', 'skater', 'seamstress', 'picker', 'fieldhand', 'pruner', 'rv_bera', 'rv_corvin', 'echoVesper', 'echoSmith'], mclaw: ['rat', 'crawler', 'bogHound', 'thirteenth', 'siltWretch', 'naveEel', 'gleaner', 'redwasp', 'cinderMoth', 'choirboy', 'windfall', 'leviathan'], mlash: ['flagellant', 'matron', 'jailer', 'ladyOfNails', 'ashWidow', 'echoPen'],
+  mclub: ['gravewarden', 'golem', 'colossus', 'bargekeeper', 'lastsweep', 'bellwright', 'ossuarch', 'doorkeeper', 'firstTree', 'tiedOne', 'tallyman', 'charnelKing', 'gibbeted', 'dredger', 'eelkeeper', 'abbess', 'mourn_moor', 'mourn_fen', 'mourn_ash', 'mourn_salt', 'mourn_isle', 'mourn_port'] })) for (const id of ids) SWING_OF[id] = snd;
 const SHOT_OF = { bone: 'eshot_bone', wpage: 'eshot_bone', ember: 'eshot_fire', bomb: 'eshot_fire', feather: 'eshot_holy', wax: 'eshot_holy', tear: 'eshot_water', frost: 'eshot_water', spit: 'eshot_water', blood: 'eshot_water', weel: 'eshot_water', ebolt: 'eshot_iron', edagger: 'eshot_iron', eshard: 'eshot_holy', wsickle: 'eshot_iron', coffin: 'eshot_iron', bee: 'eshot_water', rleaf: 'eshot_bone', fruit: 'eshot_fire' };
 const hitSound = (e) => !e.boss && VOICE[e.type] === 'vermin' ? 'hit_vermin' : HIT_OF[e.boss ? WARDEN_MAT[e.type] || 'blood' : GORE_MAT[VOICE[e.type]] || 'blood'] || 'hit_flesh';
 // What the Saint walks on. Regions by their ground, everything else is paved.
@@ -2228,7 +2239,7 @@ function drawRegionMarks(cx, cy) {
   for (const n of room.npcs) { const P = REGION_NPC[n.talk]; if (!P) continue; let ch = null;
     if (q && q.st === 'active' && C.goals.some(([g, m]) => (g === P.goal || (P.ch && P.ch[k] && g === P.ch[k].goal)) && (q.c[g] || 0) < m)) ch = '!';
     for (const [rk, D] of Object.entries(RSIDE)) { if (D.giver !== n.talk) continue; const sq = qOf(`rside_${rk}`); if (sq && sq.st === 'active' && sq.step === 1) ch = '?'; else if (!ch && rsideOffer(rk)) ch = '!'; }
-    if (ch) questMark(n.x - cx - 1, n.y - cy - 62 - (game.interact && game.interact.who === n ? 14 : 0), ch);
+    if (ch) questMark(n.x - cx - 1, n.y - cy - markUp(n) - (game.interact && game.interact.who === n ? 14 : 0), ch);
     if (Math.hypot(n.x - player.x, n.y - player.y) < 90 && !(game.interact && game.interact.who === n)) { const nw = textW(qName(n.talk), 1, true), ny = clearOfHud(n.x - cx, n.y - cy - 60, nw); NAMES_UP.push({ x: n.x - cx - nw / 2 - 3, y: ny - 2, w: nw + 6, h: 13 }); text(qName(n.talk), n.x - cx, ny, PAL.gold1, { align: 'center', small: true }); } }
   for (const it of loreStepSpots()) questMark(Math.round(it.x - cx) - 1, Math.round(it.y - cy) - 40, '!'); // round 185: a step's LOOK spot, read before or not
   if (C && C.region === room.region) for (const q0 of regionGoals()) if (q0.id === `story${k}`) { const d = room.interact.find((it) => it.label === 'ENTER' && it.x === q0.x && it.y === q0.y); if (d) questMark(Math.round(d.x - cx) - 1, Math.round(d.y - cy) - 74, '!'); } // round 255: the way down, once it is next
@@ -4237,12 +4248,14 @@ const wardenFirm = (e) => !wardenPlain(e) || runDeep() > 2 ? 0 : runDeep() > 1 ?
 // and won in half a minute. From XVII on, full at XXX: a blow costs at least `bite` of the health whatever is worn, it rests less (`pace`), and nobody burns it down
 // faster (`least`, `slow`). How long a blow is announced does not change.
 const LATE = { from: 16, bite: [0.07, 0.15], pace: 0.25, least: 0.6, slow: 0.25 };
+// Round 269: the climb to it begins at Station VIII: nobody ends an ordinary Warden there in 13 seconds any more (`climb`: 0 at VIII, 1 at XV), and a blow is felt a little.
+const climbK = (e) => e && e.boss && wardenPlain(e) && !(game.yard || tut.on) ? ramp(7, 14, game.run.diff) : 0;
 const lateK = (e) => e && e.boss && wardenPlain(e) && !(game.yard || tut.on) ? ramp(LATE.from, 29, game.run.diff) : 0;
 function wardenFeels(e, dmg) {
   if (game.yard || tut.on || e.last || !(dmg > 0)) return dmg; if (e.burstK == null) e.burstK = game.run && (game.run.region || game.run.story != null) ? 1 : Math.max(1, (playerSanctity() / stationNeed(game.run ? game.run.diff : 0, runDeep())) ** 2);
   const F0 = wardenFirm(e), H0 = lateK(e), max = e.maxHp * WARDEN.burst * (1 - WARDEN.firm * F0) * (1 - LATE.slow * H0) * Math.pow(e.burstK, 1 - F0 / 2), late = game.run && game.run.story >= 5; /* round 248: in the late chapters what is not used is kept for a second blow, or sets that hit seldom and hard were twice as slow there */ e.feltV = Math.min(max * (late ? 2.2 : 1), (e.feltV ?? max) + (game.time - (e.feltT ?? game.time)) * max); e.feltT = game.time; const d = Math.min(dmg, e.feltV); e.feltV -= d; const got = d + (dmg - d) * (game.run && game.run.story != null ? 0.01 : e.world && !e.hunter ? 0.04 : WARDEN.over + (WARDEN.overFirm - WARDEN.over) * F0); /* round 254: a world boss lasts about ten seconds even against the strongest build */ /* a chapter's Warden is met far stronger than it: it still gets to say its lines */ if (!wardenPlain(e)) return got;
   // Round 257: and whoever is far above the Station (a new Stratum begins below what they wear) still needs about ten seconds.
-  const top = e.maxHp * WARDEN.least * (1 - LATE.least * H0); e.leastV = Math.min(top, (e.leastV ?? top) + (game.time - (e.leastT ?? game.time)) * top); e.leastT = game.time; const g = Math.min(got, e.leastV); e.leastV -= g; return g;
+  const top = e.maxHp * WARDEN.least * (1 - LATE.least * climbK(e)); e.leastV = Math.min(top, (e.leastV ?? top) + (game.time - (e.leastT ?? game.time)) * top); e.leastT = game.time; const g = Math.min(got, e.leastV); e.leastV -= g; return g;
 }
 function lastTake(e, dmg) {
   dmg = wardenFeels(e, dmg);
@@ -13064,6 +13077,8 @@ function storyTurnIn(k) {
   else ensureQuests(); // round 170: the recap card names the next chapter's giver
 }
 // The ! and ? over heads and site markers in Vael (screen coordinates, drawn over the town).
+// Round 269: a mark hangs clear of the head, hat or frame of whoever it is over (measured in the pictures; most people are 54 high).
+const HEAD_UP = { vane: 63, pell: 64, barkeep: 58, crier: 62, plushseller: 59, enchanter: 64, priest: 64, guard: 61, lamplighter: 61, wenna: 57, keeper: 57 }, markUp = (n) => (HEAD_UP[n.talk] || HEAD_UP[n.npc] || HEAD_UP[n.anim] || 54) + 17;
 function questMark(x, y, ch) {
   const b = Math.round(Math.sin(game.real * 4) * 2), X = Math.round(x), Y = Math.round(y + b), O = PAL.outline, F = '#ffd155', D = '#c98a1c';
   const px = (cells, col) => { ctx.fillStyle = col; for (const [a, c] of cells) ctx.fillRect(X + a * 2, Y + c * 2, 2, 2); };
@@ -13157,7 +13172,7 @@ function drawQuestMarks(cx, cy) {
     if (t.door) { questMark(x - 1, t.y - cy - 24, t.ch); continue; }
     if (t.site) { if (game.scene !== 'town') continue; /* round 264: not from inside a house */ questMark(x - 1, room.top * TILE + t.site.dy - SITE_MARK - (t.site.lift || 0) - cy - 30, '!'); continue; }
     const lift = game.interact && (game.interact.who === t.n || (game.scene === 'house' && Math.abs(game.interact.x - t.n.x) < 2)) && game.state === 'play' ? 14 : 0; // round 154: clear of the name label
-    questMark(x - 1, t.n.y - cy - 62 - lift, t.ch);
+    questMark(x - 1, t.n.y - cy - markUp(t.n) - lift, t.ch);
   }
 }
 // A small pin for the town minimap: a gold ! or ? on a dark plate.
@@ -14631,7 +14646,7 @@ function blinkTo(e, x, y) {
   for (let i = 0; i < 10; i++) {
     const tx = x + rand(-10, 10), ty = y + rand(-10, 10);
     if (!solidAt(tx - e.r, ty - e.r) && !solidAt(tx + e.r, ty + e.r) && !solidAt(tx + e.r, ty - e.r) && !solidAt(tx - e.r, ty + e.r) && roomOf(tx, ty)) {
-      playFx('fx', 'smoke', e.x, e.y - 8, 16); e.x = tx; e.y = ty; e.landT = game.time + 0.6; /* round 265: whatever appears beside the Saint is seen before it strikes */ if (e.def && e.def.orbit) e.orbHit = Math.max(e.orbHit || 0, game.time + 0.8); /* round 264: censers never strike in the moment their bearer appears */ playFx('fx', 'smoke', e.x, e.y - 8, 16); return true;
+      sfxAt('mblink', tx, ty, { gap: 0.12, rate: e.boss ? 0.8 : 1 }); playFx('fx', 'smoke', e.x, e.y - 8, 16); e.x = tx; e.y = ty; e.landT = game.time + 0.6; /* round 265: whatever appears beside the Saint is seen before it strikes */ if (e.def && e.def.orbit) e.orbHit = Math.max(e.orbHit || 0, game.time + 0.8); /* round 264: censers never strike in the moment their bearer appears */ playFx('fx', 'smoke', e.x, e.y - 8, 16); return true;
     }
   }
   return false;
@@ -14813,15 +14828,18 @@ function moveEnemy(e, dt, dx, dy, dist) {
   if (!d.fly && dist > 40 && Math.hypot(vx, vy) > 8) { const got = Math.hypot(e.x - ox, e.y - oy), want = Math.hypot(vx, vy) * dt; e.heldT = got < want * 0.45 ? (e.heldT || 0) + dt : Math.max(0, (e.heldT || 0) - dt * 2); if (e.heldT > 0.25) { e.heldT = 0; e.wayT = game.time + 0.8; if (!way) e.turn = -(e.turn || 1); } } // round 210: one that circles turns about at a wall
 }
 
-const shotAt = (e, ang, a) => (sfxAt(SHOT_OF[a.shot] || 'eshot', e.x, e.y, { gap: 0.1, vol: e.boss ? 1.25 : 1, rate: e.boss ? 0.85 : 1 }), shots.push({ x: e.x + Math.cos(ang) * 6, y: e.y - e.hy, vx: Math.cos(ang) * a.speed * SHOT_K, vy: Math.sin(ang) * a.speed * SHOT_K, kind: a.shot, dmg: a.dmg * e.dmgK, life: a.home ? 2.6 : 3, home: a.home, src: e }));
+const shotAt = (e, ang, a) => (sfxAt(SHOT_OF[a.shot] || 'eshot', e.x, e.y, { gap: 0.1, vol: e.boss ? 1.5 : 1.4, rate: e.boss ? 0.85 : 1 }), shots.push({ x: e.x + Math.cos(ang) * 6, y: e.y - e.hy, vx: Math.cos(ang) * a.speed * SHOT_K, vy: Math.sin(ang) * a.speed * SHOT_K, kind: a.shot, dmg: a.dmg * e.dmgK, life: a.home ? 2.6 : 3, home: a.home, src: e }));
 function performAttack(e) {
   const a = e.atk, d = e.def, k = e.dmgK;
   e.state = 'recover'; e.t = 0;
   const ang = e.ang;
   // Round 77: every attack has a sound: a swing for blows, a cast for spells (shots have their own).
   { const sz = e.boss ? 0.62 : e.tier === 'elite' ? 0.78 : 1, vol = e.boss ? 1.2 : e.tier === 'elite' ? 1 : 0.7;
-    if (['swipe', 'cone', 'lunge', 'multidash', 'slam'].includes(a.type)) sfxAt('mswing', e.x, e.y, { vol, rate: sz * (0.92 + Math.random() * 0.16), gap: 0.09 });
-    else if (!['shot', 'spread', 'ring', 'spiral', 'volley', 'sweep', 'burrow'].includes(a.type)) sfxAt(a.shot === 'bee' ? 'bees' : 'mcast', e.x, e.y, { vol, rate: sz * (0.95 + Math.random() * 0.1), gap: 0.15 }); }
+    if (['swipe', 'cone', 'lunge', 'multidash', 'slam'].includes(a.type)) sfxAt(SWING_OF[e.type] || 'mswing', e.x, e.y, { vol, rate: sz ** (SWING_OF[e.type] ? 0.6 : 1) * (0.92 + Math.random() * 0.16), gap: 0.09 });
+    else if (a.type === 'beam' || a.type === 'pull') sfxAt(a.type === 'beam' ? 'mbeam' : 'hookthrow', e.x, e.y, { vol: Math.max(0.9, vol), rate: 0.94 + Math.random() * 0.12, gap: 0.12 });
+    else if (a.type === 'shockwave' || a.type === 'peal') sfxAt('mslam', e.x, e.y, { vol, rate: 0.9, gap: 0.1 }); // the ring has its own sound as it runs (updateHazards)
+    else if (a.type === 'burrow') sfxAt('dig', e.x, e.y, { vol: 1.2, rate: 0.8, gap: 0.1 });
+    else if (!['shot', 'spread', 'ring', 'spiral', 'volley', 'sweep', 'blink', 'explode'].includes(a.type)) sfxAt(a.shot === 'bee' ? 'bees' : 'mcast', e.x, e.y, { vol, rate: sz * (0.95 + Math.random() * 0.1), gap: 0.15 }); }
   switch (a.type) {
     case 'swipe': {
       const hx = e.x + Math.cos(ang) * a.reach * 0.6, hy = e.y + Math.sin(ang) * a.reach * 0.6;
@@ -14861,7 +14879,7 @@ function performAttack(e) {
     case 'summon': {
       const alive = enemies.filter((o) => !o.dead).length;
       for (let i = 0; i < a.n && alive + i < 55; i++) { const m = spawnMonster(a.monster, e.x + rand(-30, 30), e.y + rand(-20, 20), { room: e.room, minion: true }); if (!roomOf(m.x, m.y)) { m.x = e.x; m.y = e.y; } }
-      rings.push({ x: e.x, y: e.y - 10, t: 0, max: 0.5, r: 36, color: '154,106,230' });
+      rings.push({ x: e.x, y: e.y - 10, t: 0, max: 0.5, r: 36, color: '154,106,230' }); sfxAt('dig', e.x, e.y, { vol: 1, rate: 1.1, gap: 0.15 });
       break;
     }
     case 'blink': blinkTo(e, player.x + rand(-50, 50), player.y + rand(-36, 36)); e.state = 'move'; break;
@@ -14909,7 +14927,7 @@ function performAttack(e) {
 function actUpdate(e, dt) {
   const a = e.atk;
   if (a.type === 'lunge' || a.type === 'multidash') {
-    if (e.subWind > 0) { e.subWind -= dt; if (!e.boss || e.subWind > CHAIN_SET) e.ang = Math.atan2(player.y - e.y, player.x - e.x); return; } // round 221: a Warden's next charge is marked too, and set before it comes
+    if (e.subWind > 0) { e.subWind -= dt; if (e.subWind <= 0) sfxAt(SWING_OF[e.type] || 'mswing', e.x, e.y, { vol: e.boss ? 1.2 : 1, rate: e.boss ? 0.8 : 0.95, gap: 0.09 }); if (!e.boss || e.subWind > CHAIN_SET) e.ang = Math.atan2(player.y - e.y, player.x - e.x); return; } // round 221: a Warden's next charge is marked too, and set before it comes
     e.actT -= dt;
     const bumped = moveCircle(e, Math.cos(e.ang) * a.speed * dt, Math.sin(e.ang) * a.speed * dt, walkR(e));
     if (!e.hitDone && Math.hypot(player.x - e.x, player.y - e.y) < e.r + 10) { e.hitDone = true; damagePlayer(e, a.dmg * e.dmgK, [[player.x, player.y]], 'lunge'); }
@@ -15182,7 +15200,7 @@ function updateHazards(dt) {
       if (Math.hypot(px - h.x, (py - h.y) / 0.6) < h.r && h.tick <= 0) { h.tick = h.rate || 0.5; if (player.iframes <= 0 || h.rate < 0.5) poolBite(h); if (h.pool === 'frost') player.slowT = 0.6; }
       if (h.t > h.life) h.dead = true;
     } else if (h.kind === 'ring') {
-      if (h.wait > 0) { h.wait -= dt; continue; }
+      if (h.wait > 0) { h.wait -= dt; continue; } if (!h.rang) { h.rang = true; if (h.speed > 0) sfxAt(ROLL_OF[hzMat(h)] || 'roll_stone', h.x, h.y, { vol: h.src && h.src.boss ? 1.1 : 0.9, rate: h.src && h.src.boss ? 0.92 : 1.05, gap: 0.12 }); }
       h.R += h.speed * dt;
       const dd = Math.hypot(px - h.x, (py - h.y) / 0.6);
       if (!h.hit && Math.abs(dd - h.R) < 7 && !inOpen(h, px, py) && sightClear(h.x, h.y, px, py)) { h.hit = true; if ((h.root || h.slow) && (player.pealT || 0) > game.time) continue; /* round 243: whoever a ring holds fast (round 260: or slows) is spared by the rest of the peal */ if ((h.root || h.slow) && openTo()) player.pealT = game.time + Math.max(1.5, (h.root || h.slow) + 0.5); const was = player.hp; damagePlayer(h.src, h.dmg, [[px, py]], 'ring'); if (h.root && player.hp < was) player.rootT = h.root; if (h.slow && player.hp < was) player.slowT = h.slow; }
@@ -15191,12 +15209,12 @@ function updateHazards(dt) {
       const u = Math.min(1, dt * 10), at = h.last || [px, py]; h.x += (at[0] - h.x) * u; h.y += (at[1] - h.y) * u; if (h.src.dead) h.dead = true;
       if (h.t > 0.5 + h.n * 0.21 && h.t < h.life) { h.n++; h.last = [px, py]; hazards.push({ kind: 'circle', x: px, y: py, r: 17, t: 0, delay: 0.85, dmg: h.dmg, mat: 'ink', src: h.src }); sfxAt('rustle', px, py, { rate: 1.9, vol: 0.4, gap: 0.05 }); } if (h.t > h.life + 0.4) h.dead = true;
     } else if (h.kind === 'line') {
-      if (h.t >= h.delay && !h.lit) { h.lit = true; if (h.snd) { sfxAt(h.snd[0], px, py, { rate: h.snd[1], vol: h.snd[2], gap: 0.06 }); game.shake = Math.max(game.shake, 1.5); } if (h.style === 'row' || h.style === 'wall') hzSwathLand(h); else if (h.style === 'stroke') hzStrokeLand(h); }
+      if (h.t >= h.delay && !h.lit) { h.lit = true; if (h.snd) { sfxAt(h.snd[0], px, py, { rate: h.snd[1], vol: h.snd[2], gap: 0.06 }); game.shake = Math.max(game.shake, 1.5); } if (h.style === 'beam' && h.delay > 0) sfxAt('mbeam', h.x, h.y, { vol: 0.5, rate: 1.15, gap: 0.3 }); if (h.style === 'row' || h.style === 'wall') hzSwathLand(h); else if (h.style === 'stroke') hzStrokeLand(h); }
       if (h.t >= h.delay && h.t < h.delay + h.dur && !h.hit) {
         const ex = h.x + Math.cos(h.ang) * h.len, ey = h.y + Math.sin(h.ang) * h.len;
         if (segDist(px, py - 12, h.x, h.y, ex, ey) < h.w / 2 + 5) {
           h.hit = true; if (h.once) { if (h.once.hit) continue; h.once.hit = !(player.iframes > 0); } // round 218: a grid hurts once, wherever its lines cross
-          if (h.pull && openTo()) { const s = h.pull; player.pull = { x: s.x + Math.cos(Math.atan2(py - s.y, px - s.x)) * 22, y: s.y + Math.sin(Math.atan2(py - s.y, px - s.x)) * 16, t: 0.35 }; }
+          if (h.pull && openTo()) { sfxAt('chain', px, py, { vol: 1.1, rate: 0.9, gap: 0.1 }); const s = h.pull; player.pull = { x: s.x + Math.cos(Math.atan2(py - s.y, px - s.x)) * 22, y: s.y + Math.sin(Math.atan2(py - s.y, px - s.x)) * 16, t: 0.35 }; }
           if (h.slowT && openTo()) player.slowT = h.slowT;
           if (h.dmg) damagePlayer(h.src, h.dmg, [[px, py]], h.how || 'line');
         }
@@ -15625,7 +15643,7 @@ function damagePlayer(src, dmg, contacts, how) {
   dmg = Math.max(1, Math.round(dmg * G.armorK * setGuard()));
   dmg = Math.min(dmg, Math.ceil(player.maxHp * (isWardenSrc(src) || !src || !src.tier ? (storyRun() ? STORY_BLOW : WARDEN_BLOW) : src.tier === 'common' || src.minion ? (storyRun() ? STORY_SMALL : SMALL_BLOW) : FOE_BLOW) * (HOW_SHARE[how] || 1) * deepCap()));
   if (storyRun()) dmg = Math.max(1, Math.round(dmg * storyEase() * (game.run.story === 2 && isWardenSrc(src) ? 0.8 : 1))); // the Tide-Bishop meets the player earliest of all for her strength
-  if (isWardenSrc(src)) { const H = lateK(src); if (H) dmg = Math.max(dmg, Math.ceil(player.maxHp * (LATE.bite[0] + LATE.bite[1] * H) * (HOW_SHARE[how] || 1))); }
+  if (isWardenSrc(src)) { const C = climbK(src); if (C) dmg = Math.max(dmg, Math.ceil(player.maxHp * (LATE.bite[0] * C + LATE.bite[1] * lateK(src)) * (HOW_SHARE[how] || 1))); }
   if (tal('unbroken')) dmg = Math.min(dmg, Math.ceil(player.maxHp * 0.3));
   dmg = ribsTake(dmg); if ((dmg = gemVeil(dmg)) <= 0) { player.iframes = T.hurtIframes; return; }
   if (isSmith() && (dmg = smithTake(dmg, src)) <= 0) { player.iframes = T.hurtIframes; petStruck(); return; } // round 232: Iron took it
@@ -15826,7 +15844,7 @@ function setFoeK(e, kind) {
   // Round 129: low-Station evening. At Station VI and below each set's damage takes SETK.low (4-5 pieces) or SETK.low6
   // (six), fading to nothing by Station XII, where the sets are already even. VI spread 9-22 kills a second before.
   { const f = Math.max(0, Math.min(1, (12 - curDiff().n) / 6)); if (f > 0) for (const id of LOW_SETS) if (sb(id, 4)) { const m = sb(id, 6) ? SETK.low6[id] : SETK.low[id]; if (m) k *= Math.pow(m, f); } }
-  if (BARE[heroId()]) { /* round 254: a starter set is worn on top of it, or putting it on made you weaker */ if (isBare()) k *= e.boss ? isSling() ? 1 : Math.pow(bareK(), 0.35) : bareK(); }
+  if (BARE[heroId()]) { /* round 254: a starter set is worn on top of it, or putting it on made you weaker */ if (isBare()) k *= e.boss ? isSling() ? 1 : Math.pow(bareK(), isAnch() ? 0.6 : 0.35) /* round 269: she took a quarter longer over a Warden than the other four in the same gear */ : bareK(); }
   // Four pieces give a smaller form of each set's six-piece damage; six pieces replace it.
   // Round 213: with two sets at four pieces the stronger bonus counts in full, the other half (`F`): they multiplied each other.
   const s6 = (id) => sb(id, 6), s4 = (id) => sb(id, 4) && !sb(id, 6), F = [], set = (id, v) => { if (sb(id, 6)) k *= v; else F.push(v); };

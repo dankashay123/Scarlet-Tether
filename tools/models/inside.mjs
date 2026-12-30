@@ -24,7 +24,7 @@ function against(f, keep = [], flame = null) {
   return { w, h, px, ax: f.ax - x0, ay: 0 };
 }
 const GL = (sp) => sp.glow || ['gold1', 'ember3'], as = (sp, fr) => fr.map((f) => against(f, [...GL(sp), ...(sp.prop === 'candle' ? ['gold0', 'ember1'] : [])], sp.prop === 'candle'));
-const HOODED = { ...CAST.pell, prop: null, body: null, belly: 0, wide: 1, glow: ['gold1', 'ember2'], eyes: 'slash' }, CARRY = { ...CAST.peasant2, prop: 'candle', apron: null, body: null, glow: ['gold1', 'ember2'] }, OLD = { ...CAST.beggar, behind: null, body: null, prop: null, glow: ['ember1', 'ember2'], hunch: 3 },
+const HOODED = { ...CAST.pell, back: null, prop: null, body: null, belly: 0, wide: 1, glow: ['gold1', 'ember2'], eyes: 'slash' }, CARRY = { ...CAST.peasant2, back: null, prop: 'candle', apron: null, body: null, glow: ['gold1', 'ember2'] }, OLD = { ...CAST.beggar, behind: null, body: null, prop: null, glow: ['ember1', 'ember2'], hunch: 3 },
   NUN = { ...CAST.odile, body: CAST.odile.body, front: null, prop: 'candle', both: false }, HAT = { ...CAST.lamplighter, prop: null, front: null, hat: null, cut: 'shaggy' }, DRINK = { ...CAST.lamplighter, prop: null, front: null, hat: null, cut: 'shaggy' }, PRAY = { ...CAST.odile, hat: 'hood', veil: C.brownD, behind: null, front: null };
 
 // Come to the glass and turned to the street: a hood from the front, the same both sides but for the hand that takes the
