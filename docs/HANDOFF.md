@@ -37,6 +37,7 @@ met in a descent stands in plain view, and (the owner's report) taking a part of
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
 
+**Round 264** ("All", and: hard is right): chapter 10 checked for unfair deaths, six rites easier to see, Vael's houses seen in their street, own rites of 13 sets lifted, sound on phones levelled.
 **Round 263** ("All, and also do a graphics pass"): new title and loading pictures, bedrock drawn stone by stone and on past a map's edge, chapters 6 to 10 kinder in weak gear, nothing earned is ever lost by closing or leaving a run, Warden
 fights clear on the smallest phone, fewer drawing calls in crowds, three of the Anchoress's rites made visible, three foes given detail. Still polish only: nothing new until the owner says so.
 
@@ -1120,6 +1121,12 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 264 (build 264):** (0) The owner: hard is right, dying a lot is fine. Only unfair deaths are mended from now on.
+  (1) Chapter 10 in weak gear (11 of 40 runs died): `sudden.cjs` can play a chapter now (`CH=`, `UNDER=`). No blow took over 18%, none came without warning, no bursts: hard, not unfair. One thing mended: a blinking Censer Titan's censers hit in the moment it arrived.
+  (2) Rites that lay under a crowd or hugged the body: Knife Belt, Iron Carapace, Boiling Stride, Rattlebone Spurs, the Open Box, the Sinew Knot.
+  (3) Vael's nine houses are seen cut open in their own street (`homeStreet`), in every season; site marks no longer show inside.
+  (4) Every set with every other rite of its class (`own.cjs`, 3 seeds): in 13 sets a stranger beat an own rite by 13 to 60%. Own rites lifted (`RITE_OWN`, `RITE_K` for spurs, carapace, wellspring); left: carapace under the Saws and the Lance (it also guards). In play the sets are where they were, but the Last Confessor (slowest at XX) went from 5.0 to 7.9 kills a second there. Best builds (`ONLYB=1 HPK=40 bestplay.cjs - 200 18`, 8 seeds): Anchoress 21, Vesper 20, Ossuarist 20, Bloodsmith 17, Saint 15: the Saint's is the one to look at next.
+  (5) Sound: every take measured through 350 Hz. The crossbow was 6 to 10 dB under the other weapons there; it, the premium shots, tap, deny, close, thunk and pain were built anew (`--swap`). Whole fights of the five classes now lie within 1 dB.
 - **Round 263 (build 263):** (1) Speed: calls a frame in the Ossuarist's biggest crowd 3,050 to 2,030; timed stage by stage with a flush no part stands out any more, and a kept minimap picture was tried and dropped (no gain).
   (2) Chapters 6 to 10, all classes. One Station under the need with four set pieces: 34 of 80 runs died before; after thinner first rooms, fewer foes and the softer story blows chapter 6 0 of 35, 7 4 of 35, 8 3 of 30, 9 1 of 30, 10 8 of 35. One level above the need: none of 60.
   (3) Without a set at XII the Saint was the slowest (2.6 kills a second, the others 3.6 to 5.5): now 3.9. Four pieces still give 5.2 to 8.1.

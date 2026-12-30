@@ -50,3 +50,9 @@ python tools/sound/music.py fen           # one piece of music
 - Pet sounds and the buff chime stay very light, under a menu tap (the owner's wish).
 - A piece of music rings on 5 s past its loop. `music.py` prints `LOOP_AT`; copy it to `LOOP_AT` in `index.html` and
   raise the piece's number in `MUSIC_V`.
+
+## Changing a few sounds
+
+`python3 tools/sound/build.py --swap shoot tap 'shot_*'` builds only the named
+sounds and puts them into the packs. Every other take stays byte for byte as
+it was, so phones keep what they have of the untouched packs.
