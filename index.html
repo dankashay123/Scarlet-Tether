@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '263';
+const BUILD = '264';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,12 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '264': [
+    'THE HOUSES OF VAEL ARE SEEN CUT OPEN IN THEIR STREET, WITH THEIR REAL NEIGHBORS AROUND THEM.',
+    'KNIFE BELT, IRON CARAPACE, BOILING STRIDE, RATTLEBONE SPURS, THE OPEN BOX AND THE SINEW KNOT ARE EASIER TO SEE IN A CROWD.',
+    'A CENSER TITAN THAT BLINKS TO YOU NO LONGER HITS IN THE SAME MOMENT.',
+    'THE CROSSBOW, PREMIUM SHOTS AND MENU TAPS ARE EASIER TO HEAR ON A PHONE.',
+  ],
   '263': [
     'NEW PICTURES FOR THE TITLE SCREEN AND THE LOADING SCREENS.',
     'THE ROCK AROUND DESCENTS IS DRAWN ANEW AND NO LONGER ENDS IN BLACK.',
@@ -1398,7 +1404,7 @@ let room, cam = { x: 0, y: 0 }, sctxStain, roomCanvas;
 // map's baked floor is about 30 MB: past its limit every draw fails ("the
 // object is in an invalid state"). So the old map's canvases are emptied
 // the moment a new one is built.
-function freeRoomCanvases() { const S = game.seamOut; if (S && !game.seamBusy) { game.seamOut = null; for (const c of [S.roomCanvas, S.room.fog, S.room.mini && S.room.mini.c, S.room.sky, S.room.mapCanvas]) if (c) { c.width = 0; c.height = 0; } } for (const c of [roomCanvas, room && room.fog, room && room.mini && room.mini.c, room && room.sky, room && room.mapCanvas]) if (c) { c.width = 0; c.height = 0; } roomCanvas = null; darkBase = null; }
+function freeRoomCanvases() { const S = game.seamOut; if (S && !game.seamBusy) { game.seamOut = null; for (const c of [S.roomCanvas, S.room.fog, S.room.mini && S.room.mini.c, S.room.sky, S.room.mapCanvas]) if (c) { c.width = 0; c.height = 0; } } for (const c of [roomCanvas, room && room.around, room && room.fog, room && room.mini && room.mini.c, room && room.sky, room && room.mapCanvas]) if (c) { c.width = 0; c.height = 0; } roomCanvas = null; darkBase = null; }
 let rng = Math.random;
 const rand = (a, b) => a + rng() * (b - a);
 const pick = (a) => a[Math.floor(rng() * a.length)];
@@ -5523,11 +5529,29 @@ function homePainting(k) {
 const homesFound = () => Object.keys(SAVE.homes || {}).filter((k) => HOMES[k]).length;
 // Where each open house's door is, in the street: worked out by makeTown.
 const HOME_DOOR = {};
+// Round 264: a house is seen cut open where it stands in its street: the houses beside it, the paving before its door and
+// whatever lies there are the real ones, as Vael looks today, drawn once as the Saint goes in (`room` is still Vael here).
+const HOME_MX = 260, HOME_MY = 64;
+function homeStreet(id, PW, PH, XL, XR, foot, DX) {
+  if (!room || room.kind !== 'town' || !roomCanvas) return null; const D = HOME_DOOR[id], [ri, bi] = HOMES[id].at, own = room.props.filter((p) => p.bldg && Math.abs(p.y - D.y) < 6).map((p) => { const f = frameOf(p.sheet, p.anim, p.frame || 0), a = p.x - (f.ax ?? f.w / 2); return [a, a + f.w]; }).find(([a, b]) => D.x >= a && D.x <= b) || [D.x - 56, D.x + 56];
+  const cv = document.createElement('canvas'); cv.width = PW + HOME_MX * 2; cv.height = PH + HOME_MY * 2; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#0b0710'; c.fillRect(0, 0, cv.width, cv.height); c.translate(HOME_MX, HOME_MY);
+  const L = room.props.filter((p) => !p.gone && !p.over && p.kind !== 'homedoor' && Math.abs(p.x - D.x) < 520 && Math.abs(p.y - D.y) < 420).sort((a, b) => a.y - b.y);
+  const lit = [], glow = [], slice = (x0, x1, y0, y1, dx) => { const dy = foot - D.y; c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); c.translate(dx, dy); { const a = Math.max(0, x0 - dx), b = Math.max(0, y0 - dy), e = Math.min(roomCanvas.width, x1 - dx), g = Math.min(roomCanvas.height, y1 - dy); if (e > a && g > b) c.drawImage(roomCanvas, a, b, e - a, g - b, a, b, e - a, g - b); }
+    for (const p of L) { if (!p.bldg) { try { const f = frameOf(p.sheet || 'props', p.anim || p.kind, p.frame || 0), a = p.x - (f.ax ?? f.w / 2) + dx, b = p.y - (p.dy || 0) + dy; if (a < x0 || a + f.w > x1 || b - f.h < y0 || b > y1) continue; } catch { continue; } } /* nothing is cut in two at an edge */ try { spr(p.sheet || 'props', p.anim || p.kind, p.frame || 0, p.x, p.y - (p.dy || 0), { c, flip: p.flip }); } catch { /* a piece drawn some other way is left out */ } for (const w of p.wins || []) if (w.on) { c.drawImage(IMG[w.sheet], w.sx, w.sy, w.w, w.h, w.x, w.y, w.w, w.h); const X = w.x + w.w / 2 + dx, Y = w.y + w.h / 2 + dy; if (X > x0 && X < x1 && Y > y0 && Y < y1) { lit.push([X, Y]); glow.push([w.x + dx, w.y + dy, w]); } } } c.restore(); };
+  slice(-HOME_MX, XL, -HOME_MY, PH + HOME_MY, XL - own[0]); slice(XR, PW + HOME_MX, -HOME_MY, PH + HOME_MY, XR - own[1]); slice(XL, XR, foot, PH + HOME_MY, DX - D.x); slice(XL, XR, -HOME_MY, 0, DX - D.x);
+  for (const [x0, x1, dx, y0] of [[-HOME_MX, XL, XL - own[0], -HOME_MY], [XR, PW + HOME_MX, XR - own[1], -HOME_MY], [XL, XR, DX - D.x, foot]]) { // at the edge of Vael its own wall goes on, seen from the top
+    const e = dx > x0 && dx < x1 ? [x0, dx] : dx + room.pw < x1 && dx + room.pw > x0 ? [dx + room.pw, x1] : null; if (!e) continue; const P = (n) => PAL[n];
+    c.fillStyle = P('stone4'); c.fillRect(e[0], y0, e[1] - e[0], cv.height); for (let y = y0, r = 0; y < PH + HOME_MY; y += 12, r++) for (let x = e[0] - (r % 2) * 11; x < e[1]; x += 22) { const q = whash(Math.round(x), y, 264); c.fillStyle = P(q < 0.3 ? 'stone3' : q < 0.8 ? 'stone3h' : 'stone4'); const a = Math.max(e[0], x + 1), b = Math.min(e[1], x + 21); if (b > a) { c.fillRect(a, y + 1, b - a, 10); c.fillStyle = P('stone3'); c.fillRect(a, y + 1, b - a, 1); } } }
+  c.fillStyle = 'rgba(11,7,20,0.42)'; c.fillRect(-HOME_MX, -HOME_MY, cv.width, cv.height); for (const [x, y, w] of glow) { c.save(); c.beginPath(); c.rect(x, y, w.w, w.h); c.clip(); c.drawImage(IMG[w.sheet], w.sx, w.sy, w.w, w.h, x, y, w.w, w.h); c.restore(); } // the room is the brightest thing, then the neighbours' windows
+  for (const [w, a] of [[5, 0.5], [11, 0.32], [19, 0.2]]) { c.fillStyle = `rgba(11,7,16,${a})`; c.fillRect(XL - w, -HOME_MY, w, foot + HOME_MY); c.fillRect(XR, -HOME_MY, w, foot + HOME_MY); } // the dark between the houses
+  return { cv, lit };
+}
 function makeHome(id) {
   const D = HOMES[id], w = 22, h = 17, PW = w * TILE, PH = h * TILE, X0 = 32, X1 = 320, Y0 = 96, Y1 = 240, DX = 176; // the floor, and where the way out is
   const solid = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => x * TILE < X0 || x * TILE >= X1 || y * TILE < Y0 || y * TILE >= Y1)), isSolid = (x, y) => x < 0 || y < 0 || x >= w || y >= h || solid[y][x];
   const props = [], lights = [], interact = [];
-  freeRoomCanvases(); roomCanvas = document.createElement('canvas'); roomCanvas.width = PW; roomCanvas.height = PH; const c = roomCanvas.getContext('2d'); c.fillStyle = '#0b0710'; c.fillRect(0, 0, PW, PH);
+  const street = homeStreet(id, PW, PH, X0 - 11, X1 + 11, Y1 + 11, DX), around = street && street.cv;
+  freeRoomCanvases(); roomCanvas = document.createElement('canvas'); roomCanvas.width = PW; roomCanvas.height = PH; const c = roomCanvas.getContext('2d'); c.fillStyle = '#0b0710'; if (around) c.fillRect(X0 - 11, 0, X1 - X0 + 22, Y1 + 11); else c.fillRect(0, 0, PW, PH);
   c.save(); c.beginPath(); c.rect(X0, Y0, X1 - X0, Y1 - Y0); c.clip(); for (let y = Y0; y < Y1; y += 128) for (let x = X0; x < X1; x += 128) { const f = frameOf('home', 'boards', D.boards); c.drawImage(IMG.home, f.x, f.y, f.w, f.h, x, y, f.w, f.h); }
   // where people walked the boards are worn pale, and dust lies along the walls
   c.fillStyle = 'rgba(11,7,16,0.34)'; for (let x = X0; x < X1; x += 2) { const q = 6 + Math.round(whash(x >> 3, 5, 61) * 6); c.fillRect(x, Y0, 2, q); c.fillRect(x, Y1 - 5 - (q >> 1), 2, 5 + (q >> 1)); } for (let y = Y0; y < Y1; y += 2) { const q = 5 + Math.round(whash(y >> 3, 9, 62) * 7); c.fillRect(X0, y, q, 2); c.fillRect(X1 - q, y, q, 2); } c.restore();
@@ -5550,8 +5574,8 @@ function makeHome(id) {
     reward() { if (H.got) return; H.got = true; (SAVE.homes ||= {})[id] = 1; (SAVE.homeSt ||= {})[id] = H.st; SAVE.gold = (SAVE.gold || 0) + D.gold; SAVE.embers = (SAVE.embers || 0) + D.embers; persist(); sfx('shrine', { gap: 0.2 });
       playScene(D.note.map((t) => ['note', t]), () => { questBump('home'); toast(`YOU FOUND ${D.gold} GOLD AND ${D.embers} EMBERSTONES.`, 3); game.toastColor = PAL.gold1; sfx('gold'); }); } };
   D.lay(H); interact.push({ x: DX, y: Y1 - 4, r: 28, label: 'LEAVE', icon: 'descend', use: () => leaveHome() }); // the street door
-  H.light(DX, Y1 + 4, 62, 'holy', 0.55);
-  room = { kind: 'house', home: H, homeId: id, name: D.name, w, h, solid, isSolid, props, lights, decals: [], npcs: [], interact, pw: PW, ph: PH, cx: w / 2, cy: h / 2, top: 0, ambient: 'rgba(9,6,18,0.74)', rooms: [], live: [] };
+  H.light(DX, Y1 + 4, 62, 'holy', 0.55); if (around) for (const g of [-1, 1]) { H.light(DX + g * 236, 150, 190, 'holy', 0.5).flick = 0; H.light(DX + g * 236, 262, 120, 'holy', 0.4).flick = 0; } if (street) for (const [x, y] of street.lit) H.light(x, y, 34, 'ember', 0.5); // the night outside is not black
+  room = { kind: 'house', around, home: H, homeId: id, name: D.name, w, h, solid, isSolid, props, lights, decals: [], npcs: [], interact, pw: PW, ph: PH, cx: w / 2, cy: h / 2, top: 0, ambient: 'rgba(9,6,18,0.74)', rooms: [], live: [] };
   return { x: DX, y: Y1 - 16 };
 }
 function enterHome(id) {
@@ -13054,7 +13078,7 @@ function drawQuestMarks(cx, cy) {
     if (x < -20 || x > W + 20) continue;
     if (t.lore) continue; // drawn by drawRegionMarks
     if (t.door) { questMark(x - 1, t.y - cy - 24, t.ch); continue; }
-    if (t.site) { questMark(x - 1, room.top * TILE + t.site.dy - SITE_MARK - (t.site.lift || 0) - cy - 30, '!'); continue; }
+    if (t.site) { if (game.scene !== 'town') continue; /* round 264: not from inside a house */ questMark(x - 1, room.top * TILE + t.site.dy - SITE_MARK - (t.site.lift || 0) - cy - 30, '!'); continue; }
     const lift = game.interact && (game.interact.who === t.n || (game.scene === 'house' && Math.abs(game.interact.x - t.n.x) < 2)) && game.state === 'play' ? 14 : 0; // round 154: clear of the name label
     questMark(x - 1, t.n.y - cy - 62 - lift, t.ch);
   }
@@ -14520,7 +14544,7 @@ function blinkTo(e, x, y) {
   for (let i = 0; i < 10; i++) {
     const tx = x + rand(-10, 10), ty = y + rand(-10, 10);
     if (!solidAt(tx - e.r, ty - e.r) && !solidAt(tx + e.r, ty + e.r) && !solidAt(tx + e.r, ty - e.r) && !solidAt(tx - e.r, ty + e.r) && roomOf(tx, ty)) {
-      playFx('fx', 'smoke', e.x, e.y - 8, 16); e.x = tx; e.y = ty; playFx('fx', 'smoke', e.x, e.y - 8, 16); return true;
+      playFx('fx', 'smoke', e.x, e.y - 8, 16); e.x = tx; e.y = ty; if (e.def && e.def.orbit) e.orbHit = Math.max(e.orbHit || 0, game.time + 0.8); /* round 264: censers never strike in the moment their bearer appears */ playFx('fx', 'smoke', e.x, e.y - 8, 16); return true;
     }
   }
   return false;
@@ -15582,9 +15606,9 @@ const RITE_MARK = { water: 'soak', wave: 'soak', asperse: 'soak', font: 'soak', 
 // Round 214: the Hundredfold did nine tenths of the best Saint's work and ran nearly all the time. Only its two side bolts are the rite's now (the middle one
 // is the crossbow's, 25% stronger, `bow`), it fires less fast (`rate`), needs `fill` seconds to charge again, and the other two rites recharge `cd` times as fast.
 const HUNDRED = { rate: 0.62, cd: 2, bow: 1.25, fill: 6 };
-const RITE_K = { storm: 2, chain: 5, hook: 2.8, verdict: 3, water: 2.8, wave: 2.8, step: 1.1, hymn: 2.8, brand: 4.2, censer: 4.6, shackle: 3.6, asperse: 5.2, nailring: 2.9, rain: 4, pillars: 3.2, pilgrim: 4.8, font: 3.6, nailburst: 1.8, chainsweep: 3, cinderslam: 1.6, hammer: 2.2, tolling: 2.6, pyre: 1.7, consecrate: 1.8, shrapnel: 1.2, relicpyre: 4.2, reliquaryfont: 3, relicjudge: 1, anvilrush: 2.6, carapace: 3.6, ironshrine: 3.4, redhook: 2.8, leash: 3.2, nailfield: 2.7, effigy: 1.9, bleedout: 1.25, openfurnace: 1.8, saws: 2.3, boilstride: 2, dropham: 1.5, forgeheart: 0.75, spikenova: 1.2, redrush: 1.4,
-  leadshot: 1.4, glassfan: 2.4, skullburst: 1.2, vents: 1.25, bolas: 5, bonedust: 4, jawbone: 1.8, redseed: 1.25, glassfall: 1.3, ribdome: 1.4, collection: 1.9, brokenseal: 2.2, greatpen: 1.5, ward: 2, smite: 1.7, wellspring: 1.9, toll: 1.4, hunger: 1.4, fourposts: 1.5, spurs: 1.4, hundredshards: 1.35, sward: 1.5, mending: 1.6, splinter: 1.35,  shardchain: 1.4, shardknell: 1.2 };
-const RITE_OWN = { water: 2.2, wave: 1.3, font: 1.4, asperse: 1.3, hymn: 1.6, censer: 1.3, rain: 1.2, pilgrim: 3.4, brand: 1.3, hundredblows: 1.5, pyre: 1.6, tolling: 1.5, cinderslam: 1.3, reliquaryfont: 1.5, shrapnel: 1.3, wellspring: 1.5, carapace: 1.9, ironshrine: 1.2, hunger: 1.2, leash: 1.4, saws: 1.35, chain: 1.6, greatpen: 1.25, volley: 1.5, ward: 2.1, splinter: 2, hundredshards: 1.2, mending: 1.3, shattered: 1.4, shardchain: 1.5, relicpyre: 1.15, bonedust: 1.5, spurs: 1.4, collection: 1.6 }, ROUND_R = { shackle: 130, censer: 120 }; // how far the Saint's two rings reach: she keeps her distance, so at 95 and 85 they missed what she was shooting at
+const RITE_K = { storm: 2, chain: 5, hook: 2.8, verdict: 3, water: 2.8, wave: 2.8, step: 1.1, hymn: 2.8, brand: 4.2, censer: 4.6, shackle: 3.6, asperse: 5.2, nailring: 2.9, rain: 4, pillars: 3.2, pilgrim: 4.8, font: 3.6, nailburst: 1.8, chainsweep: 3, cinderslam: 1.6, hammer: 2.2, tolling: 2.6, pyre: 1.7, consecrate: 1.8, shrapnel: 1.2, relicpyre: 4.2, reliquaryfont: 3, relicjudge: 1, anvilrush: 2.6, carapace: 5, ironshrine: 3.4, redhook: 2.8, leash: 3.2, nailfield: 2.7, effigy: 1.9, bleedout: 1.25, openfurnace: 1.8, saws: 2.3, boilstride: 2, dropham: 1.5, forgeheart: 0.75, spikenova: 1.2, redrush: 1.4,
+  leadshot: 1.4, glassfan: 2.4, skullburst: 1.2, vents: 1.25, bolas: 5, bonedust: 4, jawbone: 1.8, redseed: 1.25, glassfall: 1.3, ribdome: 1.4, collection: 1.9, brokenseal: 2.2, greatpen: 1.5, ward: 2, smite: 1.7, wellspring: 3.0, toll: 1.4, hunger: 1.4, fourposts: 1.5, spurs: 2.4, hundredshards: 1.35, sward: 1.5, mending: 1.6, splinter: 1.35,  shardchain: 1.4, shardknell: 1.2 };
+const RITE_OWN = { water: 2.2, wave: 1.3, font: 1.4, asperse: 1.3, hymn: 1.95, censer: 1.3, rain: 1.9, pilgrim: 4, brand: 1.3, hundredblows: 1.5, pyre: 1.6, tolling: 1.5, cinderslam: 1.3, reliquaryfont: 1.5, shrapnel: 1.3, wellspring: 2, carapace: 2.4, ironshrine: 1.2, hunger: 1.5, leash: 1.4, saws: 1.35, chain: 2, greatpen: 1.25, volley: 1.5, ward: 2.1, splinter: 2.5, hundredshards: 1.6, mending: 1.3, shattered: 1.65, shardchain: 1.9, relicpyre: 1.5, bonedust: 1.5, spurs: 1.8, collection: 1.6, shardknell: 1.6, relicjudge: 1.35, fourposts: 1.35, vow: 1.3 }, ROUND_R = { shackle: 130, censer: 120 }; // how far the Saint's two rings reach: she keeps her distance, so at 95 and 85 they missed what she was shooting at
 const riteK = (id) => (RITE_K[id] || 1) * (RITE_OWN[id] && twist(id) ? RITE_OWN[id] : 1);
 const riteCritK = () => 2 * (1 + (G.critD || 0) / 100), riteCritP = () => Math.min(1, T.crossbow.crit + (G.crit || 0) / 100);
 // A Warden caught in a chain counts as bound the whole time, but it stands still for 1 s of every 8 at most (the Chain of
@@ -16339,8 +16363,13 @@ function drawPfx(ground) {
     if (!ground && tal('mark')) for (const e of enemies) if (e.markT > game.time && !e.dead && Math.abs(e.x - P.x) < 340 && Math.abs(e.y - P.y) < 220) { const y = e.y - spriteTop(e) - 8, b = 5 + (Math.floor(game.real * 6) % 2) * 2; for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { px2(e.x + sx * b, y + sy * b, FXR.blood[2], 0.9); px2(e.x + sx * (b - 2), y + sy * b, FXR.blood[3], 0.9); px2(e.x + sx * b, y + sy * (b - 2), FXR.blood[3], 0.9); } }
     if (!ground && ((P.wardT || 0) > game.time || (P.vowT || 0) > game.time || (P.sanctT || 0) > game.time || (P.swardT || 0) > game.time)) { const R0 = (P.vowT || 0) > game.time ? FXR.iron : (P.swardT || 0) > game.time ? FXR[shardRamp()] || FXR.holy : (P.wardT || 0) > game.time ? FXR.gold : FXR.holy, rr = 22 + Math.sin(game.real * 6) * 1.5; for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2 + game.real * 1.5; if (i % 9 > 6) continue; px2(P.x + Math.cos(a) * rr, P.y - 18 + Math.sin(a) * rr * 1.1, R0[i % 9 === 3 ? 0 : 2], 0.85, i % 9 === 3 ? 2 : 1); } }
   }
-  // Round 245: the Vesper's knife belt: one small blade round the waist for every attack it still serves.
-  if (player && isMelee() && player.shardN > 0 && game.state !== 'dead') { const P = player, n = Math.min(10, player.shardN), R = dimR(shotRamp()); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + game.real * 2.6, sy = Math.sin(a); if ((sy < 0) !== ground) continue; const x = Math.round(P.x + Math.cos(a) * 25), y = Math.round(P.y - 17 + sy * 9); for (let j = -8; j <= 4; j++) { const w = j === 1 ? 2 : j > 1 || j === -7 ? 0 : 1; if (j > -8) for (const d of [-w - 1, w + 1]) px2(x + d, y + j, '14,10,20', 0.9, 1); else px2(x, y + j, '14,10,20', 0.9, 1); if (j > -8) for (let d = -w; d <= w; d++) px2(x + d, y + j, j === 1 ? '255,209,85' : j > 1 ? '150,40,44' : d < 0 ? R[0] : d ? R[3] : R[1], 1, 1); } } }
+  // The Vesper's knife belt: one blade for every attack it still serves, points outward, each with the arc it has just cut (round 264: wide enough to be seen in a crowd).
+  if (player && isMelee() && player.shardN > 0 && game.state !== 'dead') { const P = player, n = Math.min(12, player.shardN), R = dimR(shotRamp()), T = game.real * 3.4; pxOpen();
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + T; if ((Math.sin(a) < 0) !== ground) continue;
+      const at = (b, r) => [Math.round(P.x + Math.cos(b) * r), Math.round(P.y - 14 + Math.sin(b) * r * 0.5)], tail = Math.min(0.62, Math.PI * 1.5 / n);
+      for (let q = LITE ? 6 : 14; q > 0; q--) { const [x, y] = at(a - q / 14 * tail, 37); pxAdd(x, y, q < 5 ? 2 : 1, q < 5 ? 2 : 1, `rgba(${R[q < 4 ? 1 : q < 9 ? 2 : 3]},${(1 - q / 16).toFixed(2)})`); }
+      for (const edge of [true, false]) for (let r = 24; r <= 40; r++) { const [x, y] = at(a, r), hilt = r < 28, guard = r === 28 || r === 29, w = guard ? 3 : r > 37 ? 1 : 2; if (edge) pxAdd(x - 2, y - 2, w + 3, w + 3, 'rgba(14,10,20,0.95)'); else pxAdd(x - 1, y - 1, w, w, guard ? 'rgb(255,209,85)' : hilt ? 'rgb(150,40,44)' : `rgb(${R[r > 34 ? 0 : 1]})`); } }
+    pxClose(); }
   pxOpen();
   for (const f of pfx) { if (f.t < 0) continue;
     if (!!f.ground !== ground) continue;
@@ -18146,6 +18175,8 @@ function drawSmithGround() {
     if (f.kind === 'smeff') { const a = Math.min(1, f.t / 0.15); sprC(S, 'pool', 0, f.x - 5, f.y, { alpha: a }); sprC(S, 'pool', 1, f.x + 7, f.y + 2, { alpha: a, flip: true }); }
     if (f.kind === 'smstorm') { const a = Math.min(1, f.t * 3, (f.max - f.t) * 3); pxRing(p.x, p.y, f.r, R, 3, 0.62, 3, 2); if (!LITE) pxRing(p.x, p.y, f.r - 8 - (game.real * 30) % 40, R, 4, 0.62, 5, 1); const n = LITE ? 8 : 18, t = game.real; for (let k = 0; k < n; k++) { const q = t / 1.3 + whash(k, 4, 5), m = Math.floor(q), u = q - m, an = whash(k, m, 27) * Math.PI * 2, d = Math.sqrt(whash(k, m, 29)) * f.r * 0.92; sprC(S, 'pool', k % 3, p.x + Math.cos(an) * d, p.y + Math.sin(an) * d * 0.62, { alpha: a * Math.min(1, u * 8, (1 - u) * 2) * 0.9, flip: k % 2 > 0 }); } }
   }
+  // Round 264: what Iron Carapace stands on: a band of iron round the feet that runs out with its time.
+  if ((s.capT || 0) > game.time) { const left = Math.min(1, (s.capT - game.time) / 5), n = LITE ? 40 : 84, hot = game.time - (s.plateT || -9) < 0.12; for (let k = 0; k < n; k++) { if (k / n > left || k % 7 > 4) continue; const a = -Math.PI / 2 + k / n * Math.PI * 2, x = Math.round(p.x + Math.cos(a) * 37), y = Math.round(p.y + Math.sin(a) * 37 * 0.6); px2(x - 1, y - 1, '12,4,10', 0.8, 5); px2(x, y, hot ? R[0] : FXR.iron[k % 7 === 2 ? 1 : 2], 1, 3); px2(x, y + 2, R[3], 1, 2); } }
   const u = smUlt();
   if (u === 'hunger') { const k = 1 + 0.06 * Math.sin(game.real * 5); for (const [dx, dy, i] of [[-15, -3, 0], [14, -4, 1], [0, 6, 2], [-3, -2, 1]]) sprC(S, 'pool', i, p.x + dx * k, p.y + dy * k, { flip: i > 0 }); pxRing(p.x, p.y, 40 + (game.real * 40) % 26, R, 3, 0.55, 3, 1); }
   if (u === 'openfurnace') { const r = smithReach(), n = LITE ? 18 : 46, t = game.time * 3.2; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + t * 0.3, v = whash(k, 3, 8), h = 7 + 20 * v * v + 9 * Math.abs(Math.sin(t * 2.6 + k * 1.7)), q = r * (0.94 + 0.09 * whash(k, 5, 8)); flameTongue(p.x + Math.cos(a) * q, p.y + Math.sin(a) * q * 0.62 + 3, h, 3 + h * 0.13, k * 1.9, 1, FXR.fire); } pxRing(p.x, p.y, r, FXR.fire, 3, 0.62, 2, 2); }
@@ -18165,7 +18196,7 @@ function smithActors(actors) {
     if (f.kind === 'smsaws') for (let k = 0; k < f.n; k++) { const a = (f.a || 0) + k * Math.PI * 2 / f.n, x = p.x + Math.cos(a) * 52, y = p.y + Math.sin(a) * 52 * 0.6, g = Math.min(1, f.t / 0.15, (f.max - f.t) / 0.15); if (g > 0.3) actors.push({ smA: () => { ctx.fillStyle = 'rgba(12,4,10,0.4)'; ctx.fillRect(Math.round(x) - 12, Math.round(y) - 1, 24, 4); for (let q = LITE ? 9 : 20; q > 1; q--) { const b = a - q * 0.045, X = p.x + Math.cos(b) * 52, Y = p.y + Math.sin(b) * 52 * 0.6 - 14, w = 13 * (1 - q / 21); for (let j = -w; j <= w; j += 3) px2(X + Math.cos(b) * j, Y + Math.sin(b) * j * 0.6, R[Math.min(R.length - 1, 2 + (q >> 3) + (Math.abs(j) > w * 0.6 ? 1 : 0))], (1 - q / 21) * 0.8 * g, 2); } sprC(S, 'saw', Math.floor(game.time * 30) % 4, x, y - 14); }, y }); }
   }
   if (smUlt() === 'ironshrine') { const a = Math.min(1, (p.rainMax - p.rainT) / 0.25, p.rainT / 0.3); actors.push({ smA: () => spr(S, 'shrine', 0, p.x, p.y + 2, { alpha: a }), y: p.y - 0.5 }); actors.push({ smA: () => spr(S, 'shrine', 1, p.x, p.y + 2, { alpha: a }), y: p.y + 0.5 }); }
-  else if ((s.capT || 0) > game.time) { const up = Math.min(1, (game.time - (s.cap0 || 0)) / 0.28), left = s.capT - game.time, hot = game.time - (s.plateT || -9) < 0.12; for (let k = 0; k < 6; k++) { const a = game.time * 1.7 + k * Math.PI / 3, x = p.x + Math.cos(a) * 25, y = p.y + Math.sin(a) * 9 - 1, z = 22 - 40 * (1 - up) * (1 - up) + Math.sin(game.time * 3 + k) * 1.5; if (left < 0.7 && Math.floor(game.time * 16 + k) % 2) continue; actors.push({ smA: () => sprC(S, 'plate', Math.min(4, Math.round(Math.abs(Math.cos(a)) * 4.4)), x + (hot ? Math.cos(a) * 4 : 0), y - z - (hot ? 2 : 0), { flip: Math.cos(a) < 0 }), y: p.y + Math.sin(a) }); } }
+  else if ((s.capT || 0) > game.time) { const up = Math.min(1, (game.time - (s.cap0 || 0)) / 0.28), left = s.capT - game.time, hot = game.time - (s.plateT || -9) < 0.12; for (let k = 0; k < 6; k++) { const a = game.time * 1.7 + k * Math.PI / 3, x = p.x + Math.cos(a) * 31, y = p.y + Math.sin(a) * 13 - 1, z = 22 - 40 * (1 - up) * (1 - up) + Math.sin(game.time * 3 + k) * 1.5; if (left < 0.7 && Math.floor(game.time * 16 + k) % 2) continue; actors.push({ smA: () => sprC(S, 'plate', Math.min(4, Math.round(Math.abs(Math.cos(a)) * 4.4)), x + (hot ? Math.cos(a) * 4 : 0), y - z - (hot ? 2 : 0), { flip: Math.cos(a) < 0 }), y: p.y + Math.sin(a) }); } }
   if (smUlt() === 'hunger') for (const front of [0, 1]) actors.push({ smA: () => { const t = game.real * 5; for (const h of [0, 1, 2]) for (let q = 0; q < (LITE ? 20 : 40); q++) { const a = t + h * 2.09 - q * 0.075, u = q / 40; if ((Math.sin(a) > 0 ? 1 : 0) !== front) continue; const w = Math.max(1, Math.round(5 * (1 - u))), r = 24 + 5 * Math.sin(t * 0.6 + h); px2(p.x + Math.cos(a) * r, p.y - 8 - h * 15 + Math.sin(a) * r * 0.36 + u * 9 - smithLift(), R[Math.min(R.length - 1, 1 + Math.floor(u * 4))], 1, w); } }, y: p.y + (front ? 0.6 : -0.6) });
   if (s.drive && s.drive.kind === 'rush') { const D = s.drive; actors.push({ smA: () => drawProw(p.x, p.y, D.a), y: p.y + (Math.sin(D.a) > -0.2 ? 0.6 : -0.6) }); }
 }
@@ -18179,6 +18210,8 @@ function drawRiver(f, R) {
 }
 function drawSmithAir() {
   const p = player; if (!isSmith() || !p.sm) return; const s = p.sm, S = smSheet(), R = smR();
+  // Round 264: Boiling Stride licks up round the legs while it is on.
+  if (s.stride && p.hp > 0 && !sceneUp()) for (let k = 0; k < (LITE ? 5 : 11); k++) { const a = k * 2.4 + 0.3, r = 15 + 7 * whash(k, 3, 6), y = p.y + Math.sin(a) * r * 0.5 + 3; flameTongue(p.x + Math.cos(a) * r, y, 9 + 11 * whash(k, 5, 6) + 5 * Math.abs(Math.sin(game.real * 7 + k * 1.7)), 3 + 2 * whash(k, 7, 6), k * 1.9, Math.sin(a) > 0.3 ? 0.8 : 1, R); }
   for (const f of skillFx) {
     if (f.kind === 'smshot') sprC(S, 'nail', smHead(f.a), f.x, f.y);
     else if (f.kind === 'smlance') { if (f.t < f.max) { const d = Math.min(f.d, 90); smVein(f.x - Math.cos(f.a) * d, f.y - Math.sin(f.a) * d, f.x, f.y, R, { w: 4, sag: 0 }); const k = Math.min(1, f.d / 56); sprC(S, 'lance', smHead(f.a), f.x - Math.cos(f.a) * 40 * k, f.y - Math.sin(f.a) * 40 * k); } }
@@ -18623,7 +18656,7 @@ function drawSlingGround() {
     else if (P.chill && !P.dead) pxRing(P.x, P.y, 60, FXR.frost, 4, 0.62, 3, 1); if (P.kind === 'box' && !P.dead) pxRing(P.x, P.y, 14 + (P.beat || 0) * 42, FXR.gold, 3, 0.62, 2, 1); }
   if (pas('tether')) { const L = s.posts.filter(slStand); if (s.box && !s.box.dead) L.push(p); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (Math.hypot(L[i].x - L[j].x, L[i].y - L[j].y) < 150) smStrand(L[i].x, L[i].y - 6, L[j].x, L[j].y - 6, FXR.bone, { a: 0.7, sag: 3, w: 1 }); }
   for (const q of s.seeds || []) if (onScreen(q.x, q.y, cx, cy, 10)) slFx('seed', q.i, q.x, q.y - 3 - Math.abs(Math.sin(t * 3 + q.i)) * 2, { alpha: q.t > 10.5 && Math.floor(t * 8) % 2 ? 0.4 : 1 });
-  if (s.spurs && p.hp > 0) for (let k = 0; k < 10; k++) { const a = game.time * 9 + k * Math.PI / 5; slFx('shard', slHead(a + 1.6), p.x + Math.cos(a) * 17, p.y - 3 + Math.sin(a) * 8); }
+  drawSpurs(0);
 }
 // Standing things that sort with the figures, and the lights behind and before the hood.
 function slingActors(actors) {
@@ -18636,6 +18669,12 @@ function slingActors(actors) {
   for (const f of skillFx) if (f.kind === 'slpic' && f.t >= 0 && SPR.slingfx) { const n = SPR.slingfx.anims[f.anim].length; put(f.y, () => slFx(f.anim, Math.min(n - 1, Math.floor(f.t / f.max * n)), f.x, f.y, { flip: f.flip })); }
   if (p.hp > 0 && s.lights && !sceneUp()) { const n = Math.min(24, s.lights), hx = p.x + p.face * SL_HOOD[0], hy = p.y - SL_HOOD[1] - slingLift(), t = game.time * 1.5; for (const front of [0, 1]) put(p.y + (front ? 0.45 : -0.45), () => { for (let k = 0; k < n; k++) { const two = n > 12 && k % 2, a = (two ? -t * 1.3 : t) + k / n * Math.PI * 2; if ((Math.sin(a) > 0 ? 1 : 0) !== front) continue; const r = two ? 24 : 17, x = Math.round(hx + Math.cos(a) * r), y = Math.round(hy - 9 + Math.sin(a) * r * 0.34 - Math.cos(a) * 3), dim = s.lightT - game.time < 1.5 && !G.powers.has('lamplit') && Math.floor(game.real * 9 + k) % 3 === 0; px2(x - 1, y - 1, '122,62,20', 1, 4); px2(x, y, dim ? '214,120,50' : '255,192,74', 1, 2); px2(x, y, '255,244,200', dim ? 0.3 : 1, 1); } }); }
 }
+// The ring of bones round the feet of Rattlebone Spurs: its far half under the figures, its near half over them (round 264).
+function drawSpurs(front) {
+  const p = player, s = p.sl; if (!s.spurs || p.hp <= 0 || sceneUp()) return; const T = game.time * 7, n = 9, R = FXR[slRamp()] || FXR.bone, side = (a) => (Math.sin(a) > 0 ? 1 : 0) === front; pxOpen();
+  for (let k = 0; k < (LITE ? 60 : 150); k++) { const a = T - k / 150 * Math.PI * 2 * (LITE ? 2.5 : 1), u = (k / 150 * n) % 1; if (!side(a) || u > 0.72) continue; pxAdd(Math.round(p.x + Math.cos(a) * 30), Math.round(p.y - 4 + Math.sin(a) * 16), u < 0.3 ? 3 : 2, u < 0.3 ? 3 : 2, `rgba(${R[u < 0.25 ? 1 : u < 0.5 ? 2 : 3]},${(1 - u).toFixed(1)})`); }
+  pxClose(); for (let k = 0; k < n; k++) { const a = T - k * Math.PI * 2 / n; if (side(a)) slFx('shard', slHead(a + 1.6), p.x + Math.cos(a) * 30, p.y - 4 + Math.sin(a) * 16); }
+}
 function drawSlingAir() {
   const p = player, s = p && p.sl; if (!s || !isSling()) return; const R = FXR[slRamp()] || FXR.bone, cx = cam.x, cy = cam.y;
   pxOpen(); for (const e of enemies) if (!e.dead && e.slN > 0 && e.slT > game.time && onScreen(e.x, e.y, cx, cy, 20)) { const n = Math.min(8, Math.round(e.slN)), hy = e.hy || 10, w = Math.min(13, (e.hr || 9) * 0.75), sd = Math.floor(ownK(e) * 97); // each sticks out of the body in a place of its own, never in a row
@@ -18647,7 +18686,7 @@ function drawSlingAir() {
     else if (f.kind === 'sljaw') { slFx('jaw', Math.floor(f.t * 22), f.x, f.y - 16); if (!LOWFX && rng() < 0.7) vemit(f.x, f.y - 16, { n: 1, ramp: 'gold', sp: 16, life: 0.35, size: 2, glow: 3 }); }
     else if (f.kind === 'slskull') { const u = Math.min(1, f.t / f.max); if (!f.hit) { slFx('skull', Math.floor(f.t * 18), f.x0 + (f.x - f.x0) * u, f.y0 + (f.y - f.y0) * u - 28 * (1 - u) - Math.sin(u * Math.PI) * 60); pxRing(f.x, f.y, 56 * u, R, 3, 0.62, 2, 1); } }
     else if (f.kind === 'slbola') slFx('bola', Math.floor(f.t * 24), f.x, f.y);
-    else if (f.kind === 'slknot') { const L = f.foes.filter(smAlive); for (let k = 1; k < L.length; k++) smStrand(L[0].x, L[0].y - 10, L[k].x, L[k].y - 10, FXR.bone, { a: 0.9, sag: 2, w: 2 }); if (L[0]) slFx('bola', Math.floor(f.t * 3), L[0].x, L[0].y - (L[0].hy || 10), { alpha: 0.9 }); }
+    else if (f.kind === 'slknot') { const L = f.foes.filter(smAlive); for (let k = 1; k < L.length; k++) smStrand(L[0].x, L[0].y - 14, L[k].x, L[k].y - 14, FXR.bone, { a: 1, sag: 2, w: 3 }); for (const e of L) for (const [q, w] of [[0, 5], [1, 3]]) { const r = Math.max(9, (e.hr || 9) + 2), y = e.y - 14; for (let i = 0; i <= 22; i++) { const a = i / 22 * Math.PI, tw = (i + Math.floor(e.x)) % 5 === 0; px2(Math.round(e.x + Math.cos(a) * r) - (w >> 1), Math.round(y + Math.sin(a) * r * 0.36) - (w >> 1), q ? FXR.bone[tw ? 3 : 1] : '32,20,22', 1, w); } } /* round 264: the cord round each tied body */ if (L[0]) slFx('bola', Math.floor(f.t * 3), L[0].x, L[0].y - (L[0].hy || 10), { alpha: 0.9 }); }
     else if (f.kind === 'slseed') { const u = Math.min(1, f.t / f.max); if (!f.hit) slFx('seed', Math.floor(f.t * 20), f.x0 + (f.x - f.x0) * u, f.y0 + (f.y - f.y0) * u - 26 * (1 - u) - Math.sin(u * Math.PI) * 34); }
     else if (f.kind === 'slbox') { const u = Math.min(1, f.t / f.max); if (!f.hit) slFx('boxfly', Math.floor(f.t * 24), f.x0 + (f.x - f.x0) * u, f.y0 + (f.y - f.y0) * u - 34 * (1 - u) - Math.sin(u * Math.PI) * 30); }
     else if (f.kind === 'slfall') { const u = Math.min(1, f.t / 0.28), y = f.y - 110 * (1 - u * u) - 12; if (f.t < 0.4) slFx('great', Math.floor(f.t * 20), f.x, y); if (!f.hit) hardLine(f.x, y - 30, Math.PI / 2, 26, 2, R[2], 0, 0, 0.7); }
@@ -18660,7 +18699,11 @@ function drawSlingAir() {
   if (s.die && game.time - (s.dieT || -9) < 0.7 && p.hp > 0) slFx('face', s.die - 1, p.x, p.y - 74 - Math.min(1, (game.time - s.dieT) * 8) * 4); if (game.time - (s.coinT ?? -9) < 0.6) { const u = (game.time - s.coinT) / 0.6; slFx('coin', Math.floor(u * 14), p.x, p.y - 62 - Math.sin(u * Math.PI) * 30); }
   if (s.faceT && slUlt() === 'deadodds' && p.hp > 0) { const u = game.time - s.faceT; for (const g of [-1, 1]) { const x = p.x + g * (16 + Math.cos(game.time * 3) * 2), y = p.y - 74 + Math.sin(game.time * 4 + g) * 2; slFx('die', Math.floor(u * 9 + (g > 0 ? 3 : 0)), x, y); } }
   if (s.ward > 0 && game.time - (s.wardHit ?? -9) < 0.25) pxRing(p.x, p.y - 22, 22 + (game.time - s.wardHit) * 40, FXR.gold, 2, 0.8, 2, 2);
-  if (!LOWFX && skillFx.some((f) => f.kind === 'slvents') && rng() < 0.6) vemit(p.x - p.face * 8, p.y - 44, { n: 1, ramp: 'gold', sp: 20, up: 60, life: 0.5, size: 2, glow: 3 });
+  drawSpurs(1);
+  // Round 264: light stands out of the open box, and what is in it turns in that light.
+  for (const f of skillFx) if (f.kind === 'slvents' && p.hp > 0 && !sceneUp()) { const g = Math.min(1, f.t / 0.15, (f.max - f.t) / 0.3), x = p.x - p.face * 13, y = p.y - 40 - slingLift(); if (g <= 0) continue; lightBand(x, y, x - p.face * 5, y - 44 * g, 4, 13 * g, FXR.gold, 0.55, 160);
+    for (let k = 0; k < (LITE ? 4 : 8); k++) { const u = (game.time * 0.9 + k / 8) % 1, a = k * 2.4 + game.time * 6; slFx(k % 3 ? 'shard' : 'knuckle', k % 3 ? slHead(a) : Math.floor(game.time * 18 + k), x - p.face * 5 * u + Math.cos(a) * (3 + 13 * u), y - 46 * u * g + Math.sin(a) * 4, { alpha: u > 0.8 ? 0.6 : 1 }); }
+    if (!LOWFX && rng() < 0.6) vemit(x, y - 4, { n: 1, ramp: 'gold', sp: 20, up: 60, life: 0.5, size: 2, glow: 3 }); }
 }
 function drawSlingGlow() {
   const p = player, s = p && p.sl; if (!s || !isSling()) return; const cx = cam.x, cy = cam.y;
@@ -22020,6 +22063,7 @@ function render() {
   // Only the visible part of the baked floor and the stain layer.
   { const x0 = Math.max(0, cx), y0 = Math.max(0, cy), x1 = Math.min(roomCanvas.width, cx + W), y1 = Math.min(roomCanvas.height, cy + H);
     if (room.rockD && !room.region && (cam.x < 0 || cam.x + W > room.pw || cam.y + H > room.ph)) rockBeyond();
+    if (room.around) ctx.drawImage(room.around, -HOME_MX, -HOME_MY); // round 264: the street round an open house
     if (x1 > x0 && y1 > y0) ctx.drawImage(roomCanvas, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); }
   for (const d of room.decals) if (d.kind === 'weedmat' || d.kind === 'bonepile' || d.kind === 'web' || d.kind === 'hangchain') continue; else if (d.kind === 'kelp') spr('props', 'kelp', Math.floor(game.real * 2.5 + d.ph), d.x, d.y); else d.kind === 'skullcandle' ? spr('hall', 'skullcandle', Math.floor(game.real * 9 + d.x), d.x, d.y) : spr('props', 'candles', Math.floor(game.real * 9 + d.x), d.x, d.y);
   windTick(); safe('waves', () => drawWaves(cx, cy)); safe('live', () => drawLive(cx, cy)); if (game.scene === 'town') safe('tapers', () => drawTapers(cx, cy)); // round 206

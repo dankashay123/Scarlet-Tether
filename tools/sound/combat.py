@@ -6,14 +6,14 @@ W = lambda a, n: [f'{a}_{i:02d}' for i in n]
 def pick(r, keys, **k): return S(keys[r.integers(len(keys))], **k)
 
 # --------------------------------------------------------------- weapons ---
-@snd('shoot', 6, -27, send=0.10, pr=1, vary=0.05, bal=0.45)
+@snd('shoot', 6, -26, send=0.10, pr=1, vary=0.05, bal=0.45, speak=1.8)  # round 264: the stock's knock lay under what a phone plays
 def _(t, r):
     string = struck('wood', 210 + 14 * t, 0.10, r) * 0.5 + 0.5 * bp(noise(r, 0.105), 1800, 7000)[: int(0.105 * SR)] * env(int(0.105 * SR), 0.0005, 0.045)
     snap = S(f'wm/wood_cracking_0{1 + t % 4}', rate=r.uniform(0.9, 1.2), dur=0.05, db=-7, hi=9000)
     stock = S(f'ken/wood_medium_00{t % 5}', rate=r.uniform(0.95, 1.15), dur=0.12, db=-4)
     air = whoosh(r, 0.16, (900, 5200, 2600), 0.6, 0.22, 1.6)
     return at((0, stock), (0.001, string, -3), (0, snap), (0.006, air, -13), (0, thump(190, 95, 0.02, 0.09), -6))
-@snd('thunk', 5, -29, send=0.18, pr=0, bal=0.5)  # a bolt in a wall
+@snd('thunk', 5, -29, send=0.18, pr=0, bal=0.5, speak=1.6)  # a bolt in a wall
 def _(t, r):
     return at((0, S(f'ken/wood_heavy_00{t}', rate=r.uniform(0.9, 1.1), dur=0.2)), (0.002, S(f'wm/wood_hit_0{1 + t}', dur=0.12, rate=1.1), -8), (0.01, struck('wood', 340 + 40 * t, 0.16, r, soft=0.001), -14), (0.02, grains(r, [S('bfh/rock_falling_04'), S('bfh/rock_hit_01')] if 'rock_hit_01' in files('bfh') else [S('bfh/bfh1_rock_falling_04'), S('bfh/bfh1_rock_hit_01')], 5, 0.18, (1, 1.8), (-26, -14))))
 @snd('slash', 6, -23, send=0.08, pr=1, vary=0.05)  # the Vesper's cut

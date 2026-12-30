@@ -59,7 +59,7 @@ def _(t, r): return ork(['ugh_rr1', 'ey_rr2', 'oh_rr3', 'ugh_rr2', 'argh_rr3'][t
 @snd('die_cleric', 6, -22, send=0.35, pr=1, vary=0.06, bal=0.2)
 def _(t, r):
     x = S(f'ork/{["argh_rr1", "argh_rr2", "argh_rr3", "ay_rr2", "oh_rr2", "ugh_rr3"][t]}', fade=0.3); x = vari(x, np.linspace(0.82, 0.5, 20)); return at((0, beast(x, 1, r, sub=0.6, shake=0.45, g=2.2)), (0.5, S(f'ork/inhale_rr{1 + t}', rate=0.7, fade=0.2), -14), (0, S(f'c1/burble_0{1 + t % 2}', rate=0.7), -14))
-@snd('pain', 6, -26, send=0.1, pr=0, vary=0.12, bal=0.3)  # a rare or elite struck hard
+@snd('pain', 6, -26, send=0.1, pr=0, vary=0.12, bal=0.3, speak=1.0)  # a rare or elite struck hard
 def _(t, r): return beast(S(['c1/hurt_04', 'c1/hurt_05', 'c1/grunt_02', 'c1/misc_02', 'c2/grunt_08', 'c1/troll_03'][t], dur=0.4, fade=0.15), 4, r, shake=0.4, g=2)
 @snd('growl', 6, -20, send=0.3, pr=2, vary=0.07, bal=0.3, speak=0.7)  # an elite's or Warden's breath as it winds up
 def _(t, r): return at((0, beast(S(['c1/roar_02', 'c2/roar_05', 'c1/monster_07', 'c2/monster_09', 'rpg/creature_monster_04', 'c2/roar_06'][t], fade=0.25), 5, r, sub=0.7, shake=0.55, g=2.6, hz=26, air=0.5)), (0, S('fan/furnace fan', dur=0.8, fade=0.4, hi=500), -14))

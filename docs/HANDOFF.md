@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-30, after round 263 (build 263 on `master`). Read
+Last updated 2026-12-30, after round 264 (build 264 on `master`). Read
 this first, then `CLAUDE.md`. The history of every round is at the bottom;
 the sections above it describe the game as it is now.
 
@@ -417,7 +417,7 @@ Desktop works with keys. 55-60 fps in dense crowds on a phone.
 - Systems borrow from Diablo 3 and Torchlight Infinite, always under our
   own names (never borrow names or terms from other games).
 - They want the game hard: monsters punish mistakes, drops are rare,
-  progress needs farming. Every hit must still be telegraphed.
+  progress needs farming. Every hit must still be telegraphed. Round 264, their words: "it's fine that things are difficult. It's not meant to be easy. Dying a lot is ok". Mend only what is unfair.
 - Auto play (rounds 108-116): they want it fast and hands-off, never
   walking about for loot or orbs, and always paying less (the cut must hold
   for the whole descent). Controls belong on the play screen as small

@@ -7,17 +7,17 @@ from voices import breathy, rattle, hiss
 def soft(x, f=5000): return lp(x, f)
 
 # --- menus: paper, leather, bone and small iron, never a beep ---
-@snd('tap', 4, -35, pr=0, vary=0.03, fade=0.02)
+@snd('tap', 4, -34, pr=0, vary=0.03, fade=0.02, speak=1.6)
 def _(t, r): return at((0, S(f'book/softcover tap {1 + t % 2}', dur=0.09, lo=250, hi=6500)), (0, struck('bone', 620 + 30 * t, 0.035, r), -8), (0, thump(260, 150, 0.01, 0.04), -8))
 @snd('open', 3, -30, pr=0, vary=0.03)  # a page comes up
 def _(t, r): return at((0, S(['kr/bookopen', 'kr/bookflip2', 'kr/bookflip3'][t], dur=0.45, lo=160, hi=7500, fade=0.2)), (0.02, whoosh(r, 0.22, (300, 1100, 500), 0.8, 0.3, 1.6), -10), (0.05, thump(170, 90, 0.02, 0.08), -9))
-@snd('close', 3, -31, pr=0, vary=0.03)
+@snd('close', 3, -31, pr=0, vary=0.03, speak=1.2)
 def _(t, r): return at((0, S(['kr/bookclose', 'kr/bookplace2', 'kr/bookplace3'][t], dur=0.35, hi=6000, fade=0.15)), (0, thump(150, 80, 0.015, 0.09), -6))
 @snd('page', 5, -32, pr=0, vary=0.04)
 def _(t, r): return S(['book/page turn 1', 'book/page turn 2', 'book/page turn 3', 'kr/bookflip1', 'book/riffle turn page 1'][t], dur=0.4, lo=300, hi=8500, fade=0.15)
 @snd('toggle', 3, -32, pr=0, vary=0.02)
 def _(t, r): return at((0, S(f'mech/click button {1 + t}', dur=0.1, lo=300, hi=7000)), (0, struck('iron', 900, 0.05, r), -10))
-@snd('deny', 3, -27, pr=1, vary=0.02, bal=0.4)
+@snd('deny', 3, -27, pr=1, vary=0.02, bal=0.4, speak=1.6)
 def _(t, r): return at((0, struck('wood', 150, 0.12, r)), (0.09, struck('wood', 128, 0.16, r), -1), (0, S('ken/wood_heavy_002', dur=0.12, hi=2500), -5), (0.09, S('ken/wood_heavy_003', dur=0.12, hi=2500), -5))
 @snd('equip', 5, -25, pr=1, vary=0.04)  # cloth and buckles
 def _(t, r): return at((0, S(f'kr/cloth{1 + t % 4}', dur=0.4, fade=0.15)), (0.05, S(f'kr/{["belthandle1", "belthandle2", "clothbelt", "handlesmallleather", "dropleather"][t]}', dur=0.4, fade=0.15), -2), (0.1, S(f'ken/metal_light_00{t}', dur=0.15), -10))

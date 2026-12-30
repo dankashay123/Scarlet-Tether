@@ -4,6 +4,7 @@
 # takes between runs, so naming a few sounds only rebuilds those. Writes assets/audio/near.pack,
 # far.pack, core.pack (the first minutes, fetched first), skin.pack (the premium skins' weapons), smith.pack (the Bloodsmith),
 # sling.pack (the Ossuarist) and sounds.json. --pack only cuts the packs anew. The 48 kHz wav of each take stays in BUILD_DIR. --only skips the packs.
+# --swap (round 264) builds the named sounds and puts their takes into the packs in place of the old ones; every other take is copied as it is.
 # --part=sling (round 252) builds that file's sounds and its pack alone: every other pack, and every other line of sounds.json, stays as it is.
 import hashlib, json, os, subprocess, sys, time
 from concurrent.futures import ProcessPoolExecutor
@@ -41,6 +42,21 @@ def main():
     print(f'{len(jobs)} takes, {bad} failed')
     if bad or '--only' in sys.argv: sys.exit(1 if bad else 0)
     index, packs = {'packs': {}, 'snd': {}}, ('core', 'near', 'far', 'skin', 'smith', 'sling')
+    if '--swap' in sys.argv:
+        index = json.load(open(os.path.join(OUT, 'sounds.json'))); was = {p: open(os.path.join(OUT, p + '.pack'), 'rb').read() for p in packs}
+        for pack in {index['snd'][n]['p'] for n in names}:
+            blob = bytearray()
+            for n, s in index['snd'].items():
+                if s['p'] != pack: continue
+                tk = []
+                for t, (o, l, g, d) in enumerate(s['t']) if n not in names else [(t, (0, 0, 0, 0)) for t in range(BOOK[n]['n'])]:
+                    if n in names: f = os.path.join(TMP, f'{n}.{t}'); by = open(f + '.mp3', 'rb').read(); m = json.load(open(f + '.json')); g, d = round(10 ** ((BOOK[n]['mix'] - m['L']) / 20), 3), m['dur']
+                    else: by = was[pack][o:o + l]
+                    tk.append([len(blob), len(by), g, d]); blob += by
+                s['t'] = tk
+                if n in names: s.update(r=BOOK[n]['send'], k=BOOK[n]['pr'], v=BOOK[n]['vary'])
+            open(os.path.join(OUT, pack + '.pack'), 'wb').write(blob); index['packs'][pack] = [len(blob), hashlib.sha1(blob).hexdigest()[:10]]
+        json.dump(index, open(os.path.join(OUT, 'sounds.json'), 'w'), separators=(',', ':')); print('swapped', len(names), {k: f'{v[0] / 1e6:.2f} MB' for k, v in index['packs'].items()}); return
     if PART:
         index = json.load(open(os.path.join(OUT, 'sounds.json'))); packs = [PART]
         for n, b in BOOK.items(): assert b['far'] == PART and n not in CORE and index['snd'].get(n, {'p': PART})['p'] == PART, f'{n} belongs to another pack'

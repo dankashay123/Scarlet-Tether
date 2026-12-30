@@ -49,13 +49,14 @@ OVER = {'enlightened': -3, 'void': 0, 'psychedelic': -4, 'dread': 0, 'radiant': 
 def put(id, soul):
     o = OVER[id]; P = dict(far='skin', send=0.2, pr=1, vary=0.02)
     P = {**P, 'speak': 0.8} if id == 'void' else P  # round 245: all of it lay under what a phone plays
-    @snd(f'shot_{id}', 4, -26.5, bal=0.25, **P)
+    LOW = {**P, 'speak': 0.6 if id == 'divine' else 2.0 if id == 'void' else 1.4}  # round 264: the shot and where it lands were mostly under it too
+    @snd(f'shot_{id}', 4, -26, bal=0.25, **LOW)
     def _(t, r): return at((0, under('shoot', t, r), -3), (0, soul(t, r, 0.0), o - 2))
     @snd(f'cut_{id}', 4, -23, bal=0.2, **P)
     def _(t, r): return at((0, under('slash', t, r), -2), (0.03, soul(t, r, 0.05), o - 4))
     @snd(f'cast_{id}', 4, -25, **{**P, 'send': 0.4})
     def _(t, r): return at((0, under('bolt_glass', t, r), -9), (0, soul(t, r, 0.35), o - 1))
-    @snd(f'land_{id}', 4, -26, **P)
+    @snd(f'land_{id}', 4, -26, **LOW)
     def _(t, r): return at((0, thump(150, 60, 0.025, 0.14), -5), (0, soul(t + 1, r, 0.12), o))
     @snd(f'wave_{id}', 3, -21.5, bal=0.15, **{**P, 'send': 0.35, 'pr': 2})
     def _(t, r): return at((0, under('swing', t, r), -5), (0.02, soul(t, r, 1.0), o), (0.11, soul(t + 2, r, 0.6), o - 7))
