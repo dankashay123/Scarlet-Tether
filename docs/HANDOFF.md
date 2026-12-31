@@ -5,7 +5,7 @@ Order here: right now, starting a session, shipping a round, where the game stan
 
 ## Right now
 
-- **Nothing is open.** Build 273 is on `master` and deployed (272 was never published on its own); all 93 jobs of `ship.sh` came back without errors. No bug is known.
+- **Nothing is open.** Build 273 is on `master` and deployed (272 was never published on its own); of the 93 jobs of `ship.sh` 90 were clean; what the other three found (`qsite`, `undo`, `load`) was mended and those checks run again, clean, without a second full run. No bug is known.
 - Rounds 272 and 273 were one long wish of the owner: harder seams and events, grand portals and skins, an ending for each chapter, and a new endgame hub. **They have not played it yet:** expect wishes about how hard and how long the House Above is.
 - **The owner was last offered these five** (they answer with numbers or "All"; that means build 274):
   1. **Chests, shrines and other things you can use:** do they stand out in every Stratum, region and in the House, and can you see when they are used up?
