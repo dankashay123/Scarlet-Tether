@@ -9,7 +9,7 @@
 #   far    True: loaded after the rest (Wardens, rare events); 'skin', 'smith', 'sling': a pack of its own, only for those who need it
 import importlib
 BOOK = {}
-PARTS = ('combat', 'voices', 'rites', 'world', 'wardens', 'skins', 'smith', 'sling')
+PARTS = ('combat', 'voices', 'rites', 'world', 'wardens', 'above', 'skins', 'smith', 'sling')
 def recipes(argv):  # round 252: --part=sling reads that file alone (a class's pack needs only the first library)
     part = next((a[7:] for a in argv if a.startswith('--part=')), None)
     for m in (part,) if part else PARTS: importlib.import_module(m)

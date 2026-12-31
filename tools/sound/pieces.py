@@ -390,6 +390,76 @@ def orchardwarden():
     sing(S, 'saw', 'psaltery', 96, 'E5/6 | F5/3 D5/3 | C5/6 | Bb4/3 E5/3', 0, -0.3, a=0.2, r=0.7, legato=1.2); pads(S, 'choir', None, 96, Q, 48, 64, 2, vox='uo', over=0.4, db=-4, swell=4)
     pads(S, 'choir', None, 168, B, 50, 72, 4, vox='a', over=0.3); pads(S, 'choir', None, 192, A, 50, 74, 4, vox='a', over=0.3, db=1); pads(S, 'veil', 'violintrem', 96, Q, 66, 82, 3, a=0.4, r=0.4, swell=5); pads(S, 'veil', 'violintrem', 192, A, 69, 86, 3, a=0.08, r=0.25)
     out('music_warden_orchard', S, S.mix({'drive': (-3, 0.2, 0, 5000), 'celli': (-6, 0.3, 80, 7000), 'fiddle': (-7, 0.4, 200, 8000), 'harp': (-7, 0.45, 100, 0), 'giant': (-1, 0.35, 0, 7000), 'snare': (-11, 0.4, 120, 9000), 'shear': (-12, 0.5, 200, 0), 'timp': (-6, 0.35, 0, 5000), 'crash': (-13, 0.4, 80, 10000), 'floor': (-6, 0.35, 0, 2500), 'brass': (-5, 0.45, 0, 5500), 'horn': (0, 0.55, 80, 6500), 'high': (-3, 0.55, 200, 9000), 'saw': (-3, 0.8, 250, 7500), 'choir': (-2, 0.75, 100, 7000), 'veil': (-14, 0.7, 250, 8000)}, 'hall', -18.4, 5))
-ALL = {'orchard': orchard, 'orchardwarden': orchardwarden, 'town': town, 'choir': choirs, 'undercroft': undercroft, 'vigil': vigil, 'nave': nave, 'moor': moor, 'ash': ash, 'salt': salt, 'warden': warden_, 'navewarden': navewarden, 'hollow': hollow, 'hollowwarden': hollowwarden}
+HOUSE_A = 'A4/2 G4 | F4/2 D4 | E4/2 G4 | A4/3 | Bb4/2 A4 | A4/2 F4 | G4 F4 Eb4 | E4/3'  # Vael's falling tune as a parlour waltz
+HOUSE_B = 'D5/2 E5 | F5/2 A5 | G5/2 E5 | D5/3 | C#5/2 D5 | F5/2 A5 | Bb5 A5 G5 | A5/3'  # the same tune climbing, as it was meant upstairs
+def house():
+    """The House Above: Vael's tune is not Vael's. A parlour waltz in D minor on glockenspiel and harp, in a room nobody has left; a clock that ticks four against its three;
+    somebody walks across the floor in between. The middle is only the walking. At the end the tune climbs instead of falling."""
+    S = Score(76, 144, 41); r = S.r; P = 'Dm Dm A5 Dm Bb F Eb A5'.split(); R = 'Dm Dm C Bb A Dm Gm A'.split(); L = 'Dm Dm Eb Eb Dm Dbm Bbm A5'.split(); prog = P + P + L + L + R + R
+    def ahead(part, beat, x, db, p): S.add(part, beat - len(x) / SR / S.b, rev(x), db, p)
+    for i, c in enumerate(prog):
+        t = i * 3; sec = i // 8; pc = tones(c); lo = bassn(pc[0], 31); up = [k for k in range(56, 86) if k % 12 in pc]; mid = sec in (2, 3); late = sec == 5
+        if sec or i > 3: S.add('floor', t, held('basssoft', lo, 3.3 * S.b, a=0.3, r=0.9), 0 if not mid else -2, 0)
+        S.add('low', t, note('harp', lo + 12, 3, a=0.002, r=1.2), 0 if not mid else -3, -0.35)
+        if not mid:
+            for q, j in ((1, 1), (2, 2)): S.add('pluck', t + q, note('pizz', up[j] - 12 if up[j] > 66 else up[j], 0.7, a=0.002, r=0.3), -2 - q, 0.3)
+            for q in range(6):
+                if q == 0 or r.random() < (0.45 if sec < 1 else 0.2): continue
+                S.add('harp', t + q * 0.5, note('harp', up[(q * 2 + i) % 5], 2.2, a=0.002, r=1.0), -4 - (q % 2) * 2, -0.4 + 0.15 * q, 0.02)
+        for q in range(4): S.add('clock', t + q * 0.75, vari(S_('vcsl/claves2_hit_v2_rr1_mid') if 'claves2_hit_v2_rr1_mid' in files('vcsl') else rec('claves2_hit_v2_rr1_mid'), 0.72 if q % 2 else 0.8), (0, -4, -2, -5)[q] - (0 if not mid else -2), 0.6, 0.004)
+        if mid or i % 8 == 7:  # the steps
+            for b, v in ((0.2, 0), (1.55, -2)) if i % 8 != 7 else ((0.2, 0), (0.9, 0), (1.6, 0)): S.add('steps', t + b, vari(rec(DEEP[int(r.integers(2))]), 0.72 * r.uniform(0.98, 1.02)), v, -0.5 + 0.125 * (i % 8), 0.01); S.add('boards', t + b + 0.12, wow(pan(S_('kr/creak2', rate=r.uniform(0.5, 0.62), dur=0.8, fade=0.4), -0.5 + 0.125 * (i % 8)), r, 0.002), v - 3)
+    for b0, tx, d in ((0, HOUSE_A, 0), (24, HOUSE_A, 0), (96, HOUSE_B, 0), (120, HOUSE_B, 1)): sing(S, 'box', 'glock', b0, tx, d, -0.15, shift=12 if tx is HOUSE_A else 0, fn=note, a=0.001, r=1.2, legato=2.4, phrase=12)
+    sing(S, 'cello', 'cello', 24, HOUSE_A, 0, 0.25, shift=-12, a=0.14, r=0.5, phrase=12); sing(S, 'cello', 'cello', 120, HOUSE_B, 0, 0.25, shift=-12, a=0.12, r=0.45, phrase=12)
+    sing(S, 'saw', 'psaltery', 48, 'A5/6 | Bb5/6 | A5/3 Ab5/3 | F5/3 E5/3', -1, -0.3, a=0.6, r=1.2, legato=1.2, phrase=24); sing(S, 'saw', 'psaltery', 96, HOUSE_B, 0, 0.35, a=0.25, r=0.8, legato=1.25, phrase=12)
+    row = lambda q: ' '.join(f'{c}/3' for c in q)
+    pads(S, 'voices', None, 48, row(L + L), 50, 66, 3, vox='uo', over=1.0, swell=3); pads(S, 'voices', None, 96, row(R + R), 53, 69, 3, vox='o', over=0.8); S.parts['voices'] = wow(S.parts['voices'], r, 0.003)
+    pads(S, 'veil', 'violintrem', 72, row(L + R + R), 64, 80, 3, a=0.8, r=1.0, over=0.6, swell=3)
+    for b, n in ((21, 'A5'), (45, 'E5'), (71, 'Bb5'), (95, 'A5'), (141, 'E5')): ahead('bell', b, note('chimes', m(n), 3.5, a=0.001, r=1.5), 0, r.uniform(-0.5, 0.5)); S.add('bell', b, note('handchime', m(n), 5, a=0.001, r=2.5), -2, r.uniform(-0.5, 0.5))
+    y = S.mix({'floor': (-7, 0.3, 0, 900), 'low': (-6, 0.4, 0, 5000), 'pluck': (-10, 0.4, 120, 6000), 'harp': (-7, 0.5, 90, 0), 'clock': (-21, 0.5, 300, 7000), 'steps': (-5, 0.7, 0, 1400), 'boards': (-17, 0.8, 120, 3500), 'box': (-1, 0.8, 200, 0), 'cello': (0, 0.5, 80, 7000), 'saw': (-4, 1.0, 250, 7000), 'voices': (-4, 1.0, 110, 4500), 'veil': (-11, 0.9, 180, 6000), 'bell': (-10, 1.0, 200, 0)}, 'below', -19.6, 2); out('music_above', S, y)
+def underfloor():
+    """The Underfloor: the ceiling of Vael and the floor of the House. A quiet organ holds two notes that never quite agree, a psaltery turns the first four notes of Vael's tune over and over, a low choir breathes. Every thirty beats somebody knocks three times."""
+    S = Score(52, 88, 42); r = S.r; H = 'Dm/8 Dm/8 Eb/8 Dm/8 Bbm/8 Dbm/8 A5/8 Dm/8 Gm/8 Eb/8 A5/8'
+    def ahead(part, beat, x, db, p): S.add(part, beat - len(x) / SR / S.b, rev(x), db, p)
+    for i, (t, c, d) in enumerate(chords(H)):
+        pc = tones(c); lo = bassn(pc[0], 26); S.add('floor', t, held('arcosoft', lo, d * S.b + 1.2, a=1.6, r=2.4), 0, 0); S.add('organ', t, held('flue', bassn(pc[0], 50), d * S.b + 1, a=1.0, r=1.6), 0, -0.4); S.add('organ', t + 1, held('flue', bassn(pc[-1], 57), d * S.b, a=1.2, r=1.6, cents=9), -2, 0.4)
+        S.add('harp', t + 4, note('harp', bassn(pc[1 % len(pc)], 62), 4, a=0.002, r=2), -2, r.uniform(-0.6, 0.6)); S.add('harp', t + 5.5, note('harp', bassn(pc[-1], 69), 4, a=0.002, r=2), -6, r.uniform(-0.6, 0.6))
+    for b, tx in ((2, 'A5/3 G5 | F5/2 D5/4'), (18, 'A5/3 G5 | F5/2 Eb5/4'), (34, 'F5/3 Eb5 | Db5/2 Bb4/4'), (50, 'A5/3 G5 | E5/2 A4/4'), (66, 'Bb5/3 A5 | G5/2 Eb5/4'), (80, 'E5/3 D5/4')): sing(S, 'saw', 'psaltery', b, tx, 0, r.uniform(-0.4, 0.4), a=0.5, r=1.4, legato=1.35, phrase=8)
+    for b, tx in ((26, 'A3/4 G3/2 F3/2 | D3/6'), (58, 'D4/4 C#4/2 D4/2 | E4/6')): sing(S, 'cello', 'cello', b, tx, 0, 0.25, a=0.3, r=0.9, legato=1.2, phrase=12)
+    pads(S, 'voices', None, 0, H, 48, 65, 3, vox='uo', over=1.4); S.parts['voices'] = wow(S.parts['voices'], r, 0.004)
+    for b in (15, 45, 75):
+        for k in range(3): S.add('knock', b + k * 0.8, vari(rec(DEEPS[k % 2]), 1.25), 0, 0.2, 0.004); S.add('knock', b + k * 0.8, lp(S_('wm/wood_hit_08', rate=0.6, dur=0.5, fade=0.3), 1600), -2, 0.2, 0.004)
+    for b, n in ((9, 'A5'), (31, 'Eb6'), (41, 'F5'), (63, 'E6'), (85, 'D6')): ahead('bell', b, note('chimes', m(n) - 12, 4, a=0.001, r=1.5), 0, r.uniform(-0.6, 0.6)); S.add('glass', b, note('glock', m(n), 3, a=0.001, r=2), -4, r.uniform(-0.6, 0.6))
+    y = S.mix({'floor': (-5, 0.3, 0, 900), 'organ': (-5, 0.9, 120, 3500), 'harp': (-5, 0.8, 90, 0), 'saw': (-3, 1.1, 250, 7000), 'cello': (-2, 0.7, 80, 6000), 'voices': (-3, 1.0, 100, 4200), 'knock': (-9, 1.0, 0, 2200), 'bell': (-11, 1.1, 150, 7000), 'glass': (-10, 1.2, 250, 0)}, 'below', -20.2, 2); out('music_underfloor', S, y)
+def housewarden():
+    """The Wardens of the House: D minor, four to the bar at 138. Every fourth bar opens with three knocks and everything holds its breath for them. The parlour waltz squeezed into four, brass that climbs, a choir a storey up."""
+    S = Score(138, 192, 43); r = S.r; row = lambda t: ' '.join(f'{c}/4' for c in t.split()) + ' '
+    I = row('Dm Dm Eb Eb'); A = row('Dm Bb Gm A Dm F Eb A'); B = row('F C Gm Dm Bb F Eb A'); Q = row('Dm Dbm Dm Dbm Bbm Bbm Eb A'); H = I + A + B + Q + A + B + row('Dm Eb Dm A')
+    for i in range(48):
+        t = i * 4; sec = 'I' if i < 4 else 'A' if i < 12 else 'B' if i < 20 else 'Q' if i < 28 else 'A2' if i < 36 else 'B2' if i < 44 else 'E'; c = tones(at_beat(H, t + 0.1)); lo = bassn(c[0], 29); th = (c[1] - c[0]) % 12; quiet = sec == 'Q'; full = sec in ('A2', 'B2', 'E'); up = [k for k in range(60, 88) if k % 12 in c]; knock = i % 4 == 0
+        for q, st in enumerate((0, 0, 12, 0, th, 0, 7, 12) if i % 2 == 0 else (0, 12, 0, 0, 7, 0, 12, th)):
+            if knock and q < 5: continue
+            v = (0, -5, -3, -5, -1, -5, -3, -4)[q] - (5 if quiet else 0); S.add('drive', t + q / 2, note('spic', lo + st, 0.33, a=0.002, r=0.08), v, -0.15, 0.006); S.add('celli', t + q / 2, note('spiccato', lo + 12 + st, 0.3, a=0.002, r=0.1), v, 0.3, 0.007)
+        if knock:
+            for k in range(3): hits(S, 'giant', t + k * 0.75, GIANT, [(0, 2)], 0, 0.9); timp(S, 'timp', t + k * 0.75, bassn(c[0], 36), 1); S.add('knock', t + k * 0.75, S_('m1/slam_06', rate=0.8, dur=0.6, fade=0.3), 0, 0.1, 0.003)
+        else:
+            hits(S, 'giant', t, GIANT, [(0, 0), (2.5, -4)] + ([(1.5, -6), (3.5, -3)] if i % 2 else []) if not quiet else [(0, -4), (2, -8)], 0); timp(S, 'timp', t, bassn(c[0], 38), -1); i % 2 and timp(S, 'timp', t + 3, bassn(c[0], 38), -4)
+            if i >= 4: hits(S, 'snare', t, GSTICK if quiet else ['snare2_f_1', 'snare2_f_2', 'snare2_f_3'], [(1, -3), (3, -2)] + ([(3.5, -6), (3.75, -4)] if i % 4 == 3 else []) if not quiet else [(1, -5), (3, -5)], 0.15)
+        if not quiet and i >= 4:
+            for q in range(8):
+                if not (knock and q < 4): S.add('fiddle', t + q / 2, note('spiccatosoft', up[(0, 2, 1, 3, 2, 4, 3, 1)[(q + i) % 8]], 0.24, a=0.002, r=0.08), (0, -5, -3, -5, -1, -5, -3, -4)[q] + (1 if full else -2), 0.45, 0.008)
+        elif quiet:
+            for q in range(4): S.add('box', t + q, note('glock', up[(i * 2 + q) % 5] + 12, 1.6, a=0.001, r=0.8), -2 - q % 2, -0.2 + 0.15 * q, 0.01)
+        if i in (3, 11, 27, 35, 43): S.add('crash', t + 2, rec('susp_hit_woodmall_roll_cresc'), -4, 0.3)
+        if i in (4, 12, 28, 36, 44): bang(S, 'crash', t, 0)
+    for b0, h in ((16, A), (48, B), (112, A), (144, B)): roots(S, 'floor', 'tuba', b0, h, 33, a=0.03, r=0.2, over=0)
+    TA = 'D4/3 E4 | F4/3 G4 | A4/2 Bb4/2 | A4/4 | D5/3 C5 | A4/2 C5/2 | Bb4/2 G4/2 | A4/2 C#5/2'; TB = 'F5/3 E5 | E5/2 C5/2 | D5/3 Bb4 | A4/4 | D5/2 F5/2 | A5/3 F5 | G5/2 Eb5/2 | E5/2 C#5/2'
+    for b0, d in ((16, 0), (112, 1)): sing(S, 'horn', 'horn', b0, TA, d, -0.3, a=0.02, r=0.16, legato=1.0, swell=1.5, phrase=16); sing(S, 'horn', 'trombone', b0, TA, d - 4, 0.1, a=0.02, r=0.16, legato=0.95, swell=1.5, phrase=16)
+    for b0, d in ((48, 0), (144, 1)): sing(S, 'high', 'violins', b0, TB, d, 0.35, a=0.03, r=0.2, phrase=16); sing(S, 'horn', 'horn', b0, TB, d - 2, -0.3, shift=-12, a=0.03, r=0.2, phrase=16); pads(S, 'brass', 'trombone', b0, B, 46, 62, 3, a=0.03, r=0.2, over=0)
+    sing(S, 'high', 'violins', 112, 'A5/4 | D6/4 | Bb5/4 | A5/4 | F5/4 | A5/4 | G5/4 | E5/4', -2, 0.35, a=0.05, r=0.25, phrase=16)
+    sing(S, 'saw', 'psaltery', 80, 'A5/4 | Ab5/4 | A5/4 | Ab5/4 | F5/4 | Db5/4 | Eb5/4 | E5/4', 0, -0.3, a=0.25, r=0.8, legato=1.2); pads(S, 'choir', None, 80, Q, 48, 64, 2, vox='uo', over=0.4, db=-3, swell=4)
+    pads(S, 'choir', None, 48, B, 52, 70, 3, vox='o', over=0.3, db=-3); pads(S, 'choir', None, 112, A, 50, 72, 4, vox='a', over=0.3); pads(S, 'choir', None, 144, B, 52, 76, 4, vox='a', over=0.3, db=1); pads(S, 'choir', None, 176, row('Dm Eb Dm A'), 50, 74, 4, vox='a', over=0.3, db=1); pads(S, 'organ', 'reed', 144, B, 47, 66, 3, a=0.03, r=0.2, over=0.05); pads(S, 'veil', 'violintrem', 80, Q, 66, 82, 3, a=0.4, r=0.4, swell=5); pads(S, 'veil', 'violintrem', 176, row('Dm Eb Dm A'), 69, 86, 3, a=0.05, r=0.3)
+    y = S.mix({'drive': (-3, 0.2, 0, 5000), 'celli': (-6, 0.3, 80, 7000), 'fiddle': (-8, 0.4, 200, 8000), 'giant': (-1, 0.35, 0, 7000), 'timp': (-5, 0.35, 0, 5000), 'knock': (-7, 0.8, 0, 5000), 'snare': (-11, 0.4, 120, 9000), 'box': (-9, 0.7, 250, 0), 'crash': (-13, 0.4, 80, 10000), 'floor': (-7, 0.25, 0, 1800), 'horn': (1, 0.45, 90, 7000), 'high': (-2, 0.5, 200, 9000), 'brass': (-7, 0.4, 100, 6000), 'saw': (-5, 0.8, 250, 7500), 'choir': (-4, 0.8, 110, 6000), 'organ': (-9, 0.6, 80, 5000), 'veil': (-12, 0.7, 200, 7000)}, 'below', -16.5, 2); out('music_warden_above', S, y)
+ALL = {'house': house, 'underfloor': underfloor, 'housewarden': housewarden, 'orchard': orchard, 'orchardwarden': orchardwarden, 'town': town, 'choir': choirs, 'undercroft': undercroft, 'vigil': vigil, 'nave': nave, 'moor': moor, 'ash': ash, 'salt': salt, 'warden': warden_, 'navewarden': navewarden, 'hollow': hollow, 'hollowwarden': hollowwarden}
 if __name__ == '__main__':
     for k in sys.argv[1:] or ALL: ALL[k]()

@@ -1,0 +1,45 @@
+# Round 273: the House Above and what is heard of it from below. Everything here is a house: boards, lids, brooms, a step overhead.
+from kit import *
+from players import note, held, chord
+from voices import ork, rattle, breathy, hiss
+from book import snd
+from wardens import K, fallv, boom, roar, fall, big, wind, wcast, thr
+def board(r, rate=0.6, dur=0.6): return S(['wm/wood_hit_05', 'wm/wood_hit_08'][int(r.integers(2))], rate=rate * r.uniform(0.96, 1.04), dur=dur, fade=dur * 0.5)
+@snd('footfall', 4, -17, send=0.45, pr=2, vary=0.04, bal=0.35, fade=0.3, speak=0.7)  # somebody walks on the other side of the ceiling
+def _(t, r): return at((0, thump([64, 58, 66, 60][t], 30, 0.07, 0.6, g=2.6)), (0.004, lp(board(r, 0.42, 0.7), 1500), -3), (0.05, lp(S(['kr/creak1', 'kr/creak2'][t % 2], rate=0.5 + 0.06 * t, dur=0.6, fade=0.4), 1900), -13), (0.10, crackle(r, 0.5, 26, 500, 2600), -22))
+@snd('creak_above', 3, -21, send=0.5, pr=2, vary=0.05, fade=0.4, speak=0.3)  # boards take a weight
+def _(t, r): return at((0, S(['kr/creak1', 'kr/creak2', 'kr/creak1'][t], rate=[0.42, 0.5, 0.36][t], dur=1.5, fade=0.5)), (0.5, S(f'wm/wood_cracking_0{1 + t}', rate=0.5, dur=0.7, fade=0.4), -9), (0, thump(70, 40, 0.1, 0.5), -10))
+@snd('lid_shut', 3, -16, send=0.4, pr=3, vary=0.03, bal=0.4, fade=0.25, speak=0.5)  # a heavy lid comes down
+def _(t, r): return at((0, whoosh(r, 0.12, (300, 900, 300), 1, 0.8), -14), (0.08, S(['m1/slam_06', 'm1/slam_01', 'm1/slam_07'][t], rate=0.7, dur=0.8, fade=0.4)), (0.08, thump(90, 34, 0.05, 0.5, g=2.4), -2), (0.09, board(r, 0.7), -5), (0.14, struck('iron', [330, 311, 349][t], 0.35, r), -20))
+@snd('three_knock', 3, -16, send=0.55, pr=3, vary=0.02, bal=0.4, fade=0.25, speak=0.6)  # one knock on a floor that is somebody else's ceiling
+def _(t, r): return at((0, thump(150, 62, 0.025, 0.28, g=2.4)), (0, S('wm/wood_hit_08', rate=0.72, dur=0.35, fade=0.2), -1), (0.002, S('m1/slam_07', rate=1.0, dur=0.25, fade=0.15), -7), (0.03, lp(S('wm/wood_hit_05', rate=0.4, dur=0.6, fade=0.4), 900), -5))
+@snd('sweep_row', 3, -22, send=0.3, pr=1, vary=0.05, fade=0.15)  # a broom drawn over boards
+def _(t, r): return at((0, whoosh(r, 0.42, (900, 3400, 1500), 1.2, 0.35, 1.6, flutter=0.6)), (0.05, grains(r, [S(f'ken/footstep_grass_00{i}') for i in range(3)], 16, 0.35, (0.9, 1.6), (-16, -4)), -5))
+@snd('weave', 1, -17, send=0.5, pr=3, vary=0.0, st=True, fade=0.5, cap=3.2)  # thread drawn through everything you did, and pulled tight
+def _(t, r): return at(*[(0.13 * i, whoosh(r, 0.2, (700, 3800, 1500), 0.7, 0.5, 2.4), -9) for i in range(7)], *[(0.13 * i + 0.06, pan(note('harp', n, 1.6, a=0.001, r=0.8), -0.6 + 0.2 * i), -6) for i, n in enumerate((50, 57, 62, 65, 69, 74, 77))], (1.02, wide(note('arco', 38, 1.4, r=0.8)), -5), (1.02, struck('plate', 1175, 1.6, r), -11), (1.02, choir(r, [293.7, 440, 587.3], 1.7, 'o', 'a', voices=3, breath=0.2) * np.linspace(1, 0, int(1.7 * SR))[:, None], -6), (1.0, thump(110, 40, 0.06, 0.5), -5))
+
+@roar('wholeweight', mix=-12.5)  # a body turning over on the floor upstairs
+def _(t, r): return big('below', 0.4, (0, wide(S('kr/creak2', rate=0.24, fade=0.8)), 0), (0.25, S('wm/wood_cracking_02', rate=0.35), -2), (0.7, K(held('tuba', 28, 2.8, r=1.2), (0, 0), (0.25, 1), (1, 0)), -4), (0.7, ork('oh_rr1', r, 13, sub=1.0, hz=11, shake=0.6), -1), (0.72, boom(), 1), (0.75, wide(crackle(r, 2.0, 40, 400, 3000)), -14), (1.5, lp(S('m1/slam_01', rate=0.4), 1400), -3))
+@fall('wholeweight', mix=-12)
+def _(t, r): return big('below', 0.45, (0, fallv('oh_rr1', r, 0.55, 0.25)), (0.1, wide(S('wm/wood_breaking_01', rate=0.32)), -1), (1.0, wide(S('wm/wood_falling_05', rate=0.4)), -1), (1.9, S('m1/slam_01', rate=0.35), 1), (1.9, boom(), 2), (2.0, wide(S('kr/creak1', rate=0.22, fade=1.0)), -5), (3.0, S('wm/wood_hit_08', rate=0.5), -8))
+@roar('housekeeper', mix=-13)  # every bell of a servants' stair, and one breath behind an apron
+def _(t, r): return big('hall', 0.4, *[(0.05 + 0.09 * i, pan(struck('bell', f, 1.4, r, det=0.012), -0.7 + 0.2 * i), -7) for i, f in enumerate((622, 740, 587, 880, 698, 1047, 622))], (0.5, breathy(r, 1.4, 'a', size=0.7), -3), (0.7, ork('ea_from_bear_rr1', r, 1, sub=0.5, shake=0.3), -1), (0.7, wide(S('vcsl/suscymb1_bow_7', rate=0.8, dur=2.0, fade=1)), -7), (0.7, S('m1/slam_06', rate=0.8), -3), (0.7, boom(), -5))
+@fall('housekeeper', mix=-13)
+def _(t, r): return big('hall', 0.45, (0, fallv('ea_from_bear_rr1', r, 1.05, 0.5, down=-1), -1), (0.4, whoosh(r, 1.2, (1500, 700, 200), 1.2, 0.2), -7), *[(0.9 + 0.16 * i, pan(struck('bell', 900 / (1 + 0.09 * i), 1.6, r, det=0.02), 0.7 - 0.2 * i), -8) for i in range(7)], (1.9, wide(rattle(r, 1.2, 60, (900, 3600))), -8), (2.1, S('m1/slam_07', rate=0.6), -1), (2.1, boom(), -3))
+@roar('saintabove', mix=-13)  # your own choir, a storey higher and not kind
+def _(t, r):
+    c = choir(r, [146.8, 220, 293.7, 311.1], 2.6, 'a', 'o', voices=4, breath=0.2); return big('nave', 0.5, (0, K(c, (0, 0), (0.12, 1), (0.7, 0.8), (1, 0)), 0), (0, K(chord('organ', [38, 45, 50, 51, 57], 3.0, a=0.01), (0, 0.9), (0.5, 0.6), (1, 0)), -5), (0.15, ork('ay_rr1', r, 5, sub=0.8), -4), (0, struck('bell', 146.8, 4, r, det=0.015), -4), (0, boom(), -2), (0.02, wide(S('vsco/glass_break2', rate=0.6)), -9))
+@fall('saintabove', mix=-12.5)
+def _(t, r): return big('nave', 0.5, (0, vari(choir(r, [146.8, 220, 293.7, 349.2], 3.6, 'a', 'u', voices=4, breath=0.3), np.linspace(1.0, 0.45, 20)), 0), (0.2, fallv('ay_rr1', r, 0.8, 0.4), -4), (1.6, vari(struck('bell', 146.8, 4, r, det=0.02), np.linspace(1, 0.7, 8)), -3), (2.2, wide(S('vsco/glass_break2', rate=0.45)), -5), (2.2, boom(), -1), (3.0, rev(K(choir(r, [293.7, 440], 1.6, 'u', voices=3), (0, 1), (1, 0))), -8))
+@wind('wholeweight')  # the boards bend before the step
+def _(t, r): return at((0, S(['kr/creak1', 'kr/creak2'][t], rate=0.42, dur=1.0, fade=0.3), 0), (0.15, thr('oh_rr1', r, 13, hz=11), -2), (0.0, rev(lp(S('m1/slam_01', rate=0.5, dur=0.8, fade=0.3), 1200)), -5))
+@wcast('wholeweight')
+def _(t, r): return at((0, thump([100, 92, 108][t], 36, 0.06, 0.5, g=2.4), 0), (0, S(f'wm/wood_cracking_0{1 + t}', rate=0.5), -2), (0.02, board(r, 0.5), -4), (0.03, held('tuba', [38, 37, 40][t], 0.5, r=0.3), -8))
+@wind('housekeeper')  # a hand goes to the bell pull
+def _(t, r): return at((0, rev(struck('bell', [740, 698][t], 0.8, r, det=0.01)), -3), (0.1, thr('ea_from_bear_rr1', r, 3), -2), (0.0, whoosh(r, 0.8, (500, 1900, 900), 1, 0.7), -9))
+@wcast('housekeeper')
+def _(t, r): f = [880, 932, 831][t]; return at((0, struck('bell', f, 0.9, r, det=0.01), 0), (0.05, struck('bell', f * 1.19, 0.8, r, det=0.01), -4), (0, whoosh(r, 0.3, (800, 3600, 1200), 0.9, 0.3, 2.2), -4), (0, S('wm/wood_hit_08', rate=0.9), -7))
+@wind('saintabove', speak=0.2)  # a hymn breathed in
+def _(t, r): return at((0, rev(K(choir(r, [[293.7, 349.2, 440], [277.2, 329.6, 415.3]][t], 1.0, 'a', 'o', voices=3, breath=0.3), (0, 1), (1, 0))), 0), (0.25, thr('ay_rr1', r, 5, dur=0.6), -6))
+@wcast('saintabove', speak=0.1)
+def _(t, r): q = [1, 0.944, 1.06][t]; return at((0, K(choir(r, [293.7 * q, 440 * q, 466.2 * q], 0.95, 'a', 'o', voices=3, breath=0.15), (0, 1), (0.3, 0.6), (1, 0)), 0), (0, struck('bell', 587.3 * q, 0.9, r, det=0.012), -5), (0, thump(140, 52, 0.05, 0.3), -5))
