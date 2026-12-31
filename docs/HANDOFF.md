@@ -1,24 +1,25 @@
 # Handoff
 
-Last updated 2026-12-30, after round 271 (build 271, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
+Last updated 2026-12-31, after round 273 (build 273, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
 Order here: right now, starting a session, shipping a round, where the game stands, the owner's preferences, then the older plans and the history.
 
 ## Right now
 
-- **Nothing is open.** Build 271 is on `master` and deployed; all 88 jobs of `ship.sh` came back without errors. No bug is known.
-- **The owner was last offered these five** (they answer with numbers or "All"; that means build 272):
-  1. **Chests, shrines and other things you can use:** do they stand out in every Stratum and region, and can you see when they are used up?
-  2. **Damage numbers and small messages in a fight:** size, colour and overlap at phone size.
-  3. **Elite and rare deaths:** the same look at sound and timing the Wardens and classes got in round 271.
-  4. **Arriving and leaving:** the first two seconds of a descent, a region and Vael (loading screens, names, sounds).
-  5. **Vibration and screen shake:** hits, deaths, big finds and Warden blows should each feel different, and none too much.
+- **Nothing is open.** Build 273 is on `master` and deployed (272 was never published on its own); all 93 jobs of `ship.sh` came back without errors. No bug is known.
+- Rounds 272 and 273 were one long wish of the owner: harder seams and events, grand portals and skins, an ending for each chapter, and a new endgame hub. **They have not played it yet:** expect wishes about how hard and how long the House Above is.
+- **The owner was last offered these five** (they answer with numbers or "All"; that means build 274):
+  1. **Chests, shrines and other things you can use:** do they stand out in every Stratum, region and in the House, and can you see when they are used up?
+  2. **Elite and rare deaths:** the same look at sound and timing the Wardens and classes got in round 271, the House's beings included.
+  3. **Damage numbers and small messages in a fight:** size, colour and overlap at phone size, now that numbers run into billions in the House.
+  4. **Arriving and leaving:** the first two seconds of a descent, a region, Vael and the Underfloor (loading screens, names, sounds).
+  5. **A second look at the older skins and portals** beside the grand ones, so that nobody's older purchase looks poor.
 
 **Rules that hold now**
 - **Polish only** (since build 243, the owner): nothing new is built or suggested until they say so. A wish they send themselves is done all the same.
 - **No class, set or build balance** (since round 270) until they bring it up.
 - **Hard is right** (round 264): mend only what is unfair, a blow that could not be seen or dodged.
 - **Never ask or suggest anything about payments** (round 233). `STORE_PAY` is null, the pet shop charges nothing.
-- **Auto Play's pay cut is off** (`AUTO_CUT = false`) at the owner's wish; remind them every few rounds. Last reminded in the report of round 269: next by about round 273.
+- **Auto Play's pay cut is off** (`AUTO_CUT = false`) at the owner's wish; remind them every few rounds. Last reminded in the report of round 273: next by about round 277.
 - **Every reply that completes a prompt ends with what was done and 5 suggestions**, all five about things already built.
 - The owner said no, for now, to a Summoner class and a sixth region above the orchard.
 - **Not checked by ear:** all sound is judged by measurement. Ask which sounds are too loud, too quiet or wrong.
@@ -26,7 +27,7 @@ Order here: right now, starting a session, shipping a round, where the game stan
 ## Starting a new session
 
 1. Read this file and `CLAUDE.md`. `docs/SETS.md`, `BUILDS.md`, `COMBAT.md` and `STORY.md` hold the details of their subjects.
-2. Work on the branch the session names (since round 235 `claude/jolly-pasteur-20ru2z`; older rounds each had their own), and push every finished round to `master` too. GitHub Pages deploys from `master`. No pull requests.
+2. Work on the branch the session names (each session has its own), and push every finished round to `master` too. GitHub Pages deploys from `master`. No pull requests.
 3. Serve the repo: `nohup python3 -m http.server 8123 &`. It dies between sessions: a test that prints nothing or `ERR_CONNECTION_REFUSED` wants it again. Open `/?town` or `/?run`, with `?dev` for the dev menu.
 4. Photograph or film first, then change. `round271.cjs`, `round244.cjs film`, `round224.cjs`, `places.cjs` and `round158.cjs` show foes, rites, rooms, regions and Warden deaths; `tools/tests/people.py` lays figures from the sheets side by side, `tools/tests/sheet.py` puts photos into one picture.
    Look at 667x375 (the smallest phone) as well as 844x390 and 932x430.
@@ -40,7 +41,7 @@ Order here: right now, starting a session, shipping a round, where the game stan
 
 1. Raise `BUILD` in `index.html` (near line 28) and add `CHANGES['<n>']`, plain lines for the player.
 2. `node tools/sprites.mjs` (everything, about 2 minutes; a sheet nobody touched may change by tiny shades), `node tools/swallow.mjs` (prints nothing), `node tools/symcheck.mjs` (0 not mirrored), `node tools/floaters.mjs` (0).
-3. `bash tools/tests/ship.sh <outDir> > ship.log 2>&1` in the background (about an hour; do not edit `index.html` meanwhile). Count the names in the log: 60 and 28. Nothing may report errors, `bad` or problems above 0. Then look at the photos.
+3. `bash tools/tests/ship.sh <outDir> > ship.log 2>&1` in the background (about an hour; do not edit `index.html` meanwhile). Count the names in the log: 60 and 33. Nothing may report errors, `bad` or problems above 0. Then look at the photos.
 4. `git checkout -- undefined` (a tracked photo folder the tests write into).
 5. Docs: this file (date, "Right now" with the new five, a line under "Recent rounds", an entry in the history) and `CLAUDE.md` (the round's notes above the last round's, new tests under Commands).
 6. Commit, fetch `master`, make sure it is an ancestor, push the branch and `master`, and wait for both deploy runs.
@@ -69,10 +70,11 @@ A complete action RPG for iPhone, always landscape (held upright the canvas turn
 - **Other modes:** the Bleeding Vigil (to level 200), the Gaol, Those Before You, the Muster, the descent under the sixth grave. **Each pays its own kind of thing** and holds one Hallowed piece found nowhere else (`HOME`, 249).
 - **Gear:** ten slots, five rarities, Graven and Beatified lines, reforging and tempering, 36 enchants (16 for all, ten rare ones, two for each class: ask `myEnch()`), 94 Hallowed pieces, gems, the Window of glass, grafts, Rubrics for rites, talents, Testaments, pets (28, numbers only, never fighting). The best whole build of each class is in `BEST` and `docs/BUILDS.md`.
 - **Auto Play and Auto Wounds:** the pilot plays descents and trips and uses everything it finds (250). The pay cut is off.
-- **The shop:** pets (dollar prices, nothing is charged), seven premium skins (265), eight portal looks (266), Indulgence packs (free for now).
+- **The House Above (273), once all ten chapters are done:** a stair in Vael's burnt quarter leads to the Underfloor (a hub with four beings and 18 quests) and from there up ten flights with their own seven foes and three Wardens. Red threads buy the last arms: two pieces a class with ten ranks and lines nothing else has. Hidden everywhere until it is found.
+- **The shop:** pets (dollar prices, nothing is charged), seven premium skins (265) and four grand ones (272), eight portal looks (266) and five grand ones (272), Indulgence packs (free for now).
 - **Sound:** about 350 effects from CC0 recordings and synthesis (`tools/sound/`), all music written for the game, levelled for a phone's speaker (264).
 - **Speed and memory:** sheets load when needed and are let go again (228, 244), effects are laid as one picture (262), effects thin out by themselves on slow phones (`autoFx`).
-- **Dev menu:** `?dev`, twelve tabs. BUILD puts on the strongest build whole or in parts, also cut to the character's own level, and never costs progress; QUESTS and EVENTS call up anything.
+- **Dev menu:** `?dev`, fourteen tabs (FILMS plays every film and chapter scene, HOUSE opens everything of the House Above). BUILD puts on the strongest build whole or in parts, also cut to the character's own level, and never costs progress; QUESTS and EVENTS call up anything.
 
 ## Recent rounds, in short
 
@@ -104,6 +106,8 @@ met in a descent stands in plain view, and (the owner's report) taking a part of
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
 
+**Round 273** (the owner's wish, second half): a hub nobody knows of until the last chapter is told, with its own beings, lore, 18 long quests, ten flights, three Wardens, music, two films and a pair of legendary arms a class; hints of it all through the story.
+**Round 272** (first half): each chapter ends with a film or a scene in the streets, quests give experience, seams are twice as long with a faster needle and a stronger Seamstress, all events are harder with elites among the foes, five grand portals and four grand skins, the way home after a Warden is the worn portal, prisoners have portraits, and a star over a door no longer looks like a quest.
 **Round 271** ("All"): six foes that sank into their ground are lighter, loot keeps its colours under its light and hops out from behind things, health and Toll orbs have new pictures, each class has an ending of its own (sound, light, a moment before the card), nothing covers a falling Warden, and the play screen's buttons show clearly when they rest, when they are ready and how long a Reckoning still runs.
 
 **Round 270** ("2-5"): every Warden has its own wind-up and casting sounds and heavier blows, the prisoners and two of the other Saints have outlines of their own, ten map marks and ten guide pictures are drawn anew, and the Husk, the Picker and the Red Wasp stand out from their ground.
@@ -894,6 +898,8 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 273 (build 273), the owner's wish, second half:** the Underfloor and the House Above. Built in this order: the figures (`above.mjs`, `joist.mjs`; the owner sent back the first Usher, whose arms bent the wrong way, so `palm.mjs` draws hands with every finger and sleeves with an elbow), seven foes, three Wardens in three phases with entrances, acts, last stands and deaths, ten flights (`goAbove`), eight things to have taken away for more pay, the hub and its four people, 18 quests, the last arms (ten lines nothing else has, one joint power a class), pages for flights and loom, three pieces of music and 20 sounds, two films, Codex, guide, dev tab HOUSE, hints in the older story. Checked: every quest from offer to pay, the chair, Nobody's walk and a reload in between (it was a dead end: mended), a flight resumed, a first visit without anything loaded, every attack for its numbers and sound, blows in gear at 12 to 58% of the need (all to be seen 0.6 s or more; shots and chains of two elites closer).
+- **Round 272 (build 272, never published alone), first half:** chapter films and scenes (`chapterEnd`), quest experience (`QXP`), seams (`SEAM`), events with elites, grand portals and skins (`portals2.mjs`, `premium2.mjs`), the way home as the worn portal, portraits of the prisoners, the star over a door, the dev FILMS tab.
 - **Round 271 (build 271):** (1), (2) Foes photographed in rows on their own ground in Strata III to V and all seven regions with their seasons (`round271.cjs foes`): rares and elites are clear by their rims; Bog Hound, Risen, Silt Wretch, Nave Eel, Lost Saint and the Tied were redrawn lighter or in another colour; the Waystone's two dots (they read as eyes) are a stair of light. (3) Loot (`round271.cjs loot`): glows were so strong that gems, cards and vials were white: a third of it now where they cross the thing; the health orb a drop with a white cross, the Toll orb a bell (it was a yellow square); what lands behind a prop hops out. (4) Deaths: the light fell beside the body, the censer hung in the air, the card covered the body at once and all classes had one sound; all mended. Wardens' ends were fine themselves, but loot, messages and slips lay over them: held until the body rests, and the Waystone takes along what is still on the floor (some could be lost before). `round158.cjs` works again (since round 257 its blow no longer killed) and lists the sounds. (5) Buttons: see `CLAUDE.md`. All suites clean.
 - **Round 270 (build 270):** (1) Sounds: 29 new recipes (74 takes) in `far.pack`; all fourteen Wardens heard in a fight; warnings in a crowd stay 6 dB or less under the noise. (2) Odo carries half the stocks, Merrin a sheaf of tapers, Tamsin two grave markers, Corvin a pack with bolts, Bera a boathook and a float; the Leechwife's two embers read as eyes and are one line now. (3) Map marks redrawn: shrine, start, seam, letter, the three prisoners, hood, landmark, lost place; guide pictures: blighted, shackling, sentencing, orb, sleep, coin, horde, omen, jar, mortar. (4) Crowds of Strata III to V photographed: III was fine, the Husk (grey on grey), the Picker (brown on brown) and the Red Wasp were not.
 - **Round 269 (build 269):** (1) Seconds a Warden with no set at XII: Saint 88, Anchoress 108 before, 101 after (`setFoeK`: exponent 0.6 for her). (2) Icons: all sheets gone through at 24 to 40 px; the mirroring made two gleams of one (`mir` mends that for all), the Anchoress's 36 shard cases had brows, three pieces of the Tallyman's had teeth, the Scrying Pool's badge was an eye. (3) Of 270 kinds of attack, pulls, beams, sweeps, rolling rings, cones, blinks, summons and burrows had only the common cast or nothing: eleven new sounds; foes' shots are 3 dB louder in a crowd (drowned warnings 36% to 28%, `round227.cjs` crowd passes). (4) Finished builds at X, XIII, XV, XVII, XIX: Saint 21, 30, 39, 39, 48 s (before 18, 18, 18, 17, 23). (5) Nine of Vael's people redrawn (`BACK`, `TOP`), quest marks hang clear of heads.

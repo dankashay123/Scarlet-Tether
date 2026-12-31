@@ -13,6 +13,7 @@ Every sound effect and every piece of music in the game is made here.
 | `rites.py`, last block | Round 268: ten sounds for the rites of the older three classes (`RITE_SND` in `index.html`) |
 | `smith.py` | Round 232: the Bloodsmith's 22 sounds (`far='smith'`: they go into `smith.pack`, which loads only for that class) |
 | `sling.py` | Round 252: the Ossuarist's 30 sounds (`far='sling'`: `sling.pack`, only for that class) |
+| `above.py` | Round 273: the House Above's 20 sounds (in `near.pack` and `far.pack`); its music (`house`, `underfloor`, `housewarden`) is in `pieces.py` |
 | `build.py` | Builds `assets/audio/core.pack`, `near.pack`, `far.pack`, `skin.pack`, `smith.pack`, `sling.pack` and `sounds.json` |
 | `look.py` | Pictures and numbers of any sounds (level, length, clicks at the ends, how much a phone's speaker loses) |
 

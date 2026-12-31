@@ -1,8 +1,8 @@
 #!/bin/bash
-# Every check to run before a build goes to master: 88 jobs, four at a time, about an hour.
+# Every check to run before a build goes to master: 93 jobs, four at a time, about an hour.
 #   bash tools/tests/ship.sh <outDir> [1|2] > ship.log 2>&1
 # Without a number both halves run. Serve the repo on port 8123 first and do not edit index.html meanwhile.
-# Each job prints "[name] its last three lines": count the names (60 and 28), then look for errors, bad or problems above 0.
+# Each job prints "[name] its last three lines": count the names (60 and 33), then look for errors, bad or problems above 0.
 # Afterwards put the tracked photo folder back: git checkout -- undefined
 cd "$(dirname "$0")/../.." || exit 1
 [ -n "$1" ] || { echo "ship.sh <outDir> [1|2]"; exit 1; }
@@ -74,6 +74,11 @@ bestsling ONLYB=1 HERO=sling node T/bestplay.cjs - 200 18 1,2,3,4
 opening HERO=mendicant ONCE=0 CAP=95 node T/first.cjs O/fm 60 200
 L
 [ "$2" = 1 ] || go <<'L'
+house1 node T/round273.cjs O 667x375 talks
+house2 node T/round273.cjs O 667x375 hub,home,lazy
+house3 node T/round273.cjs O 844x390 seek,resume
+house4 HERO=smith TEXT=large node T/round273.cjs O 667x375 pages,films
+chends node T/round272.cjs O 667x375
 look1 HERO=saint node T/round266.cjs O 844x390 portal,store
 look2 HERO=mendicant node T/round266.cjs O 844x390 sets,halos,robes
 look3 HERO=anchoress node T/round266.cjs O 844x390 sets,halos,robes

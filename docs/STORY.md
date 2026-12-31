@@ -358,6 +358,25 @@ Three quests after the Gardener's (`SIDE.stick0` to `stick2`).
   stick; when the dead came down it held them as well. It lets go. It forgets again by the next day (it can still be fought), but the light stays. Every tree in the orchard is a
   cutting of her stick. The Gardener cuts one too; it stands beside the white tree.
 
+## The House Above (round 273, after chapter 10)
+
+What nobody in Vael knows, and what a player learns only after the last chapter:
+
+- **Vael lies at the bottom of somebody else's Wound.** Over its sky are floorboards. A house stands on them, so old that it does not remember who lives in it. It puts its dead down through a hole in
+  the cellar. They piled up, and the pile put up walls, hung bells and called itself Vael.
+- The bells woke the House. It sent a girl down with a lamp to keep them quiet: **Osanne**. She found children there and stayed. Ever since the House has knocked three times on its floor so that she
+  knows it is waiting, and once a year it sends **its own Saint** to fetch her. That is where Vael got the idea.
+- The dead rose because the House's doors walk about below and look for her. The Tallyman counted the House's silver once; the Seamstress was the seventh of the Six Hands.
+- **The Underfloor** is the space between: the Usher, who minds the stair; the Six Hands, who sew with red thread; the one who subtracts, who took its own body away; Nobody, the shape Osanne left behind
+  when she went.
+- **The Usher's quests:** knock, read the House's letters (film: THROUGH THE FLOOR), burn its walking doors, set your lamp on Osanne's chair, face the Saint Above, who puts his key down when he hears that
+  she is dead, and climb to the tenth flight (film: WHOSE CELLAR). There is a ceiling there with a door bolted from your side. You knock three times. Somebody up there walks over and listens.
+- **The Six Hands' quests** end in the last arms. **Nobody** is taken home to Osanne's grave in the Quiet Acre.
+- **Hints before that:** the smoke over Vael spreads out flat and the birds turn back; a second tally too high to reach; dust in a windless night; a stone thrown up that knocks; the masons who stopped the
+  spire where it is; the sisters' last rule (IF THE KNOCKING IS EVER OVER YOUR HEAD, DO NOT ANSWER IT); the forty-fourth Saint of chapter 4's scene, who stands on the sky.
+
+Open on purpose: who lives over the House.
+
 ## Older characters
 
 Characters that finished today's story keep everything. The gate is open for them from the
