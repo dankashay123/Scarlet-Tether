@@ -6,6 +6,7 @@
 //   rock    the wall below the thirtieth Station, with the door in it               flags, steps, acre   grounds to stand on
 import { Art, hash, noise, rect, pg, oval, arch, but, clamp, sin, cos, PI, floor, round, abs, hypot, max, min } from './build.mjs';
 
+import { saintModel } from './hero.mjs';
 export const WD = 660; const CX = WD / 2;
 const ground = (x) => { const d = max(0, abs(x - CX) - 66); return 236 + (d / 264) ** 1.5 * 128 + (noise(x * 0.05, 3, 7) - 0.5) * 9; };
 // `whole` (round 263, the title screen): the hill as it stands, not cut open.
@@ -88,4 +89,8 @@ function acre() { const h = 130, A = new Art(WD, h); A.each(rect(0, 0, WD - 1, h
 // The gate's own mouth (the arch of `town2/gate`, 101 x 219) with the portcullis at five heights, 4 on the ground.
 function fallen(k) { const A = new Art(103, 220), O = arch(51, 219, 50, 218), foot = [58, 100, 150, 206, 214][k]; A.fill(O, 'ink', 0); A.each(O, (x, y) => { if (y > 185) A.set(x, y, 'earth', 8.4 - (y - 185) * 0.05); if (!O(x + 9, y)) A.set(x, y, 'stone', 6.4 + (floor(y / 11) % 2 ? 0.7 : 0) + (y % 11 === 0 ? 1.4 : 0)); });
   A.each(O, (x, y) => { if (y > foot) return; const u = (x - 7 + 110) % 11, v = foot - y; if (v < 6 ? abs(u - 1.5) <= v / 3.4 : u < 3) A.set(x, y, 'iron', 4 + u * 1.4); else if (v > 6 && u === 3) A.set(x, y, 'ink', 0); if (v > 10 && (v - 12) % 30 < 4) A.set(x, y, 'iron', (v - 12) % 30 === 3 ? 3.6 : 5 + (u === 1 ? -1.6 : 0) + ((v - 12) % 30 === 0 ? 2 : 0)); }); return A.frame({ line: false }); }
-export default { opening: { hill: () => [hill()], nave: () => [nave()], belfry: () => [belfry()], rock: () => [rock()], bell: () => [0, 0.16, 0.32, 0.47, 0.6, 0.7, 0.76].map(bell), flags: () => [flags(130, 'slate', 5.4, true), flags(130, 'stone', 6.2, false)], steps: () => [steps()], fallen: () => [0, 1, 2, 3, 4].map(fallen), acre: () => [acre()] } };
+// Round 272: Osanne in the chapter films: on her way (8 frames) and with her back against the door, both arms out (4).
+const OS = (o) => saintModel({ hero: 'osanne', ...o });
+const osanne = () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const w = sin(i / 8 * PI * 2); return OS({ bob: i % 4 < 2 ? 1 : 0, ph: i / 2, legs: [-5 * w, 5 * w], cape: -2.4 + w * 0.5, lean: 1.4, fh: [7, 1 + w * 0.4, 3] }); });
+const barred = () => [0, 1, 2, 3].map((i) => OS({ bob: i & 1, ph: i, legs: [-4, 4], cape: 0, fh: [12.4, -1 + (i & 1) * 0.6, 2], bh: [-11, -1 + (i & 1) * 0.6, 1] }));
+export default { opening: { osanne, barred, hill: () => [hill()], nave: () => [nave()], belfry: () => [belfry()], rock: () => [rock()], bell: () => [0, 0.16, 0.32, 0.47, 0.6, 0.7, 0.76].map(bell), flags: () => [flags(130, 'slate', 5.4, true), flags(130, 'stone', 6.2, false)], steps: () => [steps()], fallen: () => [0, 1, 2, 3, 4].map(fallen), acre: () => [acre()] } };

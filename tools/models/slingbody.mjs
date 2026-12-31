@@ -31,6 +31,10 @@ export const SLING = {
   dread: K1(C.ironD, C.boneD, C.flame, 'coal', ['flame0', 'flame2', 'flame4'], { links: true }),
   radiant: K1(C.gold, mat('violet', 0, 1, 2, 4), C.hot, 'star', ['white', 'gold0', 'gold2']),
   divine: K1(mat('cloth', 0, 0, 1, 3), C.gold, glow('sea', 0, 1, 3), 'orb', ['white', 'sea0', 'sea2'], { ringed: true }),
+  elegy: K1(mat('cloth', 0, 1, 3, 5), mat('ink', 7, 5, 3, 1), mat('rose', 0, 0, 1, 3), 'seed', ['white', 'rose1', 'gold2'], { leaf: true }),
+  throng: K1(C.rope, C.boneD, C.bone, 'knuckle', ['rot0', 'bone2', 'rot3'], { beads: true }),
+  unmade: K1(mat('cloth', 0, 0, 1, 3), mat('ink', 3, 2, 1, 0), mat('ink', 1, 1, 0, 0), 'die', ['white', 'iron1', 'ink4']),
+  puppet: K1(mat('blood', 1, 2, 4, 6), C.gold, mat('cloth', 0, 0, 1, 3), 'orb', ['white', 'blood1', 'blood3'], { ringed: true }),
   demonic: K1(C.char, C.boneD, C.ember, 'coal', ['gold0', 'ember1', 'ember3'], { links: true }),
 };
 // The sling from the fist at h: two cords spreading to a cupped pouch. sl: the pouch from the hand; bow: how much the cords sag.

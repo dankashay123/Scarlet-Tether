@@ -9,6 +9,8 @@ import { setModelK } from '../sdf.mjs';
 import { smithModel } from './smithbody.mjs';
 import { slingModel } from './slingbody.mjs';
 import { PREMIUM, PM, PTRIM } from './premium.mjs';
+import { PREMIUM2, PM2, PTRIM2 } from './premium2.mjs';
+Object.assign(PREMIUM, PREMIUM2); Object.assign(PM, PM2); Object.assign(PTRIM, PTRIM2); // round 272: the four at three times the price
 import { dress } from './setlooks.mjs';
 
 export const OX = 22, OY = 24; // room round the old 72 x 68 frame for capes, wings and blades
@@ -20,7 +22,7 @@ export const HM = {
   brickRobe: C.brick, roofDark: mat('roof', 2, 4, 5, 7), tealRobe: C.teal, tealDark: C.tealD, bronze: C.bronze, blueRobe: mat('holy', 5, 6, 7, 8), blueDark: mat('holy', 7, 7, 8, 8), glassRobe: mat('holy', 0, 2, 4, 6), violetRobe: C.violet, violetDark: C.violetD, violet: mat('violet', 0, 1, 2, 4),
   rotRobe: C.rotD, smoulder: C.ember, rust: C.rust, rustDark: mat('roof', 2, 4, 5, 7), char: C.char, potIron: mat('iron', 2, 3, 5, 7, 8, { shiny: 1 }), vial: C.flame, shardGlow: C.spirit, rose: C.rose, roseGlow: glow('rose', 0, 2, 4), tealGlow: glow('teal', 0, 1, 3), white: mat('cloth', 0, 0, 1, 3), charred: C.char, molten: mat('ember', 1, 2, 4, 6), horn: C.boneD,
   psyRed: mat('crimson', 0, 1, 2, 4), psyOrange: mat('ember', 0, 2, 3, 5), psyGold: mat('gold', 0, 1, 2, 4), lime: mat('flame', 0, 2, 3, 5), psyBlue: mat('holy', 0, 2, 3, 5), psyViolet: mat('violet', 0, 1, 2, 4), psyRose: mat('rose', 0, 1, 2, 4),
-  skin: C.skin, duskRobe: mat('stone', 3, 5, 6, 8), duskScarf: mat('stone', 0, 1, 3, 5), duskFlap: mat('stone', 1, 2, 4, 6), husk: C.stone, huskDark: C.stoneD, ashRobe: mat('cloth', 2, 3, 5, 6), ashDark: mat('cloth', 4, 5, 6, 7), huskTrim: C.creamD, lostRobe: mat('brick', 0, 1, 2, 4), lostDark: mat('roof', 2, 4, 5, 7), lostTrim: C.goldD, sackRobe: C.creamD, sackDark: C.brownD, sackHood: C.sand, hoop: C.rust, oilskin: mat('sea', 4, 5, 6, 8), oilDark: mat('slate', 4, 5, 6, 8), oilCape: mat('sea', 5, 6, 7, 8), buoy: C.rust, netCord: C.rope, panes: mat('crimson', 3, 4, 6, 7), panesDark: mat('ink', 7, 6, 4, 2), lead: C.ironD, halo: mat('gold', 0, 0, 1, 3), ember: C.ember,
+  skin: C.skin, seaRobe: mat('slate', 2, 3, 5, 6), seaDark: mat('slate', 4, 5, 6, 7), duskRobe: mat('stone', 3, 5, 6, 8), duskScarf: mat('stone', 0, 1, 3, 5), duskFlap: mat('stone', 1, 2, 4, 6), husk: C.stone, huskDark: C.stoneD, ashRobe: mat('cloth', 2, 3, 5, 6), ashDark: mat('cloth', 4, 5, 6, 7), huskTrim: C.creamD, lostRobe: mat('brick', 0, 1, 2, 4), lostDark: mat('roof', 2, 4, 5, 7), lostTrim: C.goldD, sackRobe: C.creamD, sackDark: C.brownD, sackHood: C.sand, hoop: C.rust, oilskin: mat('sea', 4, 5, 6, 8), oilDark: mat('slate', 4, 5, 6, 8), oilCape: mat('sea', 5, 6, 7, 8), buoy: C.rust, netCord: C.rope, panes: mat('crimson', 3, 4, 6, 7), panesDark: mat('ink', 7, 6, 4, 2), lead: C.ironD, halo: mat('gold', 0, 0, 1, 3), ember: C.ember,
   // Round 239, the orchard's: bark, old wood split to its red heart, dead leaves, straw, waxed cloth.
   bark: mat('shroud', 2, 3, 5, 6), barkDark: mat('shroud', 4, 5, 6, 8), barkPlate: mat('shroud', 0, 2, 4, 6, 7), redLeaf: mat('blood', 1, 2, 4, 6), oxblood: mat('roof', 3, 4, 6, 7), heart: mat('crimson', 1, 2, 4, 6), straw: mat('sand', 1, 2, 4, 5), waxed: mat('gold', 4, 5, 6, 8), pineRobe: mat('pine', 3, 4, 6, 7), pineDark: mat('pine', 5, 6, 7, 8), veil: mat('sand', 1, 2, 4, 6),
 };
@@ -44,6 +46,7 @@ const GLINT = {
   unsent: [['b.b.b', 'c.c.c'], ['a..a..a', 'b..b..b', 'b..b..b', 'c.....c']],
   harbour: [['..bbb', '.....', 'bbc..'], ['...aabb', '.......', 'aabb...', '.......', '...bbc.']],
   glass: [['a..', '.b.', '.bc'], ['a....', 'ab...', '.a..b', '.bb..', '..b..', '...c.', 'c..c.']],
+  osanne: [['b', 'b', 'c'], ['.a.', '.b.', 'bbb', '.b.', '.c.']],
   lost: [['b...b', 'b...b', 'c....'], ['a.....a', 'b.....b', 'b.....b', 'c.....c', 'c......']],
 };
 const glint = (F, fc, kind, [a, b, c], blink) => { const big = F.k > 1.2, r = GLINT[kind][big ? 1 : 0], w = r[0].length; if (blink) return; F.raw(fc[0] - (w / 2 - 0.5) / F.k, fc[1] - (r.length / 2 + (big ? 0 : 0.6)) / F.k, r, { a, b, c }); };
@@ -222,6 +225,11 @@ export const HEROES = {
     mats: { robe: 'lostRobe', robeDark: 'lostDark', hood: 'lostRobe', cowl: 'lostRobe', cape: 'lostDark', capeHem: 'lostTrim', tabard: 'huskDark', trim: 'lostTrim', cross: 'lostTrim', hose: 'ink', boot: 'leather', hand: 'cream' },
     body: ({ F, cx, X, B }) => links(F, sag([cx - 6 + X, 33 + B], [cx + 6 + X, 38 + B], 3, 6), C.ironD, 1.5),
     hand: ({ F, hand }) => F.piece(poly([[hand[0] - 0.4, hand[1] - 2], [hand[0] + 1, hand[1] - 5], [hand[0] + 2.4, hand[1] - 9], [hand[0] + 4, hand[1] - 5], [hand[0] + 4, hand[1] - 2]]), C.ember, { cast: 0 }) },
+  // Round 272: Osanne, only ever seen in the chapter films: a sea-grey gown, a long pale veil, one small light under it.
+  osanne: { noSkin: true, noStrap: true, gown: true, noHalo: true, glint: 'osanne', eyes: ['holy0', 'gold1', 'gold3'],
+    mats: { robe: 'seaRobe', robeDark: 'seaDark', hood: 'cream', cowl: 'cream', cape: 'cream', capeHem: 'cream', tabard: 'seaDark', trim: 'cream', cross: 'seaDark', hose: 'ink', boot: 'ink', hand: 'cream' },
+    body: ({ F, cx, X, B, sway }) => { F.piece(chain([[cx - 5 + X, 42 + B, 1.1], [cx + 1 + X, 43.4 + B, 1.1], [cx + 5.6 + X, 41.6 + B, 1.1]]), C.rope); F.piece(chain([[cx + 1 + X, 43.4 + B, 0.9], [cx + 2 - sway, 50 + B, 0.8], [cx + 0.6 - sway * 1.4, 56 + B, 0.7]]), C.rope, { cast: 0 }); },
+    head: ({ F, hx, hy, cx, X, B, q }) => { const w = Math.max(0, q); F.piece(poly([[hx - 2, hy - 9], [hx + 3, hy - 8], [hx - 0.6, hy - 6], [hx - 4, hy - 2], [hx - 5.6, hy + 6], [cx - 6.4 + X - w * 3, 34 + B], [cx - 7 + X - w * 8, 50 + B - w * 3], [cx - 11 + X - w * 9, 47 + B - w * 4], [cx - 13 + X - w * 9, 51 + B - w * 5], [cx - 11 + X - w * 4, 32 + B], [hx - 9, hy + 3], [hx - 7.6, hy - 5]], { r: 0.6 }), C.cream, { bev: 2 }); F.fold([[hx - 6, hy - 3], [hx - 7.4, hy + 6], [cx - 9 + X - w * 6, 42 + B]], 1); } },
   // Round 217, the other Saints. Corvin, whom nobody sent: a robe sewn from flour sacks, a barrel hoop hammered into a halo, a hand crossbow
   // made of a door hinge, forty-odd tally strings on the belt.
   corvin: { noSkin: true, noStrap: true, point: true, halo: 'hoop', rag: 3, glint: 'unsent', eyes: ['sand0', 'gold1', 'gold4'],

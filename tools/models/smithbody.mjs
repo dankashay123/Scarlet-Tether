@@ -30,6 +30,11 @@ export const SWORD = {
   dread: { iron: C.boneD, cr: mat('flame', 1, 2, 4, 6, 7, { bright: 1 }), core: ['flame0', 'flame1'], edge: 'flame0', haft: C.bone, band: C.boneD, kind: 'thorn' },
   radiant: { iron: mat('cloth', 0, 0, 1, 3), cr: mat('gold', 0, 1, 2, 4, 6, { shiny: 1, bright: 1 }), core: ['ember0', 'gold1'], edge: 'white', haft: C.violet, band: C.gold, kind: 'sun' },
   divine: { iron: mat('sea', 0, 1, 2, 4, 5, { bright: 1 }), cr: mat('cloth', 0, 0, 1, 3, 5, { shiny: 1, bright: 1 }), core: ['white', 'sea0'], edge: 'gold1', haft: mat('cloth', 0, 1, 2, 4), band: C.gold, kind: 'mend' },
+  // Round 272: birch and rose, a candle's edge; bone in dead skin; a slab with nothing in it; porcelain hung with thread.
+  elegy: { iron: mat('ink', 7, 5, 3, 1), cr: mat('cloth', 0, 0, 1, 3, 5, { shiny: 1, bright: 1 }), core: ['gold0', 'ember1'], edge: 'white', haft: mat('cloth', 1, 2, 4, 6), band: C.gold, kind: 'spore' },
+  throng: { iron: C.boneD, cr: mat('rot', 1, 2, 3, 5, 7, { bright: 1 }), core: ['blood1', 'blood2'], edge: 'rot0', haft: C.rope, band: mat('shroud', 0, 1, 3, 5), kind: 'thorn' },
+  unmade: { iron: mat('ink', 1, 1, 0, 0), cr: mat('ink', 2, 1, 1, 0, 0), core: ['white', 'iron1'], edge: 'white', haft: mat('ink', 4, 3, 2, 0), band: mat('cloth', 0, 0, 1, 3), kind: 'block' },
+  puppet: { iron: mat('crimson', 3, 4, 6, 7), cr: mat('cloth', 0, 0, 1, 3, 5, { shiny: 1, bright: 1 }), core: ['gold0', 'gold1'], edge: 'white', haft: C.wood, band: C.gold, kind: 'mend' },
   demonic: { iron: C.char, cr: mat('ember', 1, 2, 4, 6, 7, { shiny: 1, bright: 1 }), core: ['gold0', 'ember1'], edge: 'ember1', haft: C.boneD, band: C.bone, kind: 'crack' },
 };
 export const REACH = [38, 45, 52]; // from the front hand to the point, by size

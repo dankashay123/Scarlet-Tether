@@ -43,9 +43,24 @@ def demonic(t, r, k):  # something large lets go of a breath of fire
     fire = whoosh(r, 0.2 + 0.3 * k, (300, 1500, 240), 1.0, 0.16, 1.4, flutter=0.4); throat = beast(S(f'c1/roar_0{1 + t % 3}', dur=0.3 + 0.3 * k, rate=1.25, fade=0.12), 4, r, 0.7, 0.6, 3, 34)
     return at((0, fire, -2), (0, throat, -7), (0, crackle(r, 0.22 + 0.4 * k, 130, 900, 9000), -9), (0.0, S(f'wm/wood_breaking_0{1 + t % 2}', dur=0.09, rate=0.8), -10), (0, thump(118, 40, 0.04, 0.24 + 0.15 * k, g=2.6), -2))
 
-SOULS = {'enlightened': enlightened, 'void': void, 'psychedelic': psychedelic, 'dread': dread, 'radiant': radiant, 'divine': divine, 'demonic': demonic}
+def elegy(t, r, k):  # a music box in a cold room, petals let go, a wick taking
+    f = 784 * semi([0, 3, 7, 10][t % 4]); box = at((0, struck('glass', f, 0.4 + 0.6 * k, r, det=0.002, soft=0.002), -3), (0.05, struck('glass', f * 1.498, 0.3 + 0.5 * k, r, det=0.002), -9), (0.11, struck('glass', f * 2, 0.3 + 0.4 * k, r), -13))
+    fall = grains(r, [bp(noise(r, 0.04), 1500, 6000) * env(int(0.04 * SR), 0.01, 0.03)], int(4 + 9 * k), 0.14 + 0.3 * k, (0.7, 1.4), (-14, -4), when=lambda u: u)
+    return at((0, box, -1), (0.01, fall, -9), (0, whoosh(r, 0.1 + 0.2 * k, (500, 1600, 700), 0.6, 0.3, 1.4), -14))
+def throng(t, r, k):  # many hands at once: skin on cloth, knuckles, a breath shared by all of them
+    kn = grains(r, [struck('plate', 1400 * q, 0.04, r, bright=0.4) * 0.6 + 0 for q in (0.8, 1, 1.3)], int(6 + 10 * k), 0.12 + 0.24 * k, (0.7, 1.4), (-16, -4)); skin = grains(r, [bp(noise(r, 0.05), 400, 2600) * env(int(0.05 * SR), 0.006, 0.04)], int(5 + 8 * k), 0.12 + 0.2 * k, (0.6, 1.3), (-10, 0))
+    br = choir(r, [146 * semi([0, -1, 2, -3][t % 4]) * q for q in (1, 1.06, 1.5)], 0.24 + 0.4 * k, 'u', 'a', voices=5, breath=0.7, vib=0.01).mean(1); br = norm(br * env(len(br), 0.04, 0.2 + 0.36 * k))
+    return at((0, skin, -3), (0.01, kn, -8), (0, br, -8), (0, thump(130, 60, 0.03, 0.14), -6))
+def unmade(t, r, k):  # a square cut out of the sound: a tone, nothing, the same tone from somewhere else
+    f = 494 * semi([0, 6, 1, 7][t % 4]); n = int((0.2 + 0.4 * k) * SR); u = np.arange(n) / SR; y = np.sign(np.sin(PI2 * f * u)) * 0.5 + np.sin(PI2 * f / 2 * u) * 0.6; g = ((u * 26).astype(int) % 3 != 1) * np.exp(-u * (9 - 5 * k)); y = lp(y * g, 3400)
+    return at((0, norm(y), -7), (0.045, norm(vari(y, 1.06)), -14), (0, struck('glass', f * 4, 0.12 + 0.2 * k, r), -13), (0.0, thump(170, 70, 0.02, 0.1), -4))
+def puppet(t, r, k):  # wood knocks on wood, a string is pulled tight, porcelain
+    kn = at(*[(q, struck('plate', 520 * semi([0, 3, -2, 5][t % 4]) * m, 0.09, r, bright=0.35, soft=0.001), v) for q, m, v in ((0, 1, 0), (0.045 + 0.03 * k, 1.26, -5), (0.1 + 0.08 * k, 0.84, -9))]); st = glide(330 * semi([0, 2, 5, 7][t % 4]), 660, 0.14 + 0.3 * k, 0.16 + 0.3 * k, 0.01, 22, tuple((i, 1 / i) for i in range(1, 9)))
+    return at((0, kn, -1), (0.012, swept(st, [900, 3600, 1600], 1.1), -9), (0.03, struck('glass', 2093 * semi([0, 2, 5, 7][t % 4]), 0.2 + 0.3 * k, r, det=0.004), -14))
+
+SOULS = {'enlightened': enlightened, 'void': void, 'psychedelic': psychedelic, 'dread': dread, 'radiant': radiant, 'divine': divine, 'demonic': demonic, 'elegy': elegy, 'throng': throng, 'unmade': unmade, 'puppet': puppet}
 # How loud a skin stands over its weapon (dB), a little less for those that ring.
-OVER = {'enlightened': -3, 'void': 0, 'psychedelic': -4, 'dread': 0, 'radiant': -4, 'divine': -4, 'demonic': -1}
+OVER = {'enlightened': -3, 'void': 0, 'psychedelic': -4, 'dread': 0, 'radiant': -4, 'divine': -4, 'demonic': -1, 'elegy': -3, 'throng': -1, 'unmade': -4, 'puppet': -2}
 def put(id, soul):
     o = OVER[id]; P = dict(far='skin', send=0.2, pr=1, vary=0.02)
     P = {**P, 'speak': 0.8} if id == 'void' else P  # round 245: all of it lay under what a phone plays

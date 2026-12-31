@@ -96,8 +96,19 @@ function seamstress(t = 0, atk = -1) {
     arm(F, [B - 8, S + 6], h, { sleeve: GOWN, fore: SKIN, r: [4.8, 3.6, 1.9], len: PV(w, k, [19, 19], [22, 22], [19, 19]), side: PV(w, k, -1, 1, 1), hand: SKIN, kind: 'fist', hk: 1.8, bell: 7 }); }
   return F.frame(cx, gy);
 }
+// Round 272: the spools she sews herself in with: a bone reel wound with red, a needle stuck through it, pulling tight (t 0 to 7), struck (h 1 to 4), running out (d 1 to 3).
+function spool(t, h = 0, d = 0) {
+  const A = new Art(44, 62), g = 56, cx = 21 + (h ? [0, 2, -2, 1, 0][h] : 0), top = g - 34 + d * 4, k = 1 - d * 0.3, w = 9.5 * k + 1.5, sway = Math.sin(t / 8 * PI * 2);
+  A.turned(cx, g - 6, g, (y) => 11 - (g - y > 4 ? 1.4 : 0), { ramp: 'bone', base: 4.4 });
+  for (let y = top + 5; y < g - 5; y++) { const v = (y - top - 5) / (g - 10 - top), R = w + sin(v * PI) * 2.6 * k; for (let x = -Math.ceil(R); x <= R; x++) { const u = x / R; if (abs(u) > 1) continue; const band = (y * 2 + x + Math.floor(t * 0.75)) % 6; A.set(round(cx + x), y, 'blood', 2.6 + (u + 1) * 1.7 + (band === 0 ? 1.6 : band === 1 ? -0.9 : 0) + (v > 0.86 ? 1 : 0)); } }
+  A.turned(cx, top, top + 6, (y) => 10 - (y - top > 3 ? 1.4 : 0), { ramp: 'bone', base: 3.6 }); for (let x = -3; x <= 3; x++) A.set(cx + x, top + 1, 'ink', abs(x) < 3 ? 0.8 : 1.6);
+  if (d < 2) line(A, cx - 17, top + 9, cx + 17, top + 22, 0, (x, y, q) => { if (q < 0.24 || q > 0.72) { A.set(x, y, 'iron', 2 + q * 3); A.set(x, y + 1, 'iron', 5.5); } });
+  if (d === 0) line(A, cx + 2, top, cx + 3 + sway * 2, 2, sway * 1.2, (x, y, q) => { A.set(x, y, 'blood', 3 + (y % 4 === 0 ? 1.5 : 0)); }); else for (const s of [-1, 1]) line(A, cx + s * 6, g - 4, cx + s * (12 + d * 2), g - 1 + (s > 0 ? 1 : 0), 0.5, (x, y) => A.set(x, y, 'blood', 4));
+  return A.frame();
+}
 const r = reactions(() => seamstress(0), 0.8), K = (n, f, x, y) => () => Array.from({ length: n }, (_, i) => Object.assign(f(i), { ax: x, ay: y }));
 export default {
   seam: { crack: K(8, crack, CX, CY), way: K(9, way, WX, WG), plinth: K(2, plinth, 26, 41), bind: K(2, bind, 26, 55), needle: K(1, needle, 12, 128) },
-  mon_guest: { seamstress_walk: () => HALF.map((t) => seamstress(t)), seamstress_attack: () => blow(seamstress), seamstress_hit: r.hit, seamstress_die: r.die },
+  mon_guest: { seamstress_walk: () => HALF.map((t) => seamstress(t)), seamstress_attack: () => blow(seamstress), seamstress_hit: r.hit, seamstress_die: r.die,
+    spool_walk: K(8, (i) => spool(i), 21, 57), spool_hit: K(4, (i) => spool(i, i + 1), 21, 57), spool_die: K(3, (i) => spool(i, 0, i + 1), 21, 57) },
 };
