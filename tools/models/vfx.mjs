@@ -105,7 +105,7 @@ export default {
     // Round 193: every gear icon, ingredient, shot and coin comes from icons.mjs.
     item: () => IC.SLOTS.map(IC.plain), setitem: IC.setitem, marms: IC.marms, barms: IC.barms, sarms: IC.sarms,
     legend: () => { let n = 0; return IC.LEGENDS.map((f) => (f ? f() : ARMS_A([4, 3][n])[n++])); }, // the two gaps are the Anchoress's arms
-    mythic: () => IC.MYTHIC.map((f) => f()),
+    mythic: () => IC.MYTHIC.map((f) => f()), larms: IC.larms, redthread: IC.threadicon,
     // The Anchoress's arms (round 71): [reliquary, phylactery] plain, then per set (set * 2 + k).
     aarms: () => Array.from({ length: 1 + Object.keys(IC.SET_LOOKS).length }, (_, k) => ARMS_A(k)).flat(),
     coin: () => [0, 1].map(IC.coin), gold: () => [0, 1, 2].map(IC.goldPile), vkey: () => [IC.roseKey()],

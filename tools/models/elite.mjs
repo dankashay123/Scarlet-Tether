@@ -50,7 +50,7 @@ function colossus(t = 0, atk = -1) {
 
 // ------------------------------------------------- heavy plate, shared ---
 // A plated leg: tasset, thigh plate, fan knee, fluted greave, lamed sabaton.
-function plateLeg(F, hp, an, M, M2, sf, o = {}) {
+export function plateLeg(F, hp, an, M, M2, sf, o = {}) {
   const r = o.r || [6, 5, 3.8], kn = joint(hp, an, o.l1 || 18, o.l2 || 17, -1);
   F.piece(chain([[...hp, r[0]], [...kn, r[1]]]), M2, { shift: sf }); F.piece(poly([[kn[0] - r[1], kn[1]], [kn[0] + r[1] + 0.6, kn[1] - 1], [an[0] + r[2] + 0.4, an[1] - 1], [an[0] - r[2] - 0.6, an[1] - 1], [lerp(kn, an, 0.4)[0] - r[1] - 0.6, lerp(kn, an, 0.4)[1]]], { r: 0.3 }), M, { shift: sf }); F.line([lerp(kn, an, 0.25), lerp(kn, an, 0.85)], M.ramp + '7'); F.line([[lerp(kn, an, 0.25)[0] - 1, lerp(kn, an, 0.25)[1]], [lerp(kn, an, 0.85)[0] - 1, lerp(kn, an, 0.85)[1]]], M.ramp + '0');
   F.piece(poly([[an[0] - r[2] - 1, an[1] - 2], [an[0] + r[2], an[1] - 2.6], [an[0] + 7, an[1] + 0.6], [an[0] + 11, an[1] + 3], [an[0] + 11, an[1] + 4.4], [an[0] - r[2] - 1.4, an[1] + 4.4]]), M, { shift: sf }); for (const q of [1.6, 4.4, 7.2]) F.line([[an[0] + q, an[1] - 1 + q * 0.2], [an[0] + q - 0.6, an[1] + 4]], 'outline');
@@ -58,12 +58,12 @@ function plateLeg(F, hp, an, M, M2, sf, o = {}) {
   return kn;
 }
 // Stacked shoulder lames under a dome with a raised rim. d: -1 near (left), 1 far.
-function pauldron(F, x, y, r, d, M, M2, o = {}) {
+export function pauldron(F, x, y, r, d, M, M2, o = {}) {
   for (let i = 2; i >= 1; i--) F.piece(ell([x + d * i * 1.2, y + i * r * 0.42], r * (1.02 - i * 0.1), r * 0.62, d * 0.25), M, { shift: o.shift || 0 });
   F.piece(ell([x, y], r * 1.12, r * 0.92, -d * 0.2), M2, { shift: o.shift || 0 }); const id = F.piece(ell([x + 0.4, y - 0.8], r * 0.94, r * 0.74, -d * 0.2), M, { shift: o.shift || 0 }); for (const a of [-0.6, 0.2, 1]) F.line([[x + a * r * 0.35, y - r * 0.6], [x + a * r * 0.7, y + r * 0.3]], M.ramp + '6', id); return id;
 }
 // A breastplate with a raised keel, a neck guard and three waist lames.
-function cuirass(F, bx, sh, cx, hip, w, w2, M, M2) {
+export function cuirass(F, bx, sh, cx, hip, w, w2, M, M2) {
   const id = F.piece(poly([[bx - w, sh + 3], [bx - w * 0.6, sh - 4], [bx + w * 0.62, sh - 4], [bx + w, sh + 3], [bx + w * 0.94, sh + 14], [bx + w * 0.6, sh + 20], [bx - w * 0.6, sh + 20], [bx - w * 0.94, sh + 14]], { smooth: true }), M, { bev: 7 }); F.line([[bx + 2, sh - 2], [bx + 2, sh + 19]], M.ramp + '7', id); F.line([[bx + 1, sh], [bx + 1, sh + 18]], M.ramp + '0', id); F.fold([[bx - w * 0.8, sh + 12], [bx - 3, sh + 15]], 1, id); F.fold([[bx + 5, sh + 15], [bx + w * 0.8, sh + 12]], 1, id);
   const n = Math.max(2, Math.round((hip - sh - 20) / 4)); for (let i = n; i >= 0; i--) { const u = i / n, y = sh + 19 + (hip - 4 - sh - 19) * u, x = bx + (cx - bx) * u, q = w * 0.62 + (w2 - w * 0.62) * u; F.piece(poly([[x - q, y - 2], [x + q, y - 2], [x + q + 0.6, y + 2], [x + 1, y + 3.4], [x - q - 0.6, y + 2]]), i % 2 ? M2 : M); }
   return id;

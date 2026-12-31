@@ -33,7 +33,7 @@ const SOFT_SHEETS = new Set(['ui']);
 setRes(1);
 // v5: sculpted models (tools/sdf.mjs) replace hand-drawn animations by name.
 const OVR = {};
-for (const m of ['rival', 'saga', 'count', 'saint', 'mendicant', 'anchoress', 'smith', 'smithfx', 'sling', 'slingfx', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'folk', 'roadfolk', 'opening', 'front', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'square', 'pets', 'den', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'tarfolk', 'guests', 'night', 'hunt', 'tally', 'grave', 'orchard', 'orchfolk', 'orchwarden', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'graftshed', 'planter', 'stick', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'kin', 'season', 'window', 'gaol', 'odd', 'omens', 'offer', 'tenant', 'graft', 'seam', 'port', 'places', 'rooms', 'maker', 'portal', 'portals', 'portals2', 'halos', 'muster']) {
+for (const m of ['rival', 'saga', 'count', 'saint', 'mendicant', 'anchoress', 'smith', 'smithfx', 'sling', 'slingfx', 'common', 'rare', 'elite', 'wardens', 'town', 'vael', 'townfolk', 'folk', 'roadfolk', 'opening', 'front', 'dungeon', 'floor', 'vfx', 'props', 'chapel', 'weapon', 'square', 'pets', 'den', 'moor', 'fen', 'ash', 'salt', 'gore', 'hollow', 'wild', 'arena', 'bits', 'arrive', 'hazard', 'wounds', 'wilds', 'tarfolk', 'guests', 'night', 'hunt', 'tally', 'grave', 'orchard', 'orchfolk', 'orchwarden', 'trade', 'furnish', 'captive', 'masonry', 'rareroom', 'graftshed', 'planter', 'stick', 'wallwork', 'city', 'fire', 'inside', 'home', 'camp', 'gems', 'errand', 'kin', 'season', 'window', 'gaol', 'odd', 'omens', 'offer', 'tenant', 'graft', 'seam', 'port', 'places', 'rooms', 'maker', 'portal', 'portals', 'portals2', 'halos', 'muster', 'above', 'joist']) {
   let set;
   try { set = (await import(`./models/${m}.mjs`)).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') console.warn(`models/${m}.mjs failed to load: ${e.message}`); continue; }
   for (const [sh, anims] of Object.entries(set)) OVR[sh] = { ...OVR[sh], ...anims };
@@ -301,6 +301,16 @@ for (const name of ['hall', 'floor', 'props', 'tiles']) {
     if (name === 'hall') for (const t of (src.json.anims.wall || []).slice(1, 2)) for (let x = t.x; x < t.x + t.w; x += 2) { put2(x, t.y + t.h - 4, TRIM); if ((x >> 1) % 4 === 0) put2(x, t.y + t.h - 2, TRIM2); }
   }
   sheets.push({ name: `${name}_h`, frame: f, json: { ...src.json, image: `${name}_h.png` } });
+}
+// Round 273, the House Above (stratum 6): Vael's dungeon turned over into bone-white rooms with black timber; the flames are black with a pale rim.
+// The third value marks a flame.
+const HOUSE = { flag: ['cloth', 3], stone: ['cloth', 3], sand: ['bone', 1], pot: ['cloth', 1], teal: ['slate', 2], slate: ['cloth', 3], brick: ['bone', 3], wood: ['slate', 5], ember: ['ink', 0, true], flame: ['ink', 0, true], moss: ['cloth', 4], crimson: ['crimson', 1], gold: ['gold', 1] };
+const HOUSE_SHEET = { floor: { flag: ['cloth', 3], stone: ['cloth', 4], earth: ['shroud', 2], wood: ['shroud', 1] }, hall: { earth: ['shroud', 1] }, props: { earth: ['shroud', 1] }, tiles: { crimson: ['slate', 5], gold: ['crimson', 2] } };
+for (const name of ['hall', 'floor', 'props', 'tiles']) {
+  const src = sheets.find((q) => q.name === name); if (!src) continue; const m = new Map(), f = new Frame(src.frame.w, src.frame.h);
+  for (const [from, [to, k, inv]] of Object.entries({ ...HOUSE, ...(HOUSE_SHEET[name] || {}) })) if (FINE[from]) FINE[from].forEach((n, i) => m.set(IDX[n], IDX[inv ? (i < 5 ? FINE.ink[1] : FINE.cloth[i - 4]) : FINE[to][Math.min(8, i + k)]]));
+  for (let i = 0; i < f.px.length; i++) { const v = src.frame.px[i]; f.px[i] = m.has(v) ? m.get(v) : v; }
+  sheets.push({ name: `${name}_u`, frame: f, json: { ...src.json, image: `${name}_u.png` } });
 }
 for (const n of FALLS) for (const k of ['_s', '_a']) if (GOT && GOT.has(n + k)) sheets.push({ name: n + k, frame: GOT.get(n + k).frame, json: null });
 if (AUDIT) process.exit(0);

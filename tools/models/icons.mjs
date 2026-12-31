@@ -5,6 +5,8 @@
 import { mir } from '../mirror.mjs';
 import { Fig, join, tone, chain, ell, poly, smooth, rect, ring, cut, C, mat, glow, sin, cos, PI } from './kit.mjs';
 import { getModelK } from '../sdf.mjs';
+import { IDX } from '../ink.mjs';
+import { ramp as rampOf } from '../palette.mjs';
 
 const crop = (f, w, h) => { if ((f.w === w && f.h === h) || getModelK() !== 1) return { w: f.w, h: f.h, px: f.px }; const px = new Int16Array(w * h).fill(-1); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = f.px[y * f.w + x]; return { w, h, px }; };
 export const ic = (fn, w = 24, h = w) => { const F = new Fig(w, h); fn(F); return crop(F.frame(0, 0), w, h); };
@@ -260,6 +262,16 @@ const setLook = (id) => { const L0 = SET_LOOKS[id]; return { ...L0, ld: L0.ld ||
 export const setIcon = (id, slot) => slotIcon(slot, setLook(id), em(SET_LOOKS[id].em));
 export const setitem = () => Object.keys(SET_LOOKS).flatMap((k) => SLOTS.map((s) => setIcon(k, s)));
 export const marms = () => [plain('mace'), plain('satchel'), ...Object.keys(SET_LOOKS).flatMap((k) => [setIcon(k, 'mace'), setIcon(k, 'satchel')]), slotIcon('mace', { ld: C.crimsonD, tr: C.iron, me: C.steel, blood: 'blood2' }, (F) => { for (const [x, y] of [[8, 10], [16, 10], [12, 5]]) F.dot(x, y, 'blood1'); })];
+
+// Round 273: the last arms, a pair for each class (saint, mendicant, anchoress, smith, sling), and the red thread the Six Hands ask for. Their
+// metal is the night itself with a pale rim; nothing else in the game is drawn so.
+const LASTL = { cl: C.crimsonD, cd: mat('ink', 5, 4, 3, 2, 1), tr: C.gold, le: mat('violet', 5, 6, 7, 8, 8), ld: C.crimsonD, me: mat('ink', 7, 6, 4, 2, 1), ge: mat('cloth', 0, 0, 1, 2, 3, { shiny: 1 }), gd: 'cloth0', bo: mat('cloth', 0, 0, 1, 2, 4), wo: mat('ink', 6, 5, 3, 2, 1), cr: mat('cloth', 0, 0, 1, 2, 3), co: C.crimson, blood: 'gold1' };
+// A pale line runs along every upper edge of the dark parts, as if there were light behind them.
+const NIGHTS = new Set(['ink', 'violet'].flatMap((r) => rampOf(r).slice(1))), LINE = IDX.outline;
+const rimmed = (f) => { const px = f.px.slice(), at = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? -1 : f.px[y * f.w + x]), out = (x, y) => at(x, y) < 0, night = (x, y) => NIGHTS.has(at(x, y)); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { if (!night(x, y)) continue; const e = (dx, dy) => (at(x + dx, y + dy) === LINE && out(x + dx * 2, y + dy * 2)) || out(x + dx, y + dy); if (e(0, -1)) px[y * f.w + x] = IDX.cloth0; else if (e(-1, 0) || e(1, 0)) px[y * f.w + x] = y < f.h * 0.6 ? IDX.cloth2 : IDX.violet3; } return { ...f, px }; };
+const sky = (F) => { for (const [x, y, c] of [[12, 9, 'violet1'], [12, 15, 'holy1']]) F.dot(x, y, c, 'any'); };
+export const larms = () => [['bow', 'quiver'], ['mace', 'satchel'], ['relic', 'rosary'], ['gsword', 'bellows'], ['lsling', 'lpouch']].flat().map((s) => rimmed(slotIcon(s, LASTL, s === 'bellows' ? (F) => { F.piece(poly([[12, 6.4], [15.4, 11.4], [12, 16.6], [8.6, 11.4]]), C.gold, { cast: 0, bev: 1.4 }); F.piece(poly([[12, 8.6], [13.8, 11.4], [12, 14.4], [10.2, 11.4]]), C.crimson, { cast: 0 }); } : null, sky)));
+export const threadicon = () => [icm((F) => { F.piece(rect(7, 3, 10, 3, 1), C.woodD); F.piece(rect(7, 18, 10, 3, 1), C.woodD); const id = F.piece(poly([[8, 6], [16, 6], [17, 12], [16, 18], [8, 18], [7, 12]], { r: 1 }), C.crimson, { bev: 3 }); for (let y = 7; y < 18; y += 2) F.line([[8, y], [16, y + 1]], 'crimson4', id); })];
 
 // Round 232, the Bloodsmith's arms, laid out like `marms` without its last frame: greatsword and bellows, plain, then a pair for each set.
 export const barms = () => [plain('gsword'), plain('bellows'), ...Object.keys(SET_LOOKS).flatMap((k) => [setIcon(k, 'gsword'), setIcon(k, 'bellows')])];

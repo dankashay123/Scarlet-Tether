@@ -207,6 +207,10 @@ export const DEATH = {
   ashWidow: (G) => ash(G, { wind: 1.1, light: -3 }),
   pruner: (G) => shatter(G, { force: 0.6, pieces: 14, seed: 12, crackR: 'ember' }), // round 236: the glass goes first, then the rest
   firstTree: (G) => burn(G), // round 236: the lamp in it gets out
+  // Round 273: the dress falls in on itself and leaves its keys; the stone breaks along every crack; the white one goes out like something wiped away.
+  housekeeper: (G) => hollow(G, { keep: isOf(['gold']) }),
+  wholeweight: (G) => shatter(G, { force: 1.3, pieces: 26, seed: 9, crackR: 'ember' }),
+  saintabove: (G) => ash(G, { wind: 1.3, light: -3 }),
   charnelKing: (G) => burn(G),
   ladyOfNails: (G) => shatter(G, { force: 1.1, pieces: 22, crackR: 'ink' }),
   bellwright: (G) => shatter(G, { force: 0.45, pieces: 10, seed: 3, crackR: 'ember' }),
