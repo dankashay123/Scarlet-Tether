@@ -470,9 +470,9 @@ const REST = () => Object.keys(VER).filter((n) => SPR[n] && !LATER.test(n)), tie
 // Round 244: a descent or region lets go of the sheets it cannot use (the other strata's floors and walls, what stands and lives outside the walls, every Warden but
 // its own), so a phone keeps about 80 MB less. They come back from the device's own store when a menu, the next loading screen or another Warden asks. `goingTo()` is where
 // the loading screen leads. A sheet used in one stratum or only in regions belongs in one of the two lists.
-const OF_STRATUM = /^(hall|floor|props|tiles)(_[doh])$/, OF_REGIONS = /^(roadfolk|mon_wilds|mon_night|moor|fen|ash|salt|port|camp|hunt|night|odd)$/;
+const OF_STRATUM = /^(hall|floor|props|tiles)(_[dohu])$/, OF_REGIONS = /^(roadfolk|mon_wilds|mon_night|moor|fen|ash|salt|port|camp|hunt|night|odd)$/, OF_ABOVE = /^mon_above$/;
 const goingTo = () => ({ region: !!game.nextRegion, own: game.nextUnder || (game.resumeRun && game.resumeRun.under) ? 'mon_wilds' : game.nextStory != null ? 'salt' : '', k: game.nextVigil || game.nextRegion ? 1 : game.nextStratum || 1 });
-const spareSheet = (n, P) => { const q = OF_STRATUM.exec(n); return q ? q[2] !== STRATUM_SHEET[P.k] : !P.region && n !== P.own && OF_REGIONS.test(n); };
+const spareSheet = (n, P) => { const q = OF_STRATUM.exec(n); return q ? q[2] !== STRATUM_SHEET[P.k] : OF_ABOVE.test(n) ? P.k !== 6 : !P.region && n !== P.own && OF_REGIONS.test(n); };
 const askFor = (n) => Object.defineProperty(IMG, n, { get: () => { MISS.add(n); sheet(n); return BLANK; }, set: (v) => hold(n, v), enumerable: true, configurable: true });
 function dropSheet(n) { if (!SHEET_P[n] || !got(n)) return; delete SHEET_P[n]; delete LOAD.first[n]; delete BASE[n]; askFor(n); dropShade(n); }
 const nextIn = () => { for (const n of tierL('next')) if (!got(n)) void IMG[n]; return tierIn('next'); }; // asks for what is missing
@@ -1230,7 +1230,7 @@ const hitSound = (e) => !e.boss && VOICE[e.type] === 'vermin' ? 'hit_vermin' : H
 const STEP_OF = { moor: 'step_dirt', fen: 'step_dirt', ash: 'step_ash', salt: 'step_dirt', isle: 'step_dirt', acre: 'step_dirt', port: 'step_dirt' };
 const stepSound = (p) => inWater(p.x, p.y) ? 'wade' : game.scene === 'house' ? 'step_wood' : isUnder() || (stratum() === 5 && game.scene === 'wound' && !room.region) ? 'step_dirt' : (room && ((room.season && SEASON_BY[room.season].step) || STEP_OF[room.region])) || 'step_stone';
 // The echo and the far-off sounds of each place. A far-off sound comes every FAR_GAP seconds or so, from a side.
-const PLACE_OF = () => game.scene === 'town' ? 'town' : game.scene === 'house' ? 'cell' : !room || game.scene !== 'wound' ? 'town' : room.region ? 'out' : isUnder() || (game.run && (game.run.cell || game.run.hall)) ? 'cell' : ['crypt', 'crypt', 'nave', 'hall', 'below', 'out'][stratum()] || 'crypt';
+const PLACE_OF = () => game.scene === 'town' ? 'town' : game.scene === 'house' ? 'cell' : !room || game.scene !== 'wound' ? 'town' : room.region ? 'out' : isUnder() || (game.run && (game.run.cell || game.run.hall)) ? 'cell' : ['crypt', 'crypt', 'nave', 'hall', 'below', 'out', 'hall'][stratum()] || 'crypt';
 const FAR_GAP = [11, 24], FAR = {
   town: ['shutter', 'crow', 'far_dog', 'far_forge', 'far_bell', 'gust', 'far_door', 'far_choir'], out: ['gust', 'gust', 'crow', 'far_moan', 'far_bell'], cell: ['far_knock', 'far_whisper', 'far_stone', 'far_moan'],
   crypt: ['far_door', 'far_chain', 'far_moan', 'far_knock', 'drip', 'far_stone', 'far_choir'], nave: ['drip', 'far_organ', 'far_moan', 'far_choir', 'far_stone', 'far_chain'], hall: ['far_bones', 'far_stone', 'gust', 'far_moan', 'far_whisper'], below: ['far_whisper', 'far_choir', 'far_moan', 'far_knock', 'far_organ'],
@@ -2457,7 +2457,7 @@ function bakeUse(rc, w, h, TR, slabs, rooms, props, st, can, isFloor) {
 // 0.84 the slab is gone and the bed it lay in shows, with the marks of the joints, the cut face of the slab behind it, a
 // shard or two and rubble; past 0.72 a corner has broken off; past 0.62 it is cracked. Setts and bricks go stone by stone.
 // Returns what is open, a byte a pixel.
-const BED = { 1: { chapel: ['flag', 2], p_check: ['flag', 2], p_brick: ['earth', 2] }, 2: {}, 3: { ossuary: ['cloth', 3], chapel: ['cloth', 3] }, 4: {} }, BED0 = { 1: ['stone', 2], 2: ['slate', 1], 3: ['stone', 3], 4: ['slate', 3] };
+const BED = { 1: { chapel: ['flag', 2], p_check: ['flag', 2], p_brick: ['earth', 2] }, 2: {}, 3: { ossuary: ['cloth', 3], chapel: ['cloth', 3] }, 4: {}, 6: {} }, BED0 = { 1: ['stone', 2], 2: ['slate', 1], 3: ['stone', 3], 4: ['slate', 3], 6: ['violet', 4] };
 function bakeBroken(rc, w, h, slabs, st, bad, dry) {
   const PW = w * 16, PH = h * 16, H = new Uint8Array(PW * PH), T = new Uint8Array(PW * PH), wh = (a, b, k) => whash(Math.round(a), Math.round(b), k), kinds = [], kindOf = (th) => { const q = BED[st][th] || BED0[st]; let i = kinds.findIndex((o) => o === q); if (i < 0) { kinds.push(q); i = kinds.length - 1; } return i + 1; };
   const px = (x, y, a, b, c) => { rc.fillStyle = c; rc.fillRect(x, y, a, b); }, tone = (q, k) => { const v = Math.max(0, Math.min(4, q[1] + k)); return PAL[`${q[0]}${Math.floor(v)}${v % 1 ? 'h' : ''}`]; }, ink = PAL.ink2, box = [], shards = [], cracks = [];
@@ -2586,7 +2586,7 @@ const STORY_USE = [
   { stone: 'p_sett', wall: 1, fire: 1, tone: 'gold', bay(B) { B.type = B.rank % 2 ? 'bare' : 'graves'; }, lay(Q) { for (const y of [-5, 0, 6]) Q.pillars(10, y); Q.band([10], [-5, 0, 6]); Q.two('candelabra', 13, 3); } },
   { stone: 'p_check', wall: 2, fire: 0, tone: 'violet', bay(B) { B.type = 'robe'; }, lay(Q) { for (const y of [-5, 6]) { Q.two('statue', 9, y); Q.two('candelabra', 12, y); } } },
 ];
-const USES = { 1: ['chapel', 'store', 'crypt', 'refectory', 'books', 'cells', 'gallery', 'cistern', 'dorter'], 2: ['chapel', 'store', 'crypt', 'books', 'gallery', 'cistern', 'cells'], 3: ['charnel', 'crypt', 'chapel', 'cells', 'gallery', 'books'], 4: ['robes', 'coffins', 'gallery', 'crypt', 'chapel', 'books'], 5: ['grove', 'hives', 'pressroom', 'nursery', 'fruitstore', 'staked'], u: ['crypt', 'chapel', 'gallery'] };
+const USES = { 1: ['chapel', 'store', 'crypt', 'refectory', 'books', 'cells', 'gallery', 'cistern', 'dorter'], 2: ['chapel', 'store', 'crypt', 'books', 'gallery', 'cistern', 'cells'], 3: ['charnel', 'crypt', 'chapel', 'cells', 'gallery', 'books'], 4: ['robes', 'coffins', 'gallery', 'crypt', 'chapel', 'books'], 5: ['grove', 'hives', 'pressroom', 'nursery', 'fruitstore', 'staked'], 6: ['refectory', 'dorter', 'books', 'chapel', 'gallery', 'store', 'refectory', 'dorter'], u: ['crypt', 'chapel', 'gallery'] };
 const RARE_LOOK = { rare_chapel: { stone: null, wall: 0, fire: 1 }, rare_library: { stone: 'p_board', wall: 3, fire: 1, bay(B, D) { B.type = 'bare'; D.wall(B, 'books'); } }, rare_furnace: { stone: 'p_sett', wall: 1, fire: 1, bay(B) { B.type = B.rank % 2 ? 'graves' : 'skulls'; } }, rare_shed: { stone: null, wall: 0, fire: 1 }, rare_robes: { stone: 'p_check', wall: 2, fire: 0, bay(B) { B.type = 'robe'; } }, rare_grave: { stone: null, wall: 0, fire: 2 } };
 // Which use each room has: the special ones by their type, the rest from a shuffled list, so none comes twice before all came once.
 function useRooms(rooms, seed, st, far) {
@@ -3000,9 +3000,9 @@ function makeDungeon() {
   const isFloor = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (!solid[y][x] || propTiles.has(`${x},${y}`) || gateSet.has(`${x},${y}`));
   // Large flagstones in mixed sizes, packed per room (corridors get their own stone).
   const plain = (x, y) => { if (!isFloor(x, y) || waterSet.has(`${x},${y}`)) return false; const r = roomAt(x, y); return open || !(r && (r.type === 'start' || r.type === 'exit' || r.theme === 'chapel') && Math.abs(x - r.cx) <= 1); };
-  const slabs = [], taken = new Set(), FS = SPR.floor.anims, openTheme = open ? { 1: 'chapel', 2: 'flooded', 3: 'ossuary', 4: 'crypt', 5: 'crypt' }[game.buildStratum || 1] : null; // open maps lay one stone throughout
+  const slabs = [], taken = new Set(), FS = SPR.floor.anims, openTheme = open ? { 1: 'chapel', 2: 'flooded', 3: 'ossuary', 4: 'crypt', 5: 'crypt', 6: 'crypt' }[game.buildStratum || 1] : null; // open maps lay one stone throughout
   // Round 224: the paving under a tile: a slab theme or a pattern (p_...), by the room's use.
-  const PLAIN = { 1: 'chapel', 2: 'flooded', 3: 'ossuary', 4: 'crypt', 5: 'crypt' }[game.buildStratum || 1], lookOf = (r) => (r && (r.type === 'hall' ? HALL[game.buildHall] : USE[r.use] || RARE_LOOK[r.use])) || null, inPave = (r, x, y) => r.pave && x >= r.pave[0] && y >= r.pave[1] && x <= r.pave[2] && y <= r.pave[3];
+  const PLAIN = { 1: 'chapel', 2: 'flooded', 3: 'ossuary', 4: 'crypt', 5: 'crypt', 6: 'crypt' }[game.buildStratum || 1], lookOf = (r) => (r && (r.type === 'hall' ? HALL[game.buildHall] : USE[r.use] || RARE_LOOK[r.use])) || null, inPave = (r, x, y) => r.pave && x >= r.pave[0] && y >= r.pave[1] && x <= r.pave[2] && y <= r.pave[3];
   const PV = open ? rooms.filter((q) => q.pave && (lookOf(q) || {}).stone) : []; // round 257: a paved court keeps its corners, also where the next clearing is nearer
   const stoneAt = (x, y, r = roomAt(x, y)) => { if (!r) return 'corridor'; if (EA) return PLAIN; if (open && !inPave(r, x, y)) { r = PV.find((q) => inPave(q, x, y)); if (!r) return PLAIN; } const L = lookOf(r); return (L && L.stone) || PLAIN; };
   if (open) for (const r of rooms) if (r.pave && !EA && (lookOf(r) || {}).stone) { const [a, b, c, d] = r.pave.map((v, i) => (v + (i > 1 ? 1 : 0)) * TILE); bands.push([a, b, c, b], [a, d, c, d], [a, b, a, d], [c, b, c, d]); }
@@ -3067,8 +3067,8 @@ function makeDungeon() {
       for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const x = tx * 8 + i, y = ty * 8 + j, q = y * CW + x, n = vn(x, y, 44, 201) * 0.8 + vn(x, y, 11, 202) * 0.15 + vn(x, y, 3, 204) * 0.05;
         if (!TR) { if (n < 0.36) cells[q] = n < 0.27 ? W2 : W1; continue; } const tr = TR.T[q], wl = 1 - wallAt(x, y) / 5, g = n - wl * 0.13 + Math.min(1, tr * 1.6) * 0.3;
         void dry; if (g + Math.max(0, 0.7 - wl) * 0.2 < 0.33) cells[q] = g < 0.22 && wl > 0.55 ? W2 : W1; else if (tr > 0.55 && !waterSet.has(k) && !taken.has(k) && vn(x, y * 3, 9, 206) > 0.62) cells[q] = W1; } } // a carpet goes dark and thin where it is crossed
-    if (TR) { const HP = bakeBroken(rc, w, h, slabs, st, (tx, ty) => { const x = Math.max(0, Math.min(CW - 1, Math.round(tx * 8))), y = Math.max(0, Math.min(CH - 1, Math.round(ty * 8))); return vn(x, y, 46, 201) - (firm.size ? firmAt(x, y) : 0) * 1.4 - Math.min(1, TR.T[y * CW + x] * 1.6) * 0.3 + (1 - wallAt(x, y) / 5) * 0.09; }, (x, y) => isFloor(x, y) && taken.has(`${x},${y}`) && !waterSet.has(`${x},${y}`)); for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (HP[y * 2 * CW * 2 + x * 2]) hole[y * CW + x] = 1; }
-    const wc = document.createElement('canvas'); wc.width = CW * 2; wc.height = CH * 2; cellsToImage(wc.getContext('2d'), cells, CW, CH, 0); rc.drawImage(wc, 0, 0); wc.width = wc.height = 0;
+    if (TR) { const HP = bakeBroken(rc, w, h, slabs, st, (tx, ty) => { const x = Math.max(0, Math.min(CW - 1, Math.round(tx * 8))), y = Math.max(0, Math.min(CH - 1, Math.round(ty * 8))); return vn(x, y, 46, 201) - (firm.size ? firmAt(x, y) : 0) * 1.4 - Math.min(1, TR.T[y * CW + x] * 1.6) * 0.3 + (1 - wallAt(x, y) / 5) * 0.09; }, (x, y) => isFloor(x, y) && taken.has(`${x},${y}`) && !waterSet.has(`${x},${y}`)); for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (HP[y * 2 * CW * 2 + x * 2]) hole[y * CW + x] = 1; if (st === 6) game.nightH = HP; }
+    const wc = document.createElement('canvas'); wc.width = CW * 2; wc.height = CH * 2; cellsToImage(wc.getContext('2d'), cells, CW, CH, 0); rc.drawImage(wc, 0, 0); wc.width = wc.height = 0; if (game.nightH) { nightHoles(rc, CW * 2, CH * 2, game.nightH); game.nightH = null; }
     const put = (a, x, y, v) => { const f = wild[a][Math.floor(v * wild[a].length)]; rc.drawImage(IMG.wild, f.x, f.y, f.w, f.h, Math.round(x - f.w / 2), Math.round(y - f.h), f.w, f.h); }, green = UG ? null : OR ? 'tuft' : st === 1 ? 'tuft' : st === 2 ? 'tuftS' : st === 3 ? 'tuftA' : null;
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) { const k = `${tx},${ty}`; if (!isFloor(tx, ty) || !taken.has(k) || waterSet.has(k)) continue;
       const x = (tx + hh(tx, ty, 211)) * TILE, y = (ty + 0.4 + hh(tx, ty, 212) * 0.6) * TILE, q = (Math.min(CH - 1, y >> 1)) * CW + (x >> 1), r = hh(tx, ty, 213), v = hh(tx, ty, 214), byWall = !isFloor(tx, ty - 1) || !isFloor(tx - 1, ty) || !isFloor(tx + 1, ty);
@@ -3147,21 +3147,35 @@ function makeDungeon() {
 const ORCH_PAL = { teal: ['stone', 1], brick: ['stone', 0], slate: ['earth', 2] }; // round 236
 const GRAVE_PAL = { stone: ['earth', 2], teal: ['earth', 3], slate: ['shroud', 2], brick: ['earth', 2] }; // round 201
 const OSSUARY_PAL = { stone: ['cloth', 3], teal: ['shroud', 0], slate: ['shroud', 1], brick: ['ink', 1] };
+const ABOVE_PAL = { stone: ['shroud', 0], teal: ['frost', 2], slate: ['shroud', 1], brick: ['shroud', 2] }; // round 273
 function strataPal() {
   const st = game.buildUnder ? 'u' : game.buildStratum || 1; if (st < 3) return PAL;
   const P = Object.create(PAL);
-  for (const [from, [to, k]] of Object.entries(st === 'u' ? GRAVE_PAL : st === 5 ? ORCH_PAL : st === 4 ? { teal: ['violet', 3], brick: ['violet', 1] } : OSSUARY_PAL)) { const a = rampOf(from), b = rampOf(to); a.forEach((n, i) => { P[n] = PAL[b[Math.max(0, Math.min(b.length - 1, i + k))]]; }); }
+  for (const [from, [to, k]] of Object.entries(st === 'u' ? GRAVE_PAL : st === 5 ? ORCH_PAL : st === 6 ? ABOVE_PAL : st === 4 ? { teal: ['violet', 3], brick: ['violet', 1] } : OSSUARY_PAL)) { const a = rampOf(from), b = rampOf(to); a.forEach((n, i) => { P[n] = PAL[b[Math.max(0, Math.min(b.length - 1, i + k))]]; }); }
   return P;
 }
 // More of the deepest rock where the view leaves the map (round 263).
 function rockBeyond() {
-  let c = room.rockTile; if (!c) { game.buildUnder = isUnder(); game.buildStratum = (game.run && game.run.stratum) || 1; const T0 = rockStones(PAL), N = T0.N, L = T0.tones[T0.tones.length - 1]; c = room.rockTile = document.createElement('canvas'); c.width = c.height = N * 2; const g = c.getContext('2d'), im = g.createImageData(N * 2, N * 2), D = new Uint32Array(im.data.buffer); for (let y = 0; y < N * 2; y++) for (let x = 0; x < N * 2; x++) D[y * N * 2 + x] = L[T0.part[(y >> 1) * N + (x >> 1)]]; g.putImageData(im, 0, 0); }
+  let c = room.rockTile || (game.run && game.run.stratum === 6 ? (room.rockTile = nightTile()) : null); if (!c) { game.buildUnder = isUnder(); game.buildStratum = (game.run && game.run.stratum) || 1; const T0 = rockStones(PAL), N = T0.N, L = T0.tones[T0.tones.length - 1]; c = room.rockTile = document.createElement('canvas'); c.width = c.height = N * 2; const g = c.getContext('2d'), im = g.createImageData(N * 2, N * 2), D = new Uint32Array(im.data.buffer); for (let y = 0; y < N * 2; y++) for (let x = 0; x < N * 2; x++) D[y * N * 2 + x] = L[T0.part[(y >> 1) * N + (x >> 1)]]; g.putImageData(im, 0, 0); }
   const n = c.width; for (let y = Math.floor(cam.y / n) * n; y < cam.y + H; y += n) for (let x = Math.floor(cam.x / n) * n; x < cam.x + W; x += n) if (x < 0 || x + n > room.pw || y + n > room.ph) ctx.drawImage(c, x, y);
 }
 // Round 145 (the owner: do something with the empty dark space): the solid ground round a map is rough bedrock, not
 // flat black: cracked stone blocks, brighter near the floor and dimmer far from it, with the odd old bone set in the rock.
 // `rockStones` is one tiling piece of it (80 cells of 2 px): which stone a cell belongs to, where each stone's middle is, which part
 // of the stone a cell is (0 crack, 1 face, 2 lighter face, 3 lit edge), and the four colours of each depth.
+// Round 273: under the House Above and all round it is no rock but the night: bands of deep blue in hard steps, stars, here and there some of them
+// joined by a thin line. One piece of 256 px that repeats; also seen through its broken floors and from the Underfloor.
+let NIGHT_T = null;
+function nightTile() {
+  if (NIGHT_T) return NIGHT_T; const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), B = ['#07060f', '#0a0916', '#0e0c1f', '#131029'], h = (a, b, k) => whash(a, b, k + 270);
+  const vn = (x, y, s, k) => { const X = x / s, Y = y / s, n = N / s, i = Math.floor(X), j = Math.floor(Y), f = X - i, q = Y - j, u = f * f * (3 - 2 * f), v = q * q * (3 - 2 * q), at = (a, b) => h(((a % n) + n) % n, ((b % n) + n) % n, k); return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v; };
+  for (let y = 0; y < N; y += 2) for (let x = 0; x < N; x += 2) { const v = vn(x, y, 64, 1) * 0.65 + vn(x, y, 32, 2) * 0.27 + vn(x, y, 8, 3) * 0.08; g.fillStyle = B[v > 0.68 ? 3 : v > 0.55 ? 2 : v > 0.4 ? 1 : 0]; g.fillRect(x, y, 2, 2); }
+  for (let i = 0; i < 150; i++) { const x = Math.floor(h(i, 1, 4) * N), y = Math.floor(h(i, 2, 4) * N), v = h(i, 3, 4); g.fillStyle = v > 0.9 ? '#d8dcff' : v > 0.55 ? '#7a78b4' : '#3e3a6c'; g.fillRect(x, y, 1, 1); if (v > 0.965) { g.fillStyle = '#7a78b4'; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillRect(x + a, y + b, 1, 1); } }
+  for (const L of [[[34, 60], [58, 48], [70, 70], [96, 62]], [[170, 190], [186, 170], [214, 176], [222, 204], [196, 214]]]) { g.fillStyle = '#2e2b5c'; for (let i = 0; i + 1 < L.length; i++) { const [a, b] = L[i], [e, f] = L[i + 1], n = Math.max(Math.abs(e - a), Math.abs(f - b)); for (let k = 3; k < n - 2; k += 2) g.fillRect(Math.round(a + (e - a) * k / n), Math.round(b + (f - b) * k / n), 1, 1); } g.fillStyle = '#d8dcff'; for (const [x, y] of L) g.fillRect(x, y, 1, 1); }
+  return (NIGHT_T = c);
+}
+// Where a slab of its floor is gone (`H` from bakeBroken) one looks down into the same night, past the cut edge.
+function nightHoles(rc, PW, PH, H) { const T = nightTile(), t = T.getContext('2d').getImageData(0, 0, 256, 256).data, im = rc.getImageData(0, 0, PW, PH), D = im.data; for (let y = 4; y < PH; y++) for (let x = 1; x < PW - 1; x++) { const q = y * PW + x; if (!H[q] || !H[q - PW * 4] || !H[q - 1] || !H[q + 1]) continue; const a = ((y & 255) * 256 + (x & 255)) * 4; for (let k = 0; k < 3; k++) D[q * 4 + k] = t[a + k]; } rc.putImageData(im, 0, 0); }
 const ROCK_PAT = new Map();
 function rockStones(P) {
   const key = `${game.buildUnder ? 'g' : game.buildStratum || 1}`; if (ROCK_PAT.has(key)) return ROCK_PAT.get(key);
@@ -3277,6 +3291,7 @@ function bakeRock(rc, w, h, isFloor) {
   const face = (x, y) => [1, 2, 3, 4].some((k) => isFloor(x, y + k));
   // Round 263: every stone has one tone all over, darker the deeper it lies in the rock (the tones used to change along the edges of tiles, in
   // large dark rectangles). Laid in cells of 2 px on a small picture and drawn at twice the size.
+  if (game.buildStratum === 6) { const T = nightTile(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[y * w + x] && !face(x, y)) rc.drawImage(T, (x * 16) & 255, (y * 16) & 255, 16, 16, x * 16, y * 16, 16, 16); return d; } // round 273: the House Above stands in the night
   { const R = rockStones(P), N = R.N, M = R.M, cw = w * 8, ch = h * 8, o = document.createElement('canvas'); o.width = cw; o.height = ch; const g = o.getContext('2d'), im = g.createImageData(cw, ch), D = new Uint32Array(im.data.buffer), lv = new Map();
     const level = (k, px, py) => { const key = (py * 4096 + px) * 256 + k; let v = lv.get(key); if (v === undefined) { const sx = (px * N + R.sx[k]) / 8, sy = (py * N + R.sy[k]) / 8, tx = Math.max(0, Math.min(w - 1, Math.floor(sx))), ty = Math.max(0, Math.min(h - 1, Math.floor(sy))), far = d[ty * w + tx]; v = Math.max(0, Math.min(R.tones.length - 1, Math.round((Math.min(far, 10) - 1.6) * 0.62 + (hh(k * 7 + px * 31, py * 17 + 5) - 0.5) * 1.5))); lv.set(key, v); } return v; };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!d[y * w + x] || face(x, y)) continue;
@@ -3375,8 +3390,8 @@ const stratum = () => (game.run && game.run.stratum) || 1;
 // Round 185: the Hollow Below draws from every stratum.
 const COMMON_POOL5 = [['picker', 0], ['windfall', 0], ['redwasp', 0], ['picker', 0], ['husk', 0], ['windfall', 1], ['redwasp', 1], ['picker', 1], ['flagellant', 2], ['husk', 2]], RARE_POOL5 = ['beekeeper', 'beekeeper', 'beekeeper', 'tiedOne', 'tiedOne', 'tiedOne', 'lostSaint', 'gravedigger']; // round 236
 const COMMON_POOL4 = [['husk', 0], ['husk', 0], ['gleaner', 0], ['siltWretch', 0], ['cinderMoth', 0], ['husk', 1], ['naveEel', 1], ['acolyte', 2], ['husk', 2], ['mourner', 2]]; // round 186: the Husk is the stratum's own
-const RARE_POOL4 = ['lostSaint', 'lostSaint', 'lostSaint', 'abbot', 'knight', 'cantor', 'lantern', 'bishop'];
-const poolC = () => [COMMON_POOL, COMMON_POOL, COMMON_POOL2, COMMON_POOL3, COMMON_POOL4, COMMON_POOL5][stratum()], poolR = () => [RARE_POOL, RARE_POOL, RARE_POOL2, RARE_POOL3, RARE_POOL4, RARE_POOL5][stratum()];
+const COMMON_POOL6 = [['vacancy', 0], ['borrowed', 0], ['vacancy', 0], ['remainder', 0], ['guest', 0], ['vacancy', 1], ['remainder', 1], ['borrowed', 1], ['guest', 1]], RARE_POOL6 = ['leftlit', 'weight', 'leftlit', 'weight'], ELITE_POOL6 = ['wdoor', 'leftlit', 'wdoor', 'weight'], RARE_POOL4 = ['lostSaint', 'lostSaint', 'lostSaint', 'abbot', 'knight', 'cantor', 'lantern', 'bishop'];
+const poolC = () => [COMMON_POOL, COMMON_POOL, COMMON_POOL2, COMMON_POOL3, COMMON_POOL4, COMMON_POOL5, COMMON_POOL6][stratum()], poolR = () => [RARE_POOL, RARE_POOL, RARE_POOL2, RARE_POOL3, RARE_POOL4, RARE_POOL5, RARE_POOL6][stratum()], elitePool = () => (stratum() === 6 ? ELITE_POOL6 : ELITE_POOL);
 // Round 198: a region's own elite and what it hides in. It stands in the first of the region's elite places (then every other one).
 const REGION_ELITE = { moor: ['gibbeted', 'gibbet'], fen: ['eelkeeper', 'creel'], ash: ['fieldhand', 'scarecrow'], salt: ['saltbride', 'saltcairn'], isle: ['bookbinder', 'lectern'], port: ['dredger', 'netheap'] };
 const ELITE_POOL = ['colossus', 'seraph', 'golem', 'thrice', 'abbess', 'titan', 'manymouthed', 'leviathan', 'inquisitor', 'effigy'];
@@ -3412,7 +3427,7 @@ function populate() {
   // Density climbs with the Station (and with Vigil levels and omens).
   const story = !!(game.run && game.run.story != null) && !room.region; // round 172: a story chapter's station is a quarter denser
   const dens = Math.min(room.region ? 1.6 : 99, (1 + (df.n - 1) * 0.07) * (df.dens || 1) * (!story ? 1 : game.run.story < STORY_MAIN ? 1.25 : game.run.story === 9 ? 0.5 : 0.75)); // round 263: the late chapters play at deep Stations, where the rooms are full enough (up to 130 foes were on the Saint in the first minute); round 176: regions stay walkable at deep Stations (a phone, an open map)
-  const before = enemies.length, own = REGION_ELITE[room.region]; let nE = 0; const MX = isUnder() ? UNDER_MIX[game.run.mix] || UNDER_MIX.five : null, five = MX ? MX.rg || HUNT_FIVE : null, eliteId = () => { const id = pick(ELITE_POOL); return five ? (five.length < 5 && nE % 2 ? (nE++, id) : REGION_ELITE[five[nE++ % five.length]][0]) : own && nE++ % 2 === 0 ? own[0] : id; }; // round 200: under the sixth grave each room keeps one region's dead, and the five lead the packs
+  const before = enemies.length, own = REGION_ELITE[room.region]; let nE = 0; const MX = isUnder() ? UNDER_MIX[game.run.mix] || UNDER_MIX.five : null, five = MX ? MX.rg || HUNT_FIVE : null, eliteId = () => { const id = pick(elitePool()); return five ? (five.length < 5 && nE % 2 ? (nE++, id) : REGION_ELITE[five[nE++ % five.length]][0]) : own && nE++ % 2 === 0 ? own[0] : id; }; // round 200: under the sixth grave each room keeps one region's dead, and the five lead the packs
   const DK = room.region || df.vigil ? 0 : deepK(df.n), cap = MAX_FOES * (MX ? Math.min(1, 0.8 * (MX.k || 1)) : 1) * (1 - (1 - DEEP_MAP.foes) * DK) * (df.vigil || room.region ? 1 : Math.min(df.strat ? 1.6 : 1.4, Math.max(1, df.dens || 1)) * (df.strat ? 1 + STRAT[df.strat].rooms * 0.05 : 1)); // round 248: a deeper stratum's rooms hold their share too
   // round 212: THE RESTLESS raises the cap too (from Station XII its 40% more foes never came)
   // Round 251: the rooms beside the start hold fewer foes the deeper the Station (up to 45% fewer), and no extra packs: a full crowd met there before the first Wound. What they lack stands further in.
@@ -3986,11 +4001,11 @@ const wardenSkills = () => WARDEN_SKILLS || (WARDEN_SKILLS = [
   A('spiral', { streams: 4, dur: 2.4, rate: 0.13, range: 240, windup: 0.8, cd: 9, dmg: 8, speed: 95, shot: 'blood' }),
   A('summon', { monster: 'risen', n: 4, range: 300, windup: 0.8, cd: 12 }),
 ].map((a) => { for (const k of ['range', 'reach', 'min', 'len', 'rad', 'speed', 'max', 'spreadR']) if (a[k]) a[k] *= WS; return a; }));
-const wardenPool = () => Object.keys(MON).filter((k) => MON[k].warden && !MON[k].grave && (stratum() === 5 || MON[k].stratum === 5 ? stratum() === MON[k].stratum : stratum() >= 4 ? !MON[k].story || storyN() >= 10 : (!MON[k].story || (k === 'doorkeeper' && doorShut() && curDiff().n >= DOOR_FROM && !(game.run && game.run.story != null))) && (MON[k].stratum || 1) === stratum()));
+const wardenPool = () => Object.keys(MON).filter((k) => MON[k].warden && !MON[k].grave && (stratum() >= 5 || MON[k].stratum >= 5 ? stratum() === MON[k].stratum : stratum() >= 4 ? !MON[k].story || storyN() >= 10 : (!MON[k].story || (k === 'doorkeeper' && doorShut() && curDiff().n >= DOOR_FROM && !(game.run && game.run.story != null))) && (MON[k].stratum || 1) === stratum()));
 // Round 194: each descent's Warden is known from its seed, and one room of the map holds its things (sheet `arena`:
 // <id>_tall, <id>_low, <id>_mark, drawn in tools/models/arena.mjs), so the room says who is coming. The Warden rises
 // there when the Saint is in that room; anywhere else its things come up round it. `rgb` is a light's colour (LIGHT_RGB).
-const ARENA = { bellwright: 'gold', candlemass: 'flame', cardinal: 'blood', charnelKing: 'ember', ladyOfNails: 'blood', tideBishop: 'holy', organist: 'holy', ossuarch: 'gold', ashWidow: 'ember', doorkeeper: 'gold', hollowSaint: 'violet', tallyman: 'gold', pruner: 'gold', firstTree: 'ember' };
+const ARENA = { bellwright: 'gold', candlemass: 'flame', cardinal: 'blood', charnelKing: 'ember', ladyOfNails: 'blood', tideBishop: 'holy', organist: 'holy', ossuarch: 'gold', ashWidow: 'ember', doorkeeper: 'gold', hollowSaint: 'violet', tallyman: 'gold', pruner: 'gold', firstTree: 'ember', wholeweight: 'ember', housekeeper: 'holy', saintabove: 'holy' };
 const ARENA_AT = [['tall', -92, -26], ['tall', 92, -26], ['tall', -92, 52], ['tall', 92, 52], ['low', -46, -50], ['low', 46, -50], ['low', -48, 70], ['low', 48, 70]];
 const arenaHash = (n) => { let h = Math.imul(((game.run && game.run.seed) || 1) ^ 0x5bd1e995, 2654435761 + n * 2) >>> 0; h ^= h >>> 15; return (Math.imul(h, 2246822519) >>> 0) / 4294967296; };
 // A prop's picture as a box, those near a spot, and whether one would cover another (rounds 194 and 196).
@@ -4022,12 +4037,12 @@ function arenaLay(id, x, y, ps, rise) {
 }
 // Round 196: a Warden whose room you found (or that rose against you) and did not kill waits there on your next descent
 // into that stratum: SAVE.lairs[stratum] = id, cleared by its death. The Descent panel names it (lairOf).
-const lairNote = (id) => { const R0 = game.run; if (!id || !R0 || R0.story != null || R0.vigil || R0.yard || R0.cell || R0.hall || R0.region || R0.under || R0.week || tut.on) return; const L = SAVE.lairs = SAVE.lairs || {}; if (L[stratum()] !== id) { L[stratum()] = id; persist(); } };
+const lairNote = (id) => { const R0 = game.run; if (!id || !R0 || R0.story != null || R0.vigil || R0.yard || R0.cell || R0.hall || R0.region || R0.under || R0.above || R0.week || tut.on) return; const L = SAVE.lairs = SAVE.lairs || {}; if (L[stratum()] !== id) { L[stratum()] = id; persist(); } };
 const lairOf = (k, n) => { const id = (SAVE.lairs || {})[k], d = id && MON[id]; return d && ARENA[id] && (id === 'hollowSaint' ? k === 4 && storyN() >= 10 : id === 'doorkeeper' ? k === 4 || (doorShut() && n >= DOOR_FROM) : true) ? id : null; };
 // Called once a map is built and filled: the Warden, its room, its things. Not in the tutorial, stories, regions, cells.
 function arenaBuild(resume) {
   room.arena = null; const R0 = game.run; if (!R0 || tut.on || R0.story != null || R0.region || R0.cell || R0.hall || R0.yard || omenOn('mirror')) return;
-  const HU = hunterOut(), pool0 = wardenPool().filter((q) => q !== HU), pool = pool0.length ? pool0 : wardenPool(), id = game.nextArena || (R0.under ? 'tallyman' : resume ? resume.arena : !R0.vigil && lairOf(stratum(), curDiff().n) !== HU && lairOf(stratum(), curDiff().n)) || (stratum() === 4 && storyN() >= 10 && arenaHash(1) < 0.4 ? 'hollowSaint' : pool[Math.floor(arenaHash(2) * pool.length)]); game.nextArena = null; if (!id || !ARENA[id]) return;
+  const HU = hunterOut(), pool0 = wardenPool().filter((q) => q !== HU), pool = pool0.length ? pool0 : wardenPool(), id = game.nextArena || (R0.under ? 'tallyman' : R0.above ? aboveWarden(R0.above.f) : resume ? resume.arena : !R0.vigil && lairOf(stratum(), curDiff().n) !== HU && lairOf(stratum(), curDiff().n)) || (stratum() === 4 && storyN() >= 10 && arenaHash(1) < 0.4 ? 'hollowSaint' : pool[Math.floor(arenaHash(2) * pool.length)]); game.nextArena = null; if (!id || !ARENA[id]) return;
   let best = null, bs = -99; room.rooms.forEach((r, i) => { if (r.type === 'start' || r.type === 'exit' || r.rare) return; const x = (r.cx + 0.5) * TILE, y = (r.cy + 0.5) * TILE; if (room.isSolid(r.cx, r.cy)) return; const soft = room.props.filter((p) => p.breakable && Math.abs(p.x - x) < 190 && Math.abs(p.y - y) < 170); softOff(soft, true); let ps = arenaFit(id, x, y, [], false); softOff(soft, false); if (ps.length < 3) ps = arenaFit(id, x, y); let shut = 0; for (let yy = -2; yy <= 2; yy++) for (let xx = -3; xx <= 3; xx++) if (room.isSolid(r.cx + xx, r.cy + yy)) shut++; const v = Math.min(6, ps.length) - Math.min(4, shut * 0.4) + (r.type === 'combat' || r.type === 'elite' ? 1 : -4) + (r.use === 'hall' ? 2.5 : 0) + arenaHash(10 + i) * 0.9; /* round 224: an elite's hall before a dormitory */ if (ps.length >= 3 && v > bs) { bs = v; best = { id, x, y, room: r, ps }; } });
   room.arena = { id, x: 0, y: 0, room: null, seen: false }; wardenArt(id); if (!best) return;
   Object.assign(room.arena, { x: best.x, y: best.y, room: best.room }); for (const p of room.props.filter((q) => q.breakable && picHits(picOf(q), best.ps.map((o) => picOf(o))))) { for (const [x, y] of p.tiles) room.solid[y][x] = false; room.props.splice(room.props.indexOf(p), 1); } arenaLay(id, best.x, best.y, best.ps, false);
@@ -4063,6 +4078,15 @@ const ENTER = {
   // Every sapling is lit from inside, then all of them drop their leaves at once and the leaves go to where it rises.
   firstTree: { gap: 0.3, dark: 0.3, on(p, i) { p.frame = 1; sfxAt('rustle', p.x, p.y, { rate: 0.7 + i * 0.07, vol: 1.5, gap: 0 }); vemit(p.x, p.y - 34, { n: 7, ramp: 'fire', sp: 8, up: 16, life: 0.9, grav: -8 }); },
     end(E) { for (const p of E.tall) { p.frame = 2; for (let k = 0; k < 7; k++) fly(E, 'red', p.x + rand(-18, 18), p.y - rand(54, 74), k * 0.04); } sfx('gust', { rate: 0.7, vol: 1.3, gap: 0 }); sfx('rustle', { rate: 0.5, vol: 1.8, gap: 0 }); game.shake = Math.max(game.shake, 5); } },
+  // Round 273: the towers it carries swing and are let down; the ground gives under each; then it stands up between them.
+  wholeweight: { gap: 0.42, dark: 0.34, on(p, i) { p.frame = 1; sfxAt('chain_drag', p.x, p.y, { rate: 0.6, vol: 1.3, gap: 0 }); sfxAt('bell_great', p.x, p.y, { rate: 0.55 + i * 0.05, vol: 0.9, gap: 0 }); game.shake = Math.max(game.shake, 4); pfxCrack(p.x, p.y, 6, 'dust'); vemit(p.x, p.y - 50, { n: 12, ramp: 'dust', sp: 26, up: 10, life: 0.9, grav: 160, spread: 14, glow: 0 }); },
+    end(E) { for (const p of E.tall) { p.frame = 2; for (let k = 0; k < 4; k++) fly(E, 'bone', p.x + rand(-14, 14), p.y - rand(10, 50), k * 0.05); } sfx('footfall', { rate: 0.7, vol: 1.6, gap: 0 }); game.shake = Math.max(game.shake, 9); } },
+  // One dust sheet after another is pulled off, and nobody is seen pulling.
+  housekeeper: { gap: 0.38, dark: 0.26, on(p, i, E) { p.frame = 1; sfxAt('rustle', p.x, p.y, { rate: 0.6 + i * 0.07, vol: 1.7, gap: 0 }); for (let k = 0; k < 5; k++) fly(E, 'veil', p.x + rand(-16, 16), p.y - rand(14, 46), k * 0.05); vemit(p.x, p.y - 30, { n: 8, ramp: 'dust', sp: 22, up: 26, life: 0.9, grav: 30, spread: 12, glow: 0 }); },
+    end(E) { for (const p of E.tall) p.frame = 2; sfx('lid_shut', { rate: 1.2, vol: 1.2, gap: 0 }); } },
+  // Light comes down each stair, as if somebody had opened a door at the top of it; three knocks; then he is there.
+  saintabove: { gap: 0.6, dark: 0.42, on(p, i, E) { p.frame = 1; if (i < 3) { sfx('three_knock', { rate: 1 - i * 0.03, vol: 1.6, gap: 0 }); game.shake = Math.max(game.shake, 5); } vemit(p.x, p.y - 60, { n: 14, ramp: 'frost', sp: 12, up: -20, life: 1.1, grav: 30, spread: 12, glow: 5 }); for (let k = 0; k < 3; k++) fly(E, 'soul', p.x + rand(-10, 10), p.y - rand(40, 70), k * 0.08); },
+    end(E) { for (const p of E.tall) p.frame = 2; sfx('lid_shut', { rate: 0.7, vol: 1.6, gap: 0 }); game.shake = Math.max(game.shake, 8); } },
 };
 const lows = (E, i) => E.low.filter((_, j) => j % E.tall.length === i);
 function fly(E, kind, x, y, wait) { if (E.fly.length < (LOWFX ? 24 : 80)) E.fly.push({ kind, x0: x, y0: y, t: -wait, d: rand(0.45, 0.65), h: rand(18, 46), a: rand(0, 6), s: Math.random() < 0.5 ? -1 : 1 }); }
@@ -4107,6 +4131,12 @@ const ACT = {
     end(E) { for (const p of E.tall) p.frame = 2; } },
   // The saplings' roots run out under the floor, all of them toward the Saint.
   firstTree: { gap: 0.55, hold: 1.4, on(p, i, E) { p.frame = i & 1 ? 1 : 2; sfxAt('grind', p.x, p.y, { rate: 1.1 + i * 0.05, vol: 1, gap: 0 }); vemit(p.x, p.y - 58, { n: 12, ramp: 'blood', sp: 30, up: 10, life: 1, grav: 40, spread: 16, glow: 0 }); rootRun(E.e, p.x, p.y, Math.atan2(player.y - p.y, player.x - p.x), 9, 9 * MON_DMG * E.e.dmgK, 0.55); }, end(E) { for (const p of E.tall) p.frame = 2; } },
+  // Round 273: each tower drops where it hangs and sends out one ring, with one gap.
+  wholeweight: { gap: 0.9, hold: 1.2, on(p, i, E) { p.frame = i & 1 ? 1 : 2; sfxAt('bell_great', p.x, p.y, { rate: 0.6 + i * 0.05, vol: 1.1, gap: 0 }); pfxCrack(p.x, p.y, 5, 'dust'); game.shake = Math.max(game.shake, 4); actHaz(E, { kind: 'ring', x: p.x, y: p.y, R: 8, speed: 108, max: 210, dmg: 10, slow: 0.7, open: 0.5, openA: openWay(p.x, p.y), wait: 0.55, warn: 0.55, mat: 'stone' }); }, end(E) { for (const p of E.tall) p.frame = 2; } },
+  // Every covered chair throws its sheet at the Saint.
+  housekeeper: { gap: 0.5, hold: 1.2, on(p, i, E) { p.frame = i & 1 ? 1 : 2; sfxAt('rustle', p.x, p.y, { rate: 0.7 + i * 0.05, vol: 1.6, gap: 0 }); vemit(p.x, p.y - 34, { n: 8, ramp: 'bone', sp: 24, up: 24, life: 0.8, grav: 20, spread: 12, glow: 0 }); const a = Math.atan2(player.y - p.y, player.x - p.x); actHaz(E, { kind: 'line', x: p.x, y: p.y - 12, ang: a, len: Math.hypot(player.x - p.x, player.y - p.y) + 70, w: 20, delay: 1, dur: 0.18, dmg: 11, style: 'stroke', mat: 'bone', snd: ['sweep_row', 0.9, 1] }); }, end(E) { for (const p of E.tall) p.frame = 2; } },
+  // The stairs shine: a straight line of light from each, one after another.
+  saintabove: { gap: 0.55, hold: 1.2, on(p, i, E) { p.frame = i & 1 ? 1 : 2; sfxAt('shrine', p.x, p.y, { rate: 0.6 + i * 0.05, vol: 0.8, gap: 0 }); vemit(p.x, p.y - 60, { n: 12, ramp: 'frost', sp: 14, up: 6, life: 0.9, grav: 0, spread: 12, glow: 5 }); const a = Math.atan2(player.y - p.y, player.x - p.x); for (const o of (E.e.phase || 1) > 1 ? [-0.2, 0.2] : [0]) actHaz(E, { kind: 'line', x: p.x, y: p.y - 12, ang: a + o, len: 330, w: 14, delay: 1.05, dur: 0.2, dmg: 11, style: 'beam', mat: 'beam', snd: o > 0 ? null : ['mbeam', 0.8, 1.1] }); }, end(E) { for (const p of E.tall) p.frame = 2; } },
 };
 function actStart(e) {
   const D = ACT[e.type]; if (!D || !room || e.dead) return null;
@@ -4167,7 +4197,7 @@ function spawnWarden(force, o = {}) {
   const soft = tut.on || (game.run && game.run.story != null && game.run.story < 2);
   const e = spawnMonster(id, x, y, { tier: 'elite', affixes, room: r.id, name: d.name, hpK: (soft ? 1.1 : WARDEN.hpK) * (o.hunter ? HUNTER.hpK * Math.min(1.5, 1 + 0.15 * (o.hunter.n - 1)) : o.world ? WORLD_HP : 1) });
   if (isSmith() && !o.world && game.run && !game.yard && game.run.diff < SMITH.rise[0]) smithRise();
-  wardenArt(id); e.boss = true; e.title = o.world ? 'A WORLD BOSS' : d.story && game.run && game.run.story != null ? d.storyTitle || 'BELOW THE THIRTIETH STATION' : d.grave ? 'UNDER THE SIXTH GRAVE' : `WARDEN OF ${df.name}`; e.world = !!o.world; e.phase = 0; e.comeT = EN ? EN.wait : 0; e.dmgK *= soft ? 1.1 : WARDEN.dmgK; e.bornT = game.time + (soft ? 50 : 0) + (EN ? EN.wait : 0); if (EN) { EN.e = e; e.spawnDelay = EN.wait; game.enter = EN; }
+  wardenArt(id); e.boss = true; e.title = o.world ? 'A WORLD BOSS' : d.story && game.run && game.run.story != null ? d.storyTitle || 'BELOW THE THIRTIETH STATION' : d.grave ? 'UNDER THE SIXTH GRAVE' : df.flight ? `THE HOUSE ABOVE, FLIGHT ${ROMAN[df.flight - 1]}` : `WARDEN OF ${df.name}`; e.world = !!o.world; e.phase = 0; e.comeT = EN ? EN.wait : 0; e.dmgK *= soft ? 1.1 : WARDEN.dmgK; e.bornT = game.time + (soft ? 50 : 0) + (EN ? EN.wait : 0); if (EN) { EN.e = e; e.spawnDelay = EN.wait; game.enter = EN; }
   if (id === 'tallyman' && game.run && game.run.count2 && !o.world) { e.two = true; e.strokes = []; e.title = 'THE SECOND COUNT'; e.hp = e.maxHp *= TWO.hp; e.dmgK *= TWO.dmg; const at = (k) => d.attacks.find((a) => a.type === k); e.base = [at('slam'), at('tally'), { type: 'recount', range: 320, windup: 0.9, cd: 10, dmg: 13 * MON_DMG }, { type: 'five', range: 300, windup: 0.8, cd: 9, dmg: 14 * MON_DMG }, at('spread'), at('summon')]; e.def = { ...e.def, attacks: e.base }; }
   if (id === 'mirror') mirrorDress(e); if (o.hunter) hunterRise(e, o.hunter); if (game.run && (!o.world || o.hunter)) game.run.wf = { r: 0, w: 0, o: 0, d: 0, t: e.bornT };
   e.cds = e.def.attacks.map(() => rand(1, 2.5));
@@ -4196,10 +4226,11 @@ const PHASE_ROAR = {
   tallyman: ['ORREL. PEDER. GET UP AND WORK.', 'LISBET. AMATH. DIG HIM ANOTHER.'],
   mirror: ['I KNOW WHAT YOU DO NEXT.', 'ONE OF US STAYS HERE.'],
   hollowSaint: ['I KNOW YOUR STEPS.', 'WE END TOGETHER.'],
+  wholeweight: ['IF I PUT IT DOWN, WHO HOLDS IT?', 'I HAVE HELD YOUR SKY. FEEL IT.'], housekeeper: ['LOOK WHAT YOU HAVE TRODDEN IN.', 'EVERYTHING BACK IN ITS PLACE.'], saintabove: ['WHAT DID SHE TELL YOU ABOUT US?', 'I CAME DOWN FOR HER. ONCE A YEAR. EVERY YEAR.'],
   pruner: ['TOO TALL. MUCH TOO TALL.', 'WHAT GROWS CROOKED IS CUT.'], firstTree: ['I HAVE HELD THE DEAD SINCE THE FIRST ONE.', 'TAKE ROOT, LITTLE SAINT.'] };
 // Round 248: what a stratum does by itself while the Saint fights in it, every few seconds of fighting. Everything is marked first; it never
 // acts while a Warden is there or about to come. It is nobody's blow: FLOOR_SRC stands for the floor in the death recap.
-const FLOOR_SRC = { type: 'floor', tier: 'common' }, STRAT_DMG = { tide: 11, bones: 11, seams: 11, roots: 11 };
+const FLOOR_SRC = { type: 'floor', tier: 'common' }, STRAT_DMG = { tide: 11, bones: 11, seams: 11, roots: 11, footfall: 12 };
 const STRAT_ACT = {
   tide(p, dmg) { // a wall of water from one side, with a gap to walk through
     const q = rng() < 0.5 ? 1 : -1; hazards.push({ kind: 'wave', x: p.x - q * 215, y: p.y, q, sp: 105, gap: p.y + rand(24, 62) * (rng() < 0.5 ? -1 : 1), gh: 30, far: 430, delay: 0.6, t: 0, dmg, mat: 'tide', src: FLOOR_SRC }); sfxAt('wave', p.x - q * 90, p.y, { rate: 0.7, vol: 1.2, gap: 0 });
@@ -4209,6 +4240,9 @@ const STRAT_ACT = {
   },
   seams(p, dmg) { // a crack that opens from one end to the other, across the Saint's way
     const g = rng() * 3.1416, q = rng() < 0.5 ? 1 : -1; for (let k = -5; k <= 5; k++) { const d = k * 25 * q, o = Math.sin(k * 1.7 + p.x) * 9, x = p.x + Math.cos(g) * d - Math.sin(g) * o, y = p.y + (Math.sin(g) * d + Math.cos(g) * o) * 0.75; if (!solidAt(x, y)) hazards.push({ kind: 'circle', x, y, r: 17, t: 0, delay: 0.95 + (k + 5) * 0.09, dmg, style: 'seam', mat: 'seam', src: FLOOR_SRC }); } sfxAt('seam_rip', p.x, p.y, { vol: 0.9, rate: 0.8, gap: 0 });
+  },
+  footfall(p, dmg) { // round 273: somebody walks across the floor over this one, and it comes down where they step
+    const g = rng() * 6.283, c = Math.cos(g), s = Math.sin(g) * 0.75, n = 5; for (let k = 0; k < n; k++) { const d = (k - 2) * 62, o = k % 2 ? 24 : -24, x = p.x + c * d - Math.sin(g) * o, y = p.y + s * d + Math.cos(g) * o * 0.75; if (!solidAt(x, y)) hazards.push({ kind: 'circle', x, y, r: 33, t: 0, delay: 1.15 + k * 0.42, wait: k * 0.3, dmg, mat: 'stone', src: FLOOR_SRC, foot: k }); later(1.12 + k * 0.42, () => { if (game.scene !== 'wound') return; sfxAt('footfall', x, y, { rate: 0.94 + (k % 2) * 0.09, vol: 1.1, gap: 0 }); game.shake = Math.max(game.shake, 4); if (!LOWFX) for (let i = 0; i < 5; i++) vemit(x + rand(-26, 26), y - rand(50, 110), { n: 2, ramp: 'dust', sp: 8, up: -30, life: 0.8, grav: 160, spread: 8, glow: 0 }); }); } sfxAt('creak_above', p.x, p.y, { vol: 1.1, gap: 0 });
   },
   roots(p, dmg) { // three roots from three sides, one after another
     const a0 = rng() * 6.283; for (let k = 0; k < 3; k++) { const a = a0 + k * 2.094, x = p.x + Math.cos(a) * 150, y = p.y + Math.sin(a) * 110; rootRun(FLOOR_SRC, x, y, Math.atan2(p.y - y, p.x - x), 9, dmg, 0.75 + k * 0.35); } sfxAt('dig', p.x, p.y, { vol: 1.3, rate: 0.7, gap: 0 });
@@ -4223,7 +4257,7 @@ function stratTick(dt) {
 // A pack that comes for the Saint: it climbs out of the floor a little way off and is awake at once.
 function stratHunt(tier, say) {
   const df = curDiff(); let x = 0, y = 0, ok = false; for (let k = 0; k < 40 && !ok; k++) { const a = rng() * 6.283, d = 95 + k * 2; x = player.x + Math.cos(a) * d; y = player.y + Math.sin(a) * d * 0.7; ok = !boxSolid(x, y, 10) && !!roomOf(x, y) && !solidAt((x + player.x) / 2, (y + player.y) / 2); }
-  if (!ok) { x = player.x + 30; y = player.y; } const pk = spawnPack(tier === 'elite' ? pick(ELITE_POOL) : pick(poolR()), tier, x, y, (tier === 'elite' ? 2 : 1) + df.aff, (roomOf(x, y) || {}).id);
+  if (!ok) { x = player.x + 30; y = player.y; } const pk = spawnPack(tier === 'elite' ? pick(elitePool()) : pick(poolR()), tier, x, y, (tier === 'elite' ? 2 : 1) + df.aff, (roomOf(x, y) || {}).id);
   for (const m of pk.members) { unstick(m, walkR(m)); m.awake = true; m.spawnDelay = Math.max(m.spawnDelay || 0, 0.7); }
   addPfx({ kind: 'quake', x, y, r: 60, max: 0.6, ramp: 'blood', ground: true }); game.shake = Math.max(game.shake, 4); sfxAt('elite', x, y, { rate: 0.8, gap: 0 }); if (say) game.banner = { text: say, t: 0, color: PAL.blood0 };
 }
@@ -4366,6 +4400,19 @@ const LAST_STAND = {
     const low = e.hp < e.maxHp * LAST.hp * 0.55; if (lastEvery(L, 'spokes', low ? 5.4 : 4.6)) { const m = 8, a0 = Math.atan2(player.y - e.y, player.x - e.x); sfxAt('grind', e.x, e.y, { rate: 0.6, vol: 1.6, gap: 0 }); for (const v of low ? [0, 1, 2] : [0, 1]) for (let i = 0; i < m; i++) rootRun(e, e.x, e.y, a0 + (i + (v % 2) / 2) / m * 6.283, 11, 20 * MON_DMG * e.dmgK, 0.95 + v * 1.35, v * 1.2);
       if (L.n.spokes % 2 === 0 && enemies.filter((q) => q.sown && !q.dead).length < 3) for (let k = 0; k < 2; k++) { const [x, y] = lastSpot(70, 120), q = digUp('tiedOne', x, y, 0.8, { room: e.room, minion: true, hpK: 0.45 }); q.sown = true; } }
     if (lastEvery(L, 'fruit', low ? 1.7 : 2.1, 2.6)) for (let i = 0; i < (low ? 5 : 4); i++) { const [x, y] = i ? lastSpot(26, 76) : [player.x + input.mx * 34, player.y + input.my * 26]; lz(e, { kind: 'circle', x, y, r: 22, delay: 1 + i * 0.16, dmg: 17, from: [e.x + rand(-40, 40), e.y - 120], shot: 'fruit', pool: 'fire', poolLife: 3.6, poolDps: 11 * MON_DMG, mat: 'ember' }); } }},
+  // Round 273. It lets go: the ceiling comes down everywhere but beside it, and then it stamps where it stands.
+  wholeweight: { title: 'IT LETS GO OF THE HOUSE', sub: 'STAND CLOSE TO IT WHILE THE CEILING FALLS. THEN GET AWAY FROM IT.', say: 'THERE. NOW YOU HOLD IT.', ramp: 'fire', rgb: '255,150,60', hold: () => true, run(e, L) {
+    if (!lastEvery(L, 'fall', 5.6)) return; const x = e.x, y = e.y, n = L.n.fall; sfxAt('creak_above', x, y, { rate: 0.7, vol: 1.6, gap: 0 }); lz(e, { kind: 'zone', x, y, safe: [{ x, y: y + 6, r: 64 }], delay: 2.1, dmg: 22, mat: 'stone', land() { if (e.dead) return; sfxAt('footfall', x, y, { rate: 0.6, vol: 1.6, gap: 0 }); game.shake = Math.max(game.shake, 9); } });
+    lz(e, { kind: 'circle', x, y, r: 70, delay: 3.6, wait: 2.35, dmg: 20, mat: 'stone', land() { sfxAt('land_stone', x, y, { rate: 0.6, vol: 1.4, gap: 0 }); game.shake = Math.max(game.shake, 7); } }); if (n > 1) later(3.6, () => { if (!e.dead) lz(e, { kind: 'ring', x, y, R: 60, speed: 120, max: 230, dmg: 12, slow: 0.7, open: 0.5, openA: openWay(x, y), mat: 'stone' }); }); } },
+  // She puts the room in order: a thing where the Saint stands, and then a thread from each thing to the next.
+  housekeeper: { title: 'A PLACE FOR EVERYTHING', sub: 'STEP AWAY FROM WHAT SHE SETS DOWN. THEN STAND CLEAR OF THE THREADS BETWEEN.', say: 'YOU WILL LOOK VERY WELL ON A SHELF.', ramp: 'bone', rgb: '234,223,196', cd: 2.4, run(e, L) {
+    if (!lastEvery(L, 'set', 3.7)) return; const [x, y] = [player.x, player.y], T0 = L.set = L.set || []; sfxAt('rustle', x, y, { rate: 0.6, vol: 1.7, gap: 0 });
+    lz(e, { kind: 'circle', x, y, r: 34, delay: 1.05, dmg: 16, mat: 'bone', land() { if (e.dead) return; sfxAt('lid_shut', x, y, { rate: 1.2, vol: 1.2, gap: 0 }); if (!solidAt(x, y)) T0.push(lastThing(e, 'housekeeper_low', x, y, L.n.set % 3)); if (T0.length > 5) { const o = T0.shift(); o.gone = true; vemit(o.x, o.y - 14, { n: 14, ramp: 'dust', sp: 60, up: 50, life: 0.7, grav: 200, spread: 10, glow: 0 }); }
+      const once = {}; for (let i = 0; i < T0.length && T0.length > 1; i++) { const a = T0[i], b = T0[(i + 1) % T0.length]; if (T0.length === 2 && i) break; const D0 = Math.hypot(b.x - a.x, b.y - a.y); if (D0 > 14) lz(e, { kind: 'line', x: a.x, y: a.y - 12, ang: Math.atan2(b.y - a.y, b.x - a.x), len: D0, w: 13, delay: 1.15 + i * 0.12, dur: 0.2, once, dmg: 14, style: 'red', mat: 'nail', snd: i ? null : ['shing', 0.8, 1] }); } } }); } },
+  // Three knocks, each a ring with a gap. After the third the lid shuts, and only one light is left.
+  saintabove: { title: 'THREE KNOCKS', sub: 'GO THROUGH THE GAPS. AFTER THE THIRD KNOCK, STAND IN THE LIGHT.', say: 'OSANNE. IT IS TIME. COME UP.', ramp: 'violet', rgb: '196,214,255', cd: 2.7, move: 'chase', run(e, L) {
+    if (!lastEvery(L, 'knock', 7.6)) return; const a0 = rng() * 6.283; for (let k = 0; k < 3; k++) { const x = player.x + Math.cos(a0 + k * 2.09) * 74, y = player.y + Math.sin(a0 + k * 2.09) * 52, w = 0.9 + k * 0.95; later(w, () => { if (e.dead) return; sfx('three_knock', { rate: 1 - k * 0.04, vol: 1.8, gap: 0 }); game.shake = Math.max(game.shake, 6); }); lz(e, { kind: 'ring', x, y, R: 8, speed: 122, max: 220, dmg: 12, slow: 0.7, open: 0.52, openA: openWay(x, y), wait: w, warn: 0.8, mat: 'seam' }); }
+    later(3.5, () => { if (e.dead) return; const [x, y] = lastSpot(44, 86, rng() * 6.283); sfxAt('breath', x, y, { rate: 0.55, vol: 1.5, gap: 0 }); lz(e, { kind: 'zone', x: player.x, y: player.y, safe: [{ x, y, r: 33 }], delay: 2, dmg: 24, mat: 'dark', land() { if (e.dead) return; sfx('lid_shut', { rate: 0.75, vol: 1.6, gap: 0 }); game.shake = Math.max(game.shake, 8); if (L.n.knock > 1) for (let i = -2; i <= 2; i++) lz(e, { kind: 'line', x: e.x, y: e.y - 14, ang: Math.atan2(player.y - e.y, player.x - e.x) + i * 0.3, len: 300, w: 13, delay: 0.95, dur: 0.18, dmg: 11, style: 'beam', mat: 'beam', snd: i ? null : ['mbeam', 0.7, 1.1] }); } }); }); } },
 };
 // Round 236: roots that run under the floor in a crooked line and come up one after another. `at`: when the first comes up, `wait`: how long before they show.
 function rootRun(e, x0, y0, a, n, dmg, at, wait = 0) {
@@ -4526,7 +4573,7 @@ function dropVkey(e) { if (!autoSkip() && curDiff().n >= VKEY_FROM && (curDiff()
 // Each monster's voice when it dies (a family of two takes). Common foes voice
 // about one death in four, spaced out, so a crowd never drones; others always do.
 const VOICE = {};
-for (const [fam, ids] of Object.entries({'bone': ['seamstress', 'acolyte', 'knight', 'golem', 'thrice', 'gravewarden', 'risen', 'barrowDead', 'picker'], 'flesh': ['beekeeper', 'rv_corvin', 'rv_bera', 'rv_ilse', 'thirteenth', 'crawler', 'votary', 'flagellant', 'matron', 'collector', 'choirboy', 'colossus', 'titan', 'manymouthed', 'leviathan', 'gibbeted', 'eelkeeper', 'dredger', 'bargekeeper', 'siltWretch', 'imp', 'motherwax', 'gravedigger'], 'spirit': ['tiedOne', 'mourner', 'wisp', 'lantern', 'seraph', 'effigy', 'saltbride', 'fieldhand', 'skater', 'unnamed', 'lastsweep', 'cherub', 'cinderMoth', 'husk'], 'vermin': ['windfall', 'redwasp', 'rat', 'naveEel', 'gleaner', 'bogHound'], 'cleric': ['bishop', 'jailer', 'bellringer', 'bookbinder', 'mourn_moor', 'mourn_fen', 'mourn_ash', 'mourn_salt', 'mourn_isle', 'inquisitor', 'abbess', 'cantor', 'abbot', 'lostSaint']})) for (const id of ids) VOICE[id] = fam;
+for (const [fam, ids] of Object.entries({'bone': ['seamstress', 'acolyte', 'knight', 'golem', 'thrice', 'gravewarden', 'risen', 'barrowDead', 'picker', 'guest', 'weight'], 'flesh': ['beekeeper', 'rv_corvin', 'rv_bera', 'rv_ilse', 'thirteenth', 'crawler', 'votary', 'flagellant', 'matron', 'collector', 'choirboy', 'colossus', 'titan', 'manymouthed', 'leviathan', 'gibbeted', 'eelkeeper', 'dredger', 'bargekeeper', 'siltWretch', 'imp', 'motherwax', 'gravedigger', 'borrowed'], 'spirit': ['tiedOne', 'mourner', 'wisp', 'lantern', 'seraph', 'effigy', 'saltbride', 'fieldhand', 'skater', 'unnamed', 'lastsweep', 'cherub', 'cinderMoth', 'husk', 'vacancy', 'remainder', 'leftlit', 'wdoor'], 'vermin': ['windfall', 'redwasp', 'rat', 'naveEel', 'gleaner', 'bogHound'], 'cleric': ['bishop', 'jailer', 'bellringer', 'bookbinder', 'mourn_moor', 'mourn_fen', 'mourn_ash', 'mourn_salt', 'mourn_isle', 'inquisitor', 'abbess', 'cantor', 'abbot', 'lostSaint']})) for (const id of ids) VOICE[id] = fam;
 function deathVoice(e) {
   const fam = VOICE[e.type], cries = opt('cries'); if (!fam || e.boss || cries === 'off') return;
   const common = e.tier === 'common' || e.tier === 'imp' || !e.tier; if (common && (cries === 'fewer' || Math.random() > 0.25)) return;
@@ -4553,7 +4600,7 @@ function wardenSlain(e) {
   if (!e.world && (SAVE.lairs || {})[stratum()] === e.type && !(game.run && (game.run.story != null || game.run.vigil || game.run.week))) { delete SAVE.lairs[stratum()]; persist(); } // round 196
   if (!e.world && SAVE.hunter && SAVE.hunter.id === e.type && hunterRun(game.run)) { delete SAVE.hunter; persist(); } // round 215: killed in its own room, the grudge ends too
   if (!e.hunter) game.run.slain = e.type; if (!e.world && game.run.week) safe('week', weekDone, () => {}); if (!e.world) safe('vows', vowsSettle, () => {}); const df = curDiff(); earnHalo(e);
-  if (!e.def.past && !e.hunter && wardenTrophy(e, df)) later(3.5, () => toast(`NEW TROPHY: ${e.def.name}, STATION ${ROMAN[df.n - 1]}`, 3)); // round 84
+  if (!e.def.past && !e.hunter && wardenTrophy(e, df)) later(3.5, () => toast(`NEW TROPHY: ${e.def.name}${df.flight ? '' : `, STATION ${ROMAN[df.n - 1]}`}`, 3)); // round 84
   maybeCard(e); if (!e.world) pastCandle(); game.warden = null; if (!e.hunter) game.run.reach = Math.max(game.run.reach || 0, 2); if (!e.world) game.storyWardenDown = true;
   if (!e.world && !(game.run && game.run.story != null) && !df.vigil && df.n >= MAX_STATION && !SAVE.ending) { SAVE.ending = 1; persist(); openArt(); sceneSoon(ENDING, 4200, 'wound'); } // round 175: the bottom of the Stations // round 172: story waves (storyTick)
   // The fall: a long slow beat, a white flash, and a fountain of coins that
@@ -4580,20 +4627,20 @@ function wardenSlain(e) {
     game.banner = { text: up ? `VIGIL ${L} KEPT` : 'THE WARDEN FALLS', sub: up ? `VIGIL ${L + up} UNLOCKED` : 'OUT OF TIME. NO LEVEL GAINED.', t: 0, color: up ? PAL.gold0 : PAL.stone1 };
     dropLoot(e.x, e.y, { gold: 30, item: up ? Math.min(10, 3 + Math.floor(L / 5)) : 2, itemBoost: 2 + L * 0.06, globe: 2, warden: true }); dropVkey(e); if (up) vigilPayout(e, L); wardenMats(e, df);
   } else {
-    const story = game.run.story != null, first = !story && (SAVE.cleared ?? -1) < df.n - 1;
+    const story = game.run.story != null, first = !story && !df.flight && (SAVE.cleared ?? -1) < df.n - 1;
     if (story) { questBump('warden'); const C = STORY[game.run.story]; game.bossSay = null; sceneSoon(C.death.map((t) => [e.type, t]), 1600, 'wound'); }
     if (e.type === 'tallyman' && isUnder()) { if (sixthQ().st === 'active' && !(sixthQ().c.tallyman > 0)) { game.bossSay = null; sceneSoon(UNDER.death.map((t) => ['tallyman', t]), 1600, 'wound'); } questBump('tallyman'); gravePaid(); graveDrop(e); } // round 200
     if (!story) { orchDrop(e); orchRiteDrop(e); } bumpBounty('wardens'); if (game.time - (e.bornT || 0) < 75) bumpBounty('fast');
-    if (!story) { stratClear(stratum(), df.n - 1); if (!game.yard) questBump('warden'); }
+    if (df.flight) safe('above', () => aboveSlain(e, df), () => {}); else if (!story) { stratClear(stratum(), df.n - 1); safe('loom', () => loomWarden(e, df), () => {}); } if (!story && !game.yard) questBump('warden');
     if (first && [3, 6, 9].includes(df.n)) { SAVE.gifts = (SAVE.gifts || 0) + 1; toast("SISTER ODILE HAS A GIFT FOR YOU IN VAEL", 3); }
     else if (first && df.n <= TAL_STATIONS) { toast('STATION CLEARED: +1 TALENT POINT', 3); game.toastColor = PAL.holy0; }
     persist();
-    game.banner = { text: 'THE WARDEN FALLS', sub: first && df.n < MAX_STATION ? `STATION ${ROMAN[df.n]} UNLOCKED` : 'USE THE PORTAL TO RETURN', t: 0, color: PAL.gold0 };
+    game.banner = { text: 'THE WARDEN FALLS', sub: df.flight ? df.sub || 'THE PORTAL LEADS BACK TO THE UNDERFLOOR' : first && df.n < MAX_STATION ? `STATION ${ROMAN[df.n]} UNLOCKED` : 'USE THE PORTAL TO RETURN', t: 0, color: PAL.gold0 };
     dropLoot(e.x, e.y, { gold: 25, item: WARDEN.items * (reading('nail') ? 2 : 1), itemBoost: 2, globe: 2, warden: true }); maybeChrism(e.x, e.y, 0.15); maybeRubric(e.x, e.y, RUB_DROP.warden); maybeGem(e.x, e.y, GEM_DROP.warden, { warden: true, lift: 2 }); maybePane(e.x, e.y, WIN_DROP.warden, { warden: true, lift: 2 }); maybeIndul(e, INDUL_DROP.warden); if (reading('key')) dropHallowed(e.x, e.y, ilNow()); if (df.n >= TEST_DROP.from) maybeTestament(e.x, e.y, testCh(df.n)); dropVkey(e); wardenMats(e, df); deepPayout(e, df);
   }
   for (const d of drops) if (d.kind !== 'globe') d.vac = true;
   addFervor(25);
-  if (omenOn('twice') && !game.run.second && !df.vigil) { // round 214: TWO CROWNS
+  if ((omenOn('twice') || subOn('second')) && !game.run.second && !df.vigil) { // round 214: TWO CROWNS
     game.run.second = 1; const R0 = game.run; game.banner = { text: 'THE WARDEN FALLS', sub: 'THE SECOND CROWN IS COMING.', t: 0, color: PAL.blood0 };
     later(6, () => { if (game.run === R0 && game.scene === 'wound' && !game.waystone && !(game.warden && !game.warden.dead)) secondCrown(e.type); }); return; }
   raiseWaystone(e.x + (e.x >= player.x ? 1 : -1) * 64, e.y); // round 158: beside the Warden, so its death stays in view
@@ -4706,8 +4753,8 @@ function finishDescent() {
   { let n = 0; for (const d of drops) if (d.vac && !d.taken && d.kind !== 'knell') { d.hop = null; d.x = player.x; d.y = player.y; d.z = d.vz = 0; d.t = Math.max(d.t, 1); n++; } if (n) updateDrops(0, true); } // round 271: what a Warden dropped comes along, however soon the Waystone is used
   if (!game.run.region) { SAVE.descents = (SAVE.descents || 0) + 1; bumpBounty('descents'); } game.run.reach = 3; // round 170: a region is not a descent
   if (game.run.martyr) SAVE.vowsKept = (SAVE.vowsKept || 0) + 1;
-  if (game.run.story == null && !game.run.region) stratClear(stratum(), game.run.diff || 0); // a story chapter is handed in to its NPC (round 151)
-  else if (!game.run.region) game.chRecap = { k: game.run.story, time: game.time, kills: game.kills }; // round 170: for the chapter's recap card
+  if (game.run.story == null && !game.run.region && !game.run.above) stratClear(stratum(), game.run.diff || 0); // a story chapter is handed in to its NPC (round 151)
+  else if (!game.run.region && !game.run.above) game.chRecap = { k: game.run.story, time: game.time, kills: game.kills }; // round 170: for the chapter's recap card
   bankRun(false);
   game.state = 'tally'; game.deathT = 0;
 }
@@ -5207,9 +5254,11 @@ const STRATA = { 1: { name: 'THE UNDERCROFT', ambient: null, themes: null }, 2: 
   // Round 185: past the door below the thirtieth Station. Opens when chapter 10 is done; every Warden can be met here.
   4: { name: 'THE HOLLOW BELOW', ambient: 'rgba(14,9,36,0.36)', light: 'violet', torch: ['154,106,230', '255,209,85'], themes: ['crypt', 'chapel', 'ossuary', 'crypt', 'chapel'] },
   // Round 236: under the Hollow Below: a walled orchard planted in what is left of the Saints before.
-  5: { name: 'THE RED ORCHARD', ambient: 'rgba(24,8,16,0.4)', light: 'gold', torch: ['255,150,60', '255,209,110'], themes: ['crypt', 'crypt', 'crypt', 'crypt', 'chapel'] } };
+  5: { name: 'THE RED ORCHARD', ambient: 'rgba(24,8,16,0.4)', light: 'gold', torch: ['255,150,60', '255,209,110'], themes: ['crypt', 'crypt', 'crypt', 'crypt', 'chapel'] },
+  // Round 273: over the world. Not in STRATA_OPEN: it is reached only by the stair from the Underfloor (goAbove).
+  6: { name: 'THE HOUSE ABOVE', ambient: 'rgba(16,18,34,0.42)', light: 'holy', torch: ['196,214,255', '255,255,255'], themes: ['chapel', 'crypt', 'chapel', 'crypt', 'chapel'] } };
 // Sheet suffix per stratum: its own ramp-swapped copies of the dungeon sheets.
-const STRATUM_SHEET = { 2: '_d', 3: '_o', 4: '_h' };
+const STRATUM_SHEET = { 2: '_d', 3: '_o', 4: '_h', 6: '_u' };
 // Round 248 (the owner's rule): a stratum opens once STRAT_N different Stations are cleared in the one above it. Each begins at a deeper
 // Station (`from`) and is harder than the last in every way: `dens` more foes, `rooms` more rooms (so a longer Toll), `hp` and `dmg`, `aff` more
 // curses on rares and elites, and a danger of its own (`own`, stratTick). From the Hollow Below an elite pack comes looking for the Saint at half
@@ -5221,6 +5270,7 @@ const STRAT = {
   3: { from: 9, dens: 1.2, rooms: 2, il: 2, hp: 2.1, dmg: 1.5, aff: 1, gold: 1.4, drop: 1.3, boost: 0.3, xp: 1.3, find: 1.4, own: 'bones', every: 8, say: 'BONES BREAK THROUGH THE FLOOR. RARES AND ELITES HAVE ONE MORE CURSE.' },
   4: { from: 12, dens: 1.28, rooms: 3, il: 3, hp: 2.9, dmg: 1.8, aff: 1, gold: 1.65, drop: 1.5, boost: 0.45, xp: 1.45, find: 1.65, own: 'seams', every: 8, hunt: true, say: 'THE FLOOR SPLITS OPEN. AT HALF THE TOLL AN ELITE PACK COMES FOR YOU.' },
   5: { from: 15, dens: 1.36, rooms: 4, il: 4, hp: 4.2, dmg: 2.15, aff: 2, gold: 2, drop: 1.75, boost: 0.6, xp: 1.6, find: 2, own: 'roots', every: 7, hunt: true, guard: true, say: 'ROOTS RUN AT YOU. AN ELITE PACK HUNTS YOU, AND THE WARDEN BRINGS GUARDS.' },
+  6: { from: 30, dens: 1.15, rooms: 2, il: 4, hp: 2.9, dmg: 1.75, aff: 2, gold: 2.4, drop: 1.7, boost: 0.7, xp: 1.9, find: 2.2, own: 'footfall', every: 7, hunt: true, guard: true, say: 'SOMEBODY WALKS OVER THIS HOUSE, TOO. LEAVE THE GROUND WHERE THEIR STEPS WILL LAND.' }, // round 273: health and damage come from the flight (aboveDf)
 };
 // SAVE.strat: c, the Stations cleared in each stratum from the second on (a bit each; the first one's are SAVE.cleared), and o, the strata open.
 // A character from before round 248 keeps every stratum that was open, and its trophies say which Stations it has cleared where.
@@ -5266,6 +5316,7 @@ function newRun() {
   const strat = game.nextVigil || game.buildRegion ? 1 : (game.nextStratum || 1);
   useStratum(strat); game.buildStratum = strat; sheetsGo({ region: !!game.buildRegion, own: (resume ? resume.under : game.nextUnder) ? 'mon_wilds' : (resume ? resume.story : game.nextStory) != null ? 'salt' : '', k: strat });
   if (resume && resume.map) game.nextMap = resume.map; // a resumed run rebuilds the same kind of map
+  game.buildAbove = (resume ? resume.above : game.nextAbove) || null; game.nextAbove = null; // round 273: a flight of the House Above
   game.buildUnder = !!(resume ? resume.under : game.nextUnder); game.buildGrave = resume && resume.gr ? Object.keys(resume.gr) : null; // round 201: the sixth grave has its own earth (makeDungeon runs before the run's own flags are set)
   game.buildOmens = game.nextVigil || game.buildRegion || game.nextHall || game.nextYard || game.nextCell || game.nextUnder ? [] : (resume ? resume.omens || [] : game.nextOmens || []).filter((id) => CARD_BY[id]); if (!resume) { if (game.buildOmens.includes('hidden')) game.nextRare = true; if (game.buildOmens.includes('meeting')) { if (whash(seed, 214, 1) < 0.5) game.nextTrade = true; else game.nextCaptive = Object.keys(CAPTIVE)[Math.floor(whash(seed, 214, 2) * 3)]; } } // round 214
   const bare = game.buildOmens.includes('empty'); if (bare) { game.nextTrade = false; game.nextCaptive = null; } // round 215: nobody lives in the empty house
@@ -5288,7 +5339,7 @@ function newRun() {
   game.warden = null; game.enter = null; game.event = null; game.zaps = []; game.later = [];
   const R0 = game.run;
   if (R0.vigil) { R0.df = vigilDiff(R0.vigil); game.vigil = { t: VIGIL_TIME, out: false, L: R0.vigil }; }
-  else { game.vigil = null; R0.cardR = resume ? resume.cardR || {} : game.nextWeek ? {} : omenRanks(R0.omens); if (!resume && !game.nextWeek && R0.omens.length) omenSpend(R0.omens, R0.cardR); R0.second = (resume && resume.second) || 0; if (deepK0) { R0.sk = 1; R0.df = stratDf(DIFF[R0.diff], deepK0); } if (R0.omens.length) { R0.df = applyOmens(R0.df || DIFF[R0.diff], R0.omens, R0.cardR); if (R0.omens.includes('dark')) room.ambient = 'rgba(6,4,12,0.8)'; else if (bare) room.ambient = 'rgba(6,5,14,0.66)'; } R0.week = resume ? resume.week || 0 : game.nextWeek || 0; R0.weekT0 = (resume && resume.weekT) || 0; R0.weekEnd = (resume && resume.weekEnd) || 0; if (R0.week) { R0.df = weekDf(R0.df || DIFF[R0.diff], R0.week); if (weekRule('dark')) room.ambient = 'rgba(6,4,12,0.8)'; } } game.nextWeek = 0; if (game.nextLand) { if (game.buildRegion || R0.region) R0.df = game.nextLand; game.nextLand = null; } // round 212; round 253: a region follows your Sanctity
+  else { game.vigil = null; R0.cardR = resume ? resume.cardR || {} : game.nextWeek ? {} : omenRanks(R0.omens); if (!resume && !game.nextWeek && R0.omens.length) omenSpend(R0.omens, R0.cardR); R0.second = (resume && resume.second) || 0; if (deepK0) { R0.sk = 1; R0.df = stratDf(DIFF[R0.diff], deepK0); } if (game.buildAbove) { R0.above = game.buildAbove; R0.df = aboveDf(R0.above.f); if (subOn('crowd')) R0.df.dens *= 1.5; } if (R0.omens.length) { R0.df = applyOmens(R0.df || DIFF[R0.diff], R0.omens, R0.cardR); if (R0.omens.includes('dark')) room.ambient = 'rgba(6,4,12,0.8)'; else if (bare) room.ambient = 'rgba(6,5,14,0.66)'; } R0.week = resume ? resume.week || 0 : game.nextWeek || 0; R0.weekT0 = (resume && resume.weekT) || 0; R0.weekEnd = (resume && resume.weekEnd) || 0; if (R0.week) { R0.df = weekDf(R0.df || DIFF[R0.diff], R0.week); if (weekRule('dark')) room.ambient = 'rgba(6,4,12,0.8)'; } } game.nextWeek = 0; if (game.nextLand) { if (game.buildRegion || R0.region) R0.df = game.nextLand; game.nextLand = null; } // round 212; round 253: a region follows your Sanctity
   game.nextVigil = 0;
   R0.cell = game.nextCell || null; game.nextCell = null; R0.seed = seed; R0.dead = [];
   R0.story = resume ? (resume.story ?? null) : (game.nextStory ?? null); game.nextStory = null; game.storyFind = null; // round 150
@@ -9307,7 +9358,7 @@ const TIER_NAME = { common: 'COMMON', rare: 'RARE', elite: 'ELITE', imp: 'IMP' }
 // Round 99: a monster's attacks in plain words for its Codex card, and the tip for the first one that has one.
 const ATK_NAME = { sew: 'ROWS OF STITCHES', swipe: 'SWINGS', cone: 'CONE BLOWS', lunge: 'CHARGES', ring: 'RINGS OF SHOTS', snipe: 'AIMED SHOTS', lob: 'LOBBED SHOTS', shot: 'SHOTS', spread: 'SPREAD SHOTS', spiral: 'SPIRALS OF SHOTS',
   pattern: 'SHOT PATTERNS', shockwave: 'SHOCKWAVES', nova: 'NOVAS', barrage: 'BARRAGES', sentence: 'THE SENTENCE', blink: 'BLINKS', volley: 'VOLLEYS', sweep: 'SWEEPS', slam: 'SLAMS', pull: 'PULLS',
-  tally: 'STROKES ACROSS THE FLOOR', peal: 'BELL PEALS', spikes: 'FLOOR SPIKES', multidash: 'DASHES', beam: 'BEAMS', explode: 'EXPLOSIONS', burrow: 'BURROWING', summon: 'SUMMONS', blight: 'BLIGHT POOLS', homing: 'HOMING SHOTS', cages: 'FALLING CAGES', eels: 'THROWN EELS', sickles: 'SICKLES THAT COME BACK', saltring: 'RINGS OF SALT', leaves: 'HANGING PAGES', firing: 'FIRING LINES', net: 'CLOSING NETS', rows: 'BURNING ROWS', tidewall: 'WALLS OF SALT', script: 'WRITTEN STEPS', anchor: 'A THROWN ANCHOR', hooks: 'SWINGING HOOKS', snip: 'CLOSING SHEARS', crop: 'LEVEL CUTS', roots: 'RUNNING ROOTS', swingbell: 'A SWINGING BELL', fuse: 'BURNING WAX', walls: 'RED WALLS', grasp: 'GRASPING HANDS', orbit: 'CIRCLING NAILS', leaps: 'LEAPING EELS', stave: 'ROLLING NOTES', ribs: 'CLOSING RIBS', veils: 'FALLING VEILS', doors: 'OPENING DOORS', halves: 'HALVES OF THE FLOOR', compass: 'WALKING SHEARS', years: 'RINGS OF ROOTS' };
+  tally: 'STROKES ACROSS THE FLOOR', peal: 'BELL PEALS', spikes: 'FLOOR SPIKES', multidash: 'DASHES', beam: 'BEAMS', explode: 'EXPLOSIONS', burrow: 'BURROWING', summon: 'SUMMONS', blight: 'BLIGHT POOLS', homing: 'HOMING SHOTS', cages: 'FALLING CAGES', eels: 'THROWN EELS', sickles: 'SICKLES THAT COME BACK', saltring: 'RINGS OF SALT', leaves: 'HANGING PAGES', firing: 'FIRING LINES', net: 'CLOSING NETS', rows: 'BURNING ROWS', tidewall: 'WALLS OF SALT', script: 'WRITTEN STEPS', anchor: 'A THROWN ANCHOR', hooks: 'SWINGING HOOKS', snip: 'CLOSING SHEARS', crop: 'LEVEL CUTS', roots: 'RUNNING ROOTS', swingbell: 'A SWINGING BELL', fuse: 'BURNING WAX', walls: 'RED WALLS', grasp: 'GRASPING HANDS', orbit: 'CIRCLING NAILS', leaps: 'LEAPING EELS', stave: 'ROLLING NOTES', ribs: 'CLOSING RIBS', veils: 'FALLING VEILS', doors: 'OPENING DOORS', halves: 'HALVES OF THE FLOOR', weigh: 'GREAT STEPS', dust: 'SWEPT ROWS', lightfall: 'FALLING LIGHTS', compass: 'WALKING SHEARS', years: 'RINGS OF ROOTS' };
 const ATK_TIP = { tally: 'line', sew: 'circle', swipe: 'swipe', cone: 'cone', lunge: 'lunge', multidash: 'lunge', ring: 'ring', snipe: 'line', beam: 'line', shot: 'shot', spread: 'shot', volley: 'shot', homing: 'homing', blight: 'pool', lob: 'circle', slam: 'circle', spikes: 'circle', shockwave: 'ring', sentence: 'sentence', cages: 'circle', eels: 'shot', sickles: 'shot', saltring: 'circle', leaves: 'shot', firing: 'line', net: 'ring', rows: 'line', tidewall: 'line', script: 'circle', anchor: 'anchor', hooks: 'hook', snip: 'line', crop: 'line', roots: 'circle' };
 const andList = (a) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} AND ${a[a.length - 1]}`;
 function atkLines(d) {
@@ -9315,7 +9366,11 @@ function atkLines(d) {
   return [names.length ? `ATTACKS WITH ${andList(names)}.` : null, tk ? `TIP: ${HURT_TIP[ATK_TIP[tk]]}` : null, ATK_EXTRA[d.id] || null, LAST_STAND[d.id] ? `LAST STAND, FROM STATION ${ROMAN[LAST.from - 1]}: ${LAST_STAND[d.id].sub}` : null];
 }
 // Round 191: what a monster does beyond its attack list.
-const ATK_EXTRA = { // round 196: what its room does at each phase (ACT)
+const ATK_EXTRA = {
+  wholeweight: 'AT EACH PHASE ITS BELL TOWERS DROP, ONE AFTER ANOTHER, AND EACH SENDS OUT A RING WITH ONE GAP. FROM ITS SECOND PHASE GREAT STEPS CROSS THE ROOM. WALK OUT OF THEIR PATH TO THE SIDE.',
+  housekeeper: 'AT EACH PHASE THE COVERED CHAIRS LET GO OF A SHEET EACH, STRAIGHT AT YOU. STEP TO THE SIDE. FROM ITS SECOND PHASE SHE SWEEPS THE FLOOR ROW BY ROW. EACH ROW HAS ONE GAP.',
+  saintabove: 'AT EACH PHASE EVERY ARCH SHINES A LINE OF LIGHT AT YOU. FROM ITS SECOND PHASE THE LID SHUTS: STAND WHERE THE LIGHT FALLS, THEN GO TO THE NEXT.', // round 273
+  // round 196: what its room does at each phase (ACT)
   bellwright: 'AT EACH PHASE ITS BELLS SEND OUT RINGS. DASH THROUGH THEM. FROM ITS SECOND PHASE A GREAT BELL SWINGS AT YOU, AND ITS PEALS HAVE FOUR RINGS. EACH PEAL LEAVES ONE GAP.', candlemass: 'AT EACH PHASE ITS CANDLES GO OUT, THEN BURST INTO FLAME. STAY AWAY FROM THE CANDLES. FROM ITS SECOND PHASE WAX RUNS AFTER YOU, THEN BURNS.',
   cardinal: 'AT EACH PHASE THE SEATS FILL, AND EACH ONE AIMS A RED LINE AT YOU. STEP OFF THE LINE. FROM ITS SECOND PHASE RED WALLS CLOSE ROUND YOU, ONE AFTER ANOTHER.', charnelKing: 'AT EACH PHASE THE PYRES THROW BURNING BONES. KEEP MOVING. FROM ITS SECOND PHASE HANDS COME OUT OF THE FLOOR AND HOLD YOU.',
   ladyOfNails: 'AT EACH PHASE THE POSTS SHOOT NAILS IN A FAN. STAND BETWEEN THE LINES. FROM ITS SECOND PHASE NAILS CIRCLE HER.', tideBishop: 'EVERY WAVE HAS ONE GAP: WALK TO IT, OR DASH. AT EACH PHASE WATER FLOODS THE MIDDLE OF ITS ROOM AND SLOWS YOU. FIGHT AT THE EDGE. FROM ITS SECOND PHASE EELS LEAP ACROSS THE ROOM.',
@@ -9497,7 +9552,7 @@ function snapRun() {
   }
   if (game.scene !== 'wound' || !R || R.vigil || R.cell || R.hall || R.yard || R.region || inSeam() || tut.on || game.state === 'dead' || game.state === 'tally' || !player || player.hp <= 0) return;
   SAVE.suspend = { sk: R.sk || 0, vows: R.vows || null, week: R.week || 0, weekT: R.week ? weekTime() : 0, weekEnd: R.weekEnd || 0, seed: R.seed, map: room.open ? 'open' : 'rooms', diff: R.diff, stratum: R.stratum, omens: R.omens, cardR: R.cardR || {}, second: R.second || 0, gold: R.gold, level: R.level, xp: R.xp, pending: R.pending, wounds: R.wounds, kills: game.kills,
-    martyr: !!R.martyr, auto: !!R.auto, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, dug: R.dug || 0, found: R.found || null, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, den: R.den || null, kin: R.kin || null, rare: R.rare || null, apple: R.apple || null, gr: R.gr || null, count2: !!R.count2, evs: R.evs || [], good: R.good || 0, house: R.house || null, hunted: R.hunted || null, seam: R.seam || null, rival: R.rival || null, rival2: R.rival2 || null, duo: R.duo || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, seek: R.seek || null, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
+    martyr: !!R.martyr, auto: !!R.auto, above: R.above || null, under: !!R.under, mix: R.mix || null, trade: R.trade || null, bled: R.bled || 0, dug: R.dug || 0, found: R.found || null, troph: R.troph || 0, clock: R.clock || 0, captive: R.captive || null, den: R.den || null, kin: R.kin || null, rare: R.rare || null, apple: R.apple || null, gr: R.gr || null, count2: !!R.count2, evs: R.evs || [], good: R.good || 0, house: R.house || null, hunted: R.hunted || null, seam: R.seam || null, rival: R.rival || null, rival2: R.rival2 || null, duo: R.duo || null, relicDone: R.relicDone || 0, impMet: R.impMet || 0, fed: R.fed || 0, seek: R.seek || null, story: R.story ?? null, storyRead: !!(game.storyFind && game.storyFind.read), autoGold: R.autoGold || 0, autoGear: R.autoGear || 0, toll: game.toll ? { v: game.toll.v, done: game.toll.done } : null, warden: !!(game.warden && !game.warden.dead), stone: !!game.waystone, lair: !!(room.arena && room.arena.seen), arena: room.arena ? room.arena.id : null,
     px: Math.round(player.x), py: Math.round(player.y), hpK: player.hp / player.maxHp, dead: R.dead, seen: room.seen ? rle(room.seen) : '', used: room.rooms.flatMap((q, i) => [q.chest && q.chest.open ? `c${i}` : 0, q.shrine && q.shrine.used ? `s${i}` : 0]).filter(Boolean), items: SAVE.bag.filter((it) => it.run).map((it) => it.id), drops: floorKeep(drops), at: Date.now() };
   persist();
 }
@@ -10763,6 +10818,42 @@ function gravesPlace(place, block, lights, interact) {
 }
 let room6 = null; // the sixth grave's own prop, so its slab can come off while you stand in Vael
 function sixthTick() { if (room6 && !room6.frame && sixthOpen()) { room6.frame = 1; room.lights.push({ x: room6.x, y: room6.y - 34, r: 60, c: 'gold', a: 0.7, flick: 4 }); } }
+// ------------------------------------------------------- the House Above ---
+// Round 273. Vael lies at the bottom of somebody else's Wound. Once chapter 10 is done, a stair hangs in the burnt quarter; it leads to THE
+// UNDERFLOOR (the hub, makeUnderfloor) and from there into THE HOUSE ABOVE: stratum 6, in ten flights. A flight is a plain descent with the
+// House's own foes, rooms and Wardens (`run.above` = { f, sub }), as deep as Station XXX times aboveDf. It clears no Station and holds none of a
+// descent's other events. SAVE.above: hub, f (the highest flight cleared), th (red threads), n (flights done), arms, said, best, sub.
+const ABOVE = { n: 10, hp: 1.7, hpUp: 1.16, dmg: 1.35, dmgUp: 1.07 };
+const aboveS = () => (SAVE.above ||= { f: 0, th: 0, n: 0, said: {}, best: {} }), aboveOpen = () => storyN() >= 10, aboveRun = () => (game.scene === 'wound' && game.run && game.run.above) || null;
+const aboveWarden = (f) => (f % 5 === 0 ? 'saintabove' : f % 2 ? 'wholeweight' : 'housekeeper');
+const aboveDf = (f) => { const D = stratDf(DIFF[DIFF.length - 1], 6), fk = ABOVE.hp * Math.pow(ABOVE.hpUp, f - 1); return { ...D, flight: f, fk, name: `FLIGHT ${ROMAN[f - 1]}`, band: 'THE HOUSE ABOVE', col: PAL.holy0, hp: D.hp * fk, dmg: D.dmg * ABOVE.dmg * Math.pow(ABOVE.dmgUp, f - 1) }; };
+const flightOpen = (f) => f <= Math.min(ABOVE.n, (aboveS().f || 0) + 1), flightNeed = (f) => Math.round(stationNeed(DIFF.length - 1, 5) * (1 + 0.09 * (f - 1)));
+function goAbove(f, sub = []) {
+  Object.assign(game, { nextAbove: { f, sub }, nextUnder: false, nextStory: null, nextStratum: 6, nextMap: 'rooms', nextDiff: DIFF.length - 1, nextOmens: [], nextMartyr: false, nextAuto: false, nextVigil: 0, nextCell: null, nextHall: null, nextRegion: null, nextWeek: 0, nextHard: false });
+  game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; sfx('stairs', { gap: 0 }); sfx('creak_above', { rate: 0.8, vol: 1.2, gap: 0 });
+}
+// What the one who subtracts can take from a flight, up to three at once; each is paid in red threads (`p` times what the flight is worth).
+const SUBS = [
+  { id: 'half', p: 3, name: 'HALF OF YOU', text: 'YOU HAVE HALF YOUR HEALTH.' },
+  { id: 'wounds', p: 3, name: 'EVERY WOUND', text: 'LEVELS GIVE YOU NO WOUNDS.' },
+  { id: 'second', p: 3, name: 'THE END OF IT', text: 'A SECOND WARDEN COMES WHEN THE FIRST ONE FALLS.' },
+  { id: 'dash', p: 2, name: 'ALL STEPS BUT ONE', text: 'YOU HAVE ONE DASH AT A TIME.' },
+  { id: 'orbs', p: 2, name: 'WHAT MENDS', text: 'NO HEALTH ORBS FALL.' },
+  { id: 'crowd', p: 2, name: 'THE ROOM BETWEEN THEM', text: 'THERE ARE HALF AGAIN AS MANY OF THEM.' },
+  { id: 'clock', p: 2, name: 'TIME', text: 'KILL THE WARDEN WITHIN 9 MINUTES, OR THIS ONE PAYS NOTHING.' },
+  { id: 'pen', p: 1, name: 'THE LOUD ONE', text: 'YOU CANNOT CALL A RECKONING.' }];
+const SUB_BY = Object.fromEntries(SUBS.map((s) => [s.id, s])), SUB_MAX = 3, SUB_TIME = 540, subOn = (id) => { const A = aboveRun(); return !!(A && A.sub && A.sub.includes(id)); };
+const subWorth = (sub, f) => sub.reduce((a, id) => a + SUB_BY[id].p, 0) * (1 + Math.floor((f - 1) / 3)), subPay = (sub, f) => subWorth(sub.filter((id) => id !== 'clock' || (game.run.clock || 0) <= SUB_TIME), f);
+function subDeny(id) { if (!subOn(id)) return false; sfx('deny', { vol: 0.7, gap: 0.3 }); toast('THAT HAS BEEN TAKEN AWAY FOR THIS FLIGHT.', 1.6); return true; }
+function aboveKill(e) { questBump('afoe'); if (e.tier === 'rare' || e.tier === 'elite') questBump('abig'); }
+const threadsGive = (n, x, y) => { const A = aboveS(); A.th = (A.th || 0) + n; persist(); if (x != null) for (let i = 0; i < Math.min(8, n); i++) vemit(x + rand(-14, 14), y - 20, { n: 3, ramp: 'blood', sp: 40, up: 60, life: 1, grav: 40, size: 2, glow: 3 }); };
+function aboveSlain(e, df) {
+  if (subOn('second') && !game.run.second) return; const A = aboveS(), f = df.flight, fresh = f > (A.f || 0), sub = (game.run.above && game.run.above.sub) || [], t = Math.round(game.run.clock || game.time), n = 1 + Math.floor(f / 3) + (fresh ? 3 : 0) + (e.type === 'saintabove' ? 2 : 0) + subPay(sub, f);
+  A.n = (A.n || 0) + 1; if (fresh) A.f = f; const was = (A.best ||= {})[f]; if (!was || t < was) A.best[f] = t; threadsGive(n, e.x, e.y);
+  df.sub = `${n} RED THREADS${fresh && f < ABOVE.n ? `. FLIGHT ${ROMAN[f]} IS OPEN` : ''}`; foundNote('threads', null, n);
+  questBump('aflight'); questBump(`aflight${f}`); questBump(`k_${e.type}`); if (f >= 6) questBump('ahigh'); if (t <= 420) questBump('afast'); if (sub.length) questBump('asub'); if (sub.length >= 3) questBump('asub3');
+  persist();
+}
 function goUnder(two) {
   Object.assign(game, { nextUnder: true, nextCount2: two === true, nextStory: null, nextStratum: 1, nextMap: 'rooms', nextDiff: Math.max(0, SAVE.cleared ?? 0), nextOmens: [], nextMartyr: false, nextAuto: false, nextVigil: 0, nextCell: null, nextRegion: null, nextHard: false });
   game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; sfx('knell', { vol: 0.5, rate: 0.6 }); sfx('scrape', { rate: 0.6, gap: 0 });
@@ -11027,7 +11118,7 @@ function kinTap(x, y) {
 const EV = { rare: [14, 2], captive: [15, 2], trade: [16, 2], rival: [17, 4], seam: [18, 4], duo: [7, 9] }, EV_N = [0.68, 0.94], EV_NOT = { captive: 'trade', trade: 'captive', rival: 'duo', duo: 'rival' };
 const evOn = (id) => !!(game.run && game.run.evs && game.run.evs.includes(id)), evShare = (id) => { const t = Object.values(EV).reduce((a, q) => a + q[0], 0); return EV[id][0] / t * (EV_N[0] + (EV_N[1] - EV_N[0]) * 2 + (1 - EV_N[1]) * 3); }; // about how many descents have it
 function eventsPick(seed, S, bare) {
-  if (S) return S.evs || []; if (tut.on || bare || game.buildRegion || game.buildUnder || game.nextVigil || game.nextCell || game.nextYard || game.nextHall || game.nextStory != null) return [];
+  if (S) return S.evs || []; if (tut.on || bare || game.buildRegion || game.buildUnder || game.buildAbove || game.nextVigil || game.nextCell || game.nextYard || game.nextHall || game.nextStory != null) return [];
   const n = (game.nextDiff || 0) + 1, week = !!game.nextWeek, om = game.buildOmens, met = Object.keys(RIVALS).filter((id) => ((SAVE.rivals || {})[id] || {}).n).length, calls = Object.keys(RIVALS).some(rivalCalls), solo = week || om.includes('mirror'), hunt = !solo && hunterDue(seed, game.nextDiff || 0);
   const has = [game.nextRare && 'rare', game.nextCaptive && 'captive', (game.nextTrade || (n >= TRADE_FROM && leechCalls())) && 'trade', (game.nextRival || (calls && !solo && !hunt && n >= RIVAL.from)) && 'rival', game.nextDuo && 'duo', (game.nextSeam || (seamCalls() && !week && n >= SEAM.from)) && 'seam'].filter(Boolean);
   const u = whash(seed, 226, 1), want = u < EV_N[0] || n < EV.rival[1] ? 1 : u < EV_N[1] ? 2 : 3; let have = has.length + (hunt ? 1 : 0); const out = [...has], last = week ? [] : SAVE.evLast || [];
@@ -12464,7 +12555,7 @@ function seekShow() { // regions
 }
 function seekBuild(seed, S0) { // descents
   const R0 = game.run; if (tut.on || R0.story != null || R0.region || R0.vigil || R0.under || R0.cell || R0.hall || R0.yard) return; if (S0 && S0.seek) R0.seek = { ...S0.seek }; let i = 0;
-  for (const k in SIDE) { const S = SIDE[k].seek; if (!S || !S.down) continue; i++; if (S.with && !kinHere(S.with)) continue; const used = !!(R0.seek && R0.seek[k]); if ((!used && !seekOn(qOf(`side_${k}`))) || (S.down !== true && S.down !== R0.stratum)) continue; const wide = S.anim === 'body' || S.wide, p = quietSpot(seed, 100 + i, S0, (x, y, dx) => ({ kind: 'seek', sheet: S.sheet || 'errand', anim: seekAnim(k, used), frame: 0, x, y, flip: S.anim === 'body' && dx < 0, solid: true, ...(S.wide ? { tiles: Array.from({ length: S.wide * 2 - 1 }, (_, d) => [Math.floor(x / TILE) + d - S.wide + 1, Math.floor((y - 4) / TILE)]) } : {}) }), S.wide || (wide ? 3 : 2)); if (p) seekPut(k, p, 0, used); }
+  for (const k in SIDE) { const S = SIDE[k].seek; if (!S || !S.down) continue; i++; if (S.with && !kinHere(S.with)) continue; const used = !!(R0.seek && R0.seek[k]); if ((!used && !seekOn(qOf(`side_${k}`))) || (S.down !== true && S.down !== R0.stratum) || (R0.above && S.down !== 6)) continue; const wide = S.anim === 'body' || S.wide, p = quietSpot(seed, 100 + i, S0, (x, y, dx) => ({ kind: 'seek', sheet: S.sheet || 'errand', anim: seekAnim(k, used), frame: 0, x, y, flip: S.anim === 'body' && dx < 0, solid: true, ...(S.wide ? { tiles: Array.from({ length: S.wide * 2 - 1 }, (_, d) => [Math.floor(x / TILE) + d - S.wide + 1, Math.floor((y - 4) / TILE)]) } : {}) }), S.wide || (wide ? 3 : 2)); if (p) seekPut(k, p, 0, used); }
 }
 const leechCalls = () => { const q = qOf('side_leech'); return !!q && (q.st === 'offer' || (q.st === 'active' && q.step === 1)); };
 // What the three say, in order. The first line of each is what the Saint sees.
@@ -12587,7 +12678,7 @@ const FILM_PIC = {
   sweet(K) { const { t, T, cx, gy, r, at, bands, stars, folk, foot0, glow1, ease, soft, big, cue } = K; cue('w', 0.5, () => sfx('spring', { vol: 0.5, rate: 0.8 })); bands(['#0c0d1c', '#13142a', '#1b1a36', '#262144'], 0, gy); stars(gy - 90, 40); for (const [an, f, x] of [['row', 1, -250], ['row', 5, -140], ['row', 9, 140], ['row', 3, 252]]) at('city', an, f, cx + x, gy + 4); at('city', 'high', 3, cx - 40, gy + 2); at('city', 'high', 1, cx + 44, gy + 2); ctx.fillStyle = 'rgba(12,10,28,0.42)'; ctx.fillRect(0, 0, W, gy + 6); big('flags', 1, gy + 4);
     const dn = ease((t - 0.4) / 3); for (let k = 0; k < 7; k++) { const w = (250 - k * 26) * (1 - dn), y = gy + 10 + k * 6; if (w > 6) { ctx.fillStyle = k & 1 ? 'rgba(63,164,190,0.34)' : 'rgba(140,220,230,0.26)'; ctx.fillRect(r(cx - w + Math.sin(T * 2 + k) * 5), y, r(w * 2), 5); } } at('town2', 'well', 0, cx, gy + 34); foot0(cx - 62, gy + 36, 20); folk('hollis', t < 2.6 ? 'idle' : 'bow', cx - 62, gy + 36, false); foot0(cx + 58, gy + 40, 20); folk('peasant2', 'say', cx + 58, gy + 40, true, 1); foot0(cx + 92, gy + 34, 20); folk('peasant', 'idle', cx + 92, gy + 34, true, 2); at('city', 'laundry', 0, cx - 170, gy + 40); if (!soft) { glow1(cx, gy + 14, 80, '120,210,240', 0.3 + Math.sin(T * 2) * 0.05); glow1(cx - 200, gy - 40, 60, '255,170,80', 0.22); } },
   // A flooded nave: under the water lies somebody in the same robe.
-  double(K) { const { t, T, cx, gy, foot, r, ease, soft, big, glow1, cue, foot0 } = K; big('nave', 0, gy - 250 + Math.min(50, Math.max(0, 240 - gy) * 0.5)); ctx.fillStyle = 'rgba(8,30,44,0.55)'; ctx.fillRect(0, 0, W, gy); filmSea(K, gy, foot, ['#0d2c3a', '#0f3645', '#124556', '#17586a'], '#6fe0d0'); const a = ease((t - 0.8) / 2.4), sx = cx + 10, sy = gy + 34; ctx.save(); ctx.translate(r(sx), r(sy + 4)); ctx.rotate(Math.PI / 2); filmSaint({ ...K, T: 0 }, 0, 26, { a: a * 0.75 }); ctx.restore(); ctx.fillStyle = 'rgba(18,69,86,0.35)'; ctx.fillRect(r(sx - 46), r(sy - 26), 92, 44); for (let k = 0; k < 4; k++) { const u = (T * 0.3 + k / 4) % 1; ctx.strokeStyle = 'transparent'; for (let q = 0; q < 60; q++) { const an = q / 60 * Math.PI * 2; ctx.fillStyle = `rgba(160,235,230,${(0.4 * (1 - u)).toFixed(2)})`; ctx.fillRect(r(sx - 70 + Math.cos(an) * u * 40), r(gy + 44 + Math.sin(an) * u * 11), 2, 1); } } filmSaint(K, sx - 70, gy + 44); filmLamp(K, sx - 52, gy + 4, 1.1); if (!soft) glow1(sx, sy, 60 * a, '120,230,220', 0.35 * a); for (let k = 0; k < 16; k++) { const u = (T * 0.2 + whash(k, 1, 8)) % 1; ctx.fillStyle = `rgba(200,255,245,${(0.6 * (1 - u)).toFixed(2)})`; ctx.fillRect(r(sx - 40 + whash(k, 2, 8) * 80), r(sy - u * 24), 1, 1); } cue('b', 1, () => sfx('sweep', { vol: 0.4, rate: 0.7 })); },
+  double(K) { const { t, T, cx, gy, foot, r, ease, soft, big, glow1, cue, foot0 } = K; big('nave', 0, gy - 250 + Math.min(50, Math.max(0, 240 - gy) * 0.5)); ctx.fillStyle = 'rgba(8,30,44,0.55)'; ctx.fillRect(0, 0, W, gy); filmSea(K, gy, foot, ['#0d2c3a', '#0f3645', '#124556', '#17586a'], '#6fe0d0'); const a = ease((t - 0.8) / 2.4), sx = cx + 10, sy = gy + 34; ctx.save(); ctx.translate(r(sx), r(sy + 4)); ctx.rotate(Math.PI / 2); filmSaint({ ...K, T: 0 }, 0, 26, { a: a * 0.75 }); ctx.restore(); ctx.fillStyle = 'rgba(18,69,86,0.35)'; ctx.fillRect(r(sx - 46), r(sy - 26), 92, 44); for (let k = 0; k < 4; k++) { const u = (T * 0.3 + k / 4) % 1; ctx.strokeStyle = 'transparent'; for (let q = 0; q < 60; q++) { const an = q / 60 * Math.PI * 2; ctx.fillStyle = `rgba(160,235,230,${(0.4 * (1 - u)).toFixed(2)})`; ctx.fillRect(r(sx - 70 + Math.cos(an) * u * 40), r(gy + 44 + Math.sin(an) * u * 11), 2, 1); } } filmSaint(K, sx - 70, gy + 44); filmLamp(K, sx - 52, gy + 4, 1.1); if (!soft) glow1(sx, sy, 60 * a, '120,230,220', 0.35 * a); for (let k = 0; k < 16; k++) { const u = (T * 0.2 + whash(k, 1, 8)) % 1; ctx.fillStyle = `rgba(200,255,245,${(0.6 * (1 - u)).toFixed(2)})`; ctx.fillRect(r(sx - 40 + whash(k, 2, 8) * 80), r(sy - u * 24), 1, 1); } cue('b', 1, () => sfx('whirl', { vol: 0.4, rate: 0.7 })); },
   // The Ossuary Spire from far off, bones all the way up; one after another its windows take light.
   spire(K) { const { t, T, cx, gy, foot, r, at, bands, stars, soft, glow1, ease } = K; bands(['#120c18', '#1b111f', '#271825', '#37222b', '#4a2e32'], 0, gy + 10); stars(gy - 60, 50); const up = ease(t / 5), y0 = gy + 12 + up * 14; ctx.fillStyle = '#0d0810'; ctx.fillRect(0, gy + 8, W, foot); for (let k = 0; k < 12; k++) { const f = 14 - k, w = 54 - k * 3.6, y = y0 - k * 23; ctx.fillStyle = '#1a121b'; ctx.fillRect(r(cx - w - 2), r(y - 23), r(w * 2 + 4), 24); ctx.fillStyle = k & 1 ? '#5a4c48' : '#665848'; ctx.fillRect(r(cx - w), r(y - 22), r(w * 2), 22); ctx.fillStyle = '#7d6c58'; ctx.fillRect(r(cx - w), r(y - 22), r(w * 0.7), 22); ctx.fillStyle = '#2a1f24'; ctx.fillRect(r(cx + w * 0.5), r(y - 22), r(w * 0.5), 22); for (let q = -4; q <= 4; q++) { const x = cx + q * w / 4.6, on = t > 0.5 + ((q + 4) * 0.13 + k * 0.24); ctx.fillStyle = '#0d0810'; ctx.fillRect(r(x - 3), r(y - 18), 6, 12); if (on && whash(q, k, 3) > 0.4) { ctx.fillStyle = whash(q, Math.floor(T * 5), k) > 0.85 ? '#c9b897' : '#ffd98a'; ctx.fillRect(r(x - 1), r(y - 13), 2, 5); } } void f; } const top = y0 - 12 * 23; ctx.fillStyle = '#665848'; for (let k = 0; k < 40; k++) ctx.fillRect(r(cx - (40 - k) * 0.28), r(top - k), Math.max(1, r((40 - k) * 0.56)), 1); for (const [x, f] of [[-150, 0], [-96, 1], [98, 1], [156, 0], [-206, 1], [214, 0]]) at('props', 'skullpillar', 0, cx + x, gy + 34 + f * 8); filmSaint(K, cx - 34, gy + 40); filmLamp(K, cx - 17, gy, 0.9); if (!soft) glow1(cx, y0 - 140, 150, '255,190,110', 0.16 + 0.03 * Math.sin(T * 2)); for (let k = 0; k < 24; k++) { const u = (T * 0.06 + whash(k, 3, 3)) % 1; ctx.fillStyle = 'rgba(200,184,170,0.4)'; ctx.fillRect(r(whash(k, 5, 3) * W + Math.sin(T + k) * 8), r(u * foot), 1, 1); } },
   // Chapter 5: the belfry; every bell hangs still, one has come down.
@@ -13801,7 +13892,7 @@ const HUNTER_HOW = {
   swift: { t: 'IT IS FASTER THAN BEFORE.', say: 'RUN AGAIN.', on: (e) => { e.speedK *= 1.25; e.cdK *= 0.85; } },
   wounded: { t: 'IT NEVER HEALED. IT HAS LESS HEALTH AND HITS HARDER.', say: 'YOU LEFT ME HALF DEAD.', on: (e) => { e.hp = Math.round(e.hp * 0.75); e.dmgK *= 1.2; } },
 };
-const hunterRun = (R) => !!R && R.story == null && !R.region && !R.vigil && !R.yard && !R.cell && !R.hall && !R.under && !R.week && !tut.on;
+const hunterRun = (R) => !!R && R.story == null && !R.region && !R.vigil && !R.yard && !R.cell && !R.hall && !R.under && !R.week && !R.above && !tut.on;
 function hunterTally(e, dmg, rr) { const F = game.run && game.run.wf; if (F) F[rr ? 'r' : HIT_BOLT ? 'w' : 'o'] += dmg; }
 function hunterLearn(R) {
   const w = game.warden, F = R.wf, H0 = SAVE.hunter; if (!hunterRun(R) || !w || w.dead || !F || (w.world && !w.hunter) || w.def.past || w.spawnDelay > 0 || game.time - F.t < 4) return; if (H0 && H0.id !== w.type) return; // one at a time: the first grudge stands
@@ -14600,6 +14691,33 @@ const MON = {
     A('lob', { n: 5, spreadR: 58, rad: 20, range: 240, windup: 0.7, cd: 4.6, dmg: 13, shot: 'fruit', pool: 'fire', poolLife: 4, poolDps: 20 }),
     A('summon', { monster: 'windfall', n: 4, range: 300, windup: 0.6, cd: 12 })],
     phases: [[A('years', { range: 320, windup: 0.9, cd: 10, dmg: 16, big: 2.5 }), A('leaves', { n: 12, radius: 66, range: 280, windup: 0.7, cd: 6.5, dmg: 7.5, speed: 200, shot: 'rleaf' })], [A('spiral', { streams: 3, dur: 2.6, rate: 0.13, range: 250, windup: 0.8, cd: 8, dmg: 7, speed: 95, shot: 'rleaf' }), A('pattern', { shape: 'ring', at: 'player', n: 11, radius: 72, rad: 19, delay: 0.9, range: 280, windup: 0.6, cd: 6, dmg: 15, style: 'root' })]] },
+  // Round 273: who lives in the House Above. Nobody of the world below looks like them, and they do not know what to make of it either.
+  vacancy: { name: 'VACANCY', tier: 'common', stratum: 6, sheet: 'mon_above', hp: 40, speed: 22, r: 6, hy: 24, hr: 11, move: 'chase', fervor: 3, attacks: [A('swipe', { range: 32, reach: 33, windup: 0.6, cd: 1.8, dmg: 12 })] },
+  borrowed: { name: 'BORROWED HANDS', tier: 'common', stratum: 6, sheet: 'mon_above', hp: 30, speed: 40, r: 6, hy: 22, hr: 12, move: 'chase', fervor: 3, attacks: [A('lunge', { range: 82, windup: 0.6, cd: 2.6, dmg: 11, speed: 230, time: 0.3 })] },
+  remainder: { name: 'REMAINDER', tier: 'common', stratum: 6, sheet: 'mon_above', hp: 28, speed: 18, r: 6, hy: 26, hr: 11, move: 'kite', keep: 95, fervor: 3, attacks: [A('spread', { n: 3, arc: 0.5, range: 190, windup: 0.7, cd: 3.2, dmg: 8, speed: 88, shot: 'violet' })] },
+  guest: { name: 'THE LATE GUEST', tier: 'common', stratum: 6, sheet: 'mon_above', hp: 58, speed: 15, r: 8, hy: 38, hr: 15, move: 'chase', fervor: 4, attacks: [A('slam', { range: 36, rad: 29, windup: 0.9, cd: 2.8, dmg: 16 })] },
+  leftlit: { name: 'WHAT WAS LEFT LIT', tier: 'rare', stratum: 6, sheet: 'mon_above', hp: 210, speed: 20, r: 10, hy: 40, hr: 20, move: 'kite', keep: 115, fervor: 12, attacks: [A('beam', { n: 3, fan: 0.5, range: 200, len: 220, windup: 1, cd: 4.2, dmg: 13 }), A('lob', { n: 4, spreadR: 44, rad: 18, range: 200, windup: 0.7, cd: 5.5, dmg: 10, shot: 'ember', pool: 'fire', poolLife: 3.5, poolDps: 18 })] },
+  weight: { name: 'A WEIGHT', tier: 'rare', stratum: 6, sheet: 'mon_above', hp: 270, speed: 13, r: 10, hy: 46, hr: 17, move: 'chase', fervor: 12, attacks: [A('slam', { range: 48, rad: 42, windup: 1, cd: 3, dmg: 20 }), A('shockwave', { range: 130, windup: 0.95, cd: 6.5, dmg: 11, speed: 95, max: 140, slow: 0.7, open: 0.5 })] },
+  wdoor: { name: 'A DOOR THAT FOLLOWS', tier: 'elite', stratum: 6, sheet: 'mon_above', hp: 900, speed: 19, r: 13, hy: 48, hr: 24, move: 'chase', fervor: 30, attacks: [A('cone', { range: 58, len: 70, arc: 1.2, windup: 0.85, cd: 3, dmg: 18 }), A('pull', { len: 160, range: 160, windup: 0.75, cd: 6.5, dmg: 8 }), A('spread', { n: 7, arc: 1.5, range: 220, windup: 0.7, cd: 4.5, dmg: 8, speed: 96, shot: 'violet' }), A('summon', { monster: 'vacancy', n: 3, range: 260, windup: 0.8, cd: 13 })] },
+  // Its three Wardens. The first holds the House up and has never been thanked; the second keeps it; the third is the one it sends down once a year.
+  wholeweight: { name: 'THE WHOLE WEIGHT', tier: 'elite', warden: true, stratum: 6, sheet: 'mon_warden', hp: 2700, speed: 12, r: 18, hy: 66, hr: 30, move: 'chase', fervor: 40, attacks: [
+    A('slam', { range: 64, rad: 46, windup: 1.05, cd: 3, dmg: 24 }),
+    A('shockwave', { range: 190, windup: 0.95, cd: 6, dmg: 13, speed: 105, max: 210, slow: 0.7, open: 0.5 }),
+    A('barrage', { n: 9, spread: 92, rad: 21, delay: 0.95, gap: 0.13, range: 260, windup: 0.7, cd: 6.5, dmg: 13 }),
+    A('spread', { n: 7, arc: 1.3, range: 230, windup: 0.7, cd: 5, dmg: 9, speed: 100, shot: 'bone' })],
+    phases: [[A('weigh', { range: 320, windup: 0.9, cd: 9.5, dmg: 17, big: 3 }), A('peal', { n: 3, gap: 0.8, open: 0.48, range: 230, windup: 0.95, cd: 9, dmg: 10, speed: 105, max: 220, slow: 0.7 })], [A('pattern', { shape: 'ring', at: 'player', n: 10, radius: 74, rad: 20, delay: 0.95, range: 290, windup: 0.7, cd: 6.5, dmg: 15 }), A('summon', { monster: 'vacancy', n: 3, range: 300, windup: 0.7, cd: 14 })]] },
+  housekeeper: { name: 'THE HOUSEKEEPER', tier: 'elite', warden: true, stratum: 6, sheet: 'mon_warden', hp: 2400, speed: 20, r: 16, hy: 52, hr: 28, move: 'chase', fervor: 40, attacks: [
+    A('cone', { range: 62, len: 74, arc: 1.5, windup: 0.9, cd: 2.8, dmg: 20 }),
+    A('spread', { n: 9, arc: 1.5, range: 230, windup: 0.7, cd: 4.6, dmg: 8, speed: 108, shot: 'wpage' }),
+    A('blink', { range: 400, min: 90, windup: 0.5, cd: 7 }),
+    A('pattern', { shape: 'cross', at: 'player', n: 13, step: 22, rad: 15, delay: 0.85, range: 260, windup: 0.7, cd: 6, dmg: 14 })],
+    phases: [[A('dust', { range: 320, windup: 0.9, cd: 9.5, dmg: 15, big: 3 }), A('summon', { monster: 'borrowed', n: 3, range: 300, windup: 0.7, cd: 13 })], [A('multidash', { n: 3, range: 240, min: 0, windup: 0.6, cd: 7.5, dmg: 15, speed: 310, time: 0.26 }), A('ring', { n: 20, range: 230, windup: 0.75, cd: 6, dmg: 7, speed: 92, shot: 'wpage' })]] },
+  saintabove: { name: 'THE SAINT ABOVE', tier: 'elite', warden: true, stratum: 6, sheet: 'mon_warden', hp: 3000, speed: 19, r: 16, hy: 56, hr: 25, move: 'chase', fervor: 40, attacks: [
+    A('cone', { range: 64, len: 78, arc: 1.3, windup: 0.85, cd: 2.8, dmg: 21 }),
+    A('beam', { n: 5, fan: 1.1, range: 260, len: 270, windup: 1, cd: 5, dmg: 14 }),
+    A('multidash', { n: 2, range: 250, min: 60, windup: 0.6, cd: 6, dmg: 16, speed: 320, time: 0.26 }),
+    A('spread', { n: 7, arc: 1.1, range: 240, windup: 0.6, cd: 4.4, dmg: 9, speed: 125, shot: 'violet' })],
+    phases: [[A('lightfall', { range: 320, windup: 0.9, cd: 10.5, dmg: 20, big: 3.5 }), A('peal', { n: 3, gap: 0.75, open: 0.45, range: 240, windup: 0.9, cd: 9, dmg: 11, speed: 118, max: 230, slow: 0.7 })], [A('halves', { range: 320, windup: 0.9, cd: 11, dmg: 18, big: 3 }), A('spiral', { streams: 3, dur: 2.4, rate: 0.14, range: 250, windup: 0.8, cd: 9, dmg: 7, speed: 92, shot: 'violet' })]] },
   // Round 200: the Tallyman, only under the sixth grave (`grave` keeps it out of every Warden list). It counted the dead for the
   // Choir and sold the five hunts' graves; at each phase it calls them, and fights with what each of them does at half health.
   tallyman: { name: 'THE TALLYMAN', tier: 'elite', warden: true, story: true, grave: true, sheet: 'mon_warden', hp: 2200, speed: 15, r: 16, hy: 44, hr: 24, move: 'chase', fervor: 40, attacks: [
@@ -14723,7 +14841,7 @@ for (const [id, d] of Object.entries(MON)) {
   if (d.phases) for (const list of d.phases) for (const a of list) for (const k of ['range', 'reach', 'min', 'len', 'rad', 'speed', 'max', 'spreadR', 'radius', 'step']) if (a[k]) a[k] *= WS;
   if (MON_K[id]) { const k = MON_K[id]; for (const key of ['r', 'hy', 'hr']) if (d[key]) d[key] = Math.round(d[key] * k); for (const a of d.attacks) { if (a.reach) a.reach *= Math.sqrt(k); if (a.range && a.range < 60) a.range *= Math.sqrt(k); } }
   if (d.region) d.sheet = 'mon_wilds'; if (d.night) d.sheet = 'mon_night'; if (d.season || d.odd) d.sheet = 'mon_guest';
-  if ((d.warden || d.region || d.night || d.season || d.odd) && !d.walk) Object.assign(d, { walk: `${id}_walk`, attack: `${id}_attack`, hit: `${id}_hit`, die: `${id}_die` }); // round 185: a Warden may bring its own sheet and anim names (the Hollow Saint)
+  if ((d.warden || d.region || d.night || d.season || d.odd || d.sheet === 'mon_above') && !d.walk) Object.assign(d, { walk: `${id}_walk`, attack: `${id}_attack`, hit: `${id}_hit`, die: `${id}_die` }); // round 185: a Warden may bring its own sheet and anim names (the Hollow Saint)
   if (!d.sheet) { d.sheet = `mon_${d.tier}`; d.walk = `${id}_walk`; d.attack = `${id}_attack`; d.hit = `${id}_hit`; d.die = `${id}_die`; }
 }
 
@@ -14765,7 +14883,7 @@ function spawnMonster(id, x, y, o = {}) {
   if (d.tier !== 'imp' && !o.illusion && game.scene === 'wound') e.dmgK *= 1 + Math.min(0.4, Math.max(0, curDiff().n - 8) * 0.02) * (d.warden || o.hpK > 1 ? 0 : 1); // round 248: the deep Stations bite again (what one blow may take is capped, HOW_SHARE); not the Wardens
   if (SPRINT[id] && d.tier === 'common') { e.dmgK *= 1.25; e.maxHp = e.hp = Math.round(e.hp * (1.1 + 0.3 * leadK())); } // round 248: what is fast hits harder too
   if (o.hpK) e.maxHp = e.hp = Math.round(e.hp * o.hpK);
-  if (game.scene === 'wound' && !o.illusion) { const df = curDiff(); e.maxHp = e.hp = Math.round(e.hp * df.hp * (d.warden && df.strat ? Math.pow(STRAT[df.strat].hp, -0.4) : 1)); /* a Warden takes a gentler share of its stratum's health, or its fight only gets longer */ e.speedK *= (curDiff().speed || 1) * (appleOn('wasp') ? 1.25 : 1); }
+  if (game.scene === 'wound' && !o.illusion) { const df = curDiff(); e.maxHp = e.hp = Math.round(e.hp * df.hp * (d.warden && df.strat ? Math.pow(df.fk || STRAT[df.strat].hp, -0.4) : 1)); /* a Warden takes a gentler share of its stratum's health, or its fight only gets longer */ e.speedK *= (curDiff().speed || 1) * (appleOn('wasp') ? 1.25 : 1); }
   for (const a of e.affixes) AFFIX[a].init && AFFIX[a].init(e);
   for (const a of e.affixes) e.affT[a] = rand(1, AFFIX[a].every || 1);
   if (e.tier === 'elite' && !o.minion && gf('fingers') && game.scene === 'wound') e.maxHp = e.hp = Math.round(e.hp * 1.4); // round 216
@@ -14786,8 +14904,8 @@ function spawnPack(id, tier, x, y, nAff, roomId) {
     for (let k = 0; k < n; k++) pack.members.push(spawnMonster(id, x + rand(-20, 20), y + rand(-14, 14), { tier, affixes, pack, room: roomId, spawnDelay: k * 0.15 }));
   } else {
     const RE = REGIONS[MON[id].region || MON[id].odd], name = [`${pick(ELITE_NAMES)} ${pick(ELITE_EPITHETS)}`, MON[id].name][RE || MON[id].odd ? 1 : 0];
-    pack.members.push(spawnMonster(id, x, y, { tier, affixes, pack, room: roomId, name, hpK: 1 }));
-    const minion = pick(RE ? RE.pool : ['risen', 'acolyte', 'crawler', 'cherub', 'flagellant']);
+    pack.members.push(spawnMonster(id, x, y, { tier, affixes, pack, room: roomId, name, hpK: MON[id].tier === 'rare' ? 3.2 : 1 }));
+    const minion = pick(RE ? RE.pool : stratum() === 6 ? ['vacancy', 'borrowed', 'remainder'] : ['risen', 'acolyte', 'crawler', 'cherub', 'flagellant']);
     const n = 3 + Math.floor(rng() * 3) + (affixes.includes('horde') ? 3 : 0);
     for (let k = 0; k < n; k++) pack.members.push(spawnMonster(minion, x + rand(-30, 30), y + rand(-20, 20), { pack, room: roomId, minion: true, spawnDelay: 0.2 + k * 0.1 }));
   }
@@ -14903,9 +15021,9 @@ function updateEnemy(e, dt) {
 // world pixels a second; the Saint runs about 107 without boots), and the hunters (SPRINT: speed, seconds it runs, seconds it catches its breath) are
 // faster than the Saint while they run and head for where the Saint is going. A rare or elite foe that has been led about for a while
 // breaks into a run as well (CHARGE). All of it is slower on the first Stations (paceK).
-const GAIT = { risen: 44, acolyte: 36, crawler: 80, rat: 96, votary: 28, flagellant: 62, cherub: 50, bogHound: 74, naveEel: 62, siltWretch: 40, gleaner: 58, cinderMoth: 70, husk: 38, picker: 38, windfall: 52, redwasp: 72, inquisitor: 58, leviathan: 54, thirteenth: 56, skater: 52, seraph: 46, matron: 40, lostSaint: 38, knight: 36 };
+const GAIT = { risen: 44, acolyte: 36, crawler: 80, rat: 96, votary: 28, flagellant: 62, cherub: 50, bogHound: 74, naveEel: 62, siltWretch: 40, gleaner: 58, cinderMoth: 70, husk: 38, picker: 38, windfall: 52, redwasp: 72, inquisitor: 58, leviathan: 54, thirteenth: 56, skater: 52, seraph: 46, matron: 40, lostSaint: 38, knight: 36, vacancy: 46, borrowed: 74, remainder: 40, guest: 40 };
 for (const id in GAIT) if (MON[id]) MON[id].speed = GAIT[id];
-const SPRINT = { rat: [172, 0.9, 1.1], bogHound: [182, 1.5, 1.3], crawler: [154, 0.8, 1.6], naveEel: [172, 1.1, 1.5], cinderMoth: [179, 1.2, 1.4], redwasp: [189, 1.3, 1.3], gleaner: [147, 1.1, 1.8], flagellant: [156, 1.1, 1.7], votary: [143, 1.3, 2.2], windfall: [168, 1.4, 1.8], husk: [136, 1, 2.6] };
+const SPRINT = { rat: [172, 0.9, 1.1], bogHound: [182, 1.5, 1.3], crawler: [154, 0.8, 1.6], naveEel: [172, 1.1, 1.5], cinderMoth: [179, 1.2, 1.4], redwasp: [189, 1.3, 1.3], gleaner: [147, 1.1, 1.8], flagellant: [156, 1.1, 1.7], votary: [143, 1.3, 2.2], windfall: [168, 1.4, 1.8], husk: [136, 1, 2.6], borrowed: [186, 1, 1.5], vacancy: [148, 1.1, 2.2] };
 const CHARGE = { wait: 2.2, sp: 168, t: 1.1, rest: 3, far: 84 }, paceK = () => { const d = curDiff(); return (Math.min(1.12, 0.64 + 0.08 * d.n) + Math.max(0, Math.min(14, d.n - 6)) * 0.012) * (d.strat ? 1 + 0.03 * (d.strat - 1) : 1); };
 // Where the Saint will be: a charge and most shots are aimed there instead of where they stood, so running on in a circle no longer
 // beats everything (a turn, a stop or a dash does). `sec` is how far ahead; on the first Stations hardly at all.
@@ -15052,7 +15170,7 @@ function performAttack(e) {
     case 'leaves': for (let i = 0; i < a.n; i++) shots.push({ x: e.x, y: e.y - e.hy, vx: 0, vy: 0, kind: a.shot, dmg: a.dmg * k, life: 6, src: e, hang: { t: 0, a: i / a.n * Math.PI * 2, r: a.radius, at: 1 + i * 0.16, sp: a.speed * SHOT_K, x: e.x, y: e.y - e.hy } }); sfxAt('rustle', e.x, e.y, { rate: 1.4, vol: 1.3, gap: 0 }); break;
     case 'anchor': hazards.push({ kind: 'anchor', x: e.x, y: e.y - 10, ang, len: (() => { let L = 30; while (L < a.len && !solidAt(e.x + Math.cos(ang) * (L + 14), e.y - 2 + Math.sin(ang) * (L + 14))) L += 6; return L; })(), t: 0, dmg: a.dmg * k, src: e, ax: e.x, ay: e.y - 10, mat: 'chain' }); sfxAt('chain', e.x, e.y, { rate: 0.8, vol: 1.2, gap: 0 }); break; // round 218
     case 'firing': case 'net': case 'rows': case 'tidewall': case 'script': case 'tally': case 'recount': case 'five': case 'hooks': huntAttack(e, a, a.dmg * k); break; // round 200
-    case 'swingbell': case 'fuse': case 'walls': case 'grasp': case 'orbit': case 'leaps': case 'stave': case 'ribs': case 'veils': case 'doors': case 'halves': case 'compass': case 'years': wardAttack(e, a, a.dmg * k); break; // round 239
+    case 'swingbell': case 'fuse': case 'walls': case 'grasp': case 'orbit': case 'leaps': case 'stave': case 'ribs': case 'veils': case 'doors': case 'halves': case 'compass': case 'years': case 'weigh': case 'dust': case 'lightfall': wardAttack(e, a, a.dmg * k); break; // round 239
     // Round 236: the orchard's. Shears that close from the outside in; cuts at one height; roots that run along the floor.
     case 'snip': { const S = (g0, at) => { for (const [g, d] of [[0.62, 0.42], [0.3, 0.66]]) for (const q of [-1, 1]) hazards.push({ kind: 'line', x: e.x, y: e.y - 12, ang: g0 + q * g, len: a.len, w: 14, t: 0, delay: at + d, wait: at, dur: 0.16, dmg: a.dmg * k, src: e, style: 'stroke', mat: 'nail', snd: q > 0 ? ['shing', 0.7 + g * 0.5, 0.9] : null }); hazards.push({ kind: 'line', x: e.x, y: e.y - 12, ang: g0, len: a.len, w: 16, t: 0, delay: at + 0.95, wait: at, dur: 0.18, dmg: a.dmg * k, src: e, style: 'stroke', mat: 'nail', snd: ['slash', 0.7, 1.2] }); };
       S(ang, 0.1); if (a.twice) S(ang + (rng() < 0.5 ? 0.46 : -0.46), 1.15); break; }
@@ -15167,6 +15285,14 @@ function wardAttack(e, a, dmg) {
   else if (a.type === 'halves') { for (let i = 0; i < (late ? 2 : 1); i++) later(i * 3.3, () => { if (e.dead || !player || player.hp <= 0) return; const g = 0.45 + rng() * 2.24, q = rng() < 0.5 ? 1 : -1, o = 16 * q; put({ kind: 'halves', x: player.x + Math.sin(g) * o, y: player.y - Math.cos(g) * o, ang: g, q, k: 0, delay: late ? 1.25 : 1.45, gap: late ? 1.05 : 1.25, W: 176, V: 122, seed: Math.floor(rng() * 90), mat: 'seam' }); sfxAt('cry_spirit', player.x, player.y, { rate: 0.6, vol: 1.2, gap: 0 }); }); }
   else if (a.type === 'compass') { const g = Math.atan2(e.y - py, e.x - px), d = Math.min(92, Math.hypot(e.x - px, e.y - py)); let x = px + Math.cos(g) * d, y = py + Math.sin(g) * d * 0.8; if (solidAt(x, y)) { x = e.x; y = e.y; } put({ kind: 'compass', x, y, g, L: 64, n: late ? 9 : 6, k: 0, st: 'wait', ct: -0.35, wait: late ? 0.46 : 0.6, fly: late ? 0.26 : 0.32, mat: 'nail' }); sfxAt('scrape', x, y, { rate: 0.6, vol: 1.4, gap: 0 }); }
   else if (a.type === 'years') { const d = Math.hypot(px - e.x, py - e.y), k = d > 120 ? (d - 120) / d : 0, x = e.x + (px - e.x) * k, y = e.y + (py - e.y) * k, n = late ? 4 : 2; put({ kind: 'years', x, y, w: 31, m: 6, n, k: 0, o: yearOf({ x, y, w: 31 }, px, py) % 2, delay: 1.6, gap: late ? 1.05 : 1.3, seed: Math.floor(rng() * 90), mat: 'root' }); sfxAt('grind', x, y, { rate: 0.6, vol: 1.5, gap: 0 }); }
+  // Round 273: the Wardens of the House Above. They use the marks every player knows by now, in an order nobody below does.
+  else if (a.type === 'weigh') { // it lets go of the House for a moment: huge steps cross the room and, later in the fight, come back
+    const g = Math.atan2(py - e.y, px - e.x) + (rng() < 0.5 ? 1 : -1) * rand(0.7, 1.2), go = (q, at) => { for (let k = 0; k < 6; k++) { const d = (k - 2.5) * 58 * q, o = k % 2 ? 27 : -27, x = px + Math.cos(g) * d - Math.sin(g) * o, y = py + (Math.sin(g) * d + Math.cos(g) * o) * 0.75, t = at + k * 0.36; if (!solidAt(x, y)) put({ kind: 'circle', x, y, r: 37, delay: t, wait: Math.max(0, t - 1.05), mat: 'stone' }); later(t, () => { if (e.dead) return; sfxAt('footfall', x, y, { rate: 0.8 + (k % 2) * 0.08, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 5); }); } };
+    go(1, 1.05); if (late) go(-1, 3.7); sfxAt('creak_above', px, py, { rate: 0.7, vol: 1.3, gap: 0 }); }
+  else if (a.type === 'dust') { // she sweeps: row after row across the room, each with one gap, and the gap is never far from the last
+    const q = rng() < 0.5 ? 1 : -1, n = late ? 9 : 7, y0 = py - 118; let gy = py + rand(-20, 20); for (let k = 0; k < n; k++) { const x = px + q * (k - (n - 1) / 2) * 34, d = 1.05 + k * 0.4, wait = Math.max(0, d - 1.05), g = 25; gy = Math.max(py - 66, Math.min(py + 66, gy + (rng() < 0.5 ? -1 : 1) * rand(18, 40))); for (const [a0, a1] of [[y0, gy - g], [gy + g, y0 + 236]]) if (a1 - a0 > 14) put({ kind: 'line', x, y: a0 - 12, ang: Math.PI / 2, len: a1 - a0, w: 25, delay: d, wait, dur: 0.2, style: 'stroke', mat: 'bone', snd: a0 === y0 ? ['sweep_row', 0.9 + k * 0.03, 0.9] : null }); } sfxAt('rustle', px, py, { rate: 0.5, vol: 1.6, gap: 0 }); }
+  else if (a.type === 'lightfall') { // it shuts the lid, and a little light falls through a hole in it: one after another, a few steps apart
+    let x = px, y = py, g = rng() * 6.283; for (let k = 0; k < (late ? 4 : 3); k++) { for (let i = 0; i < 12; i++) { const h = g + rand(-1, 1), d = k ? 62 : 48, X = x + Math.cos(h) * d, Y = y + Math.sin(h) * d * 0.72; if (!boxSolid(X, Y, 12)) { x = X; y = Y; g = h; break; } g += 0.9; } const X = x, Y = y, d = 1.75 + k * 1.45; put({ kind: 'zone', x: px, y: py, safe: [{ x: X, y: Y, r: 31 }], delay: d, wait: k ? d - 1.45 : 0, mat: 'dark', land() { if (e.dead) return; sfxAt('lid_shut', X, Y, { rate: 0.9 + k * 0.05, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 5); } }); } sfxAt('breath', px, py, { rate: 0.55, vol: 1.4, gap: 0 }); }
 }
 // How far a rib has closed, and where wave k of the notes stands (in pixels from the middle of the stave).
 const ribAt = (h, i) => h.delay + (h.q > 0 ? i : h.n - 1 - i) * 0.1, noteAt = (h, k) => h.q * (h.L - h.sp * (h.t - h.delay - k * h.gap));
@@ -15481,7 +15607,7 @@ const HZ = {
   nail: ['238,242,247', '178,188,203', '82,91,117', '30,20,30'], wax: ['255,251,234', '242,220,182', '201,155,110', '70,44,36'], frost: ['255,255,255', '138,224,255', '63,164,240', '20,50,96'], root: ['255,192,74', '178,120,84', '96,58,50', '30,16,20'], tide: ['196,255,244', '111,224,208', '28,113,131', '10,40,56'],
   seam: ['230,210,255', '170,120,255', '106,68,184', '18,10,30'], thorn: ['220,232,150', '127,165,72', '54,84,43', '20,30,20'], venom: ['196,220,158', '127,165,72', '72,101,76', '24,40,30'], ember: ['255,243,176', '255,122,31', '138,40,26', '26,14,18'], chain: ['238,242,247', '178,188,203', '82,91,117', '24,22,32'], beam: ['255,255,255', '138,224,255', '63,164,240', '40,80,160'],
 };
-const HZ_BY = { pruner: 'nail', firstTree: 'root', tiedOne: 'root', picker: 'nail', windfall: 'venom', beekeeper: 'venom', thirteenth: 'bone', seamstress: 'nail', tallyman: 'ink', bellwright: 'bell', bellringer: 'bell', candlemass: 'wax', motherwax: 'wax', mourner: 'wax', cardinal: 'blood', charnelKing: 'bone', ossuarch: 'bone', thrice: 'bone', abbot: 'bone', gleaner: 'bone', barrowDead: 'bone', ladyOfNails: 'nail', effigy: 'stone', inquisitor: 'nail', jailer: 'chain', tideBishop: 'tide', organist: 'tide', cantor: 'tide', siltWretch: 'tide', naveEel: 'tide', wisp: 'frost', seraph: 'ember', ashWidow: 'ember', cinderMoth: 'ember', lostSaint: 'ember', husk: 'ember', titan: 'ember', doorkeeper: 'stone', golem: 'stone', colossus: 'stone', gravedigger: 'stone', leviathan: 'stone', knight: 'stone', hollowSaint: 'seam', lantern: 'seam', bishop: 'seam', abbess: 'thorn', gibbeted: 'chain', eelkeeper: 'tide', dredger: 'chain', fieldhand: 'ember', saltbride: 'salt', bookbinder: 'nail', skater: 'frost', bargekeeper: 'tide', unnamed: 'wax', lastsweep: 'ember', mourn_moor: 'ember', mourn_fen: 'tide', mourn_ash: 'ember', mourn_salt: 'frost', mourn_isle: 'ember' };
+const HZ_BY = { vacancy: 'seam', borrowed: 'nail', remainder: 'seam', guest: 'stone', leftlit: 'ember', weight: 'stone', wdoor: 'seam', wholeweight: 'stone', housekeeper: 'bone', saintabove: 'seam', pruner: 'nail', firstTree: 'root', tiedOne: 'root', picker: 'nail', windfall: 'venom', beekeeper: 'venom', thirteenth: 'bone', seamstress: 'nail', tallyman: 'ink', bellwright: 'bell', bellringer: 'bell', candlemass: 'wax', motherwax: 'wax', mourner: 'wax', cardinal: 'blood', charnelKing: 'bone', ossuarch: 'bone', thrice: 'bone', abbot: 'bone', gleaner: 'bone', barrowDead: 'bone', ladyOfNails: 'nail', effigy: 'stone', inquisitor: 'nail', jailer: 'chain', tideBishop: 'tide', organist: 'tide', cantor: 'tide', siltWretch: 'tide', naveEel: 'tide', wisp: 'frost', seraph: 'ember', ashWidow: 'ember', cinderMoth: 'ember', lostSaint: 'ember', husk: 'ember', titan: 'ember', doorkeeper: 'stone', golem: 'stone', colossus: 'stone', gravedigger: 'stone', leviathan: 'stone', knight: 'stone', hollowSaint: 'seam', lantern: 'seam', bishop: 'seam', abbess: 'thorn', gibbeted: 'chain', eelkeeper: 'tide', dredger: 'chain', fieldhand: 'ember', saltbride: 'salt', bookbinder: 'nail', skater: 'frost', bargekeeper: 'tide', unnamed: 'wax', lastsweep: 'ember', mourn_moor: 'ember', mourn_fen: 'tide', mourn_ash: 'ember', mourn_salt: 'frost', mourn_isle: 'ember' };
 const HZ_RAMP = { root: 'dust', salt: 'bone', ink: 'violet', stone: 'dust', bell: 'gold', bone: 'bone', nail: 'iron', wax: 'bone', frost: 'frost', tide: 'water', seam: 'violet', thorn: 'life', venom: 'life', ember: 'fire', chain: 'iron', blood: 'blood' }, HZ_POOL = { fire: 'ember', poison: 'venom', frost: 'frost', blood: 'blood' };
 function hzMat(h) {
   if (h.mat) return h.mat; const s = h.style, by = h.src && HZ_BY[h.src.type];
@@ -15977,7 +16103,7 @@ const deepGuardK = (id) => 1 - (1 - (SETK.deepGuard[id] || 1)) * Math.max(0, (cu
 // Deep down every Warden's blow is at the limit one blow may take (WARDEN_BLOW), whatever is worn, so what these sets take off goes off that limit too.
 const deepCap = () => { let k = 1; for (const id in SETK.deepGuard) if (sb(id, 6)) k = Math.min(k, deepGuardK(id)); return k; };
 // Round 253: what six pieces add the deeper it goes (SETK.deep6 by Stratum, late6 by Station from XII to XX; the larger).
-const deepSetK = (id) => { const D = curDiff(); return Math.max(1 + ((SETK.deep6[id] || 1) - 1) * ((D.strat || 1) - 1) / 4, 1 + ((SETK.late6[id] || 1) - 1) * Math.max(0, Math.min(1, (D.n - 12) / 8))); };
+const deepSetK = (id) => { const D = curDiff(); return Math.max(1 + ((SETK.deep6[id] || 1) - 1) * Math.min(4, (D.strat || 1) - 1) / 4, 1 + ((SETK.late6[id] || 1) - 1) * Math.max(0, Math.min(1, (D.n - 12) / 8))); };
 const BARE = { saint: [1, 3.1], anchoress: [1.15, 2.5], sling: [1.1, 1.8] }; // round 260: measured on ten maps at XII all five are level (2.9 to 4.2 kills a second); four maps are luck
 // Round 258: the Vesper and the Bloodsmith hit hard enough without a set, but stand closest to everything: they take less instead.
 const BARE_GUARD = { mendicant: 0.78, smith: 0.82, saint: 0.84, anchoress: 0.84 /* round 261 */ }, isBare = () => { if (G.bare === undefined) G.bare = !wornSets().some((id) => sb(id, 4) && !(VSETS[id].starter && !isSling())); return G.bare; };
@@ -16062,7 +16188,7 @@ function killEnemy(e, dirx, diry, executed = false) {
   // Round 124: the Feasting Cord (an elite or Warden heals and refills dashes); the Echoing Hands (a shard kill sends another shard bolt).
   if ((e.tier === 'elite' || e.boss) && G.powers.has('eliteFeast') && player.hp > 0) { player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.15); player.charges = G.charges; vemit(player.x, player.y - 20, { n: LOWFX ? 4 : 12, ramp: 'life', sp: 60, up: 50, life: 0.5, glow: 5, size: 2 }); sfx('heal', { vol: 0.6 }); }
   if (isAnch() && G.powers.has('shardEcho') && HIT_BOLT && HIT_BOLT.shard && !HIT_BOLT.splint) { const o = nearestFoes(e.x, e.y, 2, 220).find((q) => q !== e); if (o) spawnBolt(e.x, e.y - (e.hy || 10), Math.atan2(o.y - e.y, o.x - e.x), false, { z: e.hy || 10, shard: true, splint: true, dmgK: shardDmgK(shardCount()), hit: new Set([e]) }); }
-  if (e.def.rival) safe('rival', () => rivalBeaten(e), () => {}); addToll(e); petKill(e); picKill(e); if (game.ally) allyKill(e); enchKill(e); graftKill(e); if (!e.minion && !e.def.past) codexSee('m', e.type);
+  if (e.def.rival) safe('rival', () => rivalBeaten(e), () => {}); addToll(e); if (game.run && game.run.above && !e.minion && !e.boss) aboveKill(e); petKill(e); picKill(e); if (game.ally) allyKill(e); enchKill(e); graftKill(e); if (!e.minion && !e.def.past) codexSee('m', e.type);
   // The Last Confessor (6): a bound foe bursts as it dies.
   if (pas('burst') && Math.random() < 0.1) skillFx.push({ kind: 'nova', ramp: 'holy', x: e.x, y: e.y, t: 0, max: 0.25, r: 48 * WS, dmg: 18, hits: new Set([e]) });
   if (e.bound > 0 && sb('confessor', 4)) { for (const o of nearestFoes(e.x, e.y, 6, 44)) if (o !== e && !o.dead) later(0.05, () => hurtEnemy(o, T.chain.dmg * 2, false, 0, 0, 40, { status: true, color: PAL.iron0 })); rings.push({ x: e.x, y: e.y, t: 0, max: 0.3, r: 40, color: '178,188,203', flat: true }); }
@@ -16253,11 +16379,11 @@ function crumbleMess(e, kind, dirx, diry) {
 }
 // Round 181: a Warden settling leaves a mess that fits it (WARDEN_MAT): a wide pool and spray, a field of dust and
 // bones, or scorch.
-const WARDEN_MAT = { pruner: 'blood', firstTree: 'blood', tallyman: 'gold', hollowSaint: 'ecto', mirror: 'blood', bellwright: 'rust', ladyOfNails: 'iron', doorkeeper: 'dust', candlemass: 'wax', cardinal: 'gold', charnelKing: 'dust', tideBishop: 'blood', organist: 'blood', ossuarch: 'dust', ashWidow: 'ash' };
+const WARDEN_MAT = { wholeweight: 'dust', housekeeper: 'ecto', saintabove: 'blood', pruner: 'blood', firstTree: 'blood', tallyman: 'gold', hollowSaint: 'ecto', mirror: 'blood', bellwright: 'rust', ladyOfNails: 'iron', doorkeeper: 'dust', candlemass: 'wax', cardinal: 'gold', charnelKing: 'dust', tideBishop: 'blood', organist: 'blood', ossuarch: 'dust', ashWidow: 'ash' };
 // Round 182: a Warden bleeds while it fights: a few drops on hits (at most every 0.3 s), a splat under it for each
 // tenth of its health lost, and a burst at each phase. Its stuff is WARDEN_MAT's (blood, dust, ash).
 // Round 221: at each phase something is broken off a Warden: it staggers, and pieces of bone or iron fly and stay on the floor.
-const TORN = { pruner: 'iron', firstTree: 'bone', bellwright: 'iron', ladyOfNails: 'iron', organist: 'iron', doorkeeper: 'iron', tallyman: 'iron', charnelKing: 'bone', ossuarch: 'bone' };
+const TORN = { wholeweight: 'iron', housekeeper: 'bone', saintabove: 'iron', pruner: 'iron', firstTree: 'bone', bellwright: 'iron', ladyOfNails: 'iron', organist: 'iron', doorkeeper: 'iron', tallyman: 'iron', charnelKing: 'bone', ossuarch: 'bone' };
 function wardenTorn(e) {
   e.hitT = HIT_T;
   if (TORN[e.type]) goreGibs({ e, dirx: 0, diry: 0.3, mat: TORN[e.type] === 'bone' ? 'dust' : 'iron' }, TORN[e.type], 4 + 3 * e.phase, { z: e.hy * 1.6, sp: 1.3, up: 1.2 });
@@ -17379,7 +17505,7 @@ function gearStats() {
   if (pas('pace')) g.speed += 12; if (pas('devout')) g.cdr += 15; if (pas('coin')) g.gold += 25;
   if (pet('hart')) g.xcharges += ruleV('hart'); // round 229
   g.dmgMul = (1 + g.dmg / 100) * g.power * g.moreK; g.armorK = 1 - Math.min(60, g.armor) / 100; g.cdrK = 1 - Math.min(50, g.cdr) / 100; g.dashK = 1 - Math.min(50, g.dash) / 100;
-  g.charges = T.dash.charges + (g.powers.has('pilgrim') ? 1 : 0) + (has('habit', 4) ? 1 : 0) + (has('shroud', 4) ? 1 : 0) + (has('stride', 2) ? 1 : 0) + g.xcharges;
+  g.charges = T.dash.charges + (g.powers.has('pilgrim') ? 1 : 0) + (has('habit', 4) ? 1 : 0) + (has('shroud', 4) ? 1 : 0) + (has('stride', 2) ? 1 : 0) + g.xcharges; if (subOn('dash')) g.charges = 1;
   if (gf('spine')) g.dashK *= 1.4; if ((g.wsets.road || 0) >= 2) g.dashK *= 0.75;
   if (g.powers.has('pilgrim')) g.dashK *= 0.75;
   return g;
@@ -17398,7 +17524,7 @@ function applyGear(fill = false) {
   if (!player) return;
   const share = player.maxHp ? player.hp / player.maxHp : 1;
   // Round 127: the Vesper has 15% more health (MELEE.hpK) and takes 25% less damage (MELEE.guard); round 232: so does the Bloodsmith.
-  player.maxHp = Math.round((G.hpSum + (G.hp - G.hpRoll) * Math.pow(G.power, 0.85)) * (1 + (G.hpPct || 0) / 100) * (isMelee() ? MELEE.hpK : isSmith() ? SMITH.hpK : isSling() ? SLING.hpK : 1) * (gf('heart') ? 0.8 : 1) * (game.scene === 'wound' && game.run && game.run.bled ? 1 - game.run.bled : 1) * (rareGot('worn') ? 1 - WORN.hp / 100 : 1)); player.hp = fill ? player.maxHp : Math.max(1, Math.round(player.maxHp * share));
+  player.maxHp = Math.round((G.hpSum + (G.hp - G.hpRoll) * Math.pow(G.power, 0.85)) * (1 + (G.hpPct || 0) / 100) * (isMelee() ? MELEE.hpK : isSmith() ? SMITH.hpK : isSling() ? SLING.hpK : 1) * (gf('heart') ? 0.8 : 1) * (subOn('half') ? 0.5 : 1) * (game.scene === 'wound' && game.run && game.run.bled ? 1 - game.run.bled : 1) * (rareGot('worn') ? 1 - WORN.hp / 100 : 1)); player.hp = fill ? player.maxHp : Math.max(1, Math.round(player.maxHp * share));
   player.charges = fill ? G.charges : Math.min(player.charges, G.charges);
 }
 function bagAdd(it, gift = false) { // round 207: a gift (a quest's or a bounty's pay) always goes in, first in the bag, even over its size, and is never lost in a fall
@@ -17454,7 +17580,7 @@ function dropLoot(x, y, { gold = 0, item = 0, itemBoost = 0, globe = 0, warden =
   if (regionRun() && !warden) { item *= game.run.hard ? REGION_LOOT.hard : REGION_LOOT.k; gold = Math.round(gold * (game.run.hard ? REGION_LOOT.hard : REGION_LOOT.k)); } // round 177: regions pay more a kill (their foes are spread out)
   const pop = (o) => drops.push({ x, y, z: 6, vx: rand(-60, 60), vy: rand(-40, 40), vz: rand(60, 120), t: 0, ...o });
   for (let k = 0; k < gold; k++) { const full = rand(COIN[0], COIN[1]) * df.gold * (appleOn('gilt') ? 2 : 1) * (game.buff && game.buff.kind === 'plenty' ? 2 : 1), amt = Math.max(1, Math.round(full * autoK())); if (autoRun()) game.run.autoGold = (game.run.autoGold || 0) + Math.max(0, full - amt); pop({ kind: 'gold', amount: amt }); }
-  if (pas('gravesense')) globe *= 1.5; globe *= pvK('orbdrop'); item *= pvK('gear'); if (weekRule('dry')) globe = 0;
+  if (pas('gravesense')) globe *= 1.5; globe *= pvK('orbdrop'); item *= pvK('gear'); if (weekRule('dry') || subOn('orbs')) globe = 0;
   for (let k = 0; k < Math.floor(globe) + (rng() < globe % 1 ? 1 : 0); k++) pop({ kind: 'globe' });
   for (let k = 0; k < Math.floor(item) + (rng() < item % 1 ? 1 : 0); k++) { const it = rollItem(itemBoost); pop({ kind: 'item', item: it }); if (it.ri < 3 && !it.set && it.ri === 2) sfxAt('drop_rare', x, y, { gap: 0.3 }); }
 }
@@ -17467,15 +17593,15 @@ function bigLanding(d, air = false) {
   if (!leg) return; addPfx({ kind: 'quake', x, y, r: 84, max: 0.6, ramp: 'gold', ground: true }); pfxCrack(x, y, 4, 'gold'); game.shake = Math.max(game.shake, 3.5); game.flash = Math.max(game.flash, 0.1); if (!game.hitstop && player.hp > 0) game.slowmo = Math.max(game.slowmo || 0, 0.22); buzz(20);
 }
 // Round 250: what a run found, for the card at its end: how many of a kind and the best of them.
-const FOUND = [['set', 'SET PIECES'], ['gem', 'GEMS'], ['rubric', 'RUBRICS'], ['pane', 'GLASS'], ['graft', 'GRAFTS'], ['rtear', 'TEARS'], ['testament', 'TESTAMENTS'], ['ingr', 'INGREDIENTS'], ['bark', 'BARK'], ['indul', 'INDULGENCES'], ['chrism', 'CHRISM'], ['card', 'OMEN CARDS'], ['vkey', 'KEYS'], ['ember', 'EMBERS']];
-const FOUND_ONE = { set: 'SET PIECE', gem: 'GEM', rubric: 'RUBRIC', graft: 'GRAFT', rtear: 'TEAR', testament: 'TESTAMENT', ingr: 'INGREDIENT', indul: 'INDULGENCE', card: 'OMEN CARD', vkey: 'KEY', ember: 'EMBER' };
+const FOUND = [['threads', 'RED THREADS'], ['set', 'SET PIECES'], ['gem', 'GEMS'], ['rubric', 'RUBRICS'], ['pane', 'GLASS'], ['graft', 'GRAFTS'], ['rtear', 'TEARS'], ['testament', 'TESTAMENTS'], ['ingr', 'INGREDIENTS'], ['bark', 'BARK'], ['indul', 'INDULGENCES'], ['chrism', 'CHRISM'], ['card', 'OMEN CARDS'], ['vkey', 'KEYS'], ['ember', 'EMBERS']];
+const FOUND_ONE = { threads: 'RED THREAD', set: 'SET PIECE', gem: 'GEM', rubric: 'RUBRIC', graft: 'GRAFT', rtear: 'TEAR', testament: 'TESTAMENT', ingr: 'INGREDIENT', indul: 'INDULGENCE', card: 'OMEN CARD', vkey: 'KEY', ember: 'EMBER' };
 const foundWorth = { gem: (v) => gemWorth(v) + v.r * 1e4, pane: (v) => v.r + (v.m ? 9 : 0), rubric: (v) => v.t, graft: (v) => v[1], chrism: (v) => v, ingr: (v) => (ENCHANTS[Math.floor(v / 3)].rare ? 1 : 0), set: (v) => v.il || 0 };
 function foundNote(k, v = null, n = 1) { const R = game.run; if (!R || !FOUND.some((q) => q[0] === k)) return; const F = (R.found ||= {}), o = (F[k] ||= { n: 0, v }); o.n += n; if (v != null && foundWorth[k] && (o.v == null || foundWorth[k](v) > foundWorth[k](o.v))) o.v = v; }
 const FOUND_OF = { gem: (d) => d.gem, pane: (d) => d.pane, rubric: (d) => d.rub, graft: (d) => [d.id, d.g], chrism: (d) => d.tier, ingr: (d) => d.i, card: (d) => d.id, item: (d) => d.item };
 const foundDrop = (d) => { if (d.kind === 'item') { if (d.item.set || d.item.wset) foundNote('set', d.item); } else foundNote(d.kind, FOUND_OF[d.kind] ? FOUND_OF[d.kind](d) : null); };
 function foundPic(k, v, x, y) { // centred on x, y
   if (k === 'set') itemIcon(v, x, y); else if (k === 'gem') gemPic(v, x, y); else if (k === 'rubric') rubIcon(v.k, v.t, x, y); else if (k === 'pane') { const g = winShard(v, winSnug(v, 24)); ctx.drawImage(g, Math.round(x - g.width / 2), Math.round(y - g.height / 2)); } else if (k === 'graft') spr('graft', 'drop', v[1] * 2, x, y + 9);
-  else if (k === 'testament') testIcon(x, y); else if (k === 'bark') spr('orchfolk', 'barkrite', 0, x, y + 11); else if (k === 'card') spr('omens', 'drop', ['road', 'dead', 'gift', 'hidden'].indexOf((CARD_BY[v] || {}).suit || 'road'), x, y + 8); else if (k === 'indul') sprC('pets', 'indul', 0, x, y); else if (k === 'ember') sprC('loot', 'emberstone', 0, x, y); else sprC('loot', { rtear: 'rtear', ingr: 'ingr', chrism: 'chrism', vkey: 'vkey' }[k], k === 'ingr' || k === 'chrism' ? v || 0 : 0, x, y);
+  else if (k === 'testament') testIcon(x, y); else if (k === 'bark') spr('orchfolk', 'barkrite', 0, x, y + 11); else if (k === 'card') spr('omens', 'drop', ['road', 'dead', 'gift', 'hidden'].indexOf((CARD_BY[v] || {}).suit || 'road'), x, y + 8); else if (k === 'indul') sprC('pets', 'indul', 0, x, y); else if (k === 'ember') sprC('loot', 'emberstone', 0, x, y); else sprC('loot', { threads: 'redthread', rtear: 'rtear', ingr: 'ingr', chrism: 'chrism', vkey: 'vkey' }[k], k === 'ingr' || k === 'chrism' ? v || 0 : 0, x, y);
 }
 const foundRgb = (k, v) => (k === 'gem' ? GEM_STONES[v.c].rgb : k === 'pane' ? WIN_COL[v.c].rgb : k === 'rubric' ? hexRgb(RUB_KINDS[v.k].col) : k === 'set' ? SET_RGB[v.set === true ? 'habit' : v.set || v.wset] || '103,184,170' : k === 'ingr' ? ENCHANTS[Math.floor(v / 3)].rgb : k === 'chrism' ? RARITY[v].rgb : k === 'rtear' ? AFF_TIER.ult.rgb : k === 'vkey' ? VKEY_RGB : k === 'ember' ? '255,150,70' : '150,160,190');
 // The card at the end of a run, one for every mode. `o`: top, title, acc 'r,g,b', wait (seconds before it shows), sub [text, colour], stats [[name, value]],
@@ -19715,7 +19841,7 @@ const denPic = (M) => (x, y) => { if (M.here) petPose(M.id, game.time + M.ph, x,
 function denNest(M, p) { M.kind = 'nest'; Object.assign(M, { x: p.x, y: p.y, room: p.room0 || roomOf(p.x, p.y), p, here: true, face: 1, look: 'calm', lt: 1, ph: M.ph || 0, seen: 0, st: 'nest' }); const draw = denPic(M), n = M.tries || 0; p.over = () => { if ((M.tries || 0) === n) draw(p.x, p.y); spr('den', 'nestf', 0, p.x, p.y); }; }
 const NEST = { kind: 'den', sheet: 'den', anim: 'nest', frame: 0, solid: false };
 function denBuild(seed, S) {
-  const R0 = game.run, was = S && S.den, force = game.nextPet; game.nextPet = null; room.den = null; if (!SPR.den || tut.on || R0.story != null || R0.vigil || R0.under || R0.yard || R0.hall || R0.cell) return;
+  const R0 = game.run, was = S && S.den, force = game.nextPet; game.nextPet = null; room.den = null; if (!SPR.den || tut.on || R0.story != null || R0.vigil || R0.under || R0.above || R0.yard || R0.hall || R0.cell) return;
   if (room.region) return denTrail(seed, force); if (!force && !was && (R0.week || omenOn('empty') || R0.diff + 1 < PET_FIND.from || !petLuck(seed))) return; if (was && was.st === 'done') { R0.den = was; return; }
   const id = was ? was.id : petRoll(seed, 1); if (!id) return; const kind = was ? was.kind : ['cage', 'nest'].includes(force) ? force : whash(seed, 5, 229) < 0.5 ? 'cage' : 'nest', tries = was ? was.tries || 0 : 0, M = { id, kind, tries, foes: [], t: 0, ph: whash(seed, 6, 229) * 6, met: false, face: 1 };
   if (kind === 'nest') { const p = quietSpot(seed, 229 + tries, S, (x, y) => ({ ...NEST, x, y, tiles: [] })); if (!p) return; denNest(M, p); }
@@ -21841,7 +21967,7 @@ function updateAbilities(dt) {
   const votive6 = () => { if (isAnch() && sb('reliquary', 6)) { p.votives = (p.votives || []).filter((t) => t > game.time); for (let k = 0; k < 2 && p.votives.length < 12; k++) p.votives.push(game.time + 6); } }; // the Shattered Reliquary at 6
   if (input.m1) { input.m1 = false; if (p.m1cd <= 0 && vowTry('rites')) ; else if (p.m1cd <= 0) { riteCast(riteOf('m1').id, () => castM1(aim && aim.k === 'm1' ? aim : null)); if (p.quietCast) p.quietCast = false; else if (p.m1cd > 0) { graftCast(); bumpRite(riteOf('m1').id); riteFlare(riteOf('m1').id); riteSign(riteOf('m1').id); votive6(); rubricCast(riteOf('m1').id, 'm1'); } else noFoe(); tut.flags.m1 = true; lucky('m1cd'); } }
   if (input.m2) { input.m2 = false; if (p.m2cd <= 0 && vowTry('rites')) ; else if (p.m2cd <= 0) { riteCast(riteOf('m2').id, () => castM2(aim && aim.k === 'm2' ? aim : null)); if (p.m2cd > 0) { graftCast(); bumpRite(riteOf('m2').id); riteFlare(riteOf('m2').id); riteSign(riteOf('m2').id); votive6(); rubricCast(riteOf('m2').id, 'm2'); } else noFoe(); if (p.m2cd > 0) tut.flags.m2 = true; lucky('m2cd'); } }
-  if (input.pen) { input.pen = false; if (p.penance >= T.penance.charge && p.rainT <= 0 && vowTry('hush')) ; else if (p.penance >= T.penance.charge && p.rainT <= 0) { riteCast(riteOf('pen').id, () => castPenance(aim && aim.k === 'pen' ? aim : null)); rubricCast(riteOf('pen').id, 'pen'); tut.flags.pen = true; questBump('pen'); if (tal('choir')) { p.m1cd = 0; p.m2cd = 0; } } else if (p.rainT <= 0) noFoe(`${titleWords(riteOf('pen').name, true)} is not charged yet. Kills charge it.`); } // round 100
+  if (input.pen) { input.pen = false; if (p.penance >= T.penance.charge && p.rainT <= 0 && (vowTry('hush') || subDeny('pen'))) ; else if (p.penance >= T.penance.charge && p.rainT <= 0) { riteCast(riteOf('pen').id, () => castPenance(aim && aim.k === 'pen' ? aim : null)); rubricCast(riteOf('pen').id, 'pen'); tut.flags.pen = true; questBump('pen'); if (tal('choir')) { p.m1cd = 0; p.m2cd = 0; } } else if (p.rainT <= 0) noFoe(`${titleWords(riteOf('pen').name, true)} is not charged yet. Kills charge it.`); } // round 100
   enchAuras(dt); updateRelics(dt); ownTick(dt); graftTick(dt); if (game.scene === 'wound') { gemTick(dt); winTick(dt); picTick(dt); }
   updateThurible(dt);
 
@@ -22136,7 +22262,7 @@ function update(realDt) {
   soundTick(realDt);
   const mus = game.state === 'dead' ? 'dead' : ['title', 'chars', 'create', 'fetch'].includes(game.state) ? 'title' : game.scene === 'house' ? 'house' : game.scene === 'wound' && (game.warden || (room && room.hall && room.hall.id === 'muster' && room.hall.st === 'fight')) ? 'warden' : game.scene === 'wound' && room && REGION_MUSIC[room.region] ? `region_${room.region}` : game.scene;
   if (mus !== game.music || (mus === 'wound' && game.musicK !== stratum())) { const was = game.music; game.music = mus; game.musicK = stratum(); // round 265: from one Stratum straight into another, too
-    AUDIO.set(mus.startsWith('region_') ? REGION_MUSIC[mus.slice(7)] : mus === 'house' ? ['amb_wind'] : mus === 'town' || mus === 'title' ? ['music_town', 'amb_choir', 'amb_town', seasonNow().S.id === 'candles' ? 'amb_crickets' : 'amb_wind'] : mus === 'warden' ? [curDiff().vigil ? 'music_warden' : ['music_warden', 'music_warden', 'music_warden_nave', 'music_warden_ossuary', 'music_warden_hollow', 'music_warden_orchard'][stratum()]] : mus === 'wound' ? [curDiff().vigil ? 'music_dungeon' : ['music_undercroft', 'music_undercroft', 'music_nave', 'music_ossuary', 'music_hollow', 'music_orchard'][stratum()], ...(stratum() === 5 ? ['amb_wind'] : [])] : [], MUSIC_TURN(was, mus)); }
+    AUDIO.set(mus.startsWith('region_') ? REGION_MUSIC[mus.slice(7)] : mus === 'house' ? ['amb_wind'] : mus === 'town' || mus === 'title' ? ['music_town', 'amb_choir', 'amb_town', seasonNow().S.id === 'candles' ? 'amb_crickets' : 'amb_wind'] : mus === 'warden' ? [curDiff().vigil ? 'music_warden' : ['music_warden', 'music_warden', 'music_warden_nave', 'music_warden_ossuary', 'music_warden_hollow', 'music_warden_orchard', 'music_warden_above'][stratum()]] : mus === 'wound' ? [curDiff().vigil ? 'music_dungeon' : ['music_undercroft', 'music_undercroft', 'music_nave', 'music_ossuary', 'music_hollow', 'music_orchard', 'music_above'][stratum()], ...(stratum() >= 5 ? ['amb_wind'] : [])] : [], MUSIC_TURN(was, mus)); }
   // The altar's and the forge's fires crackle as the Saint walks by.
   // Near the cathedral doors the chant is sung: the choir rises as the organ falls away.
   if (game.scene === 'town' && room && player && game.state !== 'title') { const D = room.interact && room.interact.find((q) => q.door); if (D) { const sung = game.state === 'dialog' && game.dialog && game.dialog.who && game.dialog.who[0] === 'narr' || game.home0 && game.real - game.home0 < 60, k = sung ? 1 : Math.max(0, Math.min(1, 1 - (Math.hypot(D.x - player.x, D.y - player.y) - 60) / 480)); AUDIO.level('amb_choir', k); AUDIO.level('music_town', 1 - k * 0.75); } }
@@ -22209,7 +22335,7 @@ function update(realDt) {
     { const nb = bolts.length; safe('crossbow', () => updateCrossbow(dt)); // round 139: bolts and shards the weapon fires during the Hundredfold or the Hundred Splinters count as that Reckoning (Rubrics, the Calling, the kill tally)
       if (player.rainT > 0 && player.penKind === 'volley') for (let j = nb; j < bolts.length; j++) if (!bolts[j].rite && !(player.penRite === 'volley' && bolts[j].own)) bolts[j].rite = player.penRite; }
     safe('skills', () => updateSkills(dt)); HIT_RITE = null;
-    if (game.run.pending > 0 && !vowOn('bare') && game.state === 'play' && game.real >= (game.stigAt || 0) && !falls.some((f) => (f.wd && f.t < SPR[f.e.def.sheet].anims[f.e.def.die].length * WDIE.step + 0.4) || (f.cr && f.t < CRUMBLE_T[f.cr.kind]))) openStigmata(); // round 158: not over a Warden's death; round 166: nor an elite's
+    if (game.run.pending > 0 && !vowOn('bare') && !subOn('wounds') && game.state === 'play' && game.real >= (game.stigAt || 0) && !falls.some((f) => (f.wd && f.t < SPR[f.e.def.sheet].anims[f.e.def.die].length * WDIE.step + 0.4) || (f.cr && f.t < CRUMBLE_T[f.cr.kind]))) openStigmata(); // round 158: not over a Warden's death; round 166: nor an elite's
     safe('floor', () => updateFloor(dt)); safe('enter', () => updateEnter(dt)); safe('arrivals', () => updateArrivals(dt)); if (room.after && room.after.length) safe('after', () => updateAfter(dt)); // rounds 195, 196
     // A monster whose update throws is removed rather than freezing the game.
     // Sleepers wake when the Saint comes near or when they are hurt; a
@@ -23043,6 +23169,9 @@ const dieStep = (e) => DIE_STEP * (e.tier === 'elite' ? 1.6 : 1);
 const WDIE = { step: 0.15, hold: 1.6 }; // round 161: the remains stay on the floor until the level is left
 const wardenDies = (e) => e.def.warden && !e.def.past && SPR[e.def.sheet].anims[e.def.die] && SPR[e.def.sheet].anims[e.def.die].length > 3;
 const WDIE_FX = {
+  wholeweight: (f, i, e) => { if (i === 0) sfx('creak_above', { rate: 0.6, vol: 1.8, gap: 0 }); if (i === 4 || i === 8) { sfxAt('bell_great', e.x, e.y, { rate: i === 4 ? 0.6 : 0.45, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake || 0, 7); pfxCrack(e.x + rand(-20, 20), e.y, 7, 'dust'); } if (i === 11) { sfx('footfall', { rate: 0.55, vol: 1.8, gap: 0 }); game.shake = Math.max(game.shake || 0, 10); } if (!LOWFX && i < 14) vemit(e.x + rand(-30, 30), e.y - 130 + i * 7, { n: 6, ramp: i % 3 ? 'dust' : 'fire', sp: 26, up: 10, life: 1.1, grav: 180, spread: 16, glow: i % 3 ? 0 : 4 }); },
+  housekeeper: (f, i, e) => { if (i === 0) sfx('rustle', { rate: 0.5, vol: 2, gap: 0 }); if (i === 5) sfxAt('clatter', e.x, e.y, { rate: 1.2, vol: 1.6, gap: 0 }); if (i === 10) sfx('lid_shut', { rate: 0.9, vol: 1.3, gap: 0 }); if (!LOWFX && i < 13) vemit(e.x + rand(-34, 34), e.y - 96 + i * 6, { n: 4, ramp: 'bone', sp: 18, up: 14, life: 1.3, grav: 24, spread: 14, glow: 0 }); },
+  saintabove: (f, i, e) => { if (i === 1 || i === 4 || i === 7) { sfx('three_knock', { rate: 0.95 - i * 0.03, vol: 1.6, gap: 0 }); game.shake = Math.max(game.shake || 0, 5); } if (i === 10) sfx('lid_shut', { rate: 0.6, vol: 1.7, gap: 0 }); if (!LOWFX && i < 14) vemit(e.x + rand(-16, 16), e.y - 100 + i * 5, { n: 5, ramp: i % 2 ? 'frost' : 'violet', sp: 16, up: 50, life: 1.2, grav: -26, spread: 10, glow: 5 }); }, // round 273
   pruner: (f, i, e) => { if (i === 0) sfx('shing', { rate: 0.5, vol: 1.3, gap: 0 }); if (i === 3) { sfxAt('break_glass', e.x, e.y, { vol: 1.3, rate: 0.7, gap: 0 }); pfxHit(e.x, e.y - 80, true, 'iron'); game.shake = Math.max(game.shake || 0, 4); } if (i === 7) sfxAt('break_wood', e.x, e.y, { vol: 1.1, rate: 0.7, gap: 0 }); if (!LOWFX && i < 12) vemit(e.x + rand(-16, 16), e.y - 84 + i * 5, { n: 3, ramp: 'blood', sp: 22, up: 10, life: 1.2, grav: 30, spread: 10, glow: 0 }); },
   firstTree: (f, i, e) => { if (i === 0) sfx('burn', { vol: 0.9, rate: 0.6 }); if (i === 5) sfxAt('break_wood', e.x, e.y, { vol: 1.4, rate: 0.5, gap: 0 }); if (!LOWFX && i < 15) { vemit(e.x + rand(-22, 22), e.y - Math.max(6, 110 - i * 8), { n: 5, ramp: 'fire', sp: 18, up: 60, life: 0.9, grav: -30, size: 2, glow: 4 }); vemit(e.x + rand(-50, 50), e.y - 130 + rand(-16, 16), { n: 3, ramp: 'blood', sp: 14, up: 4, life: 1.6, grav: 34, spread: 12, glow: 0 }); } }, // round 236
   tallyman: (f, i, e) => { if (i === 0) sfx('voice_lo', { rate: 0.7, vol: 3, gap: 0 }); if (i % 3 === 0 && i < 15) { sfx('scrape', { rate: 1.5 - i * 0.05, vol: 1.6, gap: 0 }); if (!LOWFX) vemit(e.x + [-34, 30, -24, 34, 0][i / 3], e.y - 74 + i * 4, { n: 8, ramp: i === 6 ? 'water' : 'gold', sp: 20, up: 40, life: 1, grav: -10 }); } if (i === 7) sfx('clatter', { rate: 1.3, vol: 1.8, gap: 0 }); }, // round 200: his five lights go out one by one, and the coins run out of the coat
@@ -23059,7 +23188,7 @@ const WDIE_FX = {
   cardinal: (f, i, e) => { if (i === 2) sfx('shrine', { vol: 0.6, rate: 0.8 }); if (!LOWFX && i > 2 && i < 13) vemit(e.x, e.y - 40 + i * 2, { n: 4, ramp: 'holy', sp: 8, up: 50, life: 1.1, grav: -20, size: 2, glow: 3 }); },
 };
 // Round 165: the moment a Warden's remains come to rest: a small shake, a ring along the floor in its colour and a low puff of dust.
-const WDIE_SETTLE = { pruner: 'iron', firstTree: 'fire', tallyman: 'gold', hollowSaint: 'violet', doorkeeper: 'gold', candlemass: 'fire', tideBishop: 'water', charnelKing: 'fire', ladyOfNails: 'iron', bellwright: 'gold', organist: 'water', ossuarch: 'bone', ashWidow: 'bone', cardinal: 'holy' };
+const WDIE_SETTLE = { wholeweight: 'fire', housekeeper: 'bone', saintabove: 'violet', pruner: 'iron', firstTree: 'fire', tallyman: 'gold', hollowSaint: 'violet', doorkeeper: 'gold', candlemass: 'fire', tideBishop: 'water', charnelKing: 'fire', ladyOfNails: 'iron', bellwright: 'gold', organist: 'water', ossuarch: 'bone', ashWidow: 'bone', cardinal: 'holy' };
 function wardenSettle(e) {
   try { wardenMess(e); } catch (err) { logError('wardenMess', err); } // round 181
   const ramp = WDIE_SETTLE[e.type] || 'bone', w = Math.max(24, (e.r || 14) * 1.6);
@@ -23071,7 +23200,7 @@ function wardenSettle(e) {
 // cells move by the body's kind: bones collapse into a heap, flesh melts into a pool, spirits rise as motes,
 // vermin burst apart, clerics burn upward from the feet, armour shatters into blocks. The remains rest, then fade.
 const CRUMBLE_FAM = { bone: 'heap', flesh: 'melt', spirit: 'fade', vermin: 'burst', cleric: 'burn' };
-const CRUMBLE_BY = { tiedOne: 'burn', beekeeper: 'burst', mirror: 'shatter', thirteenth: 'melt', seamstress: 'fade', skater: 'shatter', bargekeeper: 'melt', unnamed: 'burn', lastsweep: 'fade', lostSaint: 'burn', knight: 'shatter', golem: 'shatter', titan: 'shatter', inquisitor: 'shatter', effigy: 'burn', motherwax: 'melt', lantern: 'burn' };
+const CRUMBLE_BY = { leftlit: 'shatter', weight: 'heap', wdoor: 'shatter', tiedOne: 'burn', beekeeper: 'burst', mirror: 'shatter', thirteenth: 'melt', seamstress: 'fade', skater: 'shatter', bargekeeper: 'melt', unnamed: 'burn', lastsweep: 'fade', lostSaint: 'burn', knight: 'shatter', golem: 'shatter', titan: 'shatter', inquisitor: 'shatter', effigy: 'burn', motherwax: 'melt', lantern: 'burn' };
 const CRUMBLE_T = { heap: 1.5, melt: 1.5, fade: 1.8, burst: 1.5, shatter: 1.7, burn: 2.3 }, CRUMBLE_REST = 5, CRUMBLE_FADE = 1.5;
 const crumbleKind = (e) => CRUMBLE_BY[e.type] || CRUMBLE_FAM[VOICE[e.type]] || 'burst';
 let CR_C = null; const CR_CELLS = new Map(), CR_RGB = new Map();
@@ -25297,7 +25426,7 @@ function loadLine(y, k) { const bw = 120, x = Math.round(W / 2 - bw / 2); ctx.fi
 function renderFetch() { const y = Math.round(H / 2 - 20); text('VAEL', W / 2, y, PAL.gold1, { align: 'center', sc: 2 }); loadLine(y + 34, tierIn('town')); }
 // Round 263: the way there, behind the words of a loading screen: down a stair along a wall of the stratum's colour, or along the road
 // outside the walls. The Saint walks, the picture goes by. Hard pixels only; the wall is one kept tile.
-const WAY_TINT = { 1: ['stone', '255,176,96', 'rgba(30,18,22,0.46)'], 2: ['slate', '120,210,255', 'rgba(6,34,48,0.5)'], 3: ['stone', '170,235,170', 'rgba(16,24,26,0.5)'], 4: ['stone', '180,130,255', 'rgba(34,14,72,0.54)'], 5: ['earth', '255,170,90', 'rgba(44,14,18,0.44)'], g: ['earth', '150,215,170', 'rgba(20,14,14,0.5)'] };
+const WAY_TINT = { 1: ['stone', '255,176,96', 'rgba(30,18,22,0.46)'], 2: ['slate', '120,210,255', 'rgba(6,34,48,0.5)'], 3: ['stone', '170,235,170', 'rgba(16,24,26,0.5)'], 4: ['stone', '180,130,255', 'rgba(34,14,72,0.54)'], 5: ['earth', '255,170,90', 'rgba(44,14,18,0.44)'], 6: ['shroud', '214,226,255', 'rgba(20,24,50,0.4)'], g: ['earth', '150,215,170', 'rgba(20,14,14,0.5)'] };
 const WAY = {};
 function wayTile(st) { // 264 x 220, no seam: courses of cut stone
   if (WAY[st]) return WAY[st]; const [rp, , tint] = WAY_TINT[st], c = WAY[st] = document.createElement('canvas'), n = (k) => PAL[`${rp}${k}`] || PAL.stone4; c.width = 264; c.height = 220; const g = c.getContext('2d');
@@ -26075,7 +26204,7 @@ function renderSaintBar() {
   // new level shows over it (above the run's LEVEL UP! when that is up too).
   { const U = game.saintUp, a = U ? (game.real - U.t) : 99; if (a < 2.4) { const f = a < 0.25 ? a / 0.25 : Math.max(0, 1 - (a - 0.25) / 2.15), blink = Math.floor(a * 6) % 2 === 0;
     ctx.fillStyle = `rgba(255,244,176,${0.75 * f})`; ctx.fillRect(x0, y, bw, th); glowRGB(W / 2, y + 1, bw * 0.6, '255,209,85', 0.35 * f, ctx);
-    if (!town) text(`SAINT LEVEL ${U.lv}!`, W / 2, y - (game.run && game.run.pending > 0 && !vowOn('bare') ? 44 : 33), blink ? PAL.gold0 : PAL.white, { align: 'center', small: true }); } }
+    if (!town) text(`SAINT LEVEL ${U.lv}!`, W / 2, y - (game.run && game.run.pending > 0 && !vowOn('bare') && !subOn('wounds') ? 44 : 33), blink ? PAL.gold0 : PAL.white, { align: 'center', small: true }); } }
   const toNext = max ? `SAINT LEVEL ${lv} IS THE HIGHEST.` : `SAINT LEVEL ${lv}: ${xp.toLocaleString('en-US')} OF ${need.toLocaleString('en-US')} XP TO LEVEL ${lv + 1}.`;
   // Round 170: in Vael the tip also names the next two things a level opens (a rite, a passive slot, a gift, a title).
   const nextUp = () => { const R0 = max ? [] : saintLvRows(lv, Math.min(MAX_SAINT, lv + 50)).slice(0, 2); return R0.length ? ` Next: ${R0.map((r) => `level ${r.lv} opens ${r.rite ? `the rite ${caseOf(RITE_BY[r.rite].name)}` : r.text.charAt(0).toLowerCase() + r.text.slice(1)}`).join(', and ')}.` : ''; };
@@ -26088,7 +26217,7 @@ function renderXpBar() {
   const bw = Math.round(W * 0.25), x0 = Math.round(W / 2 - bw / 2), y = H - 8, max = R.level >= MAX_LEVEL, k = max ? 1 : Math.min(1, R.xp / xpNeed(R.level));
   text(max ? `LEVEL ${R.level} (MAX)` : `LEVEL ${R.level} (${Math.floor(k * 100)}%)`, W / 2, y - 11, PAL.cloth0, { align: 'center', small: true });
   gauge(x0, y - 1, bw, 3, k, 'ember');
-  if (R.pending > 0 && !vowOn('bare') && game.state === 'play') text('LEVEL UP!', W / 2, y - 22, Math.floor(game.real * 4) % 2 ? PAL.gold0 : PAL.white, { align: 'center' });
+  if (R.pending > 0 && !vowOn('bare') && !subOn('wounds') && game.state === 'play') text('LEVEL UP!', W / 2, y - 22, Math.floor(game.real * 4) % 2 ? PAL.gold0 : PAL.white, { align: 'center' });
 }
 
 // ------------------------------------------------------- the inventory ---
