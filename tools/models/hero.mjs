@@ -10,6 +10,7 @@ import { smithModel } from './smithbody.mjs';
 import { slingModel } from './slingbody.mjs';
 import { PREMIUM, PM, PTRIM } from './premium.mjs';
 import { PREMIUM2, PM2, PTRIM2 } from './premium2.mjs';
+import './premium3.mjs'; // round 276: more on each of the seven older ones
 Object.assign(PREMIUM, PREMIUM2); Object.assign(PM, PM2); Object.assign(PTRIM, PTRIM2); // round 272: the four at three times the price
 import { dress } from './setlooks.mjs';
 

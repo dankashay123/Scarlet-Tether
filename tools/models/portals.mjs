@@ -172,9 +172,10 @@ const FLOOR = {
   tree: (r, a, t, x, y) => { const n = noise(floor(x * 15) + 40, floor(y * 7) + 9); return n > 0.52 + r * 0.38 ? (n > 0.9 ? 'crimson1' : n > 0.74 ? 'crimson2' : 'crimson3') : r < 0.42 ? (mod(r * 8 - t, 1) < 0.4 ? 'gold2' : null) : null; },
 };
 const ground = (id) => (i) => new Pic(98, 34, 49, 17).each((x, y) => { const X = x / 48, Y = y / 16, r = hypot(X, Y); return r > 1 ? null : FLOOR[id](r, atan2(Y, X), i / 4, X, Y); }).out();
+import { staged } from './portals3.mjs'; // round 276
 const K = (n, fn) => () => Array.from({ length: n }, (_, i) => fn(i));
 const OPEN = [0.06, 0.2, 0.34, 0.48, 0.62, 0.75, 0.87, 0.96];
 export { LOOKS, HI, Pic, curve, up, seen, noise, cl, lerp, ease, mod, tone, edgeOf };
 export default Object.fromEntries(Object.keys(LOOKS).map((id) => [`portal_${id}`, {
-  open: K(8, (i) => LOOKS[id](i, OPEN[i] < 0.8 ? 'glow' : 'home', OPEN[i]).out()), home: K(N, (i) => LOOKS[id](i, 'home', 1).out()), back: K(N, (i) => LOOKS[id](i, 'back', 1).out()), floor: K(4, ground(id)) }]));
+  open: K(8, (i) => staged(id, LOOKS[id](i, OPEN[i] < 0.8 ? 'glow' : 'home', OPEN[i]), i, OPEN[i]).out()), home: K(N, (i) => staged(id, LOOKS[id](i, 'home', 1), i, 1).out()), back: K(N, (i) => staged(id, LOOKS[id](i, 'back', 1), i, 1).out()), floor: K(4, ground(id)) }]));
 void RAMPS;

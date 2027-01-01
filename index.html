@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '275';
+const BUILD = '276';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,14 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '276': [
+    'THE HOUSE: EVERY FLIGHT NOW HAS A ROOM THAT ONLY THE HOUSE HAS. THERE ARE THREE OF THEM.',
+    'THE HOUSE: THE UNDERFLOOR FILLS UP AS YOU CLIMB, AND ON SUNDAYS SOMEBODY NEW STANDS THERE.',
+    'THE HOUSE: A FLIGHT OF THE WEEK, THE SAME FOR EVERYBODY, AND THREE MORE THINGS THAT CAN BE TAKEN FROM YOU.',
+    'FIGHTS: RARES AND ELITES STRIKE IN WHAT THEY ARE MADE OF, WARDENS HAVE NEW SOUNDS, AND BIG DAMAGE NUMBERS ARE SHORT.',
+    'DESCENTS: SHRINES, TREASURY CHESTS AND THE WEEPING RELIQUARY ARE NEW, AND LOOK IT WHEN THEY ARE USED UP.',
+    'SHOP: THE SEVEN OLDER SKINS AND THE EIGHT OLDER PORTALS HAVE MUCH MORE TO THEM.',
+  ],
   '275': [
     'WARDENS: EVERY ATTACK OF THEIRS LOOKS MIGHTIER, EACH IN WHAT THAT WARDEN IS MADE OF, AND THE ROOM DARKENS AS A GREAT BLOW COMES.',
     'WARDENS: RUN INTO ANOTHER ROOM AND THEY COME UP THROUGH THE FLOOR WHERE YOU STAND.',
@@ -4688,7 +4696,7 @@ function raiseWaystone(x, y) {
   room.props.push({ kind: 'portalfloor', get sheet() { return sh(); }, anim: 'floor', x: px, y: py - 14, dy: 14, get frame() { return Math.floor(game.real * 5) % n('floor'); } });
   game.waystone = { kind: 'portal', get sheet() { return sh(); }, get anim() { return up() ? 'home' : 'open'; }, x: px, y: py, ph: 0, get frame() { return up() ? Math.floor(game.real * 9) % n('home') : Math.min(n('open') - 1, Math.floor((game.real - t0) / PORTAL_T * n('open'))); } };
   room.props.push(game.waystone); room.lights.push({ x: px, y: py - 36, r: 104, c: K.c, a: 0.85, flick: 4, gy: py });
-  room.interact.push({ x: px, y: py + 4, r: 30, lift: K.big || (K.id ? 124 : 96), label: 'RETURN', icon: 'descend', use: wayHome });
+  room.interact.push({ x: px, y: py + 4, r: 30, lift: K.big || (K.id ? 136 : 96), label: 'RETURN', icon: 'descend', use: wayHome });
   rings.push({ x: px, y: py - 30, t: 0, max: 0.8, r: 70, color: K.rgb }); sfxAt('portal', px, py, { gap: 0, vol: 0.8 }); if (inRun()) portalSound(K, 0.7); vemit(px, py - 30, { n: LOWFX ? 6 : 18, ramp: K.ramp, sp: 34, up: 40, life: 0.9, size: 2, glow: 5 });
 }
 
@@ -4728,9 +4736,9 @@ function placeReliquary(r) {
   // Round 186: away from any other prop's picture (a region's sheep, punts and boats).
   const wideOf = (q) => { const S0 = SPR[q.sheet || 'props'], f = S0 && S0.anims[q.anim || q.kind] && S0.anims[q.anim || q.kind][0]; return f ? f.w / 2 + 16 : 40; }; // round 189: a prop's own width (boats are wide)
   const near = (q, m = 0) => Math.abs(q.x - x) < wideOf(q) + m && q.y - y > -30 && q.y - y < 110;
-  let [x, y] = spawnPoint(r, 160); for (let k = 0; k < 120 && (room.props.some((q) => near(q, 10)) || onWayPic({ sheet: 'trove', anim: 'weep', x, y })); k++) [x, y] = spawnPoint(r, 160);
+  let [x, y] = spawnPoint(r, 160); for (let k = 0; k < 120 && (room.props.some((q) => near(q, 10)) || onWayPic({ sheet: 'trove', anim: 'weep', x, y })); k++) [x, y] = spawnPoint(r, 160); // (the pictures themselves are asked below)
   // Round 276: it is as wide as a cart now. If the dice found no clear spot, every free tile of the room is asked, then those of the other plain rooms.
-  const bad = () => room.props.some((q) => near(q, 10)) || onWayPic({ sheet: 'trove', anim: 'weep', x, y }), was = [x, y]; if (bad()) { let best = null; for (const q of [r, ...room.rooms.filter((o) => o !== r && o.type === 'combat' && !o.rare && !o.plot && o !== room.storyRoom)]) { if (best) break; for (let ty = q.y0 + 2; ty < q.y1 - 1; ty++) for (let tx = q.x0 + 2; tx < q.x1 - 1; tx++) { let ok = !room.zone || room.zone[ty * room.w + tx] === q.id; for (let b = -1; b <= 1 && ok; b++) for (let a = -2; a <= 2; a++) if (room.isSolid(tx + a, ty + b)) { ok = false; break; } if (!ok) continue; x = tx * TILE + 8; y = ty * TILE + 8; if (Math.hypot(x - player.x, y - player.y) < 160 || bad()) continue; const k = whash(tx, ty, 276); if (!best || k < best[0]) best = [k, x, y]; } } [x, y] = best ? [best[1], best[2]] : was; }
+  const bad = () => room.props.some((q) => near(q, 10)) || touch(), was = [x, y], box = (S0, an, v, px, py, fl) => { const A = SPR[S0] && SPR[S0].anims[an], f = A && (A[v] || A[0]); if (!f || f.h < 26) return null; const ax = f.ax ?? SPR[S0].anchorX ?? f.w >> 1, ay = f.ay ?? SPR[S0].anchorY ?? f.h - 1; return [px - (fl ? f.w - ax : ax), py - ay, f.w, f.h]; }, touch = () => { const a = box('trove', 'weep', 0, x, y); return !a || onWayPic({ sheet: 'trove', anim: 'weep', x, y }) || room.props.some((q) => { const b = box(q.sheet || 'props', q.anim || q.kind, q.frame || 0, q.x, q.y, q.flip); return b && Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) > 2 && Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) > 2; }); }; let soft = null; if (bad()) { let best = null; for (const q of [r, ...room.rooms.filter((o) => o !== r && o.type === 'combat' && !o.rare && !o.plot && o !== room.storyRoom)]) { if (best) break; for (let ty = q.y0 + 2; ty < q.y1 - 1; ty++) for (let tx = q.x0 + 2; tx < q.x1 - 1; tx++) { let ok = !room.zone || room.zone[ty * room.w + tx] === q.id; for (let b = -1; b <= 1 && ok; b++) for (let a = -2; a <= 2; a++) if (room.isSolid(tx + a, ty + b)) { ok = false; break; } if (!ok) continue; x = tx * TILE + 8; y = ty * TILE + 8; if (Math.hypot(x - player.x, y - player.y) < 160) continue; if (bad()) { if (touch()) continue; const k2 = whash(tx, ty, 277); if (!soft || k2 < soft[0]) soft = [k2, x, y]; continue; } const k = whash(tx, ty, 276); if (!best || k < best[0]) best = [k, x, y]; } } best ||= soft; [x, y] = best ? [best[1], best[2]] : was; }
   room.props = room.props.filter((q) => !(/_heap$|flotsam/.test(q.anim || '') && !q.solid && near(q, 14))); // round 213: a season's heaps make way
   const p = { kind: 'reliquary', sheet: 'trove', anim: 'weep', frame: 0, x, y, reliquary: true };
   room.props.push(p);
@@ -9670,7 +9678,7 @@ function portalPut(x, y, kind, use) { // the pane, its light on the floor and it
   const K = portalSkin(), sh = () => portalSheet(K), P = room.portal = { x, y, kind, t: game.real, skin: K }, on = () => game.real - P.t, up = () => on() >= PORTAL_T, n = (anim) => SPR[sh()].anims[anim].length;
   P.floor = { kind: 'portalfloor', get sheet() { return sh(); }, anim: 'floor', x, y: y - 14, dy: 14, get frame() { return Math.floor(game.real * 5) % n('floor'); } };
   P.pic = { kind: 'portal', get sheet() { return sh(); }, get anim() { return up() ? kind : 'open'; }, x, y, get frame() { return up() ? Math.floor(game.real * 9) % n(kind) : Math.min(n('open') - 1, Math.floor(on() / PORTAL_T * n('open'))); } };
-  P.light = { x, y: y - 36, r: 104, c: K.c, a: 0.85, flick: 4, gy: y }; P.it = { x, y: y + 4, r: 30, lift: K.big || (K.id ? 124 : 96), label: kind === 'home' ? 'VAEL' : 'RETURN', icon: 'descend', portal: true, get done() { return !up() || !!P.gone; }, use };
+  P.light = { x, y: y - 36, r: 104, c: K.c, a: 0.85, flick: 4, gy: y }; P.it = { x, y: y + 4, r: 30, lift: K.big || (K.id ? 136 : 96), label: kind === 'home' ? 'VAEL' : 'RETURN', icon: 'descend', portal: true, get done() { return !up() || !!P.gone; }, use };
   room.props.push(P.floor, P.pic); room.lights.push(P.light); room.interact.push(P.it); return P;
 }
 function portalShut(P) { if (!P) return; P.gone = true; room.props = room.props.filter((p) => p !== P.pic && p !== P.floor); room.lights = room.lights.filter((l) => l !== P.light); room.interact = room.interact.filter((q) => q !== P.it); if (room.portal === P) room.portal = null; }
@@ -9990,7 +9998,7 @@ function renderAltarFx(L) {
 function newsLayout() {
   // Round 136: from the pause screen, tabs for the last three builds (the panel is sized for the longest, so it does not jump).
   // Round 207: a long list takes a wider page, then closer lines, before it could reach the button.
-  let w = Math.min(420, W - 40), gap = 6; const wrapOf = (b) => { const o = (CHANGES[b] || []).map((l) => wrapW(l, w - 46, true)); while (b !== BUILD && o.length > 1 && hOf(o) > H - 20) o.pop(); return o; }; /* round 208: an old build's last lines go when they would reach the button */
+  let w = Math.min(420, W - 40), gap = 6; const wrapOf = (b) => { const o = (CHANGES[b] || []).filter((l) => houseKnown() || !/THE HOUSE|UNDERFLOOR|OSANNE LEFT|A FLIGHT/.test(l)).map((l) => wrapW(l, w - 46, true)); while (b !== BUILD && o.length > 1 && hOf(o) > H - 20) o.pop(); return o; }; /* round 208: an old build's last lines go when they would reach the button */
   const hOf = (ws) => 74 + ws.reduce((a, l) => a + l.length * 10 + gap, 0), builds = game.newsBack ? newsBuilds() : [game.newsFor], most = () => Math.max(...builds.map((b) => hOf(wrapOf(b))));
   if (most() > H - 20) w = W - 20; while (gap > 2 && most() > H - 20) gap--;
   const wrapped = wrapOf(game.newsFor), h = Math.min(H - 20, Math.max(...builds.map((b) => hOf(wrapOf(b))))), x = Math.round(W / 2 - w / 2), y = Math.round(H / 2 - h / 2);
@@ -12111,7 +12119,7 @@ function drawNpc(n) {
   const walkAnim = SPR[n.sheet].anims[n.npc] && n.npc.endsWith('_walk'), F = folkId(n) ? folkFrame(n) : null;
   const hubSay = n.hub && game.state === 'dialog' && game.dialog && (game.dialog.who ? game.dialog.who[game.dialog.i] : game.dialog.id) === n.talk, sh = F ? folkOf(folkId(n)) : n.sheet, an = F ? F[0] : hubSay ? `${n.talk}_say` : n.npc, i = n.hub ? Math.floor(game.real * (hubSay ? 7 : 5) + n.ph) : F ? F[1] : walkAnim ? (n.moving ? Math.floor(game.real * 11 + n.ph) : 2) : Math.floor(game.real * (n.npc.startsWith('kid') ? 12 : 2) + n.ph);
   n.cast = n.fade != null && n.fade < 0.6 ? null : [sh, an, i, n.face < 0, 1]; spr(sh, an, i, n.x, n.y, { flip: n.face < 0, alpha: n.fade ?? 1 });
-  if (n.say && !n.cry && Math.abs(n.x - (drawNpc.cx ?? 0) - W / 2) < W / 2 + 10 && n.y - 60 > (drawNpc.cy ?? -1e9) && n.y - 40 < (drawNpc.cy ?? 0) + H) { const a = Math.min(1, n.say.t * 2); ctx.globalAlpha = a; const hw = textW(n.say.text) / 2 + 6, c0 = drawNpc.cx; text(n.say.text, Math.max(c0 + hw, Math.min(c0 + W - hw, n.x)), n.y - (n.tall ? n.tall + 6 : 56), PAL.cloth1, { align: 'center' }); ctx.globalAlpha = 1; } // round 207: kept on the screen for somebody at its edge
+  if (n.say && !n.cry && Math.abs(n.x - (drawNpc.cx ?? 0) - W / 2) < W / 2 + 10 && n.y - (n.tall ? n.tall + 10 : 60) > (drawNpc.cy ?? -1e9) && n.y - 40 < (drawNpc.cy ?? 0) + H) { const a = Math.min(1, n.say.t * 2); ctx.globalAlpha = a; const hw = textW(n.say.text) / 2 + 6, c0 = drawNpc.cx; text(n.say.text, Math.max(c0 + hw, Math.min(c0 + W - hw, n.x)), n.y - (n.tall ? n.tall + 6 : 56), PAL.cloth1, { align: 'center' }); ctx.globalAlpha = 1; } // round 207: kept on the screen for somebody at its edge
 }
 // The Crier's call has a fixed place (round 207): a small plate under the minimap with his head in a niche, his name and
 // one line of the call at a time. Over his own head only a bell swings, so he can be found.
@@ -20902,7 +20910,7 @@ const SHELF = {
   3: { list: PSKINS, title: 'SKINS', sub: 'HERO, WEAPONS, CENSER', grand: 'ONE OF THE GREAT SKINS', note: 'EVERY CLASS OF YOURS CAN WEAR IT. IT CHANGES LOOKS AND SOUNDS ONLY.', on: 'WORN', use: 'WEAR', off: 'TAKE OFF', owned: () => pskinsOwned(), has: (P) => pskinsOwned().includes(P.id), worn: () => pskin(), wear: (id) => { SAVE.pskin = id; }, hear: (P) => skinTry(P.id), col: (P) => `rgb(${FXR[P.ramp === 'psy' ? 'rose' : P.ramp][3]})`,
     small: (P, x, y) => { const sh = `${HEROES[heroId()].sheet}_${P.id}`; if (SPR[sh]) spr(sh, 'idle', 0, x - 1, y + 44); }, big: (P, x, y, h) => skinPreview(P.id, x - 6, y - 15, Math.max(1, Math.floor(h / 94 * PRE) / PRE), game.real) },
   4: { list: PORTALS, title: 'PORTALS', sub: 'THE PORTAL HOME', grand: 'ONE OF THE GREAT PORTALS', note: 'YOUR PORTAL LOOKS LIKE THIS IN DESCENTS AND IN VAEL.', on: 'IN USE', use: 'USE', off: 'USE PLAIN', owned: () => portalsOwned(), has: (P) => !P.id || portalsOwned().includes(P.id), worn: () => portalSkin().id, wear: (id) => { SAVE.portalSkin = id; }, hear: (P) => { game.store.t0 = game.real; sfx('portal', { gap: 0.1, vol: 0.5 }); portalSound(P, 0.8); }, col: (P) => `rgb(${P.rgb})`,
-    small: (P, x, y) => { const sh = portalSheet(P), f = frameOf(sh, 'home', 0), k = 27 / f.h; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(IMG[sh], f.x, f.y, f.w, f.h, x - f.w * k / 2, y - 13.5, f.w * k, 27); ctx.imageSmoothingEnabled = false; }, big: (P, x, y, h) => portalPreview(P, x, y - 6, Math.max(0.5, Math.floor(h / (P.big ? P.big + 12 : 128) * PRE) / PRE)) },
+    small: (P, x, y) => { const sh = portalSheet(P), f = frameOf(sh, 'home', 0), k = 27 / f.h; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(IMG[sh], f.x, f.y, f.w, f.h, x - f.w * k / 2, y - 13.5, f.w * k, 27); ctx.imageSmoothingEnabled = false; }, big: (P, x, y, h) => portalPreview(P, x, y - 6, Math.max(0.5, Math.floor(h / (P.big ? P.big + 12 : 140) * PRE) / PRE)) },
 };
 // It opens, stands with Vael in it, then opens again with the way back down in it.
 function portalPreview(P, x, y, k) {
@@ -22874,7 +22882,7 @@ function castPenance(aim) {
 }
 
 // Round 99: a rite that found nothing to hit (its cooldown did not start) says so, at most every 1.5 s.
-function noFoe(msg = 'NO FOE IN REACH.') { if ((game.noFoeT || 0) > game.real) return; game.noFoeT = game.real + 1.5; toast(msg, 1.4); game.toastColor = PAL.stone1; sfx('tap', { vol: 0.4, rate: 0.7 }); }
+function noFoe(msg = 'NO FOE IN REACH.') { if ((autoRun() && !game.run.autoOff && !AP.hand) || (game.noFoeT || 0) > game.real) return; game.noFoeT = game.real + 1.5; toast(msg, 1.4); game.toastColor = PAL.stone1; sfx('tap', { vol: 0.4, rate: 0.7 }); }
 function updateAbilities(dt) {
   const p = player;
   let hk = (game.buff && game.buff.kind === 'haste' ? 1.5 : 1) * (gm('hizeal') && game.fervor > 50 ? 1 + gm('hizeal') / 100 : 1) * winRecharge() * (isSmith() ? smithRecharge() : isSling() ? slingRecharge() : 1);
@@ -25554,7 +25562,7 @@ function renderHud() {
   // Banners, messages and tutorial hints wait while the game is paused.
   if (game.state !== 'pause') {
     renderBanner();
-    if (game.toast && HUD_NOTES.has(game.state)) { const T0 = game.toast; { /* round 201: narrow enough to miss the minimap, or the buttons when it sits low */ const side = T0.low ? Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => HUD[k] ? HUD[k].x - HUD[k].r : W), W - 24) : HUD.minimap && (game.state === 'play' || game.state === 'dialog') ? HUD.minimap.x - 6 : W - 24, tw0 = Math.max(200, Math.min(W - 48, 2 * Math.abs(side - W / 2))); if (T0.w !== tw0) { T0.w = tw0; T0.lines = wrapW(String(T0.msg), tw0).slice(0, 3); } T0.cx = Math.min(W / 2, side - Math.max(...T0.lines.map((l) => textW(l))) / 2 - 2); } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) - (game.interact ? 13 * T0.lines.length + 8 : 0) : game.banner && !game.banner.foe && !room.region ? (game.banner.y ?? Math.round(H * 0.3)) + 40 : Math.round(H * 0.3); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && T0.cx - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); const N0 = game.nameR; if (N0 && game.real - N0.t < 0.1 && !T0.low && T0.cx - tw / 2 < N0.x + N0.w && T0.cx + tw / 2 > N0.x && ty < N0.y + N0.h && ty + T0.lines.length * 13 > N0.y) ty = N0.y + N0.h + 2; } /* round 177: below the quest tracker, not over it */ { const tw = Math.max(...T0.lines.map((l) => textW(l))); HUD.note = { x: T0.cx - tw / 2 - 3, y: ty - 3, w: tw + 6, h: T0.lines.length * 13, t: game.real, note: true }; } T0.lines.forEach((l, i) => text(l, T0.cx, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
+    if (game.toast && HUD_NOTES.has(game.state)) { const T0 = game.toast; { /* round 201: narrow enough to miss the minimap, or the buttons when it sits low */ const side = T0.low ? Math.min(...['m1', 'm2', 'pen', 'dash'].map((k) => HUD[k] ? HUD[k].x - HUD[k].r : W), W - 24) : HUD.minimap && (game.state === 'play' || game.state === 'dialog') ? HUD.minimap.x - 6 : W - 24, tw0 = Math.max(200, Math.min(W - 48, 2 * Math.abs(side - W / 2))); if (T0.w !== tw0) { T0.w = tw0; T0.lines = wrapW(String(T0.msg), tw0).slice(0, 3); } T0.cx = Math.min(W / 2, side - Math.max(...T0.lines.map((l) => textW(l))) / 2 - 2); } let ty = T0.low ? H - 62 - (game.banner && game.banner.foe ? 22 : 0) - (game.interact ? 13 * T0.lines.length + 8 : 0) : game.banner && !game.banner.foe && !room.region ? (game.banner.y > H * 0.6 ? game.banner.y - 6 - 13 * T0.lines.length : (game.banner.y ?? Math.round(H * 0.3)) + 40) /* round 276: a name low on the screen has no room below it */ : Math.round(H * 0.3); { const R0 = game.trackR, tw = Math.max(...T0.lines.map((l) => textW(l))); if (R0 && T0.cx - tw / 2 < R0.x + R0.w && ty < R0.y + R0.h && ty + T0.lines.length * 13 > R0.y) ty = Math.max(ty, R0.y + R0.h + 6); const N0 = game.nameR; if (N0 && game.real - N0.t < 0.1 && !T0.low && T0.cx - tw / 2 < N0.x + N0.w && T0.cx + tw / 2 > N0.x && ty < N0.y + N0.h && ty + T0.lines.length * 13 > N0.y) ty = N0.y + N0.h + 2; } /* round 177: below the quest tracker, not over it */ { const tw = Math.max(...T0.lines.map((l) => textW(l))); HUD.note = { x: T0.cx - tw / 2 - 3, y: ty - 3, w: tw + 6, h: T0.lines.length * 13, t: game.real, note: true }; } T0.lines.forEach((l, i) => text(l, T0.cx, ty + i * 13, game.toastColor || PAL.cloth0, { align: 'center' })); } // round 167: long toasts wrap
     if (game.toast && game.toast.t < 0.05) game.toastColor = null;
     renderTutorial(); renderTell();
   }
@@ -28292,7 +28300,11 @@ const GUIDE_SECS = [
   ['THE HOUSE', 'door', 'violet', [
     ['THE UNDERFLOOR', 'IT IS THE CEILING OF VAEL AND THE FLOOR OF THE HOUSE. FOUR WHO SERVE THE HOUSE STAND THERE, AND THE USHER OPENS THE WAY UP.', 'door', 'violet'],
     ['FLIGHTS', `THERE ARE ${ABOVE.n}. EACH IS HARDER THAN THE THIRTIETH STATION AND THE FLIGHT BELOW IT. CLEARING ONE OPENS THE NEXT.`, 'g_toll', 'violet'],
-    ['RED THREADS', 'ONLY THE HOUSE PAYS THEM: ITS WARDENS, AND THE QUESTS OF THE UNDERFLOOR.', 'seam', 'blood'],
+    ['RED THREADS', 'ONLY THE HOUSE PAYS THEM: ITS WARDENS, ITS ROOMS, AND THE QUESTS OF THE UNDERFLOOR.', 'seam', 'blood'],
+    ['ITS ROOMS', 'EVERY FLIGHT HAS ONE: A LAID TABLE, A NURSERY OR A DOOR THAT STANDS BY ITSELF. WHAT YOU DO THERE DECIDES WHAT IT PAYS.', 'rare', 'violet'],
+    ['THE FLIGHT OF THE WEEK', 'ONE MAP, THE SAME FOR EVERYBODY, WITH THREE THINGS TAKEN FROM YOU. IT PAYS THREE TIMES: FOR THE WARDEN AND FOR TWO TIMES TO BEAT. A NEW ONE COMES ON MONDAY.', 'g_toll', 'gold'],
+    ['WHAT FALLS FROM ABOVE', 'AFTER EACH NEW FLIGHT SOMETHING FROM UP THERE LIES ON THE UNDERFLOOR.', 'mark', 'violet'],
+    ['THE VISITOR', 'COMES TO THE UNDERFLOOR ON SUNDAYS, ONCE TWO FLIGHTS ARE CLEARED. MOST OF WHAT IS BOUGHT THERE LASTS FOR ONE FLIGHT.', 'trade', 'gold', () => (aboveS().f || 0) > 1],
     ['TAKEN FROM YOU', 'THE ONE WHO SUBTRACTS CAN TAKE UP TO THREE THINGS FROM YOU BEFORE A FLIGHT. EACH IS PAID IN MORE THREADS.', 'g_curse', 'iron'],
     ['THE LAST ARMS', `A WEAPON AND WHAT GOES WITH IT, ONE PAIR FOR EACH CLASS. SHE SEWS THEM FROM THREADS, UP TO RANK ${ROMAN[ARM_MAX - 1]}. THEY COUNT TOWARD NO SET, AND WAKE A POWER OF THEIR OWN WHEN BOTH ARE WORN.`, 'gem', 'violet']]]
 ];

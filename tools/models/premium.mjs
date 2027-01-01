@@ -40,7 +40,7 @@ export function flame(F, x, y, h, w, t, s = 0, col = FIRE, lean = 0) {
   col.forEach((c, i) => { const k = [1, 0.66, 0.34][i]; if (w * k < 0.7) return; F.piece(poly([[x - w * k, y - h * 0.1 * k], [x - w * 0.86 * k + tx * 0.16, y - H * 0.34 * k], [x - w * 0.16 * k + tx * 0.4 + 0.5 * sin(a), y - H * 0.6 * k], [x + tx * k, y - H * k], [x + w * 0.62 * k + tx * 0.34, y - H * 0.42 * k], [x + w * k, y - h * 0.1 * k], [x, y + w * 0.6 * k]], { r: 0.2 }), tone('ember', c, c, c, c, c), { flat: true, cast: 0, line: i ? false : undefined }); });
 }
 // ---- wings of down: the arm goes up and back, three rows of feathers hang from it. m: -1 to the left (near), 1 to the right (far).
-function downWing(F, R, m, t, o) {
+export function downWing(F, R, m, t, o) {
   const f = o.a + sin(TAU * t) * 0.07 + o.q * 0.16, k = o.k, co = cos(f), si = sin(f), P = (u, v) => [R[0] + m * (u * co - v * si) * k, R[1] - (u * si + v * co) * k];
   const arm = [[0, 0], [8, 10], [18, 15], [28, 12]], at = (s) => { const i = Math.min(2, Math.floor(s * 3)), u = s * 3 - i; return lerp(arm[i], arm[i + 1], u); };
   const quill = (s, l, d, w, M, sf) => { const p = at(s), e = [p[0] + sin(d) * l, p[1] - cos(d) * l], c = Math.cos(d), n = Math.sin(d), q = (a, b) => P(p[0] + n * l * a + c * b, p[1] - c * l * a + n * b); const id = F.piece(poly([q(0, -w * 0.5), q(0.3, -w), q(0.75, -w * 0.9), q(1, -w * 0.1), q(0.82, w * 0.8), q(0.3, w), q(0, w * 0.5)], { r: 0.2 }), M, { shift: sf, cast: 1, bev: 1.4 }); if (l > 9) F.line([q(0.2, 0), q(0.86, 0)], M.t[sf ? 4 : 3], id); return e; };
