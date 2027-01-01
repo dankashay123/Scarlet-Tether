@@ -152,3 +152,13 @@ def _(t, r):
 @snd('death', 1, -12, pr=3, vary=0, st=True, fade=1.2, q=2, bal=0.5)
 def _(t, r):
     return room(at((0, struck('bell', 98, 4, r), -1), (0, S('vsco/gonghit_f', dur=4, fade=3), -7), (0, boom(), -1), (0.0, S('mud/mud_14', rate=0.5), -7), (0.25, chord('basssoft', [26, 33, 38], 4, r=2.6), -3), (0.4, K(choir(r, [73.4, 110, 146.8, 174.6], 3.8, 'a', 'u', voices=3), (0, 0), (0.25, 1), (1, 0)), -5), (1.8, struck('bell', 92.5, 3, r), -6), (0.6, S('ork/inhale_rr6', rate=0.6, fade=0.3), -13)), 'nave', 0.4, 4500)
+
+# Round 276: what a Warden does since round 275: it goes into the floor, comes up out of it, and strikes out of a wall.
+@snd('wsink', 3, -17, send=0.35, pr=3, vary=0.03, far=True, bal=0.4, fade=0.3, speak=0.5, cap=1.3)  # a great body let into the floor, and the floor shut over it
+def _(t, r): return at((0, K(S('vsco/brick_scrape', skip=0.15 * t, rate=0.62, dur=0.95, fade=0.3), (0, 0.5), (0.6, 1), (1, 0.2)), 0), (0, whoosh(r, 0.9, (1500, 700, 240), 1, 0.25, 1.4), -6), (0.1, rattle(r, 0.8, 34, (260, 1100), lambda u: u ** 0.8), -6), (0.72, S(['m1/slam_07', 'm1/slam_06', 'm1/slam_01'][t], rate=0.66, dur=0.5, fade=0.3), -2), (0.72, thump(105, 38, 0.06, 0.4), -3))
+@snd('wunder', 2, -20, send=0.4, pr=3, vary=0.03, far=True, bal=0.3, fade=0.25, speak=0.6, cap=1.5)  # it is right below: stones begin to knock against each other
+def _(t, r): return at((0, K(lp(noise(r, 1.3, -6), 420), (0, 0), (0.8, 1), (1, 0.4)), -5), (0, K(rattle(r, 1.3, 60, (280, 1300), lambda u: u ** 0.55), (0, 0.15), (0.85, 1), (1, 0.5)), 0), (0.25, K(S('vsco/brick_scrape', skip=0.3 * t, rate=0.5, dur=0.95, fade=0.2), (0, 0), (0.9, 1), (1, 0.3)), -5))
+@snd('wrise', 3, -14.5, send=0.4, pr=3, vary=0.03, far=True, bal=0.5, fade=0.35, speak=0.5, cap=1.6)  # and through
+def _(t, r): return at((0, S(['m1/slam_05', 'm1/slam_06', 'm1/slam_07'][t], rate=0.58, dur=0.9, fade=0.4), 0), (0, thump(130, 36, 0.06, 0.7, g=3), 0), (0, S('ken/mining_001', rate=0.6), -2), (0.02, whoosh(r, 0.6, (300, 2100, 700), 1, 0.2, 1.6), -5), (0.06, rattle(r, 1.2, 70, (300, 1700), lambda u: u ** 1.7), -4))
+@snd('woutwall', 3, -15, send=0.4, pr=3, vary=0.03, far=True, bal=0.5, fade=0.3, speak=0.5, cap=1.2)  # a wall splits and something comes out of it
+def _(t, r): return at((0, S(f'wm/wood_cracking_0{1 + t}', rate=0.5, dur=0.5, fade=0.2), -6), (0, S('ken/mining_001', rate=[0.85, 0.78, 0.92][t]), 0), (0.01, S(['m1/slam_07', 'm1/slam_01', 'm1/slam_05'][t], rate=0.8, dur=0.5, fade=0.2), -2), (0.03, rattle(r, 0.8, 46, (380, 1900), lambda u: u ** 1.5), -3), (0, whoosh(r, 0.3, (700, 3000, 900), 0.9, 0.25, 2), -6))
