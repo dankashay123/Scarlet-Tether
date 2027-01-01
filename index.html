@@ -3598,13 +3598,13 @@ function nightPlace(N) { // where each one should stand now
   for (const m of N.who) { if (end) { const q = N.st === 'wake' ? 0.72 : 1; m.tx = N.g.x + m.to[0] * q; m.ty = N.g.y + m.to[1] * q; } else if (m.bear) { m.tx = N.x + m.ox; m.ty = N.y + m.oy; } else { const p = nightAt(N, N.s + m.ds); m.tx = p[0] - p[3] * m.side; m.ty = p[1] + p[2] * m.side * 0.8; } }
 }
 function nightTick(dt) {
-  const N = room.night, p = player; if (!N || game.state !== 'play') return; N.t += dt; const d = Math.hypot(N.x - p.x, N.y - p.y), K = N.K, live = N.st !== 'done' && N.st !== 'fight';
+  const N = room.night, p = player; if (!N || game.state !== 'play') return; N.t += dt; nightTrail(N, dt); const d = Math.hypot(N.x - p.x, N.y - p.y), K = N.K, live = N.st !== 'done' && N.st !== 'fight';
   N.dark += ((live && d < 380 ? 0.34 : 0) - N.dark) * Math.min(1, dt * 1.6); N.it.x = N.x; N.it.y = N.y + 6; N.it.done = !(N.st === 'walk' && p.hp > 0);
   if (live && d < 760 && (N.bellT -= dt) <= 0) { N.bellT = N.st === 'wait' ? 5 : 6.5; sfx('knell', { vol: 0.5 * Math.max(0.12, 1 - d / 760), rate: 0.55, gap: 1 }); }
   if (N.st === 'wait') { if (d < 230) { N.st = 'walk'; N.met = true; N.face = nightAt(N, N.s + 60)[0] < N.x ? -1 : 1; game.banner = { text: K.name, sub: 'FOLLOW IT TO THE GRAVE, OR ATTACK IT', t: 0, color: PAL.rose1 || PAL.gold0, foe: N, low: true }; sfx('knell', { vol: 0.6, rate: 0.5, gap: 0 }); } }
   if (N.st === 'walk') {
     const fight = enemies.some((e) => !e.dead && !e.asleep && !(e.spawnDelay > 0) && Math.hypot(e.x - N.x, e.y - N.y) < 270); N.hold = fight || d > NIGHT.near ? 0.6 : Math.max(0, N.hold - dt); if (d > NIGHT.near && !N.told && !fight) { N.told = true; toast('THEY WAIT FOR YOU.', 2.2); }
-    if (N.hold <= 0) { N.s += NIGHT.speed * dt; const q = nightAt(N, N.s - 78); if (Math.abs(q[2]) > 0.35) N.face = q[2] < 0 ? -1 : 1; } if (N.s >= N.L - 30) { N.st = 'gather'; N.t = 0; }
+    if (N.hold <= 0) { N.s += NIGHT.speed * dt; nightTaper(N); const q = nightAt(N, N.s - 78); if (Math.abs(q[2]) > 0.35) N.face = q[2] < 0 ? -1 : 1; } if (N.s >= N.L - 30) { N.st = 'gather'; N.t = 0; }
   }
   if (N.st === 'gather') { const dx = N.g.x - N.x, dy = N.g.y - 6 - N.y, l = Math.hypot(dx, dy); if (l > 1) { N.x += dx / l * Math.min(l, 30 * dt); N.y += dy / l * Math.min(l, 30 * dt); } else if (N.who.every((m) => Math.hypot(m.x - m.tx, m.y - m.ty) < 3) || N.t > 14) { N.st = 'lower'; N.t = 0; sfx('scrape', { vol: 0.5, rate: 0.8, gap: 0 }); } }
   if (N.st === 'fight') { if (allDown(N.foes)) { N.st = 'done'; for (const m of N.who) if (m.light) room.lights = room.lights.filter((l) => l !== m.light); dropLoot(N.x, N.y + 10, { gold: 16, item: autoSkip() ? 0 : 2, itemBoost: 2, globe: 2 }); nightSeen(N, 'broke'); game.banner = { text: 'THE BEARERS ARE DEAD', sub: 'THEY CARRIED GRAVE GOODS', t: 0, color: PAL.gold0, foe: N, low: true }; } return; }
@@ -3615,11 +3615,22 @@ function nightTick(dt) {
   if (N.st === 'lower') {
     const t0 = N.t - dt, at = (q) => t0 < q && N.t >= q;
     if (at(1.5)) sfx('dig', { vol: 0.8, rate: 0.9, gap: 0 }); if (at(2)) sfx('dig', { vol: 0.8, rate: 1, gap: 0 });
-    if (at(2.6)) { N.g.frame = 1; room.lights.push({ x: N.g.x, y: N.g.y - 10, r: 70 * WS, c: K.c, a: 0.6, flick: 2 }); vemit(N.g.x, N.g.y - 4, { n: 18, ramp: 'dust', sp: 40, up: 24, life: 0.8, grav: 60, spread: 34, glow: 0 }); sfx('knell', { vol: 0.7, rate: 0.62, gap: 0 }); nightPay(N); }
+    if (at(2.6)) { N.g.frame = 1; room.lights.push(N.gl = { x: N.g.x, y: N.g.y - 10, r: 70 * WS, c: K.c, a: 0.6, flick: 2 }); vemit(N.g.x, N.g.y - 4, { n: 18, ramp: 'dust', sp: 40, up: 24, life: 0.8, grav: 60, spread: 34, glow: 0 }); sfx('knell', { vol: 0.7, rate: 0.62, gap: 0 }); nightPay(N); }
     N.who.forEach((m, i) => { if (m.gone) return; const q = 3.4 + i * 0.32; if (at(q)) { sfx('breath', { vol: 0.35, rate: 1.1, gap: 0.05 }); vemit(m.x, m.y - 26, { n: 9, ramp: K.ramp, sp: 14, up: 26, life: 1.1, grav: -14, spread: 12 }); } if (N.t > q) m.a = Math.max(0, 1 - (N.t - q) / 0.7); });
+    if (at(3.4)) { N.fly = [-26, -13, 1, 15, 28].map((x, i) => ({ x: N.g.x + x, y: N.g.y - 6, t: -i * 0.42 })); } // round 277: their lights leave the grave, one by one
     if (N.t > 8) { N.st = 'done'; room.lights = room.lights.filter((l) => !N.who.some((m) => m.light === l)); }
   }
 }
+// Round 277: a procession leaves small candles along its way, so that it can be found and followed. When the dead lies in the ground (or the
+// bearers are attacked) they go out one after another; the lights on the grave fly to the Saint, and the region's own gift is left on it.
+function nightTaper(N) { const L = (N.tap ||= []), k = Math.floor((N.s - 150) / 66); if (k < 0 || k < L.length) return; const q = nightAt(N, k * 66), s = k & 1 ? 13 : -13, x = Math.round(q[0] - q[3] * s), y = Math.round(q[1] + q[2] * s), l = { x, y: y - 6, r: 30 * WS, c: N.K.c, a: 0.5, flick: k }; L.push({ x, y, l, on: !boxSolid(x, y, 3) && !inWater(x, y) }); if (L[L.length - 1].on) room.lights.push(l); }
+function nightTrail(N, dt) {
+  const over = N.st === 'fight' || N.st === 'done' || (N.st === 'lower' && N.t > 3); if (over && N.tap && (N.outT = (N.outT ?? 0.2) - dt) <= 0) { const q = N.tap.find((c) => c.on); if (q) { N.outT = N.st === 'fight' ? 0.05 : 0.22; q.on = false; q.out = true; room.lights = room.lights.filter((l) => l !== q.l); if (!LOWFX) vemit(q.x, q.y - 7, { n: 3, ramp: 'dust', sp: 4, up: 18, life: 0.9, grav: -8, spread: 1, glow: 0 }); } else N.outT = 99; }
+  for (const f of N.fly || []) { f.t += dt; if (f.t > 0 && f.t - dt <= 0) sfxAt('breath', f.x, f.y, { vol: 0.25, rate: 1.4, gap: 0.05 }); if (f.t >= 1 && !f.hit) { f.hit = true; vemit(player.x, player.y - 24, { n: LOWFX ? 2 : 5, ramp: N.K.ramp, sp: 30, up: 20, life: 0.5, size: 2, glow: 3 }); } }
+  if (N.fly && N.fly.every((f) => f.hit)) { N.fly = null; N.g.frame = 2 + Object.keys(NIGHT_KIND).indexOf(N.rg); room.lights = room.lights.filter((l) => l !== N.gl); sfx('chime', { vol: 0.5, rate: 0.8, gap: 0 }); } else if (N.fly && N.gl) N.gl.a = 0.12 * N.fly.filter((f) => f.t < 0).length;
+}
+function drawNightTrail(cx, cy) { const N = room.night; for (const q of N.tap || []) { if (!(q.on || q.out) || !onScreen(q.x, q.y, cx, cy, 10)) continue; const h = q.on ? 5 : 3; ctx.fillStyle = PAL.outline; ctx.fillRect(q.x - 2, q.y - h - 1, 5, h + 2); ctx.fillStyle = PAL.bone3; ctx.fillRect(q.x - 1, q.y - h, 3, h); ctx.fillStyle = PAL.bone1; ctx.fillRect(q.x - 1, q.y - h, 1, h); if (q.on) spr('props', 'wick', (Math.floor(game.time * 9 + q.l.flick * 2)) % 6, q.x, q.y - h); } }
+function drawNightFly() { const N = room.night; for (const f of N.fly || []) if (f.t > 0 && f.t < 1) { const u = f.t * f.t, x = f.x + (player.x - f.x) * u, y = f.y + (player.y - 26 - f.y) * u - Math.sin(f.t * Math.PI) * 34, c = { gold: '255,209,85', flame: '255,190,90', ember: '255,140,60', violet: '180,140,255', holy: '190,230,255' }[N.K.c] || '255,209,85'; glowRGB(x, y, 17, c, 0.6); glowRGB(x, y, 5, '255,246,220', 0.6); } }
 // Round 199. The dead wake at the graveside.
 const wakeSpot = (N, a, d) => { for (let k = 0; k < 14; k++) { const x = N.g.x + Math.cos(a) * d, y = N.g.y + Math.sin(a) * d * 0.72; if (!boxSolid(x, y, 9)) return [x, y]; a += 0.45; if (k % 3 === 2) d *= 0.86; } return null; };
 function digUp(id, x, y, wait, o = {}) { const e = spawnMonster(id, x, y, { room: 0, ...o }); Object.assign(e, { state: 'spawn', asleep: false, t: 0, spawnDelay: wait, arr: { kind: 'grave', p: null, on: true, c: 0, i: 0, wait } }); return e; }
@@ -3740,7 +3751,7 @@ const ODD = {
         const w = Math.floor(M.s / M.L * 4); if (w > M.wave && w < 4) { M.wave = w; oddFoes(M, 3 + Math.ceil(curDiff().n / 10), g.x, g.y, 80, 130); sfx('knell', { vol: 0.4, rate: 0.6, gap: 0 }); }
         if (M.off > 7) { oddLose(M); M.bye = 1.2; rareSay('THE LIGHT HAS GONE ON WITHOUT YOU.'); sfx('breath', { vol: 1, rate: 0.7, gap: 0 }); } else if (M.s >= M.L) { M.st = 'open'; rareSay('IT STOPS OVER A SUNKEN PUNT.', 3); sfx('chime', { vol: 0.7, rate: 0.8, gap: 0 }); }
       }
-      if (M.bye > 0) { M.bye -= dt; M.light.a = Math.max(0, M.bye * 0.6); if (M.bye <= 0) { vemit(g.x, g.y - 34, { n: LOWFX ? 10 : 26, ramp: 'gold', sp: 30, up: 40, life: 1, size: 2, glow: 5, spread: 10 }); vemit(g.x, g.y - 40, { n: 20, ramp: 'dust', sp: 24, up: 0, life: 1, grav: 150, spread: 14, glow: 0 }); vemit(g.x, g.y - 50, { n: 12, ramp: 'water', sp: 20, up: 0, life: 0.8, grav: 160, spread: 14, glow: 0 }); oddGone(g); room.lights = room.lights.filter((l) => l !== M.light); } }
+      if (M.bye > 0) { M.bye -= dt; M.light.a = Math.max(0, M.bye * 0.6); if (M.bye <= 0) { vemit(g.x, g.y - 34, { n: LOWFX ? 10 : 26, ramp: 'gold', sp: 30, up: 40, life: 1, size: 2, glow: 5, spread: 10 }); vemit(g.x, g.y - 40, { n: 20, ramp: 'dust', sp: 24, up: 0, life: 1, grav: 150, spread: 14, glow: 0 }); vemit(g.x, g.y - 50, { n: 12, ramp: 'water', sp: 20, up: 0, life: 0.8, grav: 160, spread: 14, glow: 0 }); oddGone(g); oddProp('odd', 'cloak', g.x, g.y + 2, { flat: true, flip: g.flip }); room.lights = room.lights.filter((l) => l !== M.light); } }
     } },
   // The Ashfields: the last granary. Fires come over the stubble for it; stand in one and it goes out.
   ash: { name: 'THE LAST GRANARY', sub: 'THE FIRES HAVE FOUND IT', size: [8, 5], plot: true, time: 45, hp: 5,
@@ -3770,7 +3781,7 @@ const ODD = {
     shut(M, on) { M.shutK = on; for (const [x, y] of M.tiles) room.solid[y][x] = on; FOE.key = ''; },
     inside: (M, x, y, k = 1) => ((x - M.x) / (M.D.rx * k)) ** 2 + ((y - M.y) / (M.D.ry * k)) ** 2 < 1,
     tick(M, dt) {
-      const D = M.D, s = game.time - M.swing; M.bell.frame = s < 2.6 ? [1, 0, 2, 0][Math.floor(s * 4.6) % 4] : 0; if (M.st !== 'on') return; const T1 = 2.6 + D.time, t0 = M.t - dt, at = (q) => t0 < q && M.t >= q;
+      const D = M.D, s = game.time - M.swing; M.bell.frame = M.hush ? 3 : s < 2.6 ? [1, 0, 2, 0][Math.floor(s * 4.6) % 4] : 0; if (M.st !== 'on') return; const T1 = 2.6 + D.time, t0 = M.t - dt, at = (q) => t0 < q && M.t >= q;
       M.lv = M.t < 2.6 ? 1 - M.t / 2.6 : M.t < T1 ? 0 : Math.min(1, (M.t - T1) / 3); if (M.shutK && M.lv < 0.5 && M.t < T1) { ODD.salt.shut(M, false); for (const c of M.c) c.p = oddProp('odd', c.big ? 'strong' : 'coffer', c.x, c.y); }
       if (at(6) || at(14) || at(22)) oddFoes(M, 3 + Math.ceil(curDiff().n / 9), M.x, M.y, 20, 110); if (at(T1 - 7)) { ODD.salt.ring(M); rareSay('THE WATER IS COMING BACK.', 3); } if (at(T1 - 0.2)) sfxAt('storm', M.x, M.y, { vol: 1.2, rate: 1, gap: 0 });
       if (!M.shutK) for (const c of M.c) if (!c.open && c.p) { const near = Math.hypot(c.x - player.x, (c.y + 6 - player.y) * 1.3) < 27 && player.hp > 0; c.k = near ? c.k + dt / (c.big ? 2.4 : 0.6) : Math.max(0, c.k - dt); if (near) sfxAt('creak', c.x, c.y, { vol: 0.5, rate: 1.3, gap: 0.7 }); if (c.k >= 1) { c.open = true; c.p.frame = 1; M.n++; sfx('chest', { gap: 0 }); vemit(c.x, c.y - 14, { n: 14, ramp: 'gold', sp: 40, up: 60, life: 0.6, size: 2, glow: 4 }); dropLoot(c.x, c.y + 10, { gold: c.big ? 10 : 5, item: autoSkip() ? 0 : c.big ? 2 : rng() < 0.5 ? 1 : 0, itemBoost: c.big ? 3 : 1, globe: c.big ? 1 : 0 }); } }
@@ -3794,7 +3805,7 @@ const ODD = {
       ODD.isle.ring(M, B); M.i++; if (M.i < S.length) return; M.round++; M.i = 0; if (M.round < 3) { M.st = 'show'; M.t = -1.8; M.k = -1; rareSay(M.round === 1 ? 'THE NEXT LINE IS LONGER.' : 'THE LAST LINE. NOBODY HAS EVER RUNG IT.', 2.6); return; }
       M.st = 'end'; M.t = 0; M.book.frame = 1; },
     tick(M, dt) {
-      M.night = M.st === 'wait' || M.st === 'done' ? 0 : 0.22; for (const B of M.b) { const t = game.time - B.t; B.p.frame = B.i * 3 + (t < 1.3 ? [1, 0, 2, 0][Math.floor(t * 6) % 4] : 0); }
+      M.night = M.st === 'wait' || M.st === 'done' ? 0 : 0.22; for (const B of M.b) { const t = game.time - B.t; B.p.frame = M.hush ? 12 + B.i : B.i * 3 + (t < 1.3 ? [1, 0, 2, 0][Math.floor(t * 6) % 4] : 0); }
       if (M.st === 'show') { const S = M.seqs[M.round], k = Math.floor(M.t / 0.72); if (M.t > 0 && k !== M.k) { M.k = k; if (k < S.length) ODD.isle.ring(M, M.b[S[k]]); else { M.st = 'play'; M.i = 0; } } }
       if (M.st === 'end') { const t0 = M.t - dt; for (let k = 0; k < 8; k++) if (t0 < 0.7 + k * 0.16 && M.t >= 0.7 + k * 0.16) ODD.isle.ring(M, M.b[k < 4 ? k : 7 - k]); if (t0 < 0.7 && M.t >= 0.7) sfx('hymn', { vol: 1, gap: 0 }); if (M.t > 2.3) { oddPay(M, M.x, M.y + 66, Math.max(0.4, 1 - M.miss * 0.15)); rareSay(M.miss ? 'THE HYMN IS FINISHED.' : 'NOT ONE WRONG NOTE. THE HYMN IS FINISHED.'); } }
     } },
@@ -3829,7 +3840,7 @@ function oddBuild(seed) {
     const at = D.plot ? own && { X: (own.cx + 0.5) * TILE, Y: (own.cy + 0.5) * TILE } : oddSpot(seed + t * 7919, D.size[0], D.size[1], D.dry); if (!at) return; const M = { id, D, seed, x: at.X, y: at.Y, st: 'wait', t: 0, n: 0, dark: 0, night: 0, foes: [], met: false }, a = (D.size[0] + 1) * TILE, b = (D.size[1] + 1) * TILE;
     const out = (p) => Math.abs(p.x - at.X) < a + 30 && Math.abs(p.y - at.Y) < b + 40; // no other pack's hiding place in here
     if (D.plot) { const pks = new Set(enemies.filter((e) => e.pack && ((e.arr && e.arr.p && out(e.arr.p)) || out(e))).map((e) => e.pack)); enemies = enemies.filter((e) => !pks.has(e.pack)); for (const p of room.props.filter((q) => q.kind === 'packhide' && out(q))) { for (const [i, j] of p.tiles || []) room.solid[j][i] = false; oddGone(p); } }
-    if (D.start(M) === false) continue;
+    const nL = room.lights.length; if (D.start(M) === false) continue; M.lamps = room.lights.slice(nL).filter((l) => l !== M.light);
     { const pic = (p) => { const S = SPR[p.sheet || 'props'], A = S && S.anims[p.anim || p.kind]; if (!A) return null; const f = A[p.frame || 0] || A[0], ax = f.ax ?? S.anchorX ?? f.w >> 1, ay = f.ay ?? S.anchorY ?? f.h - 1; return [p.x - (p.flip ? f.w - ax : ax), p.y - ay, f.w, f.h]; }, own = room.props.filter((p) => String(p.kind).startsWith('odd_')).map(pic).filter(Boolean); // growth that would lie over its things goes
       for (const p of room.props.filter((q) => /^(gorse|bush|reeds|marram|fern|stump|boulder|stook|thorn|post)$/.test(q.kind) && out(q))) { const a = pic(p); if (!a || !own.some((b) => a[0] < b[0] + b[2] - 4 && a[0] + a[2] > b[0] + 4 && a[1] < b[1] + b[3] - 4 && a[1] + a[3] > b[1] + 4)) continue; for (const [i, j] of p.tiles || []) room.solid[j][i] = !!room.baseSolid[j * room.w + i]; oddGone(p); } }
     enemies = enemies.filter((e) => !(Math.abs(e.x - at.X) < a && Math.abs(e.y - at.Y) < b)); FOE.key = ''; room.odd = M; return;
@@ -3837,7 +3848,23 @@ function oddBuild(seed) {
 }
 function oddTick(dt) {
   const M = room.odd, d = Math.hypot(M.x - player.x, (M.y - player.y) * 1.3); if (game.state !== 'play') return; M.t += dt; M.dark += ((d < 700 || M.st === 'walk' ? M.night : 0) - M.dark) * Math.min(1, dt * 1.6);
-  if (!M.met && !game.banner && d < 200) { M.met = true; game.banner = { text: M.D.name, sub: M.D.sub, t: 0, color: PAL.gold0, foe: M, low: true }; sfx('knock', { vol: 0.8, rate: 0.6, gap: 0 }); } M.D.tick(M, dt); if (M.st === 'done' && M.night) M.night = 0;
+  if (!M.met && !game.banner && d < 200) { M.met = true; game.banner = { text: M.D.name, sub: M.D.sub, t: 0, color: PAL.gold0, foe: M, low: true }; sfx('knock', { vol: 0.8, rate: 0.6, gap: 0 }); } M.D.tick(M, dt); if (M.st === 'done' && M.night) M.night = 0; if (M.st === 'wait') oddCall(M, dt, d); else if (M.st === 'done') oddOver(M, dt);
+}
+// Round 277: a strange place is heard and seen to wait: every few seconds its own sound, a beat of light and a few motes at its heart, and
+// the land round it goes darker. Once it is over its lamps go out and it looks used (pictures: `odd` in models/odd.mjs).
+const ODD_CALL = { moor: ['bleat', 0.6, 'bone', 'holy', 0, 0], fen: ['knell', 0.8, 'gold', 'gold', 0, -30], ash: ['fire_up', 0.55, 'fire', 'ember', 0, 4], salt: ['bell_great', 0.8, 'water', 'holy', 4, 74], isle: ['bell_great', 1.41, 'gold', 'gold', 0, 40], port: ['chain', 0.55, 'water', 'holy', 8, -8] };
+function oddCall(M, dt, d) {
+  const K = ODD_CALL[M.id], g = M.g || M, x = g.x + K[4], y = g.y + K[5], L = (M.beatL ||= (room.lights.push({ x, y, r: 110 * WS, c: K[3], a: 0 }), room.lights[room.lights.length - 1])); M.beat = Math.max(0, (M.beat || 0) - dt * 0.7); L.a = 0.5 * M.beat; if (d > 460) return; if (d < 330) M.night = Math.max(M.night, 0.2);
+  if ((M.callT = (M.callT ?? 0.4) - dt) <= 0) { M.callT = 4.6; M.beat = 1; sfxAt(K[0], x, y, { rate: K[1], vol: 0.55, gap: 0.3 }); if (!LOWFX) vemit(x, y, { n: 9, ramp: K[2], sp: 16, up: 34, life: 1.5, grav: -12, spread: 26, size: 2, glow: 3 }); }
+}
+function oddOver(M, dt) {
+  const t0 = M.ov || 0, t = (M.ov = t0 + dt), at = (q) => t0 < q && t >= q; if (t0 > 4) return; if (M.beatL) { M.beatL.a = 0; M.beatL = null; }
+  for (const l of M.lamps || []) { l.a0 ??= l.a; l.a = l.a0 * Math.max(0, 1 - Math.max(0, t - 1.2) / 0.9); } const own = (k) => room.props.find((p) => p.kind === k), out = (x, y) => { sfxAt('puff', x, y, { vol: 0.9, rate: 1.1, gap: 0.1 }); vemit(x, y, { n: 8, ramp: 'dust', sp: 8, up: 26, life: 1.2, grav: -10, spread: 3, glow: 0 }); };
+  if (at(2.1)) { room.lights = room.lights.filter((l) => !(M.lamps || []).includes(l));
+    if (M.id === 'moor') { const p = own('odd_lampole'); if (p) { p.frame = 1; out(p.x + 15, p.y - 58); } } else if (M.id === 'port') { const p = own('odd_lamp'); if (p) { p.anim = 'lampout'; out(p.x + 20, p.y - 70); } M.tied = true; }
+    else if (M.id === 'isle') { M.hush = true; M.book.frame = 2; out(M.book.x, M.book.y - 32); for (const B of M.b) vemit(B.p.x + 6, B.p.y - 40, { n: 5, ramp: 'dust', sp: 14, up: 4, life: 0.7, grav: 60, spread: 8, glow: 0 }); sfxAt('rustle', M.x, M.y, { vol: 0.9, rate: 0.8, gap: 0 }); }
+    else if (M.id === 'ash' && M.p.frame < 2) { oddProp('odd', 'grain', M.x - 46, M.y + 18, { flat: true }); kickDust(M.x - 46, M.y + 16, 1, 0, 5); sfxAt('scrape', M.x, M.y, { vol: 0.8, rate: 1.1, gap: 0 }); }
+    else if (M.id === 'salt') { M.hush = true; M.bell.frame = 3; sfxAt('bell_great', M.bell.x, M.bell.y, { rate: 0.7, vol: 1, gap: 0 }); sfxAt('mslam', M.bell.x, M.bell.y, { rate: 1.1, vol: 0.9, gap: 0 }); game.shake = Math.max(game.shake, 3); kickDust(M.bell.x, M.bell.y, 1, 0, 6); kickDust(M.bell.x, M.bell.y, -1, 0, 6); } }
 }
 // The hollow of the low tide: wet sand, and the water in it as high as M.lv.
 function drawOddGround() {
@@ -3851,7 +3878,8 @@ function drawOddGround() {
 }
 // Over the darkness: what is left of the time, and of the granary; how far a chest is open; the notes of the line.
 function drawOddRope(M) { // round 218: the derrick's rope, from the pulley to what hangs on it (or to the water)
-  const S = M.slip, [tx, ty] = M.tip, p = M.load, snapped = M.rope <= 0, x1 = p && !p.gone ? p.x + (p.shx || 0) : S.x, y1 = p && !p.gone ? p.y + (p.dy || 0) - 40 : S.y + 6; if (snapped) { for (let i = 0; i < 16; i++) { ctx.fillStyle = i % 3 ? PAL.sand4 || PAL.wood2 : PAL.wood3; ctx.fillRect(Math.round(tx + Math.sin(game.real * 1.6 + i * 0.2) * i * 0.14), Math.round(ty + i * 2), 1, 2); } return; }
+  const S = M.slip, [tx, ty] = M.tip, p = M.load, snapped = M.rope <= 0, x1 = p && !p.gone ? p.x + (p.shx || 0) : S.x, y1 = M.tied ? ty + 20 : p && !p.gone ? p.y + (p.dy || 0) - 40 : S.y + 6; if (M.tied && !snapped) { ctx.fillStyle = PAL.outline; ctx.fillRect(tx - 3, ty + 19, 7, 7); ctx.fillStyle = PAL.sand3 || PAL.wood2; ctx.fillRect(tx - 2, ty + 20, 5, 5); ctx.fillStyle = PAL.wood3; for (const q of [21, 23]) ctx.fillRect(tx - 2, ty + q, 5, 1); } // round 277: wound up
+  if (snapped) { for (let i = 0; i < 16; i++) { ctx.fillStyle = i % 3 ? PAL.sand4 || PAL.wood2 : PAL.wood3; ctx.fillRect(Math.round(tx + Math.sin(game.real * 1.6 + i * 0.2) * i * 0.14), Math.round(ty + i * 2), 1, 2); } return; }
   const n = Math.max(1, Math.round(Math.hypot(x1 - tx, y1 - ty) / 2)); for (let i = 0; i <= n; i++) { const u = i / n, X = Math.round(tx + (x1 - tx) * u), Y = Math.round(ty + (y1 - ty) * u); ctx.fillStyle = PAL.outline; ctx.fillRect(X - 1, Y, 3, 2); ctx.fillStyle = i % 4 < 2 ? PAL.sand2 || PAL.wood1 : PAL.wood2; ctx.fillRect(X, Y, 1, 2); }
 }
 function drawOddGauge() {
@@ -3947,23 +3975,28 @@ function huntShow() {
   const rg = room && room.region, D = HUNT[rg], part = regionRun() && huntPart(rg); if (!D) return; const H = (room.hunt = room.hunt || { st: '', dark: 0, t: 0, signs: [] }), sd = (game.run && game.run.seed) || 1;
   if (part === 't' && !H.signs.length) {
     const L = room.marks.filter((m) => m.kind !== 'door').map((m, i) => [whash(sd, i, 93), m]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), have = (qOf(`rside_t_${rg}`).c[`sign_${rg}`] || 0); let n = have;
-    for (const m of L) { if (n >= 3) break; const i = n, q = huntSpot(m.x, m.y, 5 + i, { kind: 'huntsign', sheet: 'hunt', anim: `sign_${rg}`, frame: i }); if (!q) continue; n++; room.props.push(q);
-      const it = { x: q.x, y: q.y + 6, r: 36, label: 'LOOK', icon: 'talk', hunt: true, use: () => { it.done = true; it.hunt = false; sfxAt(D.snd, q.x, q.y, { rate: 0.8, vol: 0.8, gap: 0 }); playScene([['note', D.signs[i]]], () => questBump(`sign_${rg}`)); if (game.dialog) game.dialog.noteName = 'A TRACK'; } }; spotReach(it); room.interact.push(it); H.signs.push(q); }
+    for (const m of L) { if (n >= 3) break; const i = n, q = huntSpot(m.x, m.y, 5 + i, { kind: 'huntsign', sheet: 'hunt', anim: `sign_${rg}`, frame: i }); if (!q) continue; n++; room.props.push(q); huntGlow(H, q, D);
+      const it = { x: q.x, y: q.y + 6, r: 36, label: 'LOOK', icon: 'talk', hunt: true, use: () => { it.done = true; it.hunt = false; q.frame = i + 3; huntCold(H, q); sfxAt(D.snd, q.x, q.y, { rate: 0.8, vol: 0.8, gap: 0 }); playScene([['note', D.signs[i]]], () => questBump(`sign_${rg}`)); if (game.dialog) game.dialog.noteName = 'A TRACK'; } }; spotReach(it); room.interact.push(it); H.signs.push(q); }
   }
   if (part === 'h' && !H.bait) {
     const boss = WORLD_BOSSES.filter((b) => b[1] === rg).map((b) => b[0]), L = room.marks.filter((m) => m.kind !== 'door' && !boss.includes(m.kind)).map((m, i) => [whash(sd, i, 94), m]).sort((a, b) => a[0] - b[0]).map((q) => q[1]);
     for (const m of [...L, ...L]) { const big = H.tight ? 1 : 2, b = huntSpot(m.x, m.y, 21, { kind: 'huntbait', sheet: 'hunt', anim: `bait_${rg}` }, big); H.n = (H.n || 0) + 1; H.tight = H.n >= L.length; if (!b) continue; room.props.push(b); const h = huntSpot(b.x, b.y, 22, { kind: 'packhide', sheet: 'arrive', anim: REGION_ELITE[rg][1] }, big, true); if (!h) { room.props = room.props.filter((q) => q !== b); continue; }
-      room.props.push(h); H.bait = b; H.hide = h; const it = { x: b.x, y: b.y + 8, r: 38, label: D.lay, icon: 'use', hunt: true, use: () => { it.done = true; it.hunt = false; b.frame = 1; H.st = 'call'; H.t = 0; room.lights.push({ x: b.x, y: b.y - 20, r: 74 * WS, c: D.c, a: 0.75, flick: 3 }); sfx('knell', { vol: 0.5, rate: 0.5, gap: 0 }); toast('SOMETHING HEARD THAT.', 2.4); } }; spotReach(it); room.interact.push(it); break; }
+      room.props.push(h); H.bait = b; H.hide = h; huntGlow(H, b, D); const it = { x: b.x, y: b.y + 8, r: 38, label: D.lay, icon: 'use', hunt: true, use: () => { it.done = true; it.hunt = false; b.frame = 1; H.st = 'call'; H.t = 0; huntCold(H, b); room.lights.push(H.light = { x: b.x, y: b.y - 20, r: 74 * WS, c: D.c, a: 0.75, flick: 3 }); sfx('knell', { vol: 0.5, rate: 0.5, gap: 0 }); toast('SOMETHING HEARD THAT.', 2.4); } }; spotReach(it); room.interact.push(it); break; }
   }
 }
+// Round 277: a track nobody has read, and a bait place that waits, have a low light that beats, and call from near by; a read track gets a rag on a stick.
+function huntGlow(H, q, D) { const l = { x: q.x, y: q.y - 12, r: 64 * WS, c: D.c, a: 0 }; room.lights.push(l); (H.glow ||= []).push({ q, l, t: 0.5 + H.glow.length * 0.7, beat: 0 }); }
+function huntCold(H, q) { const g = (H.glow || []).find((k) => k.q === q); if (!g) return; H.glow = H.glow.filter((k) => k !== g); room.lights = room.lights.filter((l) => l !== g.l); }
+function huntCall(H, D, dt) { for (const g of H.glow) { const d = Math.hypot(g.q.x - player.x, g.q.y - player.y); g.beat = Math.max(0, g.beat - dt * 0.8); g.l.a = 0.22 + 0.5 * g.beat; if (d > 380 || (g.t -= dt) > 0) continue; g.t = 3.8; g.beat = 1; sfxAt(D.snd, g.q.x, g.q.y, { rate: 0.7, vol: 0.4, gap: 0.3 }); if (!LOWFX) vemit(g.q.x, g.q.y - 6, { n: 7, ramp: 'gold', sp: 12, up: 30, life: 1.3, grav: -10, spread: 20, size: 2, glow: 3 }); } }
 function huntTick(dt) {
-  const H = room.hunt, rg = room.region, D = HUNT[rg]; if (!H || !H.st || game.state !== 'play') return; H.t += dt; const t0 = H.t - dt, at = (q) => t0 < q && H.t >= q, h = H.hide; H.dark += ((H.st === 'call' || H.st === 'fight' ? 0.3 : 0) - H.dark) * Math.min(1, dt * 1.4);
+  const H = room.hunt, rg = room.region, D = HUNT[rg]; if (!H || game.state !== 'play') return; if (H.glow) huntCall(H, D, dt); if (!H.st) return; H.t += dt; const t0 = H.t - dt, at = (q) => t0 < q && H.t >= q, h = H.hide; H.dark += ((H.st === 'call' || H.st === 'fight' ? 0.3 : 0) - H.dark) * Math.min(1, dt * 1.4);
   if (H.st === 'call') {
     for (const q of [1, 2.1, 2.8, 3.3]) if (at(q)) { h.lurk = 0.4; sfxAt(D.snd, h.x, h.y, { rate: 0.7 + q * 0.12, vol: 1.3, gap: 0 }); if (q > 2) game.shake = Math.max(game.shake, q); } for (const c of room.crows || []) if (H.t > 1 && c.state === 'sit' && Math.hypot(c.x - h.x, c.y - h.y) < 420) { c.state = 'fly'; c.t = 0; c.vx = (c.x < h.x ? -1 : 1) * rand(50, 90); c.vy = -rand(40, 70); }
     if (at(3.6)) { const n0 = enemies.length; spawnPack(REGION_ELITE[rg][0], 'elite', h.x, h.y + 12, 3 + (curDiff().aff || 0), 0); for (const e of enemies.slice(n0)) evHard(e, e.minion ? 1 : 1.4); H.st = 'fight'; let i = 0; for (const e of enemies.slice(n0)) { e.asleep = false; e.state = 'spawn'; e.t = 0; if (e.minion) { e.dead = true; continue; } H.e = e; e.hunt = true; e.name = D.name; e.maxHp = e.hp = Math.round(e.hp * 2.4); e.dmgK = (e.dmgK || 1) * 1.12; e.x = h.x; e.y = h.y + 12; e.arr = { kind: 'place', p: h, on: true, c: 0, i: i++, wait: 0.7 }; e.spawnDelay = 0.7; } game.banner = { text: D.name, sub: MON[REGION_ELITE[rg][0]].name, t: 0, color: PAL.blood1 || PAL.gold0, foe: H.e, low: true }; } }
   const e = H.e; if (H.st === 'fight' && e) {
+    if (at(5.2)) { const b = H.bait; b.frame = 2; room.lights = room.lights.filter((l) => l !== H.light); sfxAt('break', b.x, b.y, { rate: 0.8, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 4); vemit(b.x, b.y - 18, { n: LOWFX ? 8 : 22, ramp: 'dust', sp: 80, up: 60, life: 0.8, grav: 180, spread: 14, glow: 0 }); } // round 277: it tears the bait to pieces
     if (!e.dead && !H.half && e.hp < e.maxHp * 0.5) { H.half = true; evElite(e.x, e.y, { d0: 90, d1: 150, id: pick(ELITE_POOL) }); e.cdK *= 0.8; e.speedK *= 1.18; e.def = { ...e.def, attacks: [HUNT_ATK[D.atk], ...e.def.attacks] }; e.cds = [0.9, ...e.cds]; sfxAt('roar', e.x, e.y, { rate: 0.7, vol: 1.2, gap: 0 }); game.shake = Math.max(game.shake, 7); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 110, max: 0.5, ramp: 'blood', ground: true }); game.banner = { text: named('XNAMEAX CALLS THE DEAD', D.name), sub: D.tip, t: 0, color: PAL.blood1 || PAL.gold0, foe: e, low: true }; const N = { g: { x: e.x, y: e.y } }; for (let k = 0; k < 5; k++) { const q = wakeSpot(N, k * 1.25, rand(70, 110)); if (q) digUp(pick(REGIONS[rg].pool), q[0], q[1], 0.4 + k * 0.1); } }
-    if (e.dead) { H.st = 'done'; H.bait.frame = 0; dropLoot(e.x, e.y + 8, { gold: 26, item: autoSkip() ? 0 : 3, itemBoost: 3, globe: 3 }); questBump(`hunt_${rg}`); game.banner = { text: named('XNAMEAX IS DEAD', D.name), sub: 'THE HUNT IS OVER', t: 0, color: PAL.gold0, foe: e, low: true }; } }
+    if (e.dead) { H.st = 'done'; if (H.bait.frame !== 2) { H.bait.frame = 2; room.lights = room.lights.filter((l) => l !== H.light); } dropLoot(e.x, e.y + 8, { gold: 26, item: autoSkip() ? 0 : 3, itemBoost: 3, globe: 3 }); questBump(`hunt_${rg}`); game.banner = { text: named('XNAMEAX IS DEAD', D.name), sub: 'THE HUNT IS OVER', t: 0, color: PAL.gold0, foe: e, low: true }; } }
 }
 // What a body looks like on its way in (called by drawRising). True when it has drawn it.
 function drawArrival(e) {
@@ -5179,7 +5212,7 @@ function drawAmbientGlow(cx, cy) {
   if (room.house) for (const q of room.house.c) if (q.burn > 0) { const k = Math.min(1, 0.3 + q.burn / 9); glowRGB(q.x, q.y - 56, 24 + Math.sin(game.real * 9 + q.x) * 2, '255,190,96', 0.42 * k); glowRGB(q.x, q.y - 6, HOUSE.light, '255,160,70', 0.12 * k); }
   if (room.house && room.house.who.a > 0.02) { const w = room.house.who, hx = w.x + (w.f < 0 ? -1 : 1) * 9; glowRGB(hx, w.y - 104, 26, '138,190,255', 0.42 * w.a + 0.1 * Math.sin(game.real * 2.3)); }
   if (omenOn('mirror') && game.warden && game.warden.mir) for (const e of enemies) if (e.echo && !e.dead && !(e.spawnDelay > 0)) glowRGB(e.x, e.y - 24, 34, '138,190,255', 0.4 + 0.12 * Math.sin(game.real * 4 + e.x)); // the ones out of the glass are cold
-  if (room.odd) safe('oddGlow', drawOddGlow); if (room.rare) safe('rareGlow', () => drawRareGlow(cx, cy));
+  if (room.odd) safe('oddGlow', drawOddGlow); if (room.night && room.night.fly) safe('nightFly', drawNightFly); if (room.rare) safe('rareGlow', () => drawRareGlow(cx, cy));
   // Round 148: water drips from the foot of the Nave's seeping seams, and now and then a pair of eyes shines from a
   // crack in the rock and blinks (stateless, from a hash per 48 px cell).
   if (room && room.rockD && game.scene === 'wound') { const D = room.rockD, RW = room.w, st = (game.run && game.run.stratum) || 1, t = game.real;
@@ -23524,7 +23557,7 @@ function render() {
   for (const d of room.decals) if (d.kind === 'weedmat' || d.kind === 'bonepile' || d.kind === 'web' || d.kind === 'hangchain') continue; else if (d.kind === 'kelp') spr('props', 'kelp', Math.floor(game.real * 2.5 + d.ph), d.x, d.y); else d.kind === 'skullcandle' ? spr('hall', 'skullcandle', Math.floor(game.real * 9 + d.x), d.x, d.y) : d.out ? spr('trove', 'snuffed', 0, d.x, d.y) : spr('props', 'candles', Math.floor(game.real * 9 + d.x), d.x, d.y);
   windTick(); safe('waves', () => drawWaves(cx, cy)); safe('live', () => drawLive(cx, cy)); if (game.scene === 'town') safe('tapers', () => drawTapers(cx, cy)); // round 206
   for (const l of room.lights) if (l.sconce) bigFlame(l.x, l.y, l.flick);
-  if (room.odd && room.odd.id !== 'port') safe('oddG', drawOddGround); if (room.rare) safe('rareG', drawRareGround); if (room.house) safe('houseG', drawHouseGround); if (room.hall) safe('hallG', drawHall); if (room.seam) safe('seamG', drawCrack);
+  if (room.night && room.night.tap) safe('nightTrail', () => drawNightTrail(cx, cy)); if (room.odd && room.odd.id !== 'port') safe('oddG', drawOddGround); if (room.rare) safe('rareG', drawRareGround); if (room.house) safe('houseG', drawHouseGround); if (room.hall) safe('hallG', drawHall); if (room.seam) safe('seamG', drawCrack);
   if (game.scene === 'town') safe('drawTownGround', () => { drawTownGround(cx, cy); drawRoseLight(); }); // round 204
   if (game.scene === 'wound' && room.tides) drawTides(); // round 175
   if (ripples.length) safe('ripples', () => drawRipples(cx, cy));
