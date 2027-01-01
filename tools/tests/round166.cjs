@@ -12,7 +12,7 @@ const out = {};
   await p.evaluate(() => { HS.tut.on = false; HS.SAVE.god = 1; HS.enemies.length = 0; });
   const W = await p.evaluate(() => ({ W: HS.W, H: HS.H })), k = vw / W.W;
   const crop = async (name, wx, wy) => { const c = await p.evaluate(([x, y]) => ({ x: x - HS.cam.x, y: y - HS.cam.y }), [wx, wy]); const w = 150, h = 120; await p.screenshot({ path: `${S}/shots/${name}.png`, clip: { x: Math.max(0, (c.x - w / 2) * k), y: Math.max(0, (c.y - h + 30) * k), width: w * k, height: h * k } }); };
-  const kinds = [['gravewarden', 'heap'], ['colossus', 'melt'], ['seraph', 'fade'], ['rat', 'burst'], ['golem', 'shatter'], ['abbess', 'burn']];
+  const kinds = [['gravewarden', 'heap'], ['colossus', 'melt'], ['seraph', 'fade'], ['rat', 'burst'], ['golem', 'shatter'], ['abbess', 'swarm']];
   out.kinds = [];
   const play = setInterval(() => p.evaluate(() => { if (HS.game.run) HS.game.run.pending = 0; if (HS.game.state !== 'play') HS.game.state = 'play'; HS.player.hp = HS.player.maxHp; HS.drops.length = 0; HS.game.banner = null; HS.game.toast = null; HS.player.fireCd = 9; }).catch(() => {}), 100);
   for (const [type, want] of kinds) {

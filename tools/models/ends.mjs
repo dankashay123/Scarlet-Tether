@@ -1,0 +1,12 @@
+// Round 277: small things that fly off a rare or an elite as it dies (sheet `arrive`, four frames of a turn each; the game
+// throws them with wendFly): a seraph's feather, a rose petal, a coin of the tithe, a key, a splinter of glass, a pin.
+import { Fig, chain, ell, poly, ring, mat, sin, cos, PI } from './kit.mjs';
+const FEA = mat('stone', 3, 4, 5, 6, 8), FEAT = mat('ember', 0, 1, 2, 3, 4), ROSE = mat('crimson', 1, 2, 3, 5, 6), ROSED = mat('crimson', 3, 4, 5, 6, 7), GOLD = mat('gold', 0, 1, 3, 5, 6), GLASS = mat('violet', 0, 1, 2, 4, 5), IRON = mat('iron', 1, 2, 4, 6, 7), RED = mat('crimson', 2, 3, 4, 5, 6), FLAT = { cast: 0 };
+const four = (fn) => () => [0, 1, 2, 3].map(fn), TURN = [1, 0.6, 0.25, 0.6];
+const wfeather = (i) => { const F = new Fig(26, 16), q = TURN[i], b = (i - 1.5) * 1.2; F.piece(poly([[4, 9 + b * 0.4], [9, 8 - 3.4 * q], [18, 7 - 3 * q], [23, 8 - b * 0.5], [18, 9 + 2.6 * q], [9, 10 + 3 * q]]), FEA, FLAT); F.piece(ell([22, 8 - b * 0.4], 1.7, 1.4), FEAT, FLAT); F.line([[3, 9 + b * 0.4], [21, 8 - b * 0.4]], 'stone2'); return F.frame(13, 8); };
+const wpetal = (i) => { const F = new Fig(14, 12), q = TURN[i]; F.piece(ell([7, 6], 4, 1 + 2.6 * q, i * 0.5), i === 2 ? ROSED : ROSE, FLAT); return F.frame(7, 6); };
+const wcoin = (i) => { const F = new Fig(12, 12); F.piece(ell([6, 6], Math.max(1, 3.6 * TURN[i]), 3.6), GOLD, FLAT); return F.frame(6, 6); };
+const wkey = (i) => { const F = new Fig(20, 20), a = i * PI / 2 + 0.4, c = cos(a), s = sin(a), at = (u, v) => [10 + c * u - s * v, 10 + s * u + c * v]; F.piece(chain([[...at(-1, 0), 1], [...at(7, 0), 1]]), IRON, FLAT); F.piece(chain([[...at(6, 0), 0.9], [...at(6, 3), 0.9]]), IRON, FLAT); const [x, y] = at(-4, 0); F.piece(ring([x, y], 2.9, 2.9, 1.1), IRON, FLAT); return F.frame(10, 10); };
+const wshard = (i) => { const F = new Fig(14, 14), a = i * PI / 2, c = cos(a), s = sin(a), at = (u, v) => [7 + c * u - s * v, 7 + s * u + c * v]; F.piece(poly([at(-4, -1.5), at(4, -2.4), at(1, 3)]), GLASS, FLAT); return F.frame(7, 7); };
+const wpin = (i) => { const F = new Fig(20, 20), a = i * PI / 4 + 0.3, c = cos(a), s = sin(a), at = (u) => [10 + c * u, 10 + s * u]; F.piece(chain([[...at(-6), 0.7], [...at(5), 0.9]]), IRON, FLAT); F.piece(ell(at(6), 2, 2), [RED, GOLD, RED, GOLD][i], FLAT); return F.frame(10, 10); };
+export default { arrive: { wfeather: four(wfeather), wpetal: four(wpetal), wcoin: four(wcoin), wkey: four(wkey), wshard: four(wshard), wpin: four(wpin) } };

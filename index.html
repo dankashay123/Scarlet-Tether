@@ -488,7 +488,7 @@ function lookOf(e) { const s = e.def.sheet; if (s !== 'mon_warden') return s; fo
 // when somebody wears it, a Warden's torn bodies and the narrated pictures when they are due. A sheet that is not here yet is an empty
 // picture: whoever asks for it (`IMG[name]`) sends for it at once, and when it lands every kept picture is made again (`picturesAgain`).
 // `got(name)`: is it here? Ask that before anything is made from a sheet and kept. A new sheet of Vael needs its name in TOWN_SHEETS.
-const FRONT_SHEETS = ['ui', 'front', 'town2', 'saint', 'mendicant', 'anchoress', 'smith', 'smithw', 'sling'], TOWN_SHEETS = 'halos city town wild floor salt weapon folk street loot fx props inside pets season offer captive gems omens hunt past home graft gaol maker portal plant muster'.split(' ');
+const FRONT_SHEETS = ['ui', 'front', 'town2', 'saint', 'mendicant', 'anchoress', 'smith', 'smithw', 'sling'], TOWN_SHEETS = 'halos city town wild floor salt weapon folk street loot fx props inside pets season offer captive gems omens hunt past home graft gaol maker portal plant muster ways'.split(' ');
 const LATER = /^(joist|last)$|^(saint|mendicant|anchoress|smithw?|sling)_|^mon_w\d_|^opening$|^pets\d$|^portal_/, LOAD_ALL = /[?&](run|town)\b/.test(location.search) && !/[?&]lazy\b/.test(location.search); // the tests' addresses load everything first
 const SHEET_P = {}, MISS = new Set(), BLANK = document.createElement('canvas'), WHEN = {}; let VER = {}, STALE = false; BLANK.width = BLANK.height = 1;
 WHEN.town = new Promise((ok) => { WHEN.townOk = ok; }); WHEN.all = new Promise((ok) => { WHEN.allOk = ok; });
@@ -5406,7 +5406,7 @@ function newRun() {
   if (R0.story != null) { R0.auto = false; R0.martyr = false; }
   R0.region = game.buildRegion; game.buildRegion = null; if (R0.region) { R0.auto = false; R0.martyr = false; }
   vowsBegin(game.nextVows, resume && resume.vows); game.nextVows = null; appleTake(R0, resume);
-  populate(); if (R0.under) { room.name = 'THE SIXTH GRAVE'; if (!resume) setTimeout(() => { if (game.run === R0 && game.state === 'play') { toast(R0.count2 ? 'THE TALLYMAN COUNTS TWICE. HE IS STRONGER, AND SO IS WHAT HE CARRIES.' : UNDER_MIX[R0.mix].say, 4); game.toastColor = PAL.gold1; } }, 3800); }
+  game.laying = true; try { populate(); } finally { game.laying = false; } if (R0.under) { room.name = 'THE SIXTH GRAVE'; if (!resume) setTimeout(() => { if (game.run === R0 && game.state === 'play') { toast(R0.count2 ? 'THE TALLYMAN COUNTS TWICE. HE IS STRONGER, AND SO IS WHAT HE CARRIES.' : UNDER_MIX[R0.mix].say, 4); game.toastColor = PAL.gold1; } }, 3800); }
   const atDoor = R0.region && regionAtDoor(R0);
   if (R0.region) { game.toll = null; if (R0.region !== 'acre' && !atDoor) setTimeout(() => { if (regionRun() && game.state === 'play') { toast('FIND THE LANDMARKS. THE WAYSTONE AT THE CAMP TAKES YOU HOME.', 4); game.toastColor = PAL.gold1; } }, 3800); }
   if (bare) { R0.houseXp = enemies.reduce((s, e) => s + xpOf(e), 0); enemies.length = 0; } // round 215
@@ -5780,7 +5780,7 @@ function makeHome(id) {
   return { x: DX, y: Y1 - 16 };
 }
 function enterHome(id) {
-  if (game.scene !== 'town' || !HOMES[id]) return; sfx('door_open', { gap: 0 }); const at = makeHome(id), hp = player.hp; resetWorld(); player = makePlayer(at.x, at.y); applyGear(true); player.hp = Math.min(player.maxHp, hp); player.face = 1;
+  if (game.scene !== 'town' || !HOMES[id]) return; sfx('door_open', { gap: 0 }); const at = makeHome(id), hp = player.hp; resetWorld(); player = makePlayer(at.x, at.y); applyGear(true); player.hp = Math.min(player.maxHp, hp); player.face = 1; seeIn({ dy: 14, max: 0.55 });
   game.scene = 'house'; game.state = 'play'; game.interact = null; game.focus = null; game.waystone = null; game.toast = null; game.banner = null; game.cardAt = game.real; camFollow();
 }
 function leaveHome() { const id = room.homeId; if (game.scene !== 'house') return; sfx('door_shut', { gap: 0 }); enterTown(false); const D = HOME_DOOR[id]; if (D) { player.x = D.x; player.y = D.y + 12; game.district = null; camFollow(); } }
@@ -10976,7 +10976,7 @@ function makeUnderfloor() {
 const HUB_TALL = { visitor: 144, usher: 142, hands: 158, sum: 170, nobody: 92 };
 function enterUnderfloor(top) { // `top`: back from a flight, at the foot of the House's stair
   if (!SPR.joist || !got('joist')) { missed('joist'); setTimeout(() => { if (game.scene === 'town' && game.state === 'play') enterUnderfloor(top); }, 400); return; }
-  const at = makeUnderfloor(); resetWorld(); player = makePlayer(at.x, top ? UF.y0 + 44 : at.y); game.scene = 'house'; applyGear(true); player.face = 1; // round 274: the scene first, or what a flight took away is still counted
+  const at = makeUnderfloor(); resetWorld(); player = makePlayer(at.x, top ? UF.y0 + 44 : at.y); game.scene = 'house'; applyGear(true); player.face = 1; // round 274: the scene first, or what a flight took away is still counted seeIn({ dy: top ? -18 : 16, max: 0.75 });
   Object.assign(game, { scene: 'house', state: 'play', interact: null, focus: null, waystone: null, toast: null, banner: null, cardAt: game.real }); camFollow(); sfx(top ? 'lid_shut' : 'creak_above', { gap: 0 }); const A = aboveS(), first = !A.hub; A.hub = 1; ensureQuests(); persist();
   if (first) setTimeout(() => { if (inHub() && game.state === 'play') playScene([['see', 'YOU COME UP THROUGH A SQUARE SAWN INTO WOOD. THE BOARDS UNDER YOUR FEET ARE AS WIDE AS A STREET.'], ['see', 'OVER YOU HANG COFFINS, SEEN FROM BELOW. YOU KNOW SOME OF THE NAILS. FAR UNDER YOU ARE THE LIGHTS OF VAEL.'], ['usher', 'YOU ARE EARLY. OR THE REST OF YOU IS LATE. COME AWAY FROM THE GAP.']]); }, 700);
 }
@@ -12166,6 +12166,7 @@ function enterTown(wake = true) {
   askedResume = true;
   if (!SAVE.suspend) for (const it of SAVE.bag || []) it.run = false; // round 207: finds of a trip that was cut short are the Saint's
   tripPayOut();
+  if (!wake || !tut.on) { const R1 = game.run, by = R1 && R1.region && !R1.cameHome && !R1.fell && !game.portalIn; if (R1) R1.cameHome = 1; if (!by || !homeBy(R1.region)) seeIn({ dy: game.portalIn ? 0 : -20, snd: game.portalIn ? null : [['door_shut', { rate: 0.8, vol: 0.5 }]] }); } // round 277
   if (game.run && game.run.above && !game.run.homed && !SAVE.suspend) { game.run.homed = true; if (game.state === 'play') { enterUnderfloor(true); return; } } // round 273: from a flight back to the foot of its stair
   hubFollow(); if (aboveOpen() && !aboveS().hub && !aboveS().film && game.state === 'play' && !wake) { aboveS().film = 1; persist(); sceneSoonFn(() => playFilm('knocks', () => { toast('SOMETHING HANGS IN THE EMPTY QUARTER THAT WAS NOT THERE BEFORE.', 5); game.toastColor = PAL.rose1; }), 1600, 'town'); }
 }
@@ -15422,7 +15423,7 @@ function spawnMonster(id, x, y, o = {}) {
 }
 // A blue rare pack (2-3 of a kind sharing affixes) or a gold elite with minions.
 function spawnPack(id, tier, x, y, nAff, roomId) {
-  if (tier === 'elite') sfxAt('elite', x, y, { gap: 1 });
+  if (tier === 'elite' && !game.laying) sfxAt('elite', x, y, { gap: 1 }); // round 277: not for those who are only being placed
   const affixes = [...AFFIX_POOL].map((v) => [rng(), v]).sort((a, b) => a[0] - b[0]).map((q) => q[1]).filter((a) => tier === 'rare' ? a !== 'chained' || true : true).slice(0, nAff);
   const pack = { id: Math.random(), affixes, tier, members: [] };
   if (tier === 'rare') {
@@ -17113,7 +17114,7 @@ function bodyFalls(e, dirx, diry, executed) {
   if (e.def.rival) return; // round 217: beaten, not dead (rivalBeaten)
   if (e.home && !executed && dragStart(e, dirx, diry)) return; // round 197
   if ((e.def.region || e.def.season || e.def.odd) && !e.illusion && SPR[e.def.sheet].anims[`${e.type}_end`]) { falls.push({ e, dirx, diry, t: 0, y: e.y, we: true, fi: -1 }); return; } // round 198
-  if (!executed && (!e.boss || e.def.past) && (e.elite || e.tier === 'elite' || e.tier === 'rare') && !e.illusion && crumbleRoom()) { const cr = startCrumble(e); if (cr) { falls.push({ e, dirx, diry, t: 0, y: e.y, cr }); dismember(e, dirx, diry, false, cr.kind); return; } }
+  if (!executed && (!e.boss || e.def.past) && (e.elite || e.tier === 'elite' || e.tier === 'rare') && !e.illusion && crumbleRoom()) { const cr = startCrumble(e); if (cr) { falls.push({ e, dirx, diry, t: 0, y: e.y, cr }); if (goreOpt() !== 'off' && GORE_MAT[VOICE[e.type]] !== 'dust' && cr.kind !== 'burn') gush(e.x, e.y, (e.hy || 14), cr.big ? 16 : 9, GORE_MAT[VOICE[e.type]] || 'blood', { sp: 70, up: 60 }); return; } }
   if (!executed && !e.boss && !e.illusion && e.type !== 'dummy' && goreStart(e, dirx, diry)) return; // round 180: eleven deaths
   if (!executed && e.def.die && SPR[e.def.sheet].anims[e.def.die]) falls.push({ e, dirx, diry, t: 0, y: e.y, wd: wardenDies(e) }); else dismember(e, dirx, diry, executed);
 }
@@ -17140,7 +17141,7 @@ function crumbleMess(e, kind, dirx, diry) {
   if (kind === 'burn') { goreDecal('s_scorch', v % 3, e.x, e.y + 2, { a: 0.85 }); return; }
   if (kind === 'fade' || mat === 'ecto') { goreDecal('s_ecto', v % 4, e.x, e.y + 2, { a: 0.7 }); return; }
   if (mat === 'dust') { goreDecal('s_dust', v % 3, e.x, e.y + 2, { a: 0.6 }); return; }
-  if (kind === 'melt') { gores.push({ kind: 'stain', e, mat, dirx, diry, t: 0, x: e.x, y: e.y, chunks: [], end: 2.2, pool: 5, v }); gush(e.x, e.y, hy * 0.5, 10, mat, { sp: 50, up: 40 }); }
+  if (kind === 'melt') { if ((END[e.type] || {}).pool) return; gush(e.x, e.y, hy * 0.5, 10, mat, { sp: 50, up: 40 }); }
   else if (kind === 'burst') { gush(e.x, e.y, hy, 40, mat, { sp: 120, up: 100, w: 10 }); playFx('gore', 'b_blood', e.x, e.y - hy, 18, { scale: 1.4 }); goreDecal('s_blood', v, e.x, e.y + 2); goreDecal('s_blood', (v + 3) % 8, e.x + dirx * 18, e.y + 4); sfxAt('splat', e.x, e.y, { vol: 0.5, gap: 0.06 }); }
   else { gush(e.x, e.y, hy * 0.6, 14, mat, { sp: 70, up: 50 }); goreDecal('s_blood', v, e.x, e.y + 2, { a: 0.8 }); }
 }
@@ -17524,7 +17525,7 @@ function drawUltBand(front) {
 }
 function drawPfx(ground) {
   const P = player;
-  if (!ground) for (const f of pfx) if (f.kind === 'wfly') { const z = Math.max(0, f.z + f.vz * f.t - 130 * f.t * f.t), k = z > 0 ? f.t : (f.tz ??= f.t); spr('arrive', f.anim, (f.i + Math.floor(k * 14)) & 3, f.x + f.vx * k, f.y + f.vy * k - z, { flip: f.vx < 0, alpha: Math.min(1, (f.max - f.t) * 3) }); } // round 198: a page or an eel thrown off a dying elite
+  if (!ground) for (const f of pfx) if (f.kind === 'wfly') { const z = Math.max(0, f.z + f.vz * (f.g ? Math.min(f.t, 0.5) * (1 - Math.min(f.t, 0.5)) * 1.4 : f.t) - (f.g || f.h || 130) * f.t * f.t), k = z > 0 ? f.t : (f.tz ??= f.t); spr('arrive', f.anim, (f.i + Math.floor(k * 14)) & 3, f.x + f.vx * k, f.y + f.vy * k - z, { flip: f.vx < 0, alpha: Math.min(1, (f.max - f.t) * 3) }); } // round 198: a page or an eel thrown off a dying elite
   if (P && game.scene === 'wound') {
     // Wind-ups: a ring that tightens at the attacker's feet as the blow comes (round 63).
     if (ground) for (const e of enemies) if (e.setT > 0 && !e.dead && e.state === 'move' && !(e.bound > 0) && Math.abs(e.x - P.x) < 340 && Math.abs(e.y - P.y) < 220) runMarks(e);
@@ -23237,7 +23238,7 @@ function update(realDt) {
   if (game.state === 'stig') { if (game.stig.sac) updateSacrifice(realDt); else game.stig.t += realDt; if (game.stig && game.stig.peek) game.stig.peek.t += realDt; }
   if (game.state === 'play' && game.scene === 'wound' && game.time > 3 && !((game.goT = (game.goT || 0) - realDt) > 0)) { game.goT = 3; wardenSheetGo(); }
   if (game.state === 'fetch') { game.fetchT += realDt; if (game.fetchT > 0.35 && tierIn('town') === 1) { game.state = 'title'; enterTown(); } }
-  if (game.state === 'loading') { game.loadT += realDt; if (game.loadT > 1.8 && nextIn() === 1 && (game.loadT > 6 || !landWait())) { if (game.scene === 'wound' && game.run) bankTrip(); /* round 262: any run left for another (the dev menu's DESCEND) keeps its gold and finds */ newRun(); } }
+  if (game.state === 'loading') { game.loadT += realDt; if (game.loadT > 1.8 && nextIn() === 1 && (game.loadT > 6 || !landWait())) { if (game.scene === 'wound' && game.run) bankTrip(); /* round 262: any run left for another (the dev menu's DESCEND) keeps its gold and finds */ newRun(); arrived(); } }
   if (AP.page || (game.state === 'petnew' && game.run)) safe('autopages', () => autoPages(realDt), () => { AP.page = 0; });
   if (DEV.want && game.state === 'play' && game.scene === 'wound') safe('devwants', devWants, () => { DEV.want = null; });
   if (game.state !== 'play') return;
@@ -23276,7 +23277,7 @@ function update(realDt) {
     { const nb = bolts.length; safe('crossbow', () => updateCrossbow(dt)); // round 139: bolts and shards the weapon fires during the Hundredfold or the Hundred Splinters count as that Reckoning (Rubrics, the Calling, the kill tally)
       if (player.rainT > 0 && player.penKind === 'volley') for (let j = nb; j < bolts.length; j++) if (!bolts[j].rite && !(player.penRite === 'volley' && bolts[j].own)) bolts[j].rite = player.penRite; }
     safe('skills', () => updateSkills(dt)); HIT_RITE = null;
-    if (game.run.pending > 0 && !vowOn('bare') && !subOn('wounds') && game.state === 'play' && game.real >= (game.stigAt || 0) && !falls.some((f) => (f.wd && f.t < SPR[f.e.def.sheet].anims[f.e.def.die].length * WDIE.step + 0.4) || (f.cr && f.t < CRUMBLE_T[f.cr.kind]))) openStigmata(); // round 158: not over a Warden's death; round 166: nor an elite's
+    if (game.run.pending > 0 && !vowOn('bare') && !subOn('wounds') && game.state === 'play' && game.real >= (game.stigAt || 0) && !falls.some((f) => (f.wd && f.t < SPR[f.e.def.sheet].anims[f.e.def.die].length * WDIE.step + 0.4) || (f.cr && f.t < crumbleEnd(f.cr)))) openStigmata(); // round 158: not over a Warden's death; round 166: nor an elite's
     safe('floor', () => updateFloor(dt)); safe('enter', () => updateEnter(dt)); safe('arrivals', () => updateArrivals(dt)); if (room.after && room.after.length) safe('after', () => updateAfter(dt)); // rounds 195, 196
     // A monster whose update throws is removed rather than freezing the game.
     // Sleepers wake when the Saint comes near or when they are hurt; a
@@ -23285,7 +23286,7 @@ function update(realDt) {
     awake = []; const lull = rareGot('box') ? 1 - BOX_SLOW / 100 : 0; // round 276
     for (const e of enemies) if (!e.dead) {
       const far = Math.abs(e.x - player.x) + Math.abs(e.y - player.y);
-      if (e.asleep) { if (far < (e.arr ? ARR_FAR : (gf('lamp') ? 600 : 300) * (rareGot('worn') ? WORN.see : 1)) || (e.hp < e.maxHp && far < 700)) wake(e); else { if (far < (e.elite ? 460 : 330 + ownK(e) * 90)) { e.face = player.x < e.x ? -1 : 1; e.pricked = true; } continue; } }
+      if (e.asleep) { if ((game.time > 1.3 || e.hp < e.maxHp) && far < (e.arr ? ARR_FAR : (gf('lamp') ? 600 : 300) * (rareGot('worn') ? WORN.see : 1)) || (e.hp < e.maxHp && far < 700)) wake(e); else { if (far < (e.elite ? 460 : 330 + ownK(e) * 90)) { e.face = player.x < e.x ? -1 : 1; e.pricked = true; } continue; } }
       else if (far > 600 && !e.boss && e.state === 'move' && e.type !== 'imp') { e.asleep = true; continue; }
       if (!(e.spawnDelay > 0) && !e.arr && !e.under && (e.inT = (e.inT || 0) - dt) <= 0) { e.inT = 0.4; if (solidAt(e.x, e.y - 2)) stepOut(e); }
       awake.push(e);
@@ -23481,7 +23482,7 @@ function drawCasts(cx, cy) {
   if (room.house) for (const s of room.house.s || []) if (onScreen(s.x, s.y, cx, cy, 60)) blob(s.x, s.y, s.down ? 20 : 13);
   const shade = !rareGot('worn') && !(SAVE.above && SAVE.above.shade); if (shade) blob(player.x, player.y, 8); /* round 276: or it has been sold */ if (PETF.on && petShown() && player.hp > 0) blob(PETF.x, PETF.y, 5);
   for (const g of gibs) if (onScreen(g.x, g.y, cx, cy, 8)) blob(g.x, g.y, 3);
-  for (const f of falls) if (!(f.wd && f.soul) && !f.cr) blob(f.e.x, f.e.y, f.e.r * 1.2);
+  for (const f of falls) if (!(f.wd && f.soul) && !(f.cr && f.t > f.cr.tl)) blob(f.e.x, f.e.y, f.e.r * 1.2);
   for (const n of room.npcs) if (n.cast && onScreen(n.x, n.y, cx, cy, 40)) fig(n.cast, n.x, n.y, 0, n);
   CAST.n = ((CAST.n || 0) + 1) % 3; const busy = seen.length > 24; for (let i = 0; i < seen.length; i++) { const e = seen[i]; fig(e.cast, e.x, e.y, e.def.fly, e, busy && (i + CAST.n) % 3); }
   if (room.house) for (const s of room.house.s || []) if (onScreen(s.x, s.y, cx, cy, 60)) { if (!s.down) fig(['house', 'stood', s.i, s.f < 0], s.x, s.y, 0, s); }
@@ -23745,7 +23746,7 @@ function render() {
   }
   mark('nums');
   renderScreenFx();
-  if (!['stig', 'pause', 'autow', 'never', 'wounds'].includes(game.state) && !sceneUp() && !(game.state === 'dead' && game.deathT > 0.3)) renderHud(); // round 271: nor over the fallen Saint; round 110: the pause screen hides it too // round 107: the level-up screen hides the HUD (the Warden's name showed through its title)
+  if (game.seen) safe('seen', drawSeen);   if (!['stig', 'pause', 'autow', 'never', 'wounds'].includes(game.state) && !sceneUp() && !(game.state === 'dead' && game.deathT > 0.3) && seenAt() > 0.3) renderHud(); // round 271: nor over the fallen Saint; round 110: the pause screen hides it too // round 107: the level-up screen hides the HUD (the Warden's name showed through its title)
   mark('hud');
   UI_SOFT = game.state !== 'play';
   if (game.state === 'pause') { layerBreak(); renderPause(); }
@@ -24054,7 +24055,8 @@ function gemRing(front, glowOnly) {
   if (low === 4 && !LITE) for (let c = 0; c < 4; c++) { const A = P[c], B = P[(c + 1) % 4], n = 9; for (let k = 1; k < n; k++) { const u = k / n, a = t + (c + u) * Math.PI / 2, s = Math.sin(a); if (s >= 0 !== front || (Math.floor(game.time * 14) + k + c * 3) % 5 === 0) continue; px2(player.x + Math.cos(a) * 25, player.y - 20 + s * 8 + (1 - u) * (A.y - player.y + 20 - A.s * 8) + u * (B.y - player.y + 20 - B.s * 8), GEM_STONES[u < 0.5 ? c : (c + 1) % 4].rgb, 0.75, 1); } }
   for (const o of P) if (o.s >= 0 === front) sprC('gems', 'gem_mote', o.c * 5 + o.q.r, o.x, o.y);
 }
-function drawPlayer() { drawHang(false); gemRing(false); candleRing(false); drawSaint(); gemRing(true); candleRing(true); }
+function drawPlayer() { const t = seenAt(), s = game.seen; if (s && t < 0.66 && (s.dx || s.dy)) { const u = (1 - t / 0.66) ** 1.4, A0 = player.anim, T0 = player.animT; player.anim = 'run'; player.animT = game.real; ctx.save(); ctx.translate(Math.round(s.dx * u), Math.round(s.dy * u)); drawPlayer0(); ctx.restore(); player.anim = A0; player.animT = T0; } else drawPlayer0(); }
+function drawPlayer0() { drawHang(false); gemRing(false); candleRing(false); drawSaint(); gemRing(true); candleRing(true); }
 // Round 220: six frames of a dash over its length (6 and 7 are the skid after it), and when each frame of the Saint's fall ends.
 const dashAt = (p) => Math.max(0, Math.min(5, Math.floor((1 - p.dashT / (T.dash.time * (p.dashLen || 1))) * 6)));
 const DIE_AT = [0.07, 0.14, 0.22, 0.31, 0.43, 0.6, 0.68, 0.75, 0.83];
@@ -24146,12 +24148,51 @@ function wardenSettle(e) {
 // vermin burst apart, clerics burn upward from the feet, armour shatters into blocks. The remains rest, then fade.
 const CRUMBLE_FAM = { bone: 'heap', flesh: 'melt', spirit: 'fade', vermin: 'burst', cleric: 'burn' };
 const CRUMBLE_BY = { leftlit: 'shatter', weight: 'heap', wdoor: 'shatter', tiedOne: 'burn', beekeeper: 'burst', mirror: 'shatter', thirteenth: 'melt', seamstress: 'fade', skater: 'shatter', bargekeeper: 'melt', unnamed: 'burn', lastsweep: 'fade', lostSaint: 'burn', knight: 'shatter', golem: 'shatter', titan: 'shatter', inquisitor: 'shatter', effigy: 'burn', motherwax: 'melt', lantern: 'burn' };
-const CRUMBLE_T = { heap: 1.5, melt: 1.5, fade: 1.8, burst: 1.5, shatter: 1.7, burn: 2.3 }, CRUMBLE_REST = 5, CRUMBLE_FADE = 1.5;
-const crumbleKind = (e) => CRUMBLE_BY[e.type] || CRUMBLE_FAM[VOICE[e.type]] || 'burst';
+// Round 277: how a rare or an elite ends, in three beats: it is thrown back (its hit frame, held), it falls (its `_die`
+// frames) and lands with the sound of what it is made of, and it comes apart where it lies. What it wore or carried stays
+// longer than the body: `keep` lists boxes in the last `_die` frame ([x0, y0, x1, y1, slope]) whose pixels hold together,
+// hop once and lie there; `c` is the sound of the first one landing. `k` the way it comes apart, `s` the landing's sound (else
+// by hitSound), `pool` the ramp of a melted one, `sw` the colours of a swarm, `at` what else happens: [seconds after the landing, fn(e, x, y)].
+const endS = (n, o = {}) => (e, x, y) => sfxAt(n, x, y, { gap: 0, ...o }), endV = (o) => (e, x, y) => vemit(x, y - (o.h || 4), o), endFly = (anim, n, o) => (e, x, y) => wendFly({ x, y }, anim, n, o);
+const SNUFF = (w, h) => (e, x, y) => { sfxAt('puff', x, y, { rate: rand(1.3, 1.7), vol: 0.5, gap: 0 }); vemit(x + rand(-w, w), y - h, { n: 5, ramp: 'dust', sp: 5, up: 34, life: 1.1, grav: -16, glow: 0 }); };
+const END = {
+  knight: { k: 'shatter', s: 'down_iron', keep: [[0, 11, 17, 34], [40, 0, 72, 18]], c: 'crownspin' },
+  jailer: { k: 'shatter', s: 'down_iron', keep: [[0, 9, 20, 27]], c: 'clatter', at: [[0.02, endFly('wkey', 6, { up: 170, h: 300 })], [0.1, endS('chain', { rate: 1.3, vol: 0.8 })], [0.42, endS('key', { vol: 0.5, rate: 0.9 })]] },
+  collector: { k: 'melt', s: 'down_flesh', keep: [[0, 3, 25, 26]], c: 'down_cloth', at: [[0, endFly('wcoin', 11, { up: 190, h: 340 })], [0.05, endS('gold', { rate: 0.8 })], [0.3, endS('gold', { rate: 0.95, vol: 0.7 })], [0.55, endS('gold', { rate: 1.1, vol: 0.4 })]] },
+  motherwax: { k: 'melt', s: 'down_flesh', pool: 'bone', at: [0.1, 0.35, 0.6, 0.85, 1.15].map((t, i) => [t, SNUFF(20 - i * 3, 8)]) },
+  bishop: { k: 'burn', s: 'down_cloth', keep: [[0, 12, 23, 31], [4, 0, 17, 13], [18, 5, 76, 13, 0.13]], c: 'clatter', at: [[0, endS('break_glass', { vol: 0.6, rate: 1.3 })], [0, endFly('wshard', 7, { up: 150, h: 300 })]] },
+  bellringer: { k: 'melt', s: 'down_flesh', keep: [[20, 0, 47, 19]], c: 'bell_great', cr: 1.7, cv: 0.5, at: [[0, endS('clatter', { vol: 0.5 })]] },
+  matron: { k: 'fade', s: 'down_cloth', keep: [[36, 0, 72, 8]], c: 'clatter', at: [[0.05, endS('rustle', { rate: 0.7 })], [0.3, endS('cordsnap', { rate: 1.2, vol: 0.7 })]] },
+  choirboy: { k: 'melt', s: 'down_flesh', keep: [[0, 7, 7, 24]], c: 'crownspin', cr: 1.25, cv: 0.7 },
+  gravedigger: { k: 'melt', s: 'down_flesh', keep: [[0, 21, 9, 34], [41, 0, 58, 12]], c: 'clatter', at: [[0, endS('dig', { rate: 0.8 })], [0, endV({ n: 16, ramp: 'dust', sp: 60, up: 90, life: 0.8, grav: 220, spread: 16, glow: 0 })]] },
+  lantern: { k: 'burn', s: 'down_cloth', keep: [[37, 0, 54, 12]], c: 'clatter', head: 1, at: [[0, endS('break_glass', { vol: 0.8, rate: 1.1 })], [0, endV({ n: 18, ramp: 'fire', sp: 70, up: 50, life: 0.6, grav: 120, h: 10 })]] },
+  cantor: { k: 'melt', s: 'down_flesh', pool: 'water', keep: [[27, 0, 47, 21]], c: 'down_wood', at: [[0, endS('wave', { rate: 1.3, vol: 0.9 })], [0, endV({ n: 20, ramp: 'wade', sp: 80, up: 70, life: 0.7, grav: 260, spread: 18, glow: 0 })]] },
+  lostSaint: { k: 'burn', s: 'down_cloth', keep: [[0, 3, 8, 24]], c: 'crownspin', cr: 0.9 },
+  abbot: { k: 'burn', s: 'down_cloth', keep: [[0, 0, 24, 15], [22, 6, 78, 15, 0.1]], c: 'clatter', cr: 0.8 },
+  beekeeper: { k: 'swarm', s: 'down_flesh', sw: ['rgb(28,20,24)', 'rgb(232,168,40)', 'rgb(28,20,24)', 'rgb(150,96,30)'], keep: [[0, 17, 18, 53], [35, 4, 52, 25]], c: 'down_cloth', at: [[0.1, endS('bees', { vol: 1.4 })], [0.7, endS('bees', { vol: 1, rate: 1.1 })]] },
+  tiedOne: { k: 'burn', s: 'down_wood', at: [[0, endFly('wpetal', 10, { up: 120, g: 50 })], [0.05, endS('cordsnap')], [0.28, endS('cordsnap', { rate: 1.2, vol: 0.8 })], [0.5, endS('cordsnap', { rate: 0.85, vol: 0.7 })]] },
+  leftlit: { k: 'shatter', s: 'down_iron', keep: [[40, 41, 56, 59], [23, 46, 39, 63], [57, 50, 80, 69], [16, 71, 40, 88], [40, 62, 61, 82]], out: 0.34, c: 'glass', at: [[0, endS('break_glass', { vol: 0.8, rate: 0.9 })], [0, endFly('wshard', 9, { up: 170, h: 300 })]] },
+  weight: { k: 'shatter', s: 'down_stone', sr: 0.7, keep: [[7, 18, 24, 35]], c: 'crownspin', cr: 0.6, blow: endS('cordsnap', { rate: 0.6, vol: 1.3 }), at: [[0, endS('mslam', { rate: 0.7, vol: 0.7 })]] },
+  colossus: { k: 'melt', s: 'down_flesh', keep: [[0, 30, 18, 37], [6, 43, 22, 53], [14, 55, 30, 68]], c: 'clatter', cr: 0.7, at: [[0, endS('mslam', { rate: 0.65, vol: 0.8 })]] },
+  seraph: { k: 'fade', s: 'down_cloth', keep: [[11, 41, 21, 69], [30, -9, 66, 11, 1.25]], c: 'crownspin', cr: 0.8, at: [[0, endFly('wfeather', 14, { up: 130, g: 34 })], [0.1, endS('rustle', { rate: 0.6, vol: 1.2 })], [0.5, endFly('wfeather', 6, { up: 90, g: 30 })]] },
+  golem: { k: 'shatter', s: 'down_stone', keep: [[60, 0, 84, 15], [56, 54, 79, 75]], c: 'break_stone', cr: 0.7, at: [[0, endS('clatter', { rate: 0.8 })]] },
+  thrice: { k: 'shatter', s: 'down_wood', twice: true, keep: [[0, 32, 20, 62], [18, 0, 44, 30]], c: 'crownspin', cr: 0.75, at: [[0.9, endS('boneclick', { rate: 0.7, vol: 1.3 })]] },
+  abbess: { k: 'swarm', s: 'down_cloth', sw: ['rgb(196,32,52)', 'rgb(136,18,44)', 'rgb(232,64,72)', 'rgb(44,92,60)'], keep: [[0, 0, 27, 17], [26, 7, 91, 20, 0.08]], c: 'clatter', cr: 0.8, at: [[0, endFly('wpetal', 12, { up: 130, g: 44 })], [0.1, endS('rustle', { rate: 0.8, vol: 1.3 })], [0.5, endFly('wpetal', 8, { up: 90, g: 36 })]] },
+  titan: { k: 'shatter', s: 'down_iron', sr: 0.75, keep: [[14, 14, 41, 40]], c: 'break_iron', cr: 0.8, at: [[0, endS('mslam', { rate: 0.75, vol: 0.8 })], [0.3, SNUFF(20, 10)], [0.55, SNUFF(16, 10)], [0.8, SNUFF(14, 8)]] },
+  manymouthed: { k: 'melt', s: 'down_flesh', sr: 0.8, at: [[0.1, endS('breath', { rate: 0.5, vol: 1.3 })], [0.5, endS('breath', { rate: 0.65, vol: 1 })], [0.9, endS('breath', { rate: 0.45, vol: 0.8 })]] },
+  leviathan: { k: 'sink', s: 'wsink', sr: 1.2 },
+  inquisitor: { k: 'shatter', s: 'down_iron', keep: [[0, 28, 34, 54], [57, 16, 122, 34, -0.5]], c: 'down_cloth', at: [[0.25, endS('shing', { rate: 0.7, vol: 0.9 })]] },
+  effigy: { k: 'shatter', s: 'down_stone', keep: [[6, 22, 18, 49]], c: 'crownspin', cr: 0.85 },
+  wdoor: { k: 'shatter', s: 'down_wood', sr: 0.8, keep: [[90, 0, 110, 18]], c: 'down_iron', cv: 0.6, at: [[0, endS('lidslam', { rate: 0.8 })], [0.12, endV({ n: 30, ramp: 'moon', sp: 30, up: 80, life: 1.3, grav: -24, spread: 30, h: 8 })]] },
+  seamstress: { k: 'fade', s: 'down_cloth', keep: [[70, 0, 105, 18]], c: 'clatter', at: [[0, endFly('wpin', 9, { up: 170, h: 300 })], [0.05, endS('cordsnap')], [0.25, endS('cordsnap', { rate: 1.3, vol: 0.8 })], [0.5, endS('clatter', { rate: 1.6, vol: 0.6 })]] },
+};
+const CRUMBLE_T = { heap: 1.5, melt: 1.5, fade: 1.8, burst: 1.5, shatter: 1.7, burn: 1.9, swarm: 2.1, sink: 1.5 }, CRUMBLE_REST = 5, CRUMBLE_FADE = 1.5, LIE_K = { melt: 1, burn: 1, shatter: 1, fade: 1, swarm: 1 };
+const crumbleKind = (e) => (END[e.type] || {}).k || CRUMBLE_BY[e.type] || CRUMBLE_FAM[VOICE[e.type]] || 'burst', crumbleEnd = (cr) => cr.lead + CRUMBLE_T[cr.kind];
+const DOWN_OF = { hit_flesh: 'down_flesh', hit_vermin: 'down_flesh', hit_iron: 'down_iron', hit_bone: 'down_wood', hit_spirit: 'down_cloth' };
 let CR_C = null; const CR_CELLS = new Map(), CR_RGB = new Map();
 const crHash = (x, y, k = 0) => { let h = ((x + 999) * 374761393 + (y + 999) * 668265263 + k * 2246822519) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return (h & 0xffff) / 65536; };
-function crumbleCells(e) {
-  const d = e.def, sh = d.sheet, an = d.walk, f = frameOf(sh, an, 0), k = Math.round((e.scaleK || 1) * 20) / 20, flip = e.face < 0, key = `${sh}/${an}/${k}/${flip ? 1 : 0}`;
+function crumbleCells(e, an = e.def.walk, i0 = 0) {
+  const d = e.def, sh = d.sheet, f = frameOf(sh, an, i0), k = Math.round((e.scaleK || 1) * 20) / 20, flip = e.face < 0, key = `${sh}/${an}/${i0}/${k}/${flip ? 1 : 0}`;
   let C = CR_CELLS.get(key); if (C) return C;
   const S = SPR[sh], ax = f.ax ?? S.anchorX ?? Math.floor(f.w / 2), ay = f.ay ?? S.anchorY ?? f.h - 1, w = Math.ceil(f.w * k) + 2, h = Math.ceil(f.h * k) + 2;
   if (!CR_C) CR_C = document.createElement('canvas');
@@ -24162,7 +24203,7 @@ function crumbleCells(e) {
   for (let y = ((oY % 2) + 2) % 2; y < h; y += 2) for (let x = ((oX % 2) + 2) % 2; x < w; x += 2) {
     let i = (y * w + x) * 4; if (px[i + 3] < 128) { i = [i + 4, i + w * 4, i + w * 4 + 4].find((j) => px[j + 3] >= 128); if (i === undefined) continue; }
     const rgb = (px[i] << 16) | (px[i + 1] << 8) | px[i + 2]; let c = CR_RGB.get(rgb); if (!c) { c = `rgb(${px[i]},${px[i + 1]},${px[i + 2]})`; CR_RGB.set(rgb, c); }
-    const rx = x - oX; cells.push({ x: flip ? -rx - 2 : rx, y: y - oY, c, u: flip ? IMG[sh].width - f.x - (x + 2) / k : f.x + x / k, v: f.y + y / k });
+    const rx = x - oX; cells.push({ x: flip ? -rx - 2 : rx, y: y - oY, c, u: flip ? IMG[sh].width - f.x - (x + 2) / k : f.x + x / k, v: f.y + y / k, fx: x / k, fy: y / k });
   }
   cells.sort((a, b) => (a.c < b.c ? -1 : a.c > b.c ? 1 : 0));
   let top = 0, wh = 4; for (const q of cells) { top = Math.min(top, q.y); wh = Math.max(wh, Math.abs(q.x)); }
@@ -24171,70 +24212,97 @@ function crumbleCells(e) {
 // Round 169: a big rare pack used to fill the old cap of six (remains count for 8 s), so the last members fell over
 // the old way. Now only crumbles still moving count (up to 10); past 14 in all, the oldest resting one fades early.
 function crumbleRoom() {
-  const C = falls.filter((f) => f.cr); if (C.filter((f) => f.t < CRUMBLE_T[f.cr.kind] + 0.2).length >= 10) return false;
-  if (C.length >= 14) { const old = C.filter((f) => f.t >= CRUMBLE_T[f.cr.kind] + 0.2 && f.t < CRUMBLE_T[f.cr.kind] + CRUMBLE_REST).sort((a, b) => b.t - a.t)[0]; if (old) old.t = CRUMBLE_T[old.cr.kind] + CRUMBLE_REST; }
+  const C = falls.filter((f) => f.cr); if (C.filter((f) => f.t < crumbleEnd(f.cr) + 0.2).length >= 10) return false;
+  if (C.length >= 14) { const old = C.filter((f) => f.t >= crumbleEnd(f.cr) + 0.2 && f.t < crumbleEnd(f.cr) + CRUMBLE_REST).sort((a, b) => b.t - a.t)[0]; if (old) old.t = crumbleEnd(old.cr) + CRUMBLE_REST; }
   return true;
 }
 function startCrumble(e) {
-  let C; try { C = crumbleCells(e); } catch (err) { logError('crumble', err); return null; } if (!C.cells.length) return null;
-  const kind = crumbleKind(e), cr = { kind, H: C.H, Wh: C.Wh, z: C.z, img: e.face < 0 ? flipOf(IMG[e.def.sheet]) : IMG[e.def.sheet], hm: new Map(), chunks: new Map(), snd: 0 };
-  cr.cells = C.cells.map((q, n) => { const hr = Math.max(0, Math.min(1, -q.y / C.H)), r = crHash(q.x, q.y, n);
-    const c = { x: q.x, y: q.y, x0: q.x, y0: q.y, c: q.c, c0: q.c, u: q.u, v: q.v, hr, r, on: true, s: 2, z: -q.y, gy: 0, vx: 0, vz: 0, vg: 0, rest: false };
-    if (kind === 'melt') { c.d = 0.12 + 0.04 * Math.sin(q.x * 0.21) + 0.03 * Math.sin(q.x * 0.57 + 1); c.xF = q.x * 1.45; const Wm = C.Wh * 1.6 + 4, T = Math.min(10, 4 + C.H * 0.12) * Math.sqrt(Math.max(0, 1 - (c.xF / Wm) ** 2)); c.yF = -Math.round(T * crHash(q.y, q.x, 3) / 2) * 2; } // a lens of a pool, thickest in the middle
-    else if (kind === 'fade') { c.d = 0.05 + (1 - hr) * 0.55 + r * 0.2; c.L = 0.45 + r * 0.5; c.vy = -(18 + r * 30); }
-    else if (kind === 'burst') { c.vx = (q.x / C.Wh) * (50 + r * 90) + (crHash(q.y, q.x) - 0.5) * 50; c.vg = (crHash(q.x + 7, q.y) - 0.5) * 70; c.vz = (40 + crHash(q.x, q.y + 3) * 120) * (0.5 + hr); }
+  const A = SPR[e.def.sheet].anims, D = END[e.type] || {}, kind = crumbleKind(e), dn = `${e.type}_die`, ln = A[dn] ? A[dn].length : 0, lies = ln >= 3 && !!LIE_K[kind], big = e.tier === 'elite', blow = ln ? (big ? 0.2 : 0.1) : 0, fall = !ln ? 0 : lies ? (big ? 0.44 : 0.3) : 0.1, tl = blow + fall * (lies ? 0.64 : 1), hold = !lies ? 0 : D.twice ? 0.86 : kind === 'shatter' ? 0.02 : big ? 0.24 : 0.14;
+  let C; try { C = ln ? crumbleCells(e, dn, lies ? 2 : 0) : crumbleCells(e); } catch (err) { logError('crumble', err); return null; } if (!C.cells.length) return null;
+  const dir = e.face < 0 ? -1 : 1, k = Math.round((e.scaleK || 1) * 20) / 20, lf = frameOf(e.def.sheet, ln ? dn : e.def.walk, lies ? 2 : 0), sx = lies ? 2 * Math.round(-(lf.w / 2 - (lf.ax ?? lf.w / 2)) * dir * k * 0.31) : 0; // a body falls back from where it stood: its middle comes to lie a little behind that spot, not its feet
+  const cr = { kind, D, big, dn, hn: A[`${e.type}_hit`] ? `${e.type}_hit` : null, ln, lies, dir, k, sx, blow, fall, tl, lead: tl + hold, at: 0, H: C.H, Wh: C.Wh, z: C.z, img: e.face < 0 ? flipOf(IMG[e.def.sheet]) : IMG[e.def.sheet], hm: new Map(), chunks: new Map(), keep: [], snd: 0 };
+  const K = lies && D.keep ? D.keep : []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  cr.cells = C.cells.map((q, n) => { const hr = Math.max(0, Math.min(1, -q.y / C.H)), r = crHash(q.x, q.y, n), X = q.x + sx, ki = K.findIndex(([a, b, c, d, s = 0]) => { const v = q.fy - s * (q.fx - a); return q.fx >= a && q.fx <= c && v >= b && v <= d; });
+    const c = { x: X, y: q.y, x0: X, y0: q.y, c: q.c, c0: q.c, u: q.u, v: q.v, hr, r, on: true, s: 2, z: -q.y, gy: 0, vx: 0, vz: 0, vg: 0, rest: false };
+    if (ki >= 0) { const ch = (cr.keep[ki] ||= { x: 0, z: 0, y1: -1e9, vx: dir * (crHash(ki, n, 4) - 0.3) * 18, vz: 0, n: 0 }); ch.y1 = Math.max(ch.y1, q.y); c.kp = ch; return c; }
+    x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
+    if (kind === 'burst') { c.vx = (q.x / C.Wh) * (50 + r * 90) + (crHash(q.y, q.x) - 0.5) * 50; c.vg = (crHash(q.x + 7, q.y) - 0.5) * 70; c.vz = (40 + crHash(q.x, q.y + 3) * 120) * (0.5 + hr); }
     else if (kind === 'heap') { c.d = 0.04 + r * 0.08; c.dust = r < 0.35; c.vx = (q.x / C.Wh) * 12; }
-    else if (kind === 'shatter') { const kx = Math.floor((q.x + 64) / 8), ky = Math.floor((q.y + 256) / 8), ck = kx * 1000 + ky; let ch = cr.chunks.get(ck);
-      if (!ch) { const a = crHash(kx, ky, 5); ch = { x: 0, gy: 0, z: 0, by: -1e9, vx: ((kx * 8 - 64) / C.Wh) * (14 + a * 34) + (a - 0.5) * 20, vg: (crHash(ky, kx, 2) - 0.5) * 64, vz: 30 + crHash(kx, ky, 9) * 80, rest: false }; cr.chunks.set(ck, ch); }
+    else if (kind === 'shatter') { const G = big ? 15 : 11, gx = Math.floor(q.x / G), gy = Math.floor(q.y / G); let kx = 0, ky = 0, bd = 1e9; // uneven pieces: each pixel goes with the nearest of a scattered set of points
+      for (let a = gx - 1; a <= gx + 1; a++) for (let b = gy - 1; b <= gy + 1; b++) { const d = (q.x - (a + 0.1 + crHash(a, b, 21) * 0.8) * G) ** 2 + 1.5 * (q.y - (b + 0.1 + crHash(a, b, 22) * 0.8) * G) ** 2; if (d < bd) { bd = d; kx = a; ky = b; } }
+      const ck = kx * 1000 + ky; let ch = cr.chunks.get(ck);
+      if (!ch) { const a = crHash(kx, ky, 5); ch = { x: 0, gy: 0, z: 0, by: -1e9, kx: kx * G + sx, vx: (a - 0.5) * 26, vg: (crHash(ky, kx, 2) - 0.5) * (lies ? 30 : 64), vz: lies ? 34 + crHash(kx, ky, 9) * 92 : 30 + crHash(kx, ky, 9) * 80, rest: false }; cr.chunks.set(ck, ch); }
       ch.by = Math.max(ch.by, q.y); c.ch = ch; }
-    else if (kind === 'burn') { c.ash = r < 0.09; }
     return c; });
-  for (const ch of cr.chunks.values()) ch.z = -ch.by;
-  if (kind === 'burn') sfx('burn', { vol: 0.6, rate: 1.2 }); else if (kind === 'shatter') sfx('break_glass', { vol: 0.9, rate: 0.85 }); else if (kind === 'melt') sfx('drip', { vol: 0.7, rate: 0.7 }); else if (kind === 'fade') sfx('hymn', { vol: 0.7, rate: 0.8 });
+  cr.mx = (x0 + x1) / 2; cr.my = (y0 + y1) / 2; cr.hw = Math.max(6, (x1 - x0) / 2); cr.hh = Math.max(4, (y1 - y0) / 2);
+  for (const ch of cr.chunks.values()) { ch.vx += ((ch.kx - cr.mx) / cr.hw) * (lies ? (big ? 78 : 42) : 22); if (lies) { ch.gy = ch.by; ch.vg += ((ch.by - cr.my) / cr.hh) * (big ? 44 : 20); } else ch.z = -ch.by; }
+  const feet = dir > 0 ? x1 : x0, len = Math.max(8, x1 - x0), ember = D.head; // fire and light run along a lying body, from the feet up (`head`: from the lamp down)
+  for (const c of cr.cells) { if (c.kp) continue; const u = Math.abs(c.x0 - feet) / len, w = ember ? 1 - u : u;
+    if (kind === 'melt') { c.d = 0.04 + (1 - Math.min(1, Math.hypot((c.x0 - cr.mx) / cr.hw, (c.y0 - cr.my) / cr.hh) / 1.25)) * (D.pool === 'bone' ? 0.5 : 0.9) + c.r * (D.pool === 'bone' ? 0.6 : 0.22); c.spk = D.pool !== 'bone' && crHash(c.y0, c.x0, 8) < 0.035; }
+    else if (kind === 'fade') { c.d = 0.05 + w * 0.5 + c.r * 0.45; c.L = 0.45 + c.r * 0.5; c.vy = -(18 + c.r * 34); }
+    else if (kind === 'swarm') { c.d = 0.04 + w * 0.35 + c.r * 0.55; c.L = 0.7 + crHash(c.x0, c.y0, 6) * 0.7; c.vy = -(26 + c.r * 60); c.cc = D.sw ? D.sw[Math.floor(crHash(c.y0, c.x0, 2) * D.sw.length)] : c.c0; }
+    else if (kind === 'burn') { c.d = 0.1 + w * 0.95 + c.r * 0.16; c.ash = crHash(c.x0, c.y0, 4) < 0.34; c.L = 0.3 + c.r * 0.5; c.vy = -(20 + c.r * 34); } }
+  cr.feet = feet; cr.keep = cr.keep.filter(Boolean); for (const ch of cr.keep) ch.to = kind === 'melt' ? Math.max(0, Math.round(cr.my + cr.hh * 0.2 - ch.y1)) : 0; // what lay on top of a melted one comes down into the pool cr.cells.sort((a, b) => (a.kp ? 1 : 0) - (b.kp ? 1 : 0)); // what stays is drawn over the rest
   return cr;
 }
-// A cell landing on the heap: it rolls to a lower column up to two over, then stacks there.
-function crLand(cr, c) {
-  let col = Math.round(c.x / 2); const hm = cr.hm, H = (k) => hm.get(k) || 0;
-  for (let i = 0; i < 10; i++) { const m = H(col), l = Math.min(H(col - 1), H(col - 2) + 1), r = Math.min(H(col + 1), H(col + 2) + 1); if (Math.min(l, r) >= m || (i > 1 && crHash(c.x0, c.y0, i) < 0.22)) break; /* some catch early, so the heap is lumpy */ col += l < r ? -1 : r < l ? 1 : (c.r < 0.5 ? -1 : 1); }
-  c.x = col * 2; c.z = H(col) * 2; hm.set(col, H(col) + 1); c.rest = true; c.vz = 0;
+// The body meets the floor.
+function endLands(f) {
+  const cr = f.cr, e = f.e, D = cr.D, x = e.x + cr.mx, y = e.y, sp = cr.hw;
+  if (cr.kind !== 'sink') dismember(e, f.dirx, f.diry, false, cr.kind);
+  sfxAt(D.s || DOWN_OF[hitSound(e)] || 'down_flesh', x, y, { vol: cr.big ? 1.25 : 1, rate: (D.sr || 1) * (cr.big ? 0.88 : 1), gap: 0.04 });
+  game.shake = Math.max(game.shake, cr.big ? 6 : 2.5); if (cr.big) buzz(18);
+  if (!LOWFX && !inWater(x, y)) for (const s of [-1, 1]) vemit(x + s * sp * 0.6, y + 2, { n: cr.big ? 9 : 4, ramp: 'dust', ang: s > 0 ? 0 : Math.PI, arc: 0.5, sp: cr.big ? 70 : 44, up: 10, life: 0.7, grav: 12, drag: 3, spread: sp * 0.4, glow: 0 }); else if (inWater(x, y)) kickDust(x, y, 0, 0, cr.big ? 12 : 7);
+  if (cr.kind === 'burst') sfxAt('splat', x, y, { vol: 0.5, gap: 0.06 });
 }
+const KIND_SND = { melt: ['sinkin', 0.9], burn: ['ashrise', 0.9], fade: ['hymn', 0.6], heap: ['clatter', 0.9], shatter: null };
 function updateCrumble(f, dt) {
-  const cr = f.cr, t = f.t, e = f.e, end = CRUMBLE_T[cr.kind];
-  if (t > end + CRUMBLE_REST + CRUMBLE_FADE) { f.done = true; return; }
+  const cr = f.cr, e = f.e, D = cr.D, end = CRUMBLE_T[cr.kind], t = f.t - cr.lead, fx0 = e.x + cr.mx;
+  if (!cr.hit0) { cr.hit0 = true; if (D.blow) D.blow(e, e.x, e.y - 30); }
+  if (f.t >= cr.tl && !cr.landed) { cr.landed = true; endLands(f); }
+  while (D.at && cr.at < D.at.length && f.t - cr.tl >= D.at[cr.at][0]) { D.at[cr.at][1](e, fx0, e.y); cr.at++; }
+  if (t < 0) return;
+  if (t > end + CRUMBLE_REST + CRUMBLE_FADE || (cr.kind === 'sink' && t > end)) { f.done = true; return; }
+  if (!cr.go) { cr.go = true; const s = KIND_SND[cr.kind]; if (s) sfxAt(s[0], fx0, e.y, { vol: s[1] * (cr.big ? 1.2 : 1), rate: cr.big ? 0.85 : 1, gap: 0.06 }); }
   if (t > end + 0.2) return; // resting
+  if (cr.kind === 'sink') { if (rng() < dt * 40) vemit(e.x + rand(-26, 26), e.y, { n: 2, ramp: 'dust', sp: 30, up: 70, life: 0.6, grav: 190, glow: 0 }); return; }
+  for (const [i, ch] of cr.keep.entries()) { // what it wore: one hop, then still
+    if (ch.n > 3) continue; if (!ch.n) { if (t < (cr.kind === 'shatter' ? 0 : end * 0.5) + i * 0.09) continue; ch.n = 1; ch.vz = cr.kind === 'shatter' ? 120 - i * 14 : 62; ch.z = ch.to; ch.dy = ch.to; }
+    ch.vz -= 520 * dt; ch.z += ch.vz * dt; ch.x += ch.vx * dt; if (ch.z <= 0) { ch.z = 0; if (ch.n === 1 && (!i || i === 1)) sfxAt(i ? 'clatter' : D.c || 'clatter', fx0 + ch.x, e.y, { vol: i ? 0.5 : (D.cv || 1) * (cr.big ? 1.15 : 1), rate: i ? 1.2 : D.cr || 1, gap: 0 }); ch.n++; ch.vz = -ch.vz * 0.34; ch.vx *= 0.4; if (Math.abs(ch.vz) < 24) ch.n = 9; } }
+  if (D.out) for (const [i, ch] of cr.keep.entries()) if (!ch.off && t > 0.35 + (i + 1) * D.out) { ch.off = true; sfxAt('puff', fx0, e.y, { vol: 0.6, rate: 1.1 + i * 0.12, gap: 0 }); for (const c of cr.cells) if (c.kp === ch) { const q = (c.c0.match(/\d+/g) || [60, 60, 70]).map(Number), m = (q[0] + q[1] + q[2]) / 3; c.c = `rgb(${Math.round(m * 0.42 + 2)},${Math.round(m * 0.43 + 2)},${Math.round(m * 0.52 + 4)})`; } } // its lights go out one after the other
   for (const c of cr.cells) {
+    if (c.kp) { c.x = Math.round(c.x0 + c.kp.x); c.y = Math.round(c.y0 + (c.kp.dy || 0) - c.kp.z); continue; }
     if (!c.on || c.rest) continue;
     if (cr.kind === 'heap') {
       if (t < c.d) continue; c.vz -= 620 * dt; c.z += c.vz * dt; c.x += c.vx * dt;
       const col = Math.round(c.x / 2); if (c.z <= (cr.hm.get(col) || 0) * 2) { if (c.dust) { c.on = false; if (!LOWFX && c.r < 0.05) vemit(e.x + c.x, e.y - 1, { n: 2, ramp: 'dust', sp: 18, up: 6, life: 0.6, grav: 10, size: 2, glow: 0 }); } else crLand(cr, c); }
       c.y = -c.z;
-    } else if (cr.kind === 'melt') {
-      const p0 = Math.max(0, Math.min(1, (t - c.d) / 0.95)), p = p0 * p0 * (3 - 2 * p0);
-      c.x = Math.round((c.x0 + (c.xF - c.x0) * p * p) / 2) * 2; c.y = Math.round((c.y0 * (1 - p) + c.yF * p) / 2) * 2; c.sw = p > 0.15 ? 4 : 2; if (p0 >= 1) c.rest = true; // wider as it spreads, so no gaps open between columns
-    } else if (cr.kind === 'fade') {
+    } else if (cr.kind === 'melt') { // the edge goes first; the rest sags into its own pool
+      if (t >= c.d) { if (c.spk) { c.rest = true; c.x = 2 * Math.round((cr.mx + (c.x0 - cr.mx) * 1.05) / 2); c.y = 2 * Math.round((cr.my + cr.hh * 0.3 + (c.y0 - cr.my) * 0.5) / 2); } else c.on = false; continue; }
+      c.y = Math.round(c.y0 + Math.min(1, t) ** 2 * cr.hh * 0.34 * (0.4 + c.hr));
+    } else if (cr.kind === 'fade' || cr.kind === 'swarm') {
       if (t < c.d) continue; const a = t - c.d; if (a > c.L) { c.on = false; continue; }
-      c.y += c.vy * dt; c.x += Math.sin((t + c.r * 6) * 5) * 10 * dt; c.s = a > c.L * 0.6 ? 1 : 2;
+      c.y += c.vy * dt; if (cr.kind === 'swarm') { c.c = c.cc; c.x += Math.cos((t * 1.4 + c.r * 7) * 5) * 62 * dt; c.y += Math.sin((t + c.r * 9) * 9) * 40 * dt; } else c.x += Math.sin((t + c.r * 6) * 5) * 10 * dt; c.s = a > c.L * 0.6 ? 1 : 2;
     } else if (cr.kind === 'burst') {
       c.vz -= 520 * dt; c.z += c.vz * dt; c.x += c.vx * dt; c.gy += c.vg * dt;
       if (c.z <= 0) { c.z = 0; if (Math.abs(c.vz) < 40) { c.rest = true; c.vz = 0; } else { c.vz = -c.vz * 0.3; c.vx *= 0.5; c.vg *= 0.5; } }
       c.y = c.gy - c.z;
     } else if (cr.kind === 'shatter') {
       const ch = c.ch; c.x = Math.round(ch.x + c.x0); c.y = Math.round(ch.gy - ch.z + (c.y0 - ch.by)); if (ch.rest) c.rest = true;
-    } else if (cr.kind === 'burn') {
-      const u = Math.max(0, Math.min(1, (t - 0.1) / 1.35)), sink = (cr.H + 8) * u * (0.6 + 0.4 * u);
-      if (!c.burnT) { c.y = Math.round((c.y0 + sink) / 2) * 2; if (c.y > -6) { c.burnT = t; if (c.ash) { c.c = c.r < 0.03 ? PAL.stone4 : PAL.ink3; c.x = Math.round(c.x0 * 0.8 / 2) * 2; crLand(cr, c); c.y = -c.z; continue; } c.L = 0.35 + c.r * 0.5; c.vy = -(18 + c.r * 30); } else continue; }
-      if (c.burnT) { const a = t - c.burnT; if (a > c.L) { c.on = false; continue; } c.y += c.vy * dt; c.x += Math.sin((t + c.r * 5) * 6) * 8 * dt; c.c = a < c.L * 0.3 ? PAL.ember1 : a < c.L * 0.6 ? PAL.ember3 : PAL.ember4; c.s = a > c.L * 0.7 ? 1 : 2; }
+    } else if (cr.kind === 'burn') { // a line of fire along the body: glowing, then up as sparks or left as ash
+      if (t < c.d - 0.12) continue; if (t < c.d) { c.c = c.r < 0.5 ? PAL.ember1 : PAL.ember3; continue; }
+      if (c.ash) { c.c = c.r < 0.3 ? PAL.stone4 : c.r < 0.45 ? PAL.stone3 : PAL.ink3; c.y = c.y0 + 2; c.rest = true; continue; }
+      const a = t - c.d; if (a > c.L) { c.on = false; continue; } c.y += c.vy * dt; c.x += Math.sin((t + c.r * 5) * 6) * 8 * dt; c.c = a < c.L * 0.3 ? PAL.ember1 : a < c.L * 0.6 ? PAL.ember3 : PAL.ember4; c.s = a > c.L * 0.7 ? 1 : 2;
     }
   }
   if (cr.kind === 'shatter') for (const ch of cr.chunks.values()) { if (ch.rest) continue; ch.vz -= 520 * dt; ch.z += ch.vz * dt; ch.x += ch.vx * dt; ch.gy += ch.vg * dt;
-    if (ch.z <= 0) { ch.z = 0; if (Math.abs(ch.vz) < 35) { ch.rest = true; ch.vz = 0; } else { ch.vz = -ch.vz * 0.3; ch.vx *= 0.5; ch.vg *= 0.5; if (!cr.snd || t - cr.snd > 0.12) { cr.snd = t; sfx('block', { vol: 0.35, rate: 0.7 + rng() * 0.4, gap: 0.05 }); } } } }
-  if (cr.kind === 'heap' && !cr.snd && t > 0.28) { cr.snd = t; sfx('break', { vol: 0.6, rate: 1.4 }); }
-  if (cr.kind === 'burn' && !LOWFX && t < 1.5 && rng() < dt * 34) vemit(e.x + rand(-cr.Wh, cr.Wh) * 0.8, e.y - 3, { n: 2, ramp: 'fire', sp: 10, up: 46, life: 0.5, grav: -30, size: 2, glow: 4 });
-  if (cr.kind === 'fade' && !LOWFX && t < 1.0 && rng() < dt * 14) vemit(e.x + rand(-cr.Wh, cr.Wh), e.y - rand(0, cr.H), { n: 1, ramp: 'violet', sp: 6, up: 30, life: 0.7, grav: -20, size: 2, glow: 4 });
+    if (ch.z <= 0) { ch.z = 0; if (Math.abs(ch.vz) < 35) { ch.rest = true; ch.vz = 0; } else { ch.vz = -ch.vz * 0.3; ch.vx *= 0.5; ch.vg *= 0.5; if ((cr.sn || 0) < 4 && (!cr.snd || t - cr.snd > 0.09)) { cr.snd = t; cr.sn = (cr.sn || 0) + 1; sfxAt(/stone/.test(D.s) ? 'break_stone' : /wood/.test(D.s) ? 'boneclick' : 'hit_iron', fx0, e.y, { vol: 0.55 - cr.sn * 0.1, rate: 0.8 + rng() * 0.5, gap: 0.04 }); } } } }
+  if (LOWFX) return; const way = -cr.dir * (D.head ? -1 : 1);
+  if (cr.kind === 'burn' && t < 1.25 && rng() < dt * (cr.big ? 60 : 36)) { const u = Math.min(1, t / 1.0), x0 = D.head ? cr.feet - cr.dir * cr.hw * 2 : cr.feet; vemit(e.x + x0 + way * u * cr.hw * 2 + rand(-5, 5), e.y + cr.my + rand(-cr.hh, cr.hh) * 0.8, { n: 2, ramp: 'fire', sp: 10, up: 50, life: 0.5, grav: -30, size: 2, glow: 4 }); }
+  if (cr.kind === 'fade' && t < 1.1 && rng() < dt * 16) vemit(e.x + cr.mx + rand(-cr.hw, cr.hw), e.y + cr.my, { n: 1, ramp: 'violet', sp: 6, up: 34, life: 0.8, grav: -20, size: 2, glow: 4 });
+  if (cr.kind === 'melt' && t < 1.2 && rng() < dt * 8) vemit(e.x + cr.mx + rand(-cr.hw, cr.hw) * 0.8, e.y + cr.my + cr.hh * 0.4, { n: 2, ramp: endPool(cr)[0], sp: 12, up: 30, life: 0.35, grav: 200, size: 1, glow: 0 });
 }
-// Settled remains are drawn once onto a canvas from a small pool (they rest for seconds, and there may be a dozen).
 const CR_POOL = [];
+// Round 169: once at rest the cells never move again, so they are painted into one picture (reused canvases).
 function crumblePic(cr) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const c of cr.cells) if (c.on) { const x = Math.round(c.x), y = Math.round(c.y); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 4); y1 = Math.max(y1, y + 2); }
   if (x1 < x0 || x1 - x0 > 400 || y1 - y0 > 300) return false;
@@ -24243,25 +24311,39 @@ function crumblePic(cr) {
   for (const c of cr.cells) { if (!c.on) continue; const x = Math.round(c.x) - x0, y = Math.round(c.y) - y0; if (c.c === c.c0 && c.s === 2) g.drawImage(cr.img, c.u, c.v, cr.z, cr.z, x, y, c.sw || 2, 2); else { g.fillStyle = c.c; g.fillRect(x, y, c.sw || c.s, c.s); } }
   P.used = true; cr.pic = P; cr.px = x0; cr.py = y0; cr.pw = w; cr.ph = h; return true;
 }
+// What a melted body leaves: a low pool in hard tones, an uneven edge, one pale streak toward the light.
+function endPool(cr) { const r = cr.D.pool || 'blood'; return r === 'blood' && goreOpt() === 'off' ? ['dust', FXR.dust] : [r, FXR[r]]; }
+function drawEndPool(cr, X, Y, g) {
+  const [name, R] = endPool(cr), rx = (cr.hw * 1.12 + 3) * g, ry = Math.max(3, Math.min(cr.hh * 0.72, rx * 0.34) * g), x = X + cr.mx, y = Y + cr.my + cr.hh * 0.28, C = name === 'blood' ? [5, 4, 3] : name === 'bone' ? [5, 3, 2] : [5, 4, 3], h = (k) => crHash(Math.round(cr.hw * 7), k, 11);
+  const lobes = (q, i) => { const css = `rgb(${R[Math.min(R.length - 1, i)]})`; pxOval(x, y, rx + q, ry + q, css); for (let k = 0; k < 5; k++) { const a = k * 1.257 + h(k) * 1.1; pxOval(x + Math.cos(a) * rx * 0.86, y + Math.sin(a) * ry * 0.8, rx * (0.16 + h(k + 5) * 0.16) + q, ry * (0.24 + h(k + 9) * 0.2) + q, css); } };
+  lobes(1, C[0]); lobes(-0.5, C[1]); pxOval(x - rx * 0.14, y - ry * 0.16, rx * 0.66, ry * 0.5, `rgb(${R[C[2]]})`); pxOval(x - rx * 0.3, y - ry * 0.38, rx * 0.26, Math.max(1, ry * 0.1), `rgb(${R[Math.max(0, C[2] - 1)]})`);
+}
+// The two beats before it comes apart: thrown back, and falling.
+function drawEndFall(f, X, Y) {
+  const cr = f.cr, e = f.e, tt = f.t, sh = e.def.sheet, k = cr.k, o = { flip: e.face < 0 }; let an = cr.dn, i = 0, x = X, y = Y;
+  if (tt < cr.blow && cr.hn) { an = cr.hn; i = Math.min(SPR[sh].anims[an].length - 1, 1); x += Math.round(f.dirx * 5 * Math.min(1, tt / cr.blow)) + (cr.big ? (Math.floor(tt * 50) & 1 ? 1 : -1) : 0); }
+  else if (cr.lies) { const u = (tt - cr.blow) / cr.fall, tb = tt - cr.tl; i = u < 0.3 ? 0 : u < 0.64 ? 1 : 2; if (cr.D.twice && ((tb > 0.2 && tb < 0.36) || (tb > 0.54 && tb < 0.68))) i = 1; x += i === 2 ? cr.sx : Math.round(cr.sx * (i ? 0.66 : 0.3)); if (i === 2 && tb < 0.13) y -= Math.round(Math.sin(tb / 0.13 * Math.PI) * (cr.big ? 3 : 2)); }
+  const w = tt < 0.06 ? 0.55 : tt < cr.blow && cr.big ? 0.22 : 0; if (k === 1) { spr(sh, an, i, x, y, o); if (w) spr(sh, an, i, x, y, { ...o, white: true, alpha: w }); return; }
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); spr(sh, an, i, 0, 0, o); if (w) spr(sh, an, i, 0, 0, { ...o, white: true, alpha: w }); ctx.restore();
+}
 function drawCrumble(f) {
-  const cr = f.cr, e = f.e, end = CRUMBLE_T[cr.kind] + CRUMBLE_REST, X = Math.round(e.x), Y = Math.round(e.y);
-  // Round 168: settled remains draw at 75% so they read as dead among living foes; the first 0.12 s gets a white wash.
-  const rest = CRUMBLE_T[cr.kind] + 0.3, a = (f.t > end ? Math.max(0, 1 - (f.t - end) / CRUMBLE_FADE) : 1) * (f.t > rest ? Math.max(0.75, 1 - (f.t - rest) * 0.5) : 1); if (a <= 0) return;
-  ctx.globalAlpha = a; let last = null;
-  if (cr.pic || (f.t > rest && crumblePic(cr))) { ctx.drawImage(cr.pic.c, 0, 0, cr.pw, cr.ph, X + cr.px, Y + cr.py, cr.pw, cr.ph); ctx.globalAlpha = 1; return; }
+  const cr = f.cr, e = f.e, X = Math.round(e.x), Y = Math.round(e.y), t = f.t - cr.lead; if (t < 0) return drawEndFall(f, X, Y);
+  if (cr.kind === 'sink') { const u = Math.min(1, t / 1.2), d = Math.round(cr.H * 1.05 * u * u); ctx.save(); ctx.beginPath(); ctx.rect(X - 130, Y - 260, 260, 264); ctx.clip(); ctx.translate(X + (Math.floor(t * 30) & 1), Y + d); ctx.scale(cr.k, cr.k); spr(e.def.sheet, cr.dn, 0, 0, 0, { flip: e.face < 0 }); ctx.restore(); return; }
+  const end = CRUMBLE_T[cr.kind] + CRUMBLE_REST, rest = CRUMBLE_T[cr.kind] + 0.3, a = (t > end ? Math.max(0, 1 - (t - end) / CRUMBLE_FADE) : 1) * (t > rest ? Math.max(0.8, 1 - (t - rest) * 0.5) : 1); if (a <= 0) return; // round 168: settled remains are a little paler, so they read as dead among living foes
+  ctx.globalAlpha = a; let last = null; if (cr.kind === 'melt') { const g = Math.min(1, t / 1.1); drawEndPool(cr, X, Y, 0.35 + 0.65 * g * (2 - g)); }
+  if (cr.pic || (t > rest && crumblePic(cr))) { ctx.drawImage(cr.pic.c, 0, 0, cr.pw, cr.ph, X + cr.px, Y + cr.py, cr.pw, cr.ph); ctx.globalAlpha = 1; return; }
   for (const c of cr.cells) {
     if (!c.on) continue;
-    if (c.c === c.c0 && c.s === 2) { ctx.drawImage(cr.img, c.u, c.v, cr.z, cr.z, X + Math.round(c.x), Y + Math.round(c.y), c.sw || 2, 2); continue; } // round 193: its own pixels, not one colour a cell
+    if (c.c === c.c0 && c.s === 2) { ctx.drawImage(cr.img, c.u, c.v, cr.z, cr.z, X + Math.round(c.x), Y + Math.round(c.y), 2, 2); continue; } // round 193: its own pixels, not one colour a cell
     if (c.c !== last) { ctx.fillStyle = c.c; last = c.c; }
-    ctx.fillRect(X + Math.round(c.x), Y + Math.round(c.y), c.sw || c.s, c.s);
+    ctx.fillRect(X + Math.round(c.x), Y + Math.round(c.y), c.s, c.s);
   }
-  if (f.t < 0.12) { ctx.globalAlpha = 0.45; ctx.fillStyle = PAL.white; for (const c of cr.cells) if (c.on) ctx.fillRect(X + Math.round(c.x), Y + Math.round(c.y), c.sw || c.s, c.s); } // a white wash over its own colours, not a white shape
   ctx.globalAlpha = 1;
 }
 // Round 198: the region elites' own ends (`<id>_end`, five frames; the last one lies there for a while). A new region
 // elite needs its frames in wilds.mjs and a line here.
-const WEND = { step: 0.17, stay: 40 };
-const wendFly = (e, anim, n, up = 110) => { for (let i = 0; i < (LOWFX ? Math.ceil(n / 2) : n); i++) addPfx({ kind: 'wfly', anim, x: e.x + rand(-14, 14), y: e.y, z: rand(20, 60), vx: rand(-80, 80), vy: rand(-30, 30), vz: rand(up * 0.4, up), i: Math.floor(rand(0, 4)), max: 1.5 }); };
+const WEND = { at: [0, 0.2, 0.36, 0.48, 0.66], stay: 40, down: { gibbeted: 'down_iron', eelkeeper: 'down_flesh', fieldhand: 'down_wood', saltbride: 'down_stone', dredger: 'down_iron', bookbinder: 'down_wood', thirteenth: 'down_flesh', skater: 'down_stone', bargekeeper: 'down_wood', unnamed: 'down_cloth', lastsweep: 'down_cloth' } }; // round 277: held a moment, then faster and faster, and it lands
+const wendFly = (e, anim, n, o = 110) => { const up = o.up ?? (typeof o === 'number' ? o : 110); for (let i = 0; i < (LOWFX ? Math.ceil(n / 2) : n); i++) addPfx({ kind: 'wfly', anim, x: e.x + rand(-14, 14), y: e.y, z: rand(20, 60), vx: rand(-80, 80), vy: rand(-30, 30), vz: rand(up * 0.4, up), i: Math.floor(rand(0, 4)), max: o.g ? 2.6 : 1.5, g: o.g, h: o.h }); };
 const WEND_FX = {
   gibbeted: (e, i, m) => { if (i === 0) { sfxAt('chain', e.x, e.y, { rate: 0.8, vol: 1.2, gap: 0 }); if (m) gush(e.x, e.y, 60, 16, m, { sp: 60, up: 80 }); } if (i === 3) { sfxAt('mslam', e.x, e.y, { rate: 0.6, vol: 1.3, gap: 0 }); sfxAt('clatter', e.x, e.y, { rate: 0.7, gap: 0 }); game.shake = Math.max(game.shake, 7); for (const s of [-1, 1]) kickDust(e.x, e.y, s, 0, 9); vemit(e.x, e.y, { n: 16, ramp: 'iron', sp: 90, up: 70, life: 0.6, grav: 200, glow: 0 }); if (m) { gush(e.x, e.y, 14, 22, m, { sp: 70, up: 50 }); goreDecal('s_pool', 0, e.x + 6, e.y + 2, { a: 0.85 }); } } },
   eelkeeper: (e, i, m) => { if (i === 0) { sfxAt('wave', e.x, e.y, { rate: 1, vol: 1.1, gap: 0 }); wendFly(e, 'weel', 5); if (m) gush(e.x, e.y, 34, 18, m, { sp: 60, up: 70 }); } if (i < 4) vemit(e.x, e.y - 10, { n: 9, ramp: 'water', sp: 70, up: 60, life: 0.6, grav: 220, spread: 16, glow: 0 }); if (i === 2) { sfxAt('break', e.x, e.y, { rate: 0.8, vol: 1.1, gap: 0 }); game.shake = Math.max(game.shake, 4); if (m) goreDecal('s_pool', 1, e.x, e.y + 2, { a: 0.8 }); } if (i === 3) sfxAt('splat', e.x, e.y, { rate: 0.8, gap: 0 }); },
@@ -24281,7 +24363,7 @@ function updateFalls(dt) {
     f.t += dt;
     if (f.dr) { dragStep(f, dt); continue; } // round 197
     if (f.cr) { updateCrumble(f, dt); continue; }
-    if (f.we) { const i = Math.min(4, Math.floor(f.t / WEND.step)); if (i !== f.fi) { f.fi = i; WEND_FX[f.e.type](f.e, i, goreOpt() === 'off' ? null : 'blood'); } if (f.t > WEND.stay) f.done = true; continue; } // round 198
+    if (f.we) { let i = 4; while (f.t < WEND.at[i]) i--; if (i !== f.fi) { f.fi = i; if (i === 3) { const e = f.e; sfxAt(WEND.down[e.type] || 'down_flesh', e.x, e.y, { vol: 1.25, rate: 0.85, gap: 0 }); game.shake = Math.max(game.shake, 6); buzz(18); if (!LOWFX) for (const s of [-1, 1]) vemit(e.x + s * 14, e.y + 2, { n: 9, ramp: 'dust', ang: s > 0 ? 0 : Math.PI, arc: 0.5, sp: 70, up: 10, life: 0.7, grav: 12, drag: 3, spread: 10, glow: 0 }); } WEND_FX[f.e.type](f.e, i, goreOpt() === 'off' ? null : 'blood'); } if (f.t > WEND.stay) f.done = true; continue; } // round 198
     if (f.wd) {
       const n = SPR[f.e.def.sheet].anims[f.e.def.die].length, i = Math.min(n - 1, Math.floor(f.t / WDIE.step));
       if (i !== f.fi) { f.fi = i; const fx = WDIE_FX[f.e.type]; if (fx) fx(f, i, f.e); if (i === n - 1) wardenSettle(f.e); }
@@ -26399,25 +26481,64 @@ function drawWayUp(off, fy, hx) {
   for (let i = i0; i < i0 + n; i++) if (i % 4 === 0) { const x = X(i) + 32, y = yAt(x - 26) - 30, x1 = x + N * 4, y1 = y - N * 2; for (let q = 0; q <= N * 4; q++) { const u = q / (N * 4), py = r(y + (y1 - y) * u + Math.sin(u * Math.PI) * 13); ctx.fillStyle = PAL.crimson1; ctx.fillRect(r(x + (x1 - x) * u), py, 1, 1); ctx.fillStyle = PAL.crimson4; ctx.fillRect(r(x + (x1 - x) * u), py + 1, 1, 1); } }
   if (!LOWFX) { const a = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter'; for (const [x, y] of gl) glowRGB(x, y, 58, '255,200,110', 0.3 * a); glowRGB(W - 10, 10, 190, '255,214,130', 0.34 * a); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; }
 }
+// Round 277: every way has its own look (art: sheet `ways`): what hangs on the wall of each stair, the corridors of the halls,
+// the country behind each road. Pictures that are still on their way fade in when they land.
+const WAY_BG = { moor: 0, fen: 1, ash: 2, salt: 3, isle: 4, port: 5, acre: 6 }, WAY_SKY = { moor: ['#0b0a18', '#100f22', '#17152f', '#1f1a3a', '#282043', '#33284b'], fen: ['#070d14', '#0a141d', '#0e1d28', '#132732', '#19323c', '#223f45'], ash: ['#0d0810', '#170c14', '#241019', '#36151b', '#4c1d1b', '#6a2b1c'], salt: ['#0a0e1a', '#101728', '#182238', '#233049', '#31405a', '#44536a'], isle: ['#060a16', '#0a1122', '#0f1a31', '#152541', '#1d3150', '#28405f'], port: ['#0a0b18', '#111226', '#1a1a35', '#262342', '#352c4b', '#483650'], acre: ['#0a0716', '#100b20', '#17102b', '#1e1535', '#261b3f', '#302249'] };
+const wayIn = (sh) => { const A = (game.wayAt ||= {}); if (game.loadT < 0.1) A[sh] = got(sh) ? -9 : undefined; if (!got(sh)) return 0; A[sh] ??= game.loadT; return Math.min(1, (game.loadT - A[sh]) * 3); };
+const wayHall = () => (game.nextYard ? 'yard' : game.nextCell ? 'cell' : game.nextHall ? game.nextHall.id : null);
+function drawLandWay(T, fy, id) {
+  const r = Math.round, k = wayIn('ways'), i = WAY_BG[id] ?? 0, a = ctx.globalAlpha, sky = WAY_SKY[id] || WAY_SKY.moor, y0 = fy - 6, sea = id === 'isle';
+  sky.forEach((q, n) => { ctx.fillStyle = q; ctx.fillRect(0, r(y0 * n / 6), W, Math.ceil(y0 / 6) + 1); }); for (let q = 0; q < 50; q++) { ctx.fillStyle = q % 6 ? '#4a5272' : '#cdd6ee'; if (id !== 'ash' || q % 3 === 0) ctx.fillRect(r(whash(q, 1, 7) * W), r(whash(q, 2, 7) * y0 * 0.5), 1, 1); }
+  ctx.globalAlpha = a * k; const roll = (n, f, sp, y, o0 = 0) => { const q = frameOf('ways', n, f), o = (T * sp + o0) % q.w; for (let x = -o; x < W; x += q.w) ctx.drawImage(IMG.ways, q.x, q.y, q.w, q.h, r(x), r(y), q.w, q.h); };
+  if (k) { roll('land', i, sea ? 7 : 15, y0 - 112, 40); roll('road', i, sea ? 30 : 62, y0); } else { ctx.globalAlpha = a; ctx.fillStyle = PAL.ink2; ctx.fillRect(0, y0, W, H); }
+  ctx.globalAlpha = a; ctx.fillStyle = PAL.ink1; ctx.fillRect(0, y0 + 76, W, H);
+  if (k && sea) { const b = r(Math.sin(T * 2.2) * 1.6); ctx.globalAlpha = a * k; spr('ways', 'boat', 0, r(W / 2) - 4, fy + 10 + b); ctx.globalAlpha = a; }
+  if (LOWFX) return; const n = id === 'ash' ? 34 : id === 'salt' || sea || id === 'port' ? 20 : 0; for (let q = 0; q < n; q++) { const u = (whash(q, 3, 12) + T * (0.1 + whash(q, 4, 12) * 0.2)) % 1, x = r((whash(q, 5, 12) * W + (id === 'ash' ? Math.sin(T * 2 + q) * 8 - T * 20 : -T * 90) + W * 9) % W); if (id === 'ash') { ctx.fillStyle = q % 3 ? PAL.ember3 : PAL.ember1; ctx.fillRect(x, r(fy + 30 - u * fy * 0.9), 1, 1); } else { ctx.fillStyle = 'rgba(190,214,230,0.28)'; ctx.fillRect(x, r(fy - 20 + whash(q, 6, 12) * 40), 7 + q % 5, 1); } } // sparks, or spray on the wind
+}
+function drawHallWay(T, fy, hx, id) { // the halls lie on one level: a corridor with what each is for along its wall
+  const r = Math.round, a = ctx.globalAlpha, off = T * 60, tile = wayTile(1), y0 = fy - 6, gl = [], tint = { gaol: 'rgba(20,26,44,0.42)', past: 'rgba(34,18,64,0.42)', muster: 'rgba(60,24,10,0.36)', yard: 'rgba(50,30,16,0.3)', cell: 'rgba(14,12,22,0.5)' }[id] || 'rgba(0,0,0,0)';
+  for (let y = y0 - 220; y > -220; y -= 220) for (let x = -(off % 264); x < W; x += 264) ctx.drawImage(tile, r(x), r(y)); ctx.fillStyle = tint; ctx.fillRect(0, 0, W, y0);
+  ctx.fillStyle = PAL.ink1; ctx.fillRect(0, y0, W, H - y0); for (let j = 0, y = y0 + 1; j < 4; j++) { const h = 11 + j * 4, w = 46 + j * 14; for (let i = Math.floor(off / w) - 1; i * w - off < W; i++) { const x = r(i * w - off + (j % 2) * w * 0.5), q = whash(i, j, 66); ctx.fillStyle = q > 0.7 ? PAL.stone3h : PAL.stone4; ctx.fillRect(x, y, w - 1, h - 1); ctx.fillStyle = PAL.stone3; ctx.fillRect(x, y, w - 1, 1); } y += h; } ctx.fillStyle = tint; ctx.fillRect(0, y0, W, H - y0); ctx.fillStyle = PAL.stone2; ctx.fillRect(0, y0 - 3, W, 2); ctx.fillStyle = PAL.ink1; ctx.fillRect(0, y0 - 1, W, 1);
+  const SH = { gaol: 'gaol', cell: 'gaol', past: 'past', muster: 'muster', yard: 'ways' }[id] || 'ways', k = wayIn(SH), N = { gaol: 104, cell: 104, past: 62, muster: 92, yard: 112 }[id] || 110, put = (an, i, x, y) => { const f = frameOf(SH, an, i); ctx.globalAlpha = a * k; spr(SH, an, i, r(x), r(y), { ax: f.w >> 1, ay: f.h }); ctx.globalAlpha = a; };
+  for (let i = Math.floor((off - 80) / N); i * N - off < W + 80; i++) { const x = i * N - off, q = Math.floor(whash(i, 4, 77) * 12);
+    if (k) { if (id === 'gaol' || id === 'cell') put('cell', q % 2, x, y0 - 3); else if (id === 'past') { if (i % 4) put('robe', q, x, y0 - 8); } else if (id === 'muster') { const w = frameOf(SH, 'bell', 0), sw = [3, 4, 5, 6, 5, 4, 3, 2, 1, 0, 1, 2]; for (let y = 0; y < y0 - 118; y += 2) { ctx.fillStyle = PAL.wood3; ctx.fillRect(r(x), y, 1, 2); } put('bell', sw[Math.floor(T * 7 + i * 5 + 600) % 12], x, y0 - 120 + w.h + (i % 2) * 14); } else put('yard', ((i % 3) + 3) % 3, x, y0 - 2); }
+    if (id === 'past' ? !(i % 4) : id !== 'muster' || i % 2) { const X = r(x + (id === 'past' ? 0 : N / 2)), Y = r(y0 - (id === 'past' ? 16 : 54)); ctx.fillStyle = PAL.iron4; ctx.fillRect(X - 5, Y, 11, 2); ctx.fillRect(X, Y, 1, 7); ctx.fillStyle = PAL.bone2; ctx.fillRect(X - 1, Y - 8, 3, 8); if (got('front')) spr('front', 'flick', Math.floor(T * 9 + i * 3 + 600) % 6, X, Y - 8); gl.push([X, Y - 10]); } }
+  if (!LOWFX) { ctx.globalCompositeOperation = 'lighter'; for (const [x, y] of gl) glowRGB(x, y, 64, id === 'past' ? '190,150,255' : id === 'gaol' || id === 'cell' ? '160,190,255' : '255,176,96', 0.3 * a); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; }
+}
+// Round 277: arriving. The dark of the way opens round the Saint in hard rings while they walk the last steps in (only the picture
+// moves: where they stand and what they can do is as always). `dx`, `dy`: where they come from; `max` how long the dark takes.
+function seeIn(o = {}) { game.seen = { t0: game.real, dx: 0, dy: 0, max: 0.95, ...o }; if (o.snd) for (const [n, q] of o.snd) sfx(n, { gap: 0.15, ...q }); }
+const seenAt = () => { const s = game.seen; if (!s) return 9; const t = (game.real - s.t0) / s.max; if (t > 1.1 || t < 0) { game.seen = null; return 9; } return t; };
+function arrived() { // right after a map has been laid: the first steps in it
+  const R = game.run, H = room.hall && room.hall.id; if (!R || game.scene !== 'wound') return; player.fireCd = Math.max(player.fireCd || 0, 0.6);
+  if (R.region) seeIn({ dx: -30, snd: [['rustle', { rate: 0.7, vol: 0.5 }]] }); else if (R.above) seeIn({ dy: 20, snd: [['lid_shut', { rate: 0.8, vol: 0.6 }]] }); else seeIn({ dy: -22, snd: [[H === 'gaol' ? 'gate_lock' : R.under ? 'scrape' : 'door_shut', { rate: R.under ? 0.7 : 0.75, vol: 0.55 }]] });
+}
+const GATE_IN = { ash: ['ash', 30, 0], salt: ['salt', -30, 0], isle: ['salt', -30, 0], port: ['salt', -30, 0], fen: ['fen', 0, 24] };
+function homeBy(id) { // back from a trip one comes in by the gate one went out of
+  const G0 = GATE_IN[id]; let x, y, dx = 0, dy = 0; if (G0) { const it = room.interact.find((i) => i.way === G0[0]); if (!it) return false; [x, y] = [it.x, it.y]; [, dx, dy] = G0; if (dy) y -= 18; } else if (id === 'moor') { const s = SITES.find((q) => q.id === 'road'); if (!s) return false; [x, y] = [s.at[0], s.at[1] + 10]; dy = -22; } else return false;
+  player.x = x; player.y = y; unstick(player, WALK_R); player.face = dx > 0 ? -1 : 1; game.district = null; camFollow(); seeIn({ dx, dy, snd: [['gate_open', { vol: 0.5, rate: 1.1 }]] }); return true;
+}
+function drawSeen() { // rows of dark with a round hole in them, three rings deep
+  const t = seenAt(); if (t >= 1 || !player) return; const u = t * t * (3 - 2 * t), R1 = 20 + u * Math.hypot(W, H) * 0.72, cx = Math.round(player.x - cam.x), cy = Math.round(player.y - cam.y - 20), S = 3;
+  for (const [d, a] of [[0, 0.34], [14, 0.5], [30, 1]]) { const R = R1 + d; ctx.fillStyle = `rgba(7,5,11,${a})`; for (let y = 0; y < H; y += S) { const dy = y + 1 - cy, q = R * R - dy * dy, w = q > 0 ? Math.round(Math.sqrt(q) / S) * S : 0; if (!w) { ctx.fillRect(0, y, W, S); continue; } if (cx - w > 0) ctx.fillRect(0, y, cx - w, S); if (cx + w < W) ctx.fillRect(cx + w, y, W - cx - w, S); } }
+}
 function drawWay(k) {
   const T = game.loadT, r = Math.round, land = game.nextRegion && REGIONS[game.nextRegion], fy = r(H * 0.8), hx = r(W / 2), smoke = (a, c = '7,5,11') => { ctx.fillStyle = `rgba(${c},${a})`; }, up = !land && houseWay() && got('joist'), off = T * 60;
   ctx.save(); ctx.globalAlpha = k;
-  if (land) { if (!got('front')) { ctx.restore(); return; }
-    ['#0b0a18', '#100f22', '#17152f', '#1f1a3a', '#282043', '#33284b'].forEach((q, i) => { ctx.fillStyle = q; ctx.fillRect(0, r(fy * i / 6), W, Math.ceil(fy / 6) + 1); }); for (let q = 0; q < 50; q++) { ctx.fillStyle = q % 6 ? '#4a5272' : '#cdd6ee'; ctx.fillRect(r(whash(q, 1, 7) * W), r(whash(q, 2, 7) * fy * 0.6), 1, 1); }
-    const roll = (n, i, sp, y) => { const f = frameOf('front', n, i), o = (T * sp + 40) % f.w; for (let x = -o; x < W; x += f.w) ctx.drawImage(IMG.front, f.x, f.y, f.w, f.h, r(x), r(y), f.w, f.h); }; roll('far', 0, 7, fy - 104); roll('far', 1, 16, fy - 92);
-    ctx.fillStyle = PAL.ink2; ctx.fillRect(0, fy - 6, W, H); ctx.fillStyle = PAL.earth4; ctx.fillRect(0, fy - 5, W, 14); ctx.fillStyle = PAL.earth3h; ctx.fillRect(0, fy - 5, W, 1);
-    for (let i = 0; i < 60; i++) { const x = (whash(i, 3, 9) * (W + 40) - T * 62) % (W + 40), X = r(x < -20 ? x + W + 40 : x), low = i % 3; ctx.fillStyle = PAL[low ? 'grass4' : 'earth2'] || PAL.pine3; if (low) for (let u = 0; u < 4; u++) ctx.fillRect(X + u * 2, fy - 6 + (i % 2 ? 0 : 16 + i % 11) - (u + i) % 4, 1, 3 + (u + i) % 4); else ctx.fillRect(X, fy - 2 + i % 9, 3, 1); } }
+  if (land) drawLandWay(T, fy, game.nextRegion); else if (wayHall()) drawHallWay(T, fy, hx, wayHall());
   else if (up) drawWayUp(off, fy, hx);
-  else { const st = game.nextUnder || (game.resumeRun && game.resumeRun.under) ? 'g' : (game.nextStory != null && STORY[game.nextStory] ? STORY[game.nextStory].stratum : (game.resumeRun && game.resumeRun.stratum) || game.nextStratum) || 1, tile = wayTile(st), dy = off * 0.5, rgb = WAY_TINT[st][1], [rp] = WAY_TINT[st];
+  else { const st = game.nextUnder || (game.resumeRun && game.resumeRun.under) ? 'g' : (game.nextStory != null && STORY[game.nextStory] ? STORY[game.nextStory].stratum : (game.resumeRun && game.resumeRun.stratum) || game.nextStratum) || 1, tile = wayTile(st), dy = off * 0.5, vig = game.nextVigil && !game.resumeRun, rgb = vig ? '255,70,80' : WAY_TINT[st][1], [rp] = WAY_TINT[st], wk = wayIn('ways');
     for (let y = -(dy % 220); y < H; y += 220) for (let x = -(off % 264); x < W; x += 264) ctx.drawImage(tile, r(x), r(y));
-    // Candles in niches down the wall.
-    const N = 156, gl = []; for (let i = Math.floor(off / N) - 1; i * N - off < W + 60; i++) { const x = r(i * N - off + 40), y = r(fy - 78 + (x - hx) * 0.5); ctx.fillStyle = PAL.ink0 || '#0b0710'; ctx.fillRect(x - 7, y - 18, 14, 20); ctx.fillRect(x - 5, y - 21, 10, 3); ctx.fillStyle = PAL[`${rp}2h`]; ctx.fillRect(x - 9, y + 2, 18, 2); ctx.fillRect(x - 9, y - 18, 2, 20); ctx.fillStyle = PAL.bone2; ctx.fillRect(x - 1, y - 6, 3, 8); if (got('front')) spr('front', 'flick', Math.floor(T * 9 + i * 3), x, y - 6); gl.push([x, y - 8]); }
+    // What hangs there (round 277), and candles in niches down the wall.
+    if (wk && !vig) { const M = 156, an = st === 'g' ? 'g' : `w${st}`; ctx.globalAlpha = k * wk; for (let i = Math.floor((off - 60) / M) - 1; i * M - off < W + 60; i++) { const x = r(i * M - off + 118), y = r(fy - 25 + (x - hx) * 0.5); spr('ways', an, ((i * 2) % 3 + 3) % 3, x, y); if (st === 2 && !LOWFX) { ctx.fillStyle = PAL.sea1 || PAL.holy1; for (let q = 0; q < 4; q++) { const u = (T * 1.6 + whash(i, q, 5)) % 1; ctx.fillRect(x - 8 + r(whash(i, q, 6) * 16), r(y - 40 + u * 44), 1, 3); } } } ctx.globalAlpha = k; }
+    const N = vig ? 78 : 156, gl = []; for (let i = Math.floor(off / N) - 1; i * N - off < W + 60; i++) { const x = r(i * N - off + 40), y = r(fy - 78 + (x - hx) * 0.5); ctx.fillStyle = PAL.ink0 || '#0b0710'; ctx.fillRect(x - 7, y - 18, 14, 20); ctx.fillRect(x - 5, y - 21, 10, 3); ctx.fillStyle = PAL[`${rp}2h`]; ctx.fillRect(x - 9, y + 2, 18, 2); ctx.fillRect(x - 9, y - 18, 2, 20); ctx.fillStyle = PAL.bone2; ctx.fillRect(x - 1, y - 6, 3, 8); if (got('front')) spr('front', 'flick', Math.floor(T * 9 + i * 3), x, y - 6); gl.push([x, y - 8]); }
     // The stair: a lit tread, a dark riser, and the stone under it.
-    for (let i = Math.floor(off / 24) - 2; ; i++) { const x = r(i * 24 - off), y = r(fy + (i * 24 - off - hx) * 0.5); if (x > W) break; if (x < -30) continue; const at = whash(i, 5, 71); ctx.fillStyle = PAL.ink1; ctx.fillRect(x, y, 25, H); ctx.fillStyle = PAL[`${rp}4`]; ctx.fillRect(x, y + 1, 24, 11); ctx.fillStyle = PAL[`${rp}${at > 0.5 ? 2 : '2h'}`]; ctx.fillRect(x, y, 24, 2); ctx.fillStyle = PAL[`${rp}3h`]; ctx.fillRect(x, y + 2, 24, 2); if (at > 0.7) { ctx.fillStyle = PAL.ink1; ctx.fillRect(x + 4 + r(at * 12), y, 3, 2); } }
-    if (!LOWFX) { ctx.globalCompositeOperation = 'lighter'; for (const [x, y] of gl) glowRGB(x, y, 62, rgb, 0.3 * k); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = k; } }
-  sprLook('run', Math.floor(T * 11), hx, land ? fy + 3 : up ? r(fy - ((((off + hx) % 36) + 36) % 36 > 18 ? 2 : 0)) : fy + 1);
+    for (let i = Math.floor(off / 24) - 2; ; i++) { const x = r(i * 24 - off), y = r(fy + (i * 24 - off - hx) * 0.5); if (x > W) break; if (x < -30) continue; const at = whash(i, 5, 71); ctx.fillStyle = PAL.ink1; ctx.fillRect(x, y, 25, H); { const X = ((x + off) % 264 + 264) % 264, Y = ((y + dy) % 220 + 220) % 220, w = Math.min(25, 264 - X); for (let v = y, Q = Y; v < H; v += 220 - Q, Q = 0) { ctx.drawImage(tile, X, Q, w, 220 - Q, x, v, w, 220 - Q); if (w < 25) ctx.drawImage(tile, 0, Q, 25 - w, 220 - Q, x + w, v, 25 - w, 220 - Q); } ctx.fillStyle = 'rgba(7,5,11,0.66)'; ctx.fillRect(x, y, 25, H); } ctx.fillStyle = PAL[`${rp}4`]; ctx.fillRect(x, y + 1, 24, 11); ctx.fillStyle = PAL[`${rp}${at > 0.5 ? 2 : '2h'}`]; ctx.fillRect(x, y, 24, 2); ctx.fillStyle = PAL[`${rp}3h`]; ctx.fillRect(x, y + 2, 24, 2); if (at > 0.7) { ctx.fillStyle = PAL.ink1; ctx.fillRect(x + 4 + r(at * 12), y, 3, 2); } }
+    if (!LOWFX) { ctx.globalCompositeOperation = 'lighter'; for (const [x, y] of gl) glowRGB(x, y, 62, rgb, 0.3 * k); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = k;
+      if (st === 5) for (let q = 0; q < 22; q++) { const u = (whash(q, 3, 14) + T * (0.12 + whash(q, 4, 14) * 0.1)) % 1, x = r((whash(q, 5, 14) * W + Math.sin(T * 2 + q) * 14 - off * 0.8 + W * 9) % W); ctx.fillStyle = q % 3 ? PAL.crimson3 : PAL.crimson1; ctx.fillRect(x, r(u * H), 2 + (q + Math.floor(T * 6)) % 2, 1); } } }
+  { const b = game.nextRegion === 'isle' ? r(Math.sin(T * 2.2) * 1.6) + 9 : 0; sprLook(b ? 'idle' : 'run', Math.floor(T * (b ? 5 : 11)), hx, land ? fy + 5 + b : wayHall() ? fy + 4 : up ? r(fy - ((((off + hx) % 36) + 36) % 36 > 18 ? 2 : 0)) : fy + 1); }
   // Dark at the edges and behind the words, in steps.
-  for (let i = 0; i < 12; i++) { smoke(land ? 0.07 : 0.11); const d = i * r(W * 0.028), e = r(W * (land ? 0.24 : 0.3)); if (e > d) { ctx.fillRect(0, 0, e - d, H); ctx.fillRect(W - e + d, 0, W, H); } smoke(land ? 0.075 : 0.11); ctx.fillRect(0, 0, W, r(H * 0.52) - i * 5); ctx.fillRect(0, H - 30 + i * 3, W, 30); }
+  for (let i = 0; i < 12; i++) { smoke(land ? 0.07 : 0.11); const d = i * r(W * 0.028), e = r(W * (land ? 0.16 : 0.24)); if (e > d) { ctx.fillRect(0, 0, e - d, H); ctx.fillRect(W - e + d, 0, W, H); } smoke(land ? 0.075 : 0.11); ctx.fillRect(0, 0, W, r(H * 0.52) - i * 5); ctx.fillRect(0, H - 30 + i * 3, W, 30); }
   ctx.restore();
 }
 function renderLoading() {
@@ -26428,9 +26549,9 @@ function renderLoading() {
   const df = DIFF[game.nextDiff || 0], y = Math.round(H * 0.2), C = game.nextStory != null && !game.nextRegion ? STORY[game.nextStory] : null;
   if (game.nextRegion && REGIONS[game.nextRegion]) { text(game.nextRegion === 'acre' ? 'NIGHT IN VAEL' : 'OUTSIDE THE WALLS', W / 2, y - 16, PAL.stone2, { align: 'center', small: true, outline: null }); text(REGIONS[game.nextRegion].name, W / 2, y, PAL.gold1, { align: 'center', sc: 2 }); if (tierIn('next') < 1) loadLine(y + 34, tierIn('next')); return; } // round 171
   if (game.nextUnder || (game.resumeRun && game.resumeRun.under)) { text('UNDER THE QUIET ACRE', W / 2, y - 16, PAL.stone2, { align: 'center', small: true, outline: null }); text('THE SIXTH GRAVE', W / 2, y, PAL.gold1, { align: 'center', sc: 2 }); text(game.nextCount2 || (game.resumeRun && game.resumeRun.count2) ? `${df.name}, THE SECOND COUNT` : df.name, W / 2, y + 28, df.col, { align: 'center', outline: null }); return; } // round 200
-  const st = C ? C.stratum : (game.resumeRun && game.resumeRun.stratum) || game.nextStratum || 1; text(C ? `CHAPTER ${game.nextStory + 1}` : game.nextVigil ? 'THE BLEEDING VIGIL' : houseWay() ? 'OVER VAEL' : `STRATUM ${ROMAN[st - 1]}`, W / 2, y - 16, PAL.stone2, { align: 'center', small: true, outline: null });
-  text(C ? C.title : game.nextHall && HALL[game.nextHall.id] && HALL[game.nextHall.id].name || STRATA[st].name, W / 2, y, PAL.gold1, { align: 'center', sc: 2 });
-  text(C ? STRATA[st].name : houseWay() ? `FLIGHT ${ROMAN[houseWay() - 1]}` : df.name, W / 2, y + 28, C ? PAL.stone1 : df.col, { align: 'center', outline: null });
+  const st = C ? C.stratum : (game.resumeRun && game.resumeRun.stratum) || game.nextStratum || 1; text(C ? `CHAPTER ${game.nextStory + 1}` : game.nextVigil ? 'THE BLEEDING VIGIL' : wayHall() ? (game.nextYard ? 'OUTSIDE THE BARRACKS' : 'UNDER THE CATHEDRAL') : houseWay() ? 'OVER VAEL' : `STRATUM ${ROMAN[st - 1]}`, W / 2, y - 16, PAL.stone2, { align: 'center', small: true, outline: null });
+  text(C ? C.title : game.nextYard ? 'THE TRAINING YARD' : game.nextCell ? 'A PENITENT CELL' : game.nextHall && HALL[game.nextHall.id] && HALL[game.nextHall.id].name || STRATA[st].name, W / 2, y, PAL.gold1, { align: 'center', sc: 2 });
+  if (!game.nextYard) text(C ? STRATA[st].name : houseWay() ? `FLIGHT ${ROMAN[houseWay() - 1]}` : df.name, W / 2, y + 28, C ? PAL.stone1 : df.col, { align: 'center', outline: null });
   // A thin progress line.
   loadLine(y + 48, Math.min(1, game.loadT / 1.8, tierIn('next')));
 }

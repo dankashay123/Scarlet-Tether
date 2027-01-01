@@ -218,3 +218,27 @@ def _(t, r):
     v = S(f'c1/scream_0{1 + t % 2}', rate=0.55, dur=0.8, fade=0.5, hi=3000); return at((0, rev(whoosh(r, 0.5, (400, 2600, 900), 0.7, 0.3, 1.8)), -3), (0, v, -9), (0, struck('glass', 220 + 25 * t, 0.9, r, soft=0.01), -8), (0, thump(120, 40, 0.06, 0.4), -1))
 @snd('land_wax', 3, -23, send=0.12, pr=2, bal=0.6)
 def _(t, r): return at((0, S(f'mud/mud_{[4, 14, 18][t]:02d}', pk=True, rate=0.6)), (0, S(f'water/slime_{[9, 15, 13][t]:02d}', pk=True, rate=0.65), -3), (0, thump(115, 45, 0.05, 0.3)))
+
+def K(x, *p): k = curve(len(x), *p); return x * (k if x.ndim == 1 else k[:, None])  # a level that changes on the way
+# Round 277: how rares and elites fall (END in index.html): a body comes down, by what it is made of; then what it wore.
+@snd('down_flesh', 4, -20, send=0.16, pr=2, vary=0.05, bal=0.6, speak=0.45)  # a heavy body, cloth and all
+def _(t, r): return at((0, S(f'mud/mud_{[14, 5, 9, 12][t]:02d}', rate=0.62, dur=0.5, fade=0.2), -3), (0, thump(120, 44, 0.05, 0.34, g=2.6), 0), (0.01, S(f'ken/footstep_grass_00{t}', rate=0.55), -4), (0.0, S('shop/course fabric 1', dur=0.4, lo=300, rate=0.8 + 0.06 * t, fade=0.2), -6), (0.11, S(f'mud/mud_{[9, 12, 14, 5][t]:02d}', rate=0.9, dur=0.25, fade=0.1), -11))
+@snd('down_iron', 4, -19, send=0.22, pr=2, vary=0.05, bal=0.5, speak=0.35)  # a harness hits the stones and goes on settling
+def _(t, r): return at((0, S(f'ken/plate_heavy_00{t}', pk=True, rate=0.72), 0), (0, S(f'bfh/bfh1_metal_falling_0{1 + t}', pk=True, rate=0.8), -3), (0, struck('plate', [212, 236, 198, 224][t], 0.5, r), -7), (0, thump(112, 42, 0.05, 0.34, g=2.6), -2), (0.17, S(f'ken/plate_heavy_00{(t + 2) % 5}', pk=True, rate=1.05, dur=0.25), -9), (0.31, S(f'ken/plate_heavy_00{(t + 3) % 5}', pk=True, rate=1.3, dur=0.2), -14))
+@snd('down_stone', 4, -19, send=0.24, pr=2, vary=0.05, bal=0.6, speak=0.4)
+def _(t, r): return at((0, S(f'ken/mining_00{t}', rate=0.55, lo=40), 0), (0, S(f'bfh/bfh1_rock_breaking_0{1 + t % 3}', pk=True, rate=0.7, dur=0.8, fade=0.3), -2), (0, thump(118, 36, 0.06, 0.45, g=3), 0), (0.16, S(f'ken/mining_00{(t + 2) % 5}', rate=1.0, dur=0.3, fade=0.1), -10), (0.3, S(f'ken/mining_00{(t + 3) % 5}', rate=1.25, dur=0.25, fade=0.1), -14))
+@snd('down_wood', 3, -20, send=0.18, pr=2, vary=0.05, bal=0.6, speak=0.35)
+def _(t, r): return at((0, S(f'wm/wood_hit_0{5 + t}', rate=0.55), 0), (0, S(f'wm/wood_falling_0{1 + t}', rate=0.75, dur=0.7, fade=0.3), -3), (0, thump(120, 44, 0.05, 0.3, g=2.6), -2), (0.02, S(f'ken/footstep_grass_00{t}', rate=0.7), -8))
+@snd('down_cloth', 3, -23, send=0.3, pr=2, vary=0.05, bal=0.4)  # nothing much was in it
+def _(t, r): return at((0, S('shop/course fabric 1', dur=0.5, rate=0.7 + 0.08 * t, fade=0.25), 0), (0, whoosh(r, 0.4, (900, 420, 200), 1, 0.2, 1.4), -4), (0.05, thump(100, 52, 0.05, 0.2), -6), (0.06, S(f'ken/footstep_snow_00{t}', rate=0.6), -7))
+@snd('sinkin', 3, -22, send=0.2, pr=1, vary=0.05, bal=0.5, fade=0.3, speak=0.4)  # flesh or wax lets go and runs
+def _(t, r): n = [5, 9, 12][t]; return at((0, K(S(f'mud/mud_{n:02d}', rate=0.42, dur=0.9, fade=0.4), (0, 0.4), (0.3, 1), (1, 0.2)), 0), *[(0.1 + 0.13 * i, S(f'water/bubble_0{1 + (i + t) % 3}', dur=0.14, rate=0.55 + 0.09 * ((i * 5 + t) % 4)), -7 - i) for i in range(6)], (0.05, lp(whoosh(r, 0.9, (700, 380, 200), 1, 0.3, 1.2), 900), -8))
+@snd('crownspin', 4, -24, send=0.35, pr=2, vary=0.04, bal=0.2, fade=0.2)  # a ring of metal dances on the stones, faster and lower, and lies still
+def _(t, r):
+    f = [1180, 1040, 1320, 930][t]; L, x, gap = [], 0.0, 0.17
+    while gap > 0.014: L.append((x, struck('iron', f * r.uniform(0.985, 1.015), 0.28, r, bright=1.1), -min(16, len(L) * 0.75))); x += gap; gap *= 0.84
+    return at(*L, (x, struck('iron', f * 0.75, 0.5, r), -9))
+@snd('ashrise', 3, -21, send=0.3, pr=2, vary=0.05, bal=0.4, fade=0.3)  # fire runs along a body from one end to the other
+def _(t, r): return at((0, K(S(f'rpg/spell_fire_0{[4, 3, 1][t]}', rate=0.72, dur=1.3, fade=0.5), (0, 0.4), (0.25, 1), (1, 0.1)), 0), (0, whoosh(r, 1.1, (380, 1900, 800), 1, 0.45, 1.3), -4), (0.05, crackle(r, 1.3, 95), -7), (0.9, S('ken/footstep_snow_002', rate=0.55), -10))
+@snd('cordsnap', 4, -22, send=0.2, pr=2, vary=0.06, bal=0.4)  # a chain, a cord or a thread gives
+def _(t, r): return at((0, whoosh(r, 0.09, (2600, 1500, 700), 1, 0.1, 1.5), -2), (0, struck('plate', [620, 700, 560, 760][t], 0.16, r), -4), (0.0, S(f'ken/plank_medium_00{t}', pk=True, rate=1.5, dur=0.12), 0), (0.05, K(whoosh(r, 0.3, (400, 1300, 500), 0.8, 0.3, 1.4, flutter=0.7), (0, 1), (1, 0)), -9))
