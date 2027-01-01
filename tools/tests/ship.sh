@@ -1,5 +1,5 @@
 #!/bin/bash
-# Every check to run before a build goes to master: 93 jobs, four at a time, about an hour.
+# Every check to run before a build goes to master: 100 jobs, four at a time, about an hour.
 #   bash tools/tests/ship.sh <outDir> [1|2] > ship.log 2>&1
 # Without a number both halves run. Serve the repo on port 8123 first and do not edit index.html meanwhile.
 # Each job prints "[name] its last three lines": count the names (60 and 33), then look for errors, bad or problems above 0.
@@ -79,6 +79,11 @@ house2 node T/round273.cjs O 667x375 hub,home,lazy
 house3 node T/round273.cjs O 844x390 seek,resume
 house5 node T/round273.cjs O 667x375 stairs
 house4 HERO=smith TEXT=large node T/round273.cjs O 667x375 pages,films
+wa1 node T/round275.cjs O 844x390 away,corner bellwright,candlemass,cardinal,charnelKing,ladyOfNails,tideBishop
+wa2 node T/round275.cjs O 667x375 away,corner organist,ossuarch,ashWidow,doorkeeper,hollowSaint,tallyman
+wa3 node T/round275.cjs O 844x390 away,corner pruner,firstTree,wholeweight,housekeeper,saintabove
+wcost node T/round275.cjs O 844x390 cost bellwright,tideBishop,ashWidow,firstTree,wholeweight,housekeeper,saintabove
+wfilm N=3 node T/round275.cjs O 844x390 film wholeweight,housekeeper,saintabove
 chends node T/round272.cjs O 667x375
 look1 HERO=saint node T/round266.cjs O 844x390 portal,store
 look2 HERO=mendicant node T/round266.cjs O 844x390 sets,halos,robes

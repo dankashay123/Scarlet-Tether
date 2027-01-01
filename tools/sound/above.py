@@ -43,3 +43,6 @@ def _(t, r): f = [880, 932, 831][t]; return at((0, struck('bell', f, 0.9, r, det
 def _(t, r): return at((0, rev(K(choir(r, [[293.7, 349.2, 440], [277.2, 329.6, 415.3]][t], 1.0, 'a', 'o', voices=3, breath=0.3), (0, 1), (1, 0))), 0), (0.25, thr('ay_rr1', r, 5, dur=0.6), -6))
 @wcast('saintabove', speak=0.1)
 def _(t, r): q = [1, 0.944, 1.06][t]; return at((0, K(choir(r, [293.7 * q, 440 * q, 466.2 * q], 0.95, 'a', 'o', voices=3, breath=0.15), (0, 1), (0.3, 0.6), (1, 0)), 0), (0, struck('bell', 587.3 * q, 0.9, r, det=0.012), -5), (0, thump(140, 52, 0.05, 0.3), -5))
+
+@snd('tick', 4, -19, send=0.35, pr=2, vary=0.03, fade=0.12, speak=0.3)  # round 275: the Housekeeper's clock: one beat of something that weighs as much as a door
+def _(t, r): return at((0, S('kr/creak1', rate=2.2, dur=0.08, fade=0.04), -12), (0, struck('plate', (392, 370, 392, 349)[t % 4], 0.5, r, det=0.02), -5), (0.004, struck('bell', 1568, 0.22, r), -14), (0, thump(150, 70, 0.03, 0.16), -5))

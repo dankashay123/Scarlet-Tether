@@ -48,6 +48,15 @@ function newel(F, x, gy, h, t, d, o = {}) {
   for (const [a, l] of [[-4, 6], [2, 9], [5, 5]]) { F.line([[x + a * 0.8, y1 - 3], [x + a * 0.9, y1 - 3 + l]], 'bone1'); F.dot(x + a * 0.9, y1 - 2 + l, 'bone0'); } // the wax runs down
   return [x + d * 4, y1 + 6];
 }
+// Round 275: one leg of the House, as the Whole Weight sets it down: a great turned post with lit windows in it, a red thread wound round it, an iron shoe.
+function leg() {
+  const F = new Fig(64, 196), x = 32, gy = 190; F.piece(poly([[x - 15, -4], [x + 15, -4], [x + 14, 60], [x + 17, 72], [x + 14, 84], [x + 14, 150], [x + 20, 166], [x - 20, 166], [x - 14, 150], [x - 14, 84], [x - 17, 72], [x - 14, 60]], { r: 1 }), WD, { bev: 9, tex: (a, b) => (hh(Math.round(a / 2), Math.round(b / 17), 5) > 0.8 ? 1 : 0) });
+  for (const y of [70, 74, 148, 153]) F.piece(chain([[x - 15, y, 1.9], [x, y + 2, 1.9], [x + 15, y, 1.9]]), WL, { bev: 1.6, cast: 0 });
+  for (const [y, k] of [[22, 1], [102, 1.1]]) { F.piece(poly([[x - 6 * k, y + 17], [x - 6 * k, y + 4], [x, y - 3], [x + 6 * k, y + 4], [x + 6 * k, y + 17]], { r: 0.6 }), C.goldD, { bev: 1.6 }); F.piece(poly([[x - 4 * k, y + 15], [x - 4 * k, y + 5], [x, y], [x + 4 * k, y + 5], [x + 4 * k, y + 15]]), LIT, { flat: true, line: 'wood7' }); F.line([[x, y + 1], [x, y + 15]], 'wood6'); F.line([[x - 4, y + 9], [x + 4, y + 9]], 'wood6'); }
+  for (let t = 0; t < 4; t++) { const y = 2 + t * 38; F.piece(chain([[x - 15, y + 8, 1.1], [x - 6, y + 13, 1.3], [x + 6, y + 19, 1.3], [x + 15, y + 23, 1.1]]), RUN, { bev: 1 }); }
+  F.piece(poly([[x - 21, 164], [x + 21, 164], [x + 25, gy - 6], [x + 22, gy], [x - 22, gy], [x - 25, gy - 6]], { r: 1.4 }), C.iron, { bev: 5 }); F.piece(chain([[x - 21, 166, 2.2], [x, 169, 2.4], [x + 21, 166, 2.2]]), C.gold, { bev: 2 }); for (const u of [-17, -6, 6, 17]) { F.dot(x + u, 177, 'iron1'); F.dot(x + u + 1, 178, 'iron6'); } F.line([[x - 20, gy - 5], [x + 20, gy - 5]], 'iron5');
+  return F.frame(x, gy);
+}
 // A square of the House's underside: carved boards, the hatch in it, its light, and fingers over the rim. (x, y) the middle of its lower edge.
 function hatch(F, x, y, w, t, o = {}) {
   const e = o.wide || 14, rag = (n) => (o.wide ? (hh(n, 2, 91) - 0.5) * 9 : 0), L = [], R = []; for (let q = 0; q < 6; q++) { const v = y - 17 + q * 3.7, u = w + e + q * 1.1; R.push([x + u + rag(q), v], [x + u + rag(q) * 0.4 + (o.wide ? 3 : 0), v + 1.8]); L.unshift([x - u + rag(q + 9) * 0.4 - (o.wide ? 3 : 0), v + 1.8], [x - u + rag(q + 9), v]); }
@@ -122,4 +131,4 @@ function step() {
   const F = new Fig(44, 40), y = 12, id = F.piece(poly([[4, y + 2], [38, y + 2], [38, y + 18], [8, y + 18]]), NIGHT, { flat: true, line: 'ink0' }); stars(F, id, 5, 16, [8, y + 5, 37, y + 17]); F.piece(poly([[5, y + 2], [9, y + 2], [12, y + 18], [8, y + 18]]), WD, { bev: 1.4 }); F.piece(poly([[34, y + 2], [38, y + 2], [38, y + 18], [35, y + 18]]), WB, { bev: 1.4 });
   F.piece(rect(2, y - 2, 39, 5, 1), WD, { bev: 2 }); F.piece(rect(6, y - 4, 31, 3.4, 0.6), RUN, { bev: 1.2 }); F.line([[6, y - 1], [36, y - 1]], 'gold2'); for (let u = 8; u < 36; u += 4) F.dot(u, y - 3, 'gold1'); F.piece(ell([3.4, y + 0.4], 1.8, 2.6), C.gold, { bev: 1.4 }); return F.frame(4, y - 4);
 }
-export default { stair: eight(stair), vstair: eight(vstair), gap: () => [gap()], newel: newels, step: () => [step()] };
+export default { stair: eight(stair), vstair: eight(vstair), gap: () => [gap()], newel: newels, step: () => [step()], wleg: () => [leg()] };
