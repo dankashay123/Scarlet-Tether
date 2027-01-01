@@ -1,18 +1,23 @@
 # Handoff
 
-Last updated 2026-12-31, after round 273 (build 273, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
+Last updated 2027-01-01, after round 274 (build 274, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
 Order here: right now, starting a session, shipping a round, where the game stands, the owner's preferences, then the older plans and the history.
 
 ## Right now
 
-- **Nothing is open.** Build 273 is on `master` and deployed (272 was never published on its own); of the 93 jobs of `ship.sh` 90 were clean; what the other three found (`qsite`, `undo`, `load`) was mended and those checks run again, clean, without a second full run. No bug is known.
-- Rounds 272 and 273 were one long wish of the owner: harder seams and events, grand portals and skins, an ending for each chapter, and a new endgame hub. **They have not played it yet:** expect wishes about how hard and how long the House Above is.
-- **The owner was last offered these five** (they answer with numbers or "All"; that means build 274):
-  1. **Chests, shrines and other things you can use:** do they stand out in every Stratum, region and in the House, and can you see when they are used up?
+- **Nothing is open.** Build 274 is on `master` and deployed. SHIPLINE
+- The owner has played the Underfloor and likes it ("This is great so far"). They asked **what else could be added to the House**; these were offered, and may be built if they pick them (the polish rule holds for everything else):
+  1. **Rooms that are only the House's** (recommended first): a dinner laid for guests who are dead, a nursery where things wake when you turn your back, a corridor that is longer on the way back.
+  2. **The Underfloor changes as you climb:** each Warden of the House killed brings something down into the hub: a trophy, a new line, a coffin that opens.
+  3. **More things to take away:** the map, the light, your name; each with its own pay.
+  4. **The Guest:** a fifth being who stays one day a week and trades in what the others will not.
+  5. **A flight of the week** with a fixed map and fixed things taken away.
+- **The five suggestions of that report** (numbers or "All" mean build 275):
+  1. **Chests, shrines and other things you can use:** do they stand out everywhere, and can you see when they are used up?
   2. **Elite and rare deaths:** the same look at sound and timing the Wardens and classes got in round 271, the House's beings included.
-  3. **Damage numbers and small messages in a fight:** size, colour and overlap at phone size, now that numbers run into billions in the House.
-  4. **Arriving and leaving:** the first two seconds of a descent, a region, Vael and the Underfloor (loading screens, names, sounds).
-  5. **A second look at the older skins and portals** beside the grand ones, so that nobody's older purchase looks poor.
+  3. **Damage numbers and small messages in a fight,** now that numbers run into billions in the House.
+  4. **Arriving and leaving:** the other loading screens and the first two seconds of a descent, a region and Vael, now that the House has its own.
+  5. **A second look at the older skins and portals** beside the grand ones.
 
 **Rules that hold now**
 - **Polish only** (since build 243, the owner): nothing new is built or suggested until they say so. A wish they send themselves is done all the same.
@@ -106,6 +111,7 @@ met in a descent stands in plain view, and (the owner's report) taking a part of
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
 
+**Round 274** (the owner's report and wish): the stairs into the House, in it and back down are built anew from its own wood, thread and hands, with a climb of their own on the loading screen; words in capitals in quests and on talent cards are gone, and what HALF OF YOU takes begins with the flight and ends with it.
 **Round 273** (the owner's wish, second half): a hub nobody knows of until the last chapter is told, with its own beings, lore, 18 long quests, ten flights, three Wardens, music, two films and a pair of legendary arms a class; hints of it all through the story.
 **Round 272** (first half): each chapter ends with a film or a scene in the streets, quests give experience, seams are twice as long with a faster needle and a stronger Seamstress, all events are harder with elites among the foes, five grand portals and four grand skins, the way home after a Warden is the worn portal, prisoners have portraits, and a star over a door no longer looks like a quest.
 **Round 271** ("All"): six foes that sank into their ground are lighter, loot keeps its colours under its light and hops out from behind things, health and Toll orbs have new pictures, each class has an ending of its own (sound, light, a moment before the card), nothing covers a falling Warden, and the play screen's buttons show clearly when they rest, when they are ready and how long a Reckoning still runs.
@@ -898,6 +904,7 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 274 (build 274), the owner's report and wish:** `steps.mjs` (stairs, hole, newel, tread), `ascend`, `stairLean`, `drawWayUp`, the films' stairs in the same wood. `SHOUTS` in `textCut` finds capitals left in a cased line; it found the tracker's two lines and the Calling's AT RANK 1. The new test part `stairs` found that HALF OF YOU began only at the first level-up and stayed on in the Underfloor, and that the stairs stood still in play (`MOVES` goes by the picture's name). Then the owner wrote that the lamp could not be set on Osanne's chair (WHAT OSANNE LEFT): it had been set, but nothing showed it. Now a lamp burns on a chair of its own, with a bar and a counting quest line; an elite's curses no longer end in a loose comma. (Their half health was a piece of their own gear, not the flight.)
 - **Round 273 (build 273), the owner's wish, second half:** the Underfloor and the House Above. Built in this order: the figures (`above.mjs`, `joist.mjs`; the owner sent back the first Usher, whose arms bent the wrong way, so `palm.mjs` draws hands with every finger and sleeves with an elbow), seven foes, three Wardens in three phases with entrances, acts, last stands and deaths, ten flights (`goAbove`), eight things to have taken away for more pay, the hub and its four people, 18 quests, the last arms (ten lines nothing else has, one joint power a class), pages for flights and loom, three pieces of music and 20 sounds, two films, Codex, guide, dev tab HOUSE, hints in the older story. Checked: every quest from offer to pay, the chair, Nobody's walk and a reload in between (it was a dead end: mended), a flight resumed, a first visit without anything loaded, every attack for its numbers and sound, blows in gear at 12 to 58% of the need (all to be seen 0.6 s or more; shots and chains of two elites closer).
 - **Round 272 (build 272, never published alone), first half:** chapter films and scenes (`chapterEnd`), quest experience (`QXP`), seams (`SEAM`), events with elites, grand portals and skins (`portals2.mjs`, `premium2.mjs`), the way home as the worn portal, portraits of the prisoners, the star over a door, the dev FILMS tab.
 - **Round 271 (build 271):** (1), (2) Foes photographed in rows on their own ground in Strata III to V and all seven regions with their seasons (`round271.cjs foes`): rares and elites are clear by their rims; Bog Hound, Risen, Silt Wretch, Nave Eel, Lost Saint and the Tied were redrawn lighter or in another colour; the Waystone's two dots (they read as eyes) are a stair of light. (3) Loot (`round271.cjs loot`): glows were so strong that gems, cards and vials were white: a third of it now where they cross the thing; the health orb a drop with a white cross, the Toll orb a bell (it was a yellow square); what lands behind a prop hops out. (4) Deaths: the light fell beside the body, the censer hung in the air, the card covered the body at once and all classes had one sound; all mended. Wardens' ends were fine themselves, but loot, messages and slips lay over them: held until the body rests, and the Waystone takes along what is still on the floor (some could be lost before). `round158.cjs` works again (since round 257 its blow no longer killed) and lists the sounds. (5) Buttons: see `CLAUDE.md`. All suites clean.

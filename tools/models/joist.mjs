@@ -1,6 +1,6 @@
 // Round 273: the Underfloor (sheet `joist`): the space between Vael's sky and the floor of the house above it. Its people (the Usher, the Six
 // Hands, the one who subtracts, Nobody), what it is built of (floorboards as wide as a road, the joists' ends, roots, the undersides of
-// coffins, the stair up), and the stair into nothing that stands in Vael (`vstair`). Sheet `last`: what hangs behind a Saint who carries both
+// coffins, the stair up), and the stair into nothing that stands in Vael (`vstair`; both, and the way back down, are in steps.mjs since round 274). Sheet `last`: what hangs behind a Saint who carries both
 // pieces of the last arms (`hang_<class>`, 8 frames). Nobody here has a face, a head or a shadow.
 import { Fig, chain, ell, poly, rect, join, ring, mat, tone, bands, pleats, C, hand, links, sag, sin, cos, PI } from './kit.mjs';
 import { Art, hash as hh, noise } from './build.mjs';
@@ -8,6 +8,7 @@ import { usher, leftlit } from './above.mjs';
 import { hand5, sleeve } from './palm.mjs';
 import { RAMPS, ramp as rampOf } from '../palette.mjs';
 import home from './home.mjs';
+import STEPS from './steps.mjs';
 import { skullAt, robe, torso, belt, hood, lerp, arm, PI as PI_, C as C_ } from './kit.mjs'; void PI_; void C_;
 
 const NIGHT = tone('ink', 'ink3', 'ink2', 'ink1', 'ink0', 'ink0'), PAPER = mat('cloth', 0, 0, 1, 3, 4), LINEN = mat('bone', 0, 1, 2, 4, 5), PALM = mat('cloth', 0, 1, 2, 4, 5), DUSK = mat('slate', 4, 6, 7, 8, 8), BONEW = mat('sand', 1, 2, 4, 5, 7);
@@ -108,29 +109,28 @@ function lid(v) { const F = new Fig(54, 124), cx = 27; for (const [a, b, r] of [
   if (v === 2) { const h = F.piece(poly([[cx - 8, 58], [cx + 4, 55], [cx + 9, 70], [cx + 6, 92], [cx - 5, 94], [cx - 10, 78]]), NIGHT, { flat: true, line: 'wood3' }); stars(F, h, 3, 16, [cx - 9, 56, cx + 8, 94]); } if (v === 1) for (let k = 0; k < 9; k++) F.line([[cx - 8 + (k % 5) * 4, 80 + (k > 4 ? 9 : 0)], [cx - 8 + (k % 5) * 4, 86 + (k > 4 ? 9 : 0)]], 'sand3', id);
   for (const [a, b, l] of [[-14, -17, 118], [13, 15, 122], [2, -3, 119]]) F.piece(chain([[cx + a, 50, 1.6], [cx + a * 1.3, 84, 1.3], [cx + b, l, 0.6]]), C.brownD, { cast: 0 }); return F.frame(cx, 1); }
 const root = (v) => { const F = new Fig(40, 140); let x = 20; const L = [92, 134, 70][v], P = []; for (let y = 0; y <= L; y += 11) { P.push([x, y + 1, Math.max(0.6, (3.4 - v * 0.5) * (1 - y / L))]); x += (hh(y, v, 3) - 0.5) * 9; } for (let k = 2; k < P.length - 2; k += 2) { const s = k % 4 ? 1 : -1; F.piece(chain([[P[k][0], P[k][1], P[k][2] * 0.6], [P[k][0] + s * 7, P[k][1] + 9, 0.9], [P[k][0] + s * 9, P[k][1] + 20, 0.5]]), C.brownD, { shift: 1, cast: 0 }); } F.piece(chain(P), C.brownD); return F.frame(20, 1); };
-// The stair to the house: pale treads, no two of a size, up to a hatch with light round its rim. 0 the hatch shut, 1 a hand's breadth open.
-function stair(v) {
-  const F = new Fig(152, 192), gy = 184, n = 13, at = (i) => [40 + i * 4.6, gy - 6 - i * 10.4], TR = mat('cloth', 1, 2, 3, 5, 6);
-  { const [x, y] = at(n), q = v ? 7 : 0; F.piece(poly([[x - 40, y - 10], [x + 40, y - 10], [x + 46, y + 6], [x - 46, y + 6]]), mat('wood', 3, 5, 6, 7, 8), { bev: 3, tex: bands(9, 0) }); F.piece(poly([[x - 26, y - 5], [x + 26, y - 5], [x + 31, y + 4], [x - 31, y + 4]]), lit('gold'), { flat: true, line: 'gold2' }); F.piece(poly([[x - 23, y - 5 - q], [x + 23, y - 5 - q], [x + 27, y + 2 - q], [x - 27, y + 2 - q]]), mat('wood', 2, 4, 5, 7), { bev: 2 }); }
-  for (const d of [-1, 1]) F.piece(chain([[30 + d * 27, gy - 3, 3.4], [at(n)[0] + d * 20, at(n)[1] + 6, 2.2]]), mat('shroud', 3, 4, 6, 7, 8), { shift: d > 0 ? 1 : 0 });
-  for (let i = n - 1; i >= 0; i--) { const [x, y] = at(i), w = 30 - i * 0.75 + (hh(i, 7) - 0.5) * 6, a = (hh(i, 8) - 0.5) * 0.08; F.piece(poly([[x - w, y - 3 - a * w], [x + w, y - 3 + a * w], [x + w + 2, y + 2 + a * w], [x - w - 2, y + 2 - a * w]]), TR, { bev: 1.6, shift: i > 8 ? 1 : 0 }); F.piece(poly([[x - w - 1, y + 2 - a * w], [x + w + 1, y + 2 + a * w], [x + w, y + 6 + a * w], [x - w, y + 6 - a * w]]), mat('shroud', 3, 5, 6, 8), { cast: 0 }); if (i % 4 === 1) F.dot(x - w + 6, y - 1, 'crimson2'); }
-  return F.frame(44, gy);
-}
-// In Vael: the same stair from below. It starts on the ashes of a burnt house and stops in the air; from its last tread red threads go on up.
-function vstair(i) {
-  const F = new Fig(120, 206), gy = 198, n = 12, at = (k) => [38 + k * 3.8, gy - 7 - k * 11.4], TR = mat('cloth', 1, 2, 3, 5, 6);
-  F.piece(ell([44, gy - 3], 38, 7), mat('shroud', 5, 6, 7, 8, 8)); for (let k = 0; k < 9; k++) F.piece(poly([[12 + k * 7, gy - 1], [14 + k * 7, gy - 5 - hh(k, 3) * 5], [19 + k * 7, gy - 3]]), C.char, { cast: 0 });
-  const [tx, ty] = at(n - 1); for (const [a, b] of [[-14, -6], [-5, -2], [5, 3], [14, 7]]) thread(F, [[tx + a, ty - 2], [tx + a * 0.8 + sin(i * PI / 2 + a) * 1.4, ty - 30], [tx + b, 2]], Math.abs(a) > 9 ? 'crimson3' : 'crimson1');
-  for (let k = n - 1; k >= 0; k--) { const [x, y] = at(k), w = 25 - k * 0.8 + (hh(k, 17) - 0.5) * 5, h = sin(i * PI / 2 + k * 0.7) * (k > 6 ? 0.8 : 0); F.piece(poly([[x - w, y - 3 + h], [x + w, y - 3 + h], [x + w + 2, y + 2 + h], [x - w - 2, y + 2 + h]]), TR, { bev: 1.6 }); F.piece(poly([[x - w - 1, y + 2 + h], [x + w + 1, y + 2 + h], [x + w, y + 6 + h], [x - w, y + 6 + h]]), mat('shroud', 3, 5, 6, 8), { cast: 0 }); if (hh(k, 19) > 0.5) F.dot(x + w - 5, y - 1 + h, 'gold1'); }
-  for (let k = 0; k < 10; k++) { const q = (k / 10 + i / 8) % 1, x = 38 + hh(k, 21) * 44; F.dot(x + sin(q * 9) * 2, 30 + q * 150, k % 3 ? 'cloth2' : 'gold1'); } // dust comes down it
-  return F.frame(40, gy);
-}
 // What somebody has tried to make homely: 0 a table laid for one, 1 a chair, 2 a stand with one coat, 3 a bed too long, 4 a clock without hands.
 // Furniture of the House, as it has fallen through: ours, in its colours (pale wood, night in place of cloth). `up` hangs it from the ceiling.
 const HOUSE_OF = { wood: ['stone', 0], brown: ['stone', 1], leather: ['stone', 0], roof: ['stone', 1], crimson: ['violet', 2], ember: ['holy', 1], gold: ['cloth', 1], stone: ['shroud', 0], slate: ['ink', -1] };
 const HOUSE_MAP = (() => { const m = new Map(); for (const [a, [b, d]] of Object.entries(HOUSE_OF)) { if (!RAMPS[a]) continue; const u = rampOf(a), v = rampOf(b); for (let k = 0; k < 9; k++) m.set(u[k], v[Math.max(0, Math.min(8, k + d))]); } return m; })();
 const housed = (f, up) => { const px = new Int16Array(f.w * f.h); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const c = f.px[(up ? f.h - 1 - y : y) * f.w + x]; px[y * f.w + x] = HOUSE_MAP.get(c) ?? c; } return { ...f, px, ax: f.ax ?? f.w >> 1, ay: up ? 0 : f.ay ?? f.h - 1 }; };
 const ODDS = () => { const h = home.home; return [h.table()[1], h.chair()[0], h.bed()[0], h.cupboard()[1], h.mirror()[0], h.cradle()[0], h.robe()[0], h.coats()[0], h.bench()[0]]; };
+// Round 274: Osanne's chair: the red shawl she left over its back and a leg mended with thread, so that nobody takes it for one of the House's own;
+// and the lamp that is set on it (eight frames burning, one nearly out).
+const laid = (f, g) => { const px = f.px.slice(); for (let i = 0; i < px.length; i++) if (g.px[i] >= 0) px[i] = g.px[i]; return { ...f, px }; };
+function herchair() {
+  const f = housed(home.home.chair()[0]), F = new Fig(f.w, f.h), c = f.w / 2, red = mat('crimson', 1, 2, 4, 5, 6);
+  const id = F.piece(poly([[c - 12, 5], [c + 12, 4], [c + 13, 9], [c + 12.4, 17], [c + 7, 15], [c + 1, 18.4], [c - 6, 15.4], [c - 12.6, 19], [c - 13, 9]], { r: 1 }), red, { bev: 2 }); for (const x of [-8, -2, 4, 9]) F.fold([[c + x, 6], [c + x - 0.6, 15]], 1, id); F.line([[c - 12, 16], [c - 6, 13], [c + 1, 15.6], [c + 7, 12.6], [c + 12, 14.4]], 'gold2', id); for (const x of [-12, -9, 0, 3, 11]) F.dot(c + x, 20, 'crimson4');
+  for (let k = 0; k < 4; k++) F.line([[c - 12.4, 36 + k * 2], [c - 8.6, 35 + k * 2]], 'crimson2');
+  return laid(f, F.frame(f.ax, f.ay));
+}
+function herlamp(t, low) {
+  const F = new Fig(26, 52), x = 13, y = 26, s = sin(t * 2) * 0.5, h = low ? 3 : 7.4 + sin(t) * 0.9; F.piece(chain([[x - 4, y - 15, 0.8], [x, y - 19, 0.9], [x + 4, y - 15, 0.8]]), C.goldD, { cast: 0 });
+  F.piece(poly([[x - 5.4, y - 13], [x + 5.4, y - 13], [x + 6, y], [x - 6, y]], { r: 1 }), low ? tone('ink', 'ember4', 'ember5', 'ink1', 'ink0', 'ink0') : tone('gold', 'gold1', 'gold2', 'ember2', 'ember3', 'ember4'), { flat: false, bev: 2, line: 'ink0' });
+  F.piece(poly([[x, y - 2 - h], [x + 2.2 + s, y - 2 - h * 0.4], [x + 1.8, y - 1.6], [x - 1.8, y - 1.6], [x - 2.2 + s, y - 2 - h * 0.4]], { smooth: 3 }), low ? tone('ember', 'ember1', 'ember2', 'ember2', 'ember3', 'ember4') : tone('gold', 'cloth0', 'cloth0', 'gold0', 'gold0', 'gold1'), { bev: 1.2, cast: 0, line: false });
+  F.piece(poly([[x - 7, y - 12], [x - 4, y - 16], [x + 4, y - 16], [x + 7, y - 12]], { r: 1 }), C.gold, { bev: 1.6 }); F.piece(chain([[x - 6.4, y + 0.6, 1.5], [x + 6.4, y + 0.6, 1.5]]), C.gold, { bev: 1.2 }); for (const d of [-1, 1]) F.piece(chain([[x + d * 5.4, y - 12, 0.7], [x + d * 6, y, 0.7]]), C.goldD, { cast: 0 });
+  return F.frame(13, 41);
+}
 
 // ------------------------------------------------- behind whoever has both ---
 const HANG = {
@@ -150,6 +150,6 @@ const hang = Object.fromEntries(Object.entries(HANG).map(([k, fn]) => [`hang_${k
 const U = (n, o, k = 1) => () => Array.from({ length: n }, (_, i) => usher(i * k, -1, o));
 export default {
   joist: { usher_idle: U(8, {}, 0.5), usher_say: U(8, { say: true }, 0.5), usher_bow: U(4, { bow: true }, 1), hands_idle: eight((t, i) => hands(t, i)), hands_say: eight((t, i) => hands(t, i, true)), sum_idle: eight((t, i) => sum(t, i)), sum_say: eight((t, i) => sum(t, i, true)), nobody_idle: eight((t, i) => nobody(t, i)), nobody_say: eight((t, i) => nobody(t, i, true)),
-    planks: () => [planks()], edge: () => [edge()], joist: () => [joist()], lid: () => [0, 1, 2].map(lid), root: () => [0, 1, 2].map(root), stair: () => [0, 1].map(stair), vstair: () => [0, 1, 2, 3].map(vstair), odd: () => ODDS().map((f) => housed(f)), oddup: () => ODDS().map((f) => housed(f, true)) },
+    planks: () => [planks()], edge: () => [edge()], joist: () => [joist()], lid: () => [0, 1, 2].map(lid), root: () => [0, 1, 2].map(root), ...STEPS, herchair: () => [herchair()], herlamp: () => [...Array.from({ length: 8 }, (_, i) => herlamp(i * PI / 4)), herlamp(0, true)], odd: () => ODDS().map((f) => housed(f)), oddup: () => ODDS().map((f) => housed(f, true)) },
   last: hang,
 };

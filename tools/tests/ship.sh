@@ -77,6 +77,7 @@ L
 house1 node T/round273.cjs O 667x375 talks
 house2 node T/round273.cjs O 667x375 hub,home,lazy
 house3 node T/round273.cjs O 844x390 seek,resume
+house5 node T/round273.cjs O 667x375 stairs
 house4 HERO=smith TEXT=large node T/round273.cjs O 667x375 pages,films
 chends node T/round272.cjs O 667x375
 look1 HERO=saint node T/round266.cjs O 844x390 portal,store

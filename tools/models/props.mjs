@@ -149,7 +149,7 @@ export default {
     auto_play: () => ['off', 'alms'].map((r) => medal(20, TILE_G.resume, r)), auto_wounds: () => ['off', 'gaol'].map((r) => medal(20, TILE_G.wounds, r)),
     sound: () => [medal(24, TILE_G.sound, 'hud')], muted: () => [medal(24, TILE_G.muted, 'gaol')], map: () => [medal(26, HUD_G.map, 'hud')], close: () => [medal(22, HUD_G.close, 'hud')], knob: () => [medal(32, HUD_G.knob, 'hud')],
     // The HUD's own buttons sit in a gold bezel; `bezel40` and `bezel44` go over the rite icons there.
-    ...Object.fromEntries(['dash', 'talk', 'descend', 'use', 'lock'].map((k) => [k, () => [hudButton(50, HUD_G[k])]])), pause: () => [hudButton(32, HUD_G.pause)], bag: () => [hudButton(32, HUD_G.bag)],
+    ...Object.fromEntries(['dash', 'talk', 'descend', 'use', 'lock', 'ascend'].map((k) => [k, () => [hudButton(50, HUD_G[k])]])), pause: () => [hudButton(32, HUD_G.pause)], bag: () => [hudButton(32, HUD_G.bag)],
     ring: () => [mir(ring())], bezel40: () => [bezel(40)], bezel44: () => [bezel(44)],
   },
 };
