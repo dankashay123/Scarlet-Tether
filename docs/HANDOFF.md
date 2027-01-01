@@ -1,24 +1,24 @@
 # Handoff
 
-Last updated 2027-01-01, after round 276 (build 276, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
+Last updated 2027-01-01, after round 277 (build 277, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
 Order here: right now, starting a session, shipping a round, where the game stands, the owner's preferences, then the older plans and the history.
 
 ## Right now
 
-- **Nothing is open.** Build 276 is on `master` and deployed. It holds all ten things the owner picked ("All of them"): five new ones for the House Above and five pieces of polish.
-- **The five suggestions of that report** (numbers or "All" mean build 277):
-  1. **Elite and rare deaths:** the same look at sound and timing the Wardens and classes got in round 271, the House's beings included.
-  2. **Arriving and leaving:** the loading screens of descents, regions and Vael, and the first two seconds after each, now that the House has its own.
-  3. **Strange places, processions and hunts in the regions:** do they stand out, and can you see when they are used up, as shrines and chests do now?
-  4. **The pets** beside the richer skins: shapes, rest and movement at each level.
-  5. **The halos and dash trails** on the redrawn skins: which still look right, which get lost in the new wheels and wings.
+- **Nothing is open.** Build 277 is on `master` and deployed. It holds all five suggestions of the report before ("All").
+- **The five suggestions of that report** (numbers or "All" mean build 278):
+  1. **Each class's skins from every side:** the grand and premium skins in attacks, casts, hits and deaths, looked at frame by frame as round 277 did for standing, running and dashing.
+  2. **The vestment sets beside the skins:** the 35 set looks with the same eye: faces that crept in, pieces that hang wrong, halos on each crown.
+  3. **Vael's people by night:** lights, tasks and walks after dark and in each season.
+  4. **The Codex and its cards:** pictures of everything redrawn since round 265 (chests, shrines, elites, pets by level) and whether each still shows what is in the game.
+  5. **Sounds of the regions:** what is heard on the way between landmarks, now that strange places, hunts and processions call.
 
 **Rules that hold now**
 - **Polish only** (since build 243, the owner): nothing new is built or suggested until they say so. A wish they send themselves is done all the same.
 - **No class, set or build balance** (since round 270) until they bring it up.
 - **Hard is right** (round 264): mend only what is unfair, a blow that could not be seen or dodged.
 - **Never ask or suggest anything about payments** (round 233). `STORE_PAY` is null, the pet shop charges nothing.
-- **Auto Play's pay cut is off** (`AUTO_CUT = false`) at the owner's wish; remind them every few rounds. Last reminded in the report of round 273: next by about round 277.
+- **Auto Play's pay cut is off** (`AUTO_CUT = false`) at the owner's wish; remind them every few rounds. Last reminded in the report of round 277: next by about round 281.
 - **Every reply that completes a prompt ends with what was done and 5 suggestions**, all five about things already built.
 - The owner said no, for now, to a Summoner class and a sixth region above the orchard.
 - **Not checked by ear:** all sound is judged by measurement. Ask which sounds are too loud, too quiet or wrong.
@@ -40,7 +40,7 @@ Order here: right now, starting a session, shipping a round, where the game stan
 
 1. Raise `BUILD` in `index.html` (near line 28) and add `CHANGES['<n>']`, plain lines for the player.
 2. `node tools/sprites.mjs` (everything, about 2 minutes; a sheet nobody touched may change by tiny shades), `node tools/swallow.mjs` (prints nothing), `node tools/symcheck.mjs` (0 not mirrored), `node tools/floaters.mjs` (0).
-3. `bash tools/tests/ship.sh <outDir> > ship.log 2>&1` in the background (about an hour; do not edit `index.html` meanwhile). Count the names in the log: 60 and 33. Nothing may report errors, `bad` or problems above 0. Then look at the photos.
+3. `bash tools/tests/ship.sh <outDir> > ship.log 2>&1` in the background (about an hour; do not edit `index.html` meanwhile). Count the names in the log: 60 and 48. Nothing may report errors, `bad` or problems above 0. Then look at the photos.
 4. `git checkout -- undefined` (a tracked photo folder the tests write into).
 5. Docs: this file (date, "Right now" with the new five, a line under "Recent rounds", an entry in the history) and `CLAUDE.md` (the round's notes above the last round's, new tests under Commands).
 6. Commit, fetch `master`, make sure it is an ancestor, push the branch and `master`, and wait for both deploy runs.
@@ -104,6 +104,8 @@ their own rites, the Vesper's near deaths deep down, and shorter texts in chapte
 met in a descent stands in plain view, and (the owner's report) taking a part of a dev build off no longer undoes what was done meanwhile.
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
+
+**Round 277** ("All"): rares and elites fall each in their own way and sound, every way in and out has its own loading screen and is walked in, the regions' strange places, processions and hunts call from afar and look used afterwards, pets nod, stride and show their level in a scarf, and halos show on the shop's skins, which leave their own shape behind in a dash.
 
 **Round 276** ("All of them"): every flight of the House has a room of its own, the Underfloor fills up as you climb, somebody new stands there on Sundays, there is a flight of the week, and the map, the light and your name can be taken away. Rares and elites strike in their own material, Wardens have eight new sounds, shrines and treasury chests are drawn anew and look used up, big numbers are short, and the seven older skins and eight older portals are much richer.
 
@@ -902,6 +904,7 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 277 (build 277), "All" (the five polish items offered after build 276):** new files `ends.mjs`, `ways.mjs`, test `round277.cjs`. Found on the way: only the ring over a pet's head nodded and cut through the head; a worn halo vanished on all eleven premium skins, also one earned from a Warden; whole pictures of wings and wheels over each other in a dash were noise; the Bloodsmith's sword lay across the pet; in the bag a tall skin stood over the page tabs; and four things on the skins looked like faces or eyes (the Void's shards and censer, Demonic's closed horns, the Unmade's moon behind the Bloodsmith's furnace door, the Bloodsmith's barred visor).
 - **Round 276 (build 276), "All of them" (the ten things offered after build 275):** new files `hroom.mjs`, `fellow.mjs`, `trove.mjs`, `premium3.mjs`, `portals3.mjs`, test `round276.cjs`. Found on the way: an elite without a seam angle broke every attack's numbers (`e.sgA`), two of the Lantern Shade's pictures read as an eye and a face (redrawn), candles round a used shrine went on burning, Auto Play threw an error every frame in a flight because it did not know the new rooms (`AUTO_RARE` needs a step for each), words of a tall speaker hung over the edge of the screen, and the reliquary's place check compared with a picture that had no anchor of its own (a comparison with nothing is always false, so it let everything through). Drawing costs the same as before (`speed.cjs`). The full run found that the larger chest pushed a region's daily cache onto a landmark's LOOK button (mended in `makeRegion`) and that the Reliquary could hide a prisoner's button (`relicClear` moves it once everybody stands; `run.relicAt` keeps the place for a resumed run).
 - **Round 275 (build 275), the owner's wish ("more intense visually", "you can't just run to a corner or a different room", "beautiful attack spells" for the new Wardens):** the block "the Wardens' attacks, in full", `wardHunt`, `houseSpell`; `round275.cjs`. Measured: fights last as long as before (15 to 23 s at IV and X in a set, 44 to 62 s in the House with the best build) and cost about the same health; drawing an attack costs 1 to 2 times a quiet room. The corner strike finds its way out by itself; where there is none (a dead end) the Warden comes. One new sound (`tick`, the Housekeeper's clock).
 - **Round 274 (build 274), the owner's report and wish:** `steps.mjs` (stairs, hole, newel, tread), `ascend`, `stairLean`, `drawWayUp`, the films' stairs in the same wood. `SHOUTS` in `textCut` finds capitals left in a cased line; it found the tracker's two lines and the Calling's AT RANK 1. The new test part `stairs` found that HALF OF YOU began only at the first level-up and stayed on in the Underfloor, and that the stairs stood still in play (`MOVES` goes by the picture's name). Then the owner wrote that the lamp could not be set on Osanne's chair (WHAT OSANNE LEFT): it had been set, but nothing showed it. Now a lamp burns on a chair of its own, with a bar and a counting quest line; an elite's curses no longer end in a loose comma. (Their half health was a piece of their own gear, not the flight.)

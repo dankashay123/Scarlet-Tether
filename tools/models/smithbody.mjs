@@ -118,7 +118,7 @@ export function smithModel(pose = {}) {
   F.fold([[sx - 1.6, wY + 3], [sx - 2.4 + dx, fl - 1]], 1, A); if (!SK) { const mx = sx + 0.6 + dx * 0.45; for (const y of [3.6, 6, 8.4]) { F.dot(sx - 3.6 + dx * y / 11, wY + y, 'gold2', A); F.dot(sx + 3.4 + dx * y / 11, wY + y, 'gold3', A); } F.line([[mx - 1, wY + 3.6], [mx + 1, wY + 3.6]], 'gold1', A); F.line([[mx, wY + 3.6], [mx, wY + 8]], 'gold2', A); } if (!premium) for (const [x, y] of [[-3, 9], [-2, 10], [1.6, 9.4], [2.6, 8.4], [0, 10.6], [-1, 11]]) F.dot(sx + x + dx * 0.9, wY + y, 'wood8', A);
   // ---- the breastplate, drawn in at the waist; a ridge down its middle and three slits with the fire behind them
   const ch = F.piece(poly([[cx - 8 + X, 30.6 + B], [cx - 4 + X, 27 + B], [cx + 5 + X, 27 + B], [cx + 8 + X, 30.6 + B], [cx + 7.4 + X * 0.95, 35 + B], [cx + 5.4 + X * 0.8, 39.4 + B], [cx + 1.8 + X * 0.8, 41 + B], [cx - 5 + X * 0.8, 39.2 + B], [cx - 7.2 + X * 0.95, 35 + B]], { r: 0.6 }), plate, { bev: 3.6 }); J.furnace = [cx + 1.6 + X, 35.6 + B];
-  { const f = J.furnace, [a, b, c] = K.lampC; F.piece(ell([f[0], f[1]], 4.9, 4.3), trim, { bev: 1.2, cast: 0 }); F.piece(ell([f[0], f[1]], 3.7, 3.2), COAL, { flat: true, cast: 0, line: false }); // a round door in the breast, three bars, the fire behind them
+  if (!SK?.noDoor) { const f = J.furnace, [a, b, c] = K.lampC; F.piece(ell([f[0], f[1]], 4.9, 4.3), trim, { bev: 1.2, cast: 0 }); F.piece(ell([f[0], f[1]], 3.7, 3.2), COAL, { flat: true, cast: 0, line: false }); // a round door in the breast, three bars, the fire behind them
     for (const [y, w] of [[-2, 1.8], [-1, 2.8], [0, 3.2], [1, 2.8], [2, 1.8]]) F.line([[f[0] - w, f[1] + y], [f[0] + w, f[1] + y]], y < 0 ? c : b); F.line([[f[0] - 1.6, f[1] + 1], [f[0] + 1.6, f[1] + 1]], a); F.dot(f[0] - 0.5, f[1], a); for (const x of [-2, 0.4, 2.6]) F.line([[f[0] + x, f[1] - 2.4], [f[0] + x, f[1] + 2.4]], 'outline'); }
   F.piece(poly([[cx - 5.2 + X * 0.8, 39 + B], [cx + 5.6 + X * 0.8, 39.2 + B], [cx + 5.4 + X * 0.7, wY + 0.6], [cx - 5.2 + X * 0.7, wY + 0.6]]), rm, { shift: 1, cast: 0 });
   // ---- belt, buckle, a pouch and the tongs
@@ -137,9 +137,10 @@ export function smithModel(pose = {}) {
   const helm = F.piece(poly([h(-4.4, 6.2), h(-6.2, 1.6), h(-6.2, -3.6), h(-4, -7.4), h(0.4, -10), h(4.4, -7.2), h(6.4, -3.2), h(6.6, 1.6), h(5, 5.4), h(2.2, 7.8), h(-1.4, 7.6)], { r: 0.4 }), hm, { bev: 4.4 });
   const fc = [hx + 2.2, hy]; J.fc = fc; // the door: arched, hinged at the back, coming to a point at the chin
   F.piece(poly([[fc[0] - 5, fc[1] - 4.2], [fc[0] + 4.6, fc[1] - 4.2], [fc[0] + 4.8, fc[1] + 1.6], [fc[0] + 1.6, fc[1] + 7.4], [fc[0] - 1.6, fc[1] + 7.4], [fc[0] - 4.8, fc[1] + 3]]), M(K.door), { bev: 1.6, cast: 0, shift: premium ? 0 : 1 });
-  F.piece(rect(fc[0] - 4, fc[1] - 3, 8, 5.6), COAL, { flat: true, cast: 0 });
-  { const [a, b, c] = blink ? ['ink2', 'ink1', 'ink1'] : K.lampC; for (let i = 0; i < 7; i++) { const x = fc[0] - 3.4 + i; F.dot(x, fc[1] + 1.8, i % 3 === 1 ? a : b); F.dot(x, fc[1] + 0.8, i > 0 && i < 6 ? a : b); F.dot(x, fc[1] - 0.2, i % 2 ? b : c); F.dot(x, fc[1] - 1.2, c); } }
-  for (const x of [-2.2, 1.6]) F.line([[fc[0] + x, fc[1] - 2.6], [fc[0] + x, fc[1] + 2]], 'iron7'); F.dot(fc[0] - 4.4, fc[1] - 3, 'iron1'); F.dot(fc[0] - 4.4, fc[1] + 2, 'iron1');
+  // Round 277: one slit across and one down, fire behind both (a window with two bars: three bright blocks in a row, which were teeth on a pale helm).
+  F.piece(rect(fc[0] - 4.2, fc[1] - 2.8, 8.4, 3.2), COAL, { flat: true, cast: 0 }); F.piece(rect(fc[0] - 1.6, fc[1] - 2, 4.2, 7.6), COAL, { flat: true, cast: 0, line: false });
+  { const [a, b, c] = blink ? ['ink2', 'ink1', 'ink1'] : K.lampC, x0 = fc[0] - 3.4; for (let i = 0; i < 7; i++) { F.dot(x0 + i, fc[1] - 1.8, i > 1 && i < 6 ? b : c); F.dot(x0 + i, fc[1] - 0.8, i === 3 || i === 4 ? a : i > 0 && i < 6 ? b : c); } for (let i = 0; i < 5; i++) { F.dot(x0 + 3, fc[1] + 0.2 + i, i < 2 ? a : i < 4 ? b : c); F.dot(x0 + 4, fc[1] + 0.2 + i, i < 1 ? a : i < 3 ? b : c); } }
+  F.dot(fc[0] - 4.4, fc[1] - 3, 'iron1'); F.dot(fc[0] - 4.4, fc[1] + 2, 'iron1');
   F.piece(chain([[...h(-6, -3.8), 0.8], [...h(0.2, -4.4), 0.85], [...h(6.2, -3.8), 0.8]]), trim, { cast: 0 }); F.line([h(0.8, -9.2), h(1.6, -5.4)], 'iron7', helm); F.line([h(-0.2, -8.8), h(0.6, -5.4)], 'iron2', helm); F.line([h(-5.6, -3), h(-5.6, 1.4)], 'iron3', helm); // brow band, the ridge, the light on its back
   if (SK && SK.head) SK.head(J);
   if (!carry) sword();
