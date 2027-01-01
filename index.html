@@ -895,6 +895,8 @@ const named = (tpl, ...names) => names.reduce((s0, n, i) => s0.replace(new RegEx
 // Round 215: every number the player reads has one decimal at most (69.20128000000001 is 69.2; under a tenth it keeps two)
 // and its thousands apart (round 267: from 1,000 on). All text goes through caseOf, so nothing has to round by itself.
 const num1 = (v) => String(+(Math.abs(v) < 0.1 ? v.toFixed(2) : v.toFixed(1)));
+// Round 276: a damage number in the world is never longer than five signs: 9,840 as it is, then 12.4K, 381K, 1.24M, 3.07B.
+const numShort = (v) => { const a = Math.abs(v); if (a < 1e4) return String(Math.round(v)); let k = 0, q = a; while (q >= 999.5 && k < 4) { q /= 1000; k++; } return `${v < 0 ? '-' : ''}${q >= 99.95 ? Math.round(q) : q >= 9.995 || k < 2 ? +q.toFixed(1) : +q.toFixed(2)}${['', 'K', 'M', 'B', 'T'][k]}`; };
 function tidyNums(s) {
   if (/\.\d\d/.test(s)) s = s.replace(/(?<![\d.$])\d+\.\d{2,}(?![\d.]*\.\d)/g, (q) => num1(+q));
   if (s.includes('.0%')) s = s.replace(/(\d)\.0%/g, '$1%');
@@ -916,7 +918,7 @@ function caseOf(s) {
     while ((m = CASE_RX.exec(s))) { const t = CASE_NAMES.get(m[0]); for (let i = 0; i < t.length; i++) chars[m.index + i] = t[i]; }
     out = chars.join('');
   }
-  out = out.replace(/(\d) S\b/g, '$1 s'); // seconds
+  out = out.replace(/(\d) S\b/g, '$1 s').replace(/(?<![\w.])(\d[\d.,]*)([kmbt])\b/g, (m, a, b) => a + b.toUpperCase()); // seconds; round 276: thousands, millions
   if (CASE_MEMO.size > 6000) CASE_MEMO.clear();
   CASE_MEMO.set(s, out); return out;
 }
@@ -2960,7 +2962,7 @@ function makeDungeon() {
       // Round 159: a shrine or a treasure chest needs open floor round it. A clearing's middle can be the block of
       // wall a ring clearing goes round (the shrine once stood on that block), so move it to the nearest clear spot.
       if (r.type === 'shrine' || r.type === 'treasury') {
-        const good = (x, y) => zoneAt(x, y) === r.id && free(x - 2, y - 2, 5, 4, 0) && !nearStart(x, y);
+        const wide = r.type === 'shrine' ? { sheet: 'trove', anim: 'sh_warding' } : { sheet: 'trove', anim: 'hoard' }, good = (x, y) => zoneAt(x, y) === r.id && free(x - 2, y - 2, 5, 4, 0) && !nearStart(x, y) && !clips(picRect(r.type, (x + 0.5) * TILE, (y + 1) * TILE - 1, wide)); // round 276: and its picture clear of the others'
         if (!good(cx, cy)) { let best = null; for (let d = 1; d <= 12 && !best; d++) for (let dy = -d; dy <= d && !best; dy++) for (let dx = -d; dx <= d; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === d && good(cx + dx, cy + dy)) { best = [cx + dx, cy + dy]; break; }
           if (!best) for (let d = 1; d <= 12 && !best; d++) for (let dy = -d; dy <= d && !best; dy++) for (let dx = -d; dx <= d; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === d && zoneAt(cx + dx, cy + dy) === r.id && free(cx + dx - 1, cy + dy - 1, 3, 3, 0)) { best = [cx + dx, cy + dy]; break; }
           if (best) { [cx, cy] = best; r.cx = cx; r.cy = cy; } }
@@ -4727,6 +4729,8 @@ function placeReliquary(r) {
   const wideOf = (q) => { const S0 = SPR[q.sheet || 'props'], f = S0 && S0.anims[q.anim || q.kind] && S0.anims[q.anim || q.kind][0]; return f ? f.w / 2 + 16 : 40; }; // round 189: a prop's own width (boats are wide)
   const near = (q, m = 0) => Math.abs(q.x - x) < wideOf(q) + m && q.y - y > -30 && q.y - y < 110;
   let [x, y] = spawnPoint(r, 160); for (let k = 0; k < 120 && (room.props.some((q) => near(q, 10)) || onWayPic({ sheet: 'trove', anim: 'weep', x, y })); k++) [x, y] = spawnPoint(r, 160);
+  // Round 276: it is as wide as a cart now. If the dice found no clear spot, every free tile of the room is asked, then those of the other plain rooms.
+  const bad = () => room.props.some((q) => near(q, 10)) || onWayPic({ sheet: 'trove', anim: 'weep', x, y }), was = [x, y]; if (bad()) { let best = null; for (const q of [r, ...room.rooms.filter((o) => o !== r && o.type === 'combat' && !o.rare && !o.plot && o !== room.storyRoom)]) { if (best) break; for (let ty = q.y0 + 2; ty < q.y1 - 1; ty++) for (let tx = q.x0 + 2; tx < q.x1 - 1; tx++) { let ok = !room.zone || room.zone[ty * room.w + tx] === q.id; for (let b = -1; b <= 1 && ok; b++) for (let a = -2; a <= 2; a++) if (room.isSolid(tx + a, ty + b)) { ok = false; break; } if (!ok) continue; x = tx * TILE + 8; y = ty * TILE + 8; if (Math.hypot(x - player.x, y - player.y) < 160 || bad()) continue; const k = whash(tx, ty, 276); if (!best || k < best[0]) best = [k, x, y]; } } [x, y] = best ? [best[1], best[2]] : was; }
   room.props = room.props.filter((q) => !(/_heap$|flotsam/.test(q.anim || '') && !q.solid && near(q, 14))); // round 213: a season's heaps make way
   const p = { kind: 'reliquary', sheet: 'trove', anim: 'weep', frame: 0, x, y, reliquary: true };
   room.props.push(p);
@@ -16809,7 +16813,8 @@ function hurtEnemy(e, dmg, crit, dirx, diry, kb = 60, opts = {}) {
   const heat = crit ? (dmg >= (game.avgHit || dmg) * 6 ? 2 : dmg >= (game.avgHit || dmg) * 3 ? 1 : 0) : 0;
   // Round 72: hits on one foe within a third of a second add into one number, so big rites stay readable.
   const L0 = e.lastNum, small = !!opts.status && !crit;
-  if (L0 && game.real - L0.born < 0.35 && L0.small === small && !blocked && typeof L0.v === 'number' && L0.ref === e) { L0.v += dmg; if (crit) { L0.crit = true; L0.heat = Math.max(L0.heat || 0, heat); L0.color = CRIT_COL(L0.heat); L0.small = false; } L0.t = Math.min(L0.t, 0.06); }
+  const rank = e.boss || e.tier === 'elite' || e.tier === 'rare', many = rank && L0 ? nums.reduce((n, q) => n + (q.ref === e && q.t < 0.5 ? 1 : 0), 0) > 3 : false; // round 276: at most four over one great foe; what comes on top of them goes into the last one
+  if (L0 && (many ? L0.t < 0.6 : game.real - L0.born < (rank ? 0.42 : 0.35) && L0.small === small) && !blocked && typeof L0.v === 'number' && L0.ref === e) { L0.v += dmg; if (crit) { L0.crit = true; L0.heat = Math.max(L0.heat || 0, heat); L0.color = CRIT_COL(L0.heat); L0.small = false; } L0.t = Math.min(L0.t, many ? 0.3 : 0.06); }
   else if (nums.length < 60 || crit) { const n = { x: e.x + rand(-5, 5), y: e.y - e.hy * 2 - 4, v: dmg, t: 0, color: blocked ? PAL.iron1 : crit ? CRIT_COL(heat) : opts.color || PAL.cloth0, crit, heat, small, ref: e, born: game.real }; nums.push(n); e.lastNum = n; }
   const hy = e.y - e.hy;
   if (blocked) { sparks(e.x + e.face * 10, hy, PAL.gold0, 5); sfxAt('block', e.x, e.y); playFx('fx', 'impact', e.x + e.face * 10, hy, 30); }
@@ -23694,10 +23699,11 @@ function render() {
   const numMode = opt('nums'), placed = game.scene === 'wound' ? LAB_BOX.slice() : [], numZ = nums.length && game.scene === 'wound' ? hudZones() : null;
   // Round 248: in a crowd at most NUM_MOST numbers of common foes show at a time (a new one that is much larger takes the place of the smallest), the crits
   // among them are drawn smaller, and none lies over the Saint. Rares, elites and Wardens always show theirs.
-  const seenN = nums.filter((n) => n.show === 1 && n.t < 0.65), packed = seenN.length > 5, own = game.scene === 'wound' && player ? { x: player.x - cx - 17, y: player.y - cy - 54, w: 34, h: 56 } : null;
+  const WORDS = [], seenN = nums.filter((n) => n.show === 1 && n.t < 0.65), packed = seenN.length > 5, own = game.scene === 'wound' && player ? { x: player.x - cx - 17, y: player.y - cy - 54, w: 34, h: 56 } : null;
   for (const n of nums) {
-    if (n.ref && n.show === undefined && typeof n.v === 'number') { const e = n.ref; if (e.boss || e.tier === 'rare' || e.tier === 'elite' || e.type === 'dummy') n.show = 2; else if (seenN.length < NUM_MOST) { n.show = 1; seenN.push(n); } else { let w = 0; seenN.forEach((q, i) => { if (q.v < seenN[w].v) w = i; }); if (n.v > seenN[w].v * 1.5) { seenN[w].t = Math.max(seenN[w].t, 0.65); seenN[w] = n; n.show = 1; } else n.show = 0; } }
+    if (n.ref && n.show === undefined && typeof n.v === 'number') { const e = n.ref; if (e.boss || e.tier === 'rare' || e.tier === 'elite' || e.type === 'dummy') n.show = 2; else if (n.small && seenN.length > 3) n.show = 0; /* round 276: burns and poison give way in a crowd */ else if (seenN.length < NUM_MOST) { n.show = 1; seenN.push(n); } else { let w = 0; seenN.forEach((q, i) => { if (q.v < seenN[w].v) w = i; }); if (n.v > seenN[w].v * 1.5) { seenN[w].t = Math.max(seenN[w].t, 0.65); seenN[w] = n; n.show = 1; } else n.show = 0; } }
     if (n.show === 0) continue;
+    if (typeof n.v !== 'number' && !/^[+-]/.test(n.v)) { const q = WORDS.find((o) => o.v === n.v && Math.hypot(o.x - n.x, o.y - n.y) < 46); if (q) { n.show = 0; continue; } WORDS.push(n); } // round 276: WARDED, AGAIN and their like stand there once, however often they come
     if (n.v === 'LEVEL UP' && game.banner) continue; // the banner would lie over it
     if (game.state === 'stig' || game.state === 'dialog' || game.state === 'tally') break; // no numbers behind the level-up cards, a scene's words or the tally
     // OFF hides every number, damage taken too; DAMAGE TAKEN keeps only the Saint's.
@@ -23705,7 +23711,7 @@ function render() {
     const rise = 16 * Math.min(1, n.t * 6) + n.t * 8, pop = Math.max(0, 1 - n.t / 0.12);
     const thin = n.show === 1 && (packed || n.thin); if (thin) n.thin = true; const sc = n.crit ? (thin ? 1.1 + 0.15 * (n.heat || 0) : 1.45 + 0.25 * (n.heat || 0)) * (1 + (thin ? 0.25 : 0.6) * pop) : n.small ? 1 : 1 + 0.3 * pop;
     ctx.globalAlpha = n.t > 0.65 ? Math.max(0, 1 - (n.t - 0.65) / 0.2) : 1;
-    const str = String(n.v) + (n.crit && typeof n.v === 'number' ? '!' : '');
+    const str = typeof n.v === 'number' ? numShort(n.v) + (n.crit ? '!' : '') : n.v;
     { // round 137: small numbers (poison, bleed and burn ticks) take part too, or big ones landed on them
       // First try beside, then above; the number keeps the spot it found.
       const bw = textW(str, sc, n.small), bh = 8 * sc, on = (q, x, y) => x < q.x + q.w && x + bw > q.x && y < q.y + q.h && y + bh > q.y, hit = (x, y) => (n.show && own && on(own, x, y)) || placed.some((q) => on(q, x, y));
@@ -25436,7 +25442,7 @@ function renderHud() {
   if (isSmith()) smithBar(bx + sh, 7, bw0, 13, hk);
   if (!LOWFX && (low || p.hpGhost > hk + 0.02)) { ctx.fillStyle = PAL.blood1; for (let i = 0; i < 3; i++) { const u = (game.real * 0.8 + i * 0.37) % 1, dx = bx + sh + 5 + Math.round(whash(i, Math.floor(game.real * 0.8 + i * 0.37), 5) * Math.max(4, bw0 * Math.max(hk, 0.1) - 10)); ctx.fillRect(dx, 23 + Math.round(u * u * 12), 1, u < 0.3 ? 1 : 3); } }
   hudCandle(X - 5, 1, tier, wound0 ? 0.22 + tier * 0.1 : 0.2);
-  let hpS = `${Math.ceil(p.hp)}${isSmith() && wound0 && SM().iron >= 1 ? ` +${Math.round(SM().iron)}` : ''} / ${p.maxHp}`; if (hpS.length > 18) hpS = hpS.replace(/\d{5,}/g, (q) => (+q >= 1e6 ? `${+(+q / 1e6).toFixed(1)}M` : `${Math.round(+q / 1e3)}K`)); // round 232: three big numbers do not fit the bar
+  let hpS = p.maxHp >= 1e6 && !isSmith() ? `${numShort(Math.ceil(p.hp))} / ${numShort(p.maxHp)}` : `${Math.ceil(p.hp)}${isSmith() && wound0 && SM().iron >= 1 ? ` +${Math.round(SM().iron)}` : ''} / ${p.maxHp}`; if (hpS.length > 18) hpS = hpS.replace(/\d{5,}/g, (q) => (+q >= 1e6 ? `${+(+q / 1e6).toFixed(1)}M` : `${Math.round(+q / 1e3)}K`)); // round 232: three big numbers do not fit the bar
   text(hpS, bx + sh + bw0 / 2, 9.5, hs > 0.5 ? PAL.blood0 : PAL.white, { align: 'center', small: true });
   hudY = 24;
   if (game.scene === 'wound') {
@@ -25691,6 +25697,10 @@ const AUTO_RARE = {
   furnace(M) { if (M.st === 'burn') return { x: M.p.x, y: M.p.y + 40, stay: 150, on: true }; const it = autoStrong(0.5) && autoFind('LOW FIRE'); return it && { it }; },
   robes(M) { if (M.st === 'offer') return { it: autoFind('LAY IT DOWN'), on: true }; const it = M.one && !M.one.gone && autoFind('TOUCH', M.one); return it && { it }; },
   shed(M) { if (M.cut != null) return { x: M.L[M.cut].x, y: M.L[M.cut].y + 24, stay: 130, on: true }; const k = Math.floor(whash(game.run.seed || 1, 250, 5) * 3), it = autoStrong(0.5) && room.interact.find((i) => !i.done && i.label === RARE.shed.what[k][0]); return it && { it }; },
+  // Round 276: the House's three
+  dinner(M) { const c = M.c, strong = autoStrong(0.5); if (M.st === 'wait') return strong ? { it: autoFind('SIT DOWN') } : null; if (M.st === 'ask') return { it: autoFind(strong ? 'NEXT COURSE' : 'LEAVE THE TABLE'), on: true }; return { x: c.x, y: c.y + 30, stay: 140, on: true }; },
+  nursery(M) { if (M.st === 'ask') return { it: autoFind('LET IT PLAY'), on: true }; if (!M.bed && !autoStrong(0.5)) return null; const q = M.L.filter((o) => !o.gone).sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0]; if (!q) return null; const it = autoFind('PUT TO BED', q); return it && Math.hypot(it.x - q.x, it.y - q.y) < 12 ? { it, on: M.bed > 0 } : { x: q.x + (q.x > player.x ? 4 : -4), y: q.y + 6, run: M.bed > 0, on: M.bed > 0, at: 6 }; },
+  corridor(M) { return M.st !== 'done' && autoStrong(0.6) && !(M.go > 0) ? { it: autoFind('GO IN') } : null; },
 };
 const AUTO_UNDER = {
   clerks(M) { const L = M.L.filter((p) => !p.out).sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y)), p = L[0]; if (!p) return null; return { x: p.x, y: p.y + 12, on: M.n > 0, stay: 16, foes: 90, it: M.cool > 0 || p.look ? null : autoFind('STRIKE OUT', p) }; },
@@ -25706,6 +25716,10 @@ const AUTO_ODD = {
   port(M) { const n = M.got.length; if (M.st === 'wait' || (M.st === 'play' && n < 5 && M.rope > 3)) return { it: autoFind('HAUL'), on: n > 0 }; if (M.st === 'play') return { it: M.take, on: true }; return { x: M.cap.x + 6, y: M.cap.y + 18, stay: 90, on: true }; },
 };
 // A seam: ahead of the needle, through the Seamstress, one of the three, and out. A graft or the piece only seams have comes first.
+function autoLong() { // round 276: to the far end, one or all of the spools, and back to the door
+  const H = room.hall, p = player, u = longU(p.x), y = (room.start.y0 + 1) * TILE + 52; if (H.go > 0) return null; const near = enemies.some((e) => !e.dead && !e.asleep && !(e.spawnDelay > 0) && Math.hypot(e.x - p.x, e.y - p.y) < 150); if (near && !(H.took && autoStrong(0.35))) return null;
+  if (!H.took) return LONG.far - u < 12 ? { it: autoFind(autoStrong(0.6) ? 'TAKE ALL' : 'TAKE ONE'), on: true } : { x: longX(u + 7), y, run: true, on: true }; return u < 14 && !H.folds ? { it: autoFind('GO BACK'), on: true } : { x: longX(Math.max(5, u - 7)), y, run: true, on: true };
+}
 function autoSeam() {
   const H = room.hall, p = player, B = H.boss; if (H.go > 0) return null; if (H.taken) return { it: autoFind('GO BACK'), on: true };
   if (H.free) { const P = H.prizes.slice().sort((a, b) => (b.k === 'own' ? 2 : b.k === 'graft' ? 1 : 0) - (a.k === 'own' ? 2 : a.k === 'graft' ? 1 : 0))[0]; return { it: autoFind(`TAKE ${P.name}`), on: true }; }
@@ -25713,11 +25727,11 @@ function autoSeam() {
   const near = enemies.some((e) => !e.dead && !e.asleep && !(e.spawnDelay > 0) && Math.hypot(e.x - p.x, e.y - p.y) < 170); if (near && d - H.front > 150) return null; const [x, y] = seamAt(d / TILE + 5); return { x, y, run: true, on: true };
 }
 // Round 272: with the needle near, the pilot goes on through whatever stands there, never back.
-function autoLead() { const H = room.hall, p = player; if (!autoRun() || game.run.autoOff || AP.hand || H.free || H.taken || p.hp <= 0) return; const d = seamD(p.x), lead = d - H.front; if (d > H.stop || lead > 230) return; const [x, y] = seamAt(d / TILE + 4), l = Math.hypot(x - p.x, y - p.y) || 1, u = lead < 130 ? 1 : 0.6; if (lead < 130 || input.mx * room.start.seam.dir < 0.2) { input.mx = (x - p.x) / l * u; input.my = (y - p.y) / l * u; if (lead < 60) input.dash = true; } }
+function autoLead() { const H = room.hall, p = player; if (inLong() || !autoRun() || game.run.autoOff || AP.hand || H.free || H.taken || p.hp <= 0) return; const d = seamD(p.x), lead = d - H.front; if (d > H.stop || lead > 230) return; const [x, y] = seamAt(d / TILE + 4), l = Math.hypot(x - p.x, y - p.y) || 1, u = lead < 130 ? 1 : 0.6; if (lead < 130 || input.mx * room.start.seam.dir < 0.2) { input.mx = (x - p.x) / l * u; input.my = (y - p.y) / l * u; if (lead < 60) input.dash = true; } }
 function autoEvent() {
-  if (inSeam()) return autoSeam(); const E = game.event, M = room.rare, O = room.odd, N = room.night, D = room.den, of = (S) => (S && (S.it || S.x != null) ? S : null);
+  if (inLong()) return autoLong(); if (inSeam()) return autoSeam(); const E = game.event, M = room.rare, O = room.odd, N = room.night, D = room.den, of = (S) => (S && (S.it || S.x != null) ? S : null);
   if (E && !E.done && E.p) return { x: E.p.x, y: E.p.y + 18, stay: 110, foes: 240, on: true };
-  const got = [M && M.st !== 'done' && of(AUTO_RARE[M.id](M)), O && O.st !== 'done' && of(AUTO_ODD[O.id](O)), ...(room.gr || []).map((G0) => G0.st !== 'done' && of(AUTO_UNDER[G0.id](G0)))].filter(Boolean);
+  const got = [M && M.st !== 'done' && AUTO_RARE[M.id] && of(AUTO_RARE[M.id](M)), O && O.st !== 'done' && of(AUTO_ODD[O.id](O)), ...(room.gr || []).map((G0) => G0.st !== 'done' && of(AUTO_UNDER[G0.id](G0)))].filter(Boolean);
   if (N && N.st !== 'done' && N.st !== 'fight') { const g = ['gather', 'lower', 'wake'].includes(N.st), o = g ? N.g : N; got.push({ x: o.x, y: o.y + (g ? 34 : 22), stay: g ? 80 : 50, foes: 260, on: N.st !== 'wait' }); }
   if (D && D.kind === 'cage' && ['call', 'fight', 'won'].includes(D.st)) got.push({ x: D.x, y: D.y + 24, stay: 90, on: true });
   if (D && D.kind === 'nest' && D.st === 'nest' && D.here) got.push({ x: D.x, y: D.y + 4, nest: D, on: D.on });
