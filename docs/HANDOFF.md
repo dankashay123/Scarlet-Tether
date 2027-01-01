@@ -5,7 +5,7 @@ Order here: right now, starting a session, shipping a round, where the game stan
 
 ## Right now
 
-- **Nothing is open.** Build 275 is on `master` and deployed. SHIPLINE
+- **Nothing is open.** Build 275 is on `master` and deployed. The full run of 99 checks was clean.
 - The owner has played the Underfloor and likes it ("This is great so far"). They asked **what else could be added to the House**; these were offered, and may be built if they pick them (the polish rule holds for everything else):
   1. **Rooms that are only the House's** (recommended first): a dinner laid for guests who are dead, a nursery where things wake when you turn your back, a corridor that is longer on the way back.
   2. **The Underfloor changes as you climb:** each Warden of the House killed brings something down into the hub: a trophy, a new line, a coffin that opens.

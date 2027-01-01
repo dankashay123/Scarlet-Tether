@@ -1,5 +1,5 @@
 #!/bin/bash
-# Every check to run before a build goes to master: 100 jobs, four at a time, about an hour.
+# Every check to run before a build goes to master: 99 jobs, four at a time, about an hour.
 #   bash tools/tests/ship.sh <outDir> [1|2] > ship.log 2>&1
 # Without a number both halves run. Serve the repo on port 8123 first and do not edit index.html meanwhile.
 # Each job prints "[name] its last three lines": count the names (60 and 33), then look for errors, bad or problems above 0.
