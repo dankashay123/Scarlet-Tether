@@ -4816,7 +4816,7 @@ function updateFloor(dt) {
   // The Vigil's candle.
   const V = game.vigil;
   if (game.run && game.run.vows) safe('vowtick', () => vowsTick(dt), () => {}); 
-  if (V && !V.out && !game.waystone) { V.t -= dt; if (V.t <= 0) { V.t = 0; V.out = true; game.banner = { text: 'OUT OF TIME', sub: 'NO VIGIL LEVEL THIS TIME.', t: 0, color: PAL.blood0 }; sfx('gate_lock', { rate: 0.6 }); } }
+  if (V && !V.out && !game.waystone) { V.t -= dt; if (V.t < 60 && !V.low) { V.low = true; sfx('knell', { rate: 0.7, vol: 1.1, gap: 0 }); } if (V.low && !LOWFX && Math.floor(V.t) !== V.sec) { V.sec = Math.floor(V.t); if (V.sec < 11) sfx('tap', { vol: 0.5, rate: 0.6, gap: 0 }); } if (V.t <= 0) { vigilOut(V); V.t = 0; V.out = true; game.banner = { text: 'OUT OF TIME', sub: 'NO VIGIL LEVEL THIS TIME.', t: 0, color: PAL.blood0 }; sfx('gate_lock', { rate: 0.6 }); } }
   // Shrine of Judgement: holy lightning on the nearest foes.
   if (game.buff && game.buff.kind === 'judgement') { game.zapT = (game.zapT || 0) - dt; if (game.zapT <= 0) { game.zapT = 0.35; for (const e of nearestFoes(player.x, player.y, 2, 170)) { const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy) || 1; hurtEnemy(e, 14 + game.run.level * 1.5, rng() < 0.2, dx / d, dy / d, 30, { color: PAL.holy0 }); game.zaps.push({ x0: player.x, y0: player.y - 40, x1: e.x, y1: e.y - e.hy, t: 0 }); } if (game.zaps.length) sfx('chain', { rate: 1.8, vol: 0.4, gap: 0.2 }); } }
   for (const z of game.zaps) z.t += dt; game.zaps = game.zaps.filter((z) => z.t < 0.14);
@@ -4930,7 +4930,7 @@ function bankRun(died) {
 function renderRoomStatus() {
   // Location card that fades after arriving.
   const ct = game.real - (game.cardAt || 0);
-  if (ct < 3.5 && game.state !== 'saintlv' && !game.banner && !(game.warden && !game.warden.dead) && !(game.focus && !game.focus.dead)) { ctx.globalAlpha = Math.min(1, ct * 3, (3.5 - ct) * 1.5); const nm1 = game.scene === 'town' && game.district ? game.district : room.name, M1 = HUD.minimap, sq1 = M1 && Math.round(H * 0.22) < M1.y + M1.h + 14 && W / 2 + textW(nm1, 2, false, 't') / 2 > M1.x - 8, sc1 = sq1 ? 1.5 : 2, w1 = textW(nm1, sc1, false, 't') / 2; { const Rt = game.trackR; let nx = sq1 ? Math.max(w1 + 4, Math.min(W / 2, M1.x - 8 - w1)) : W / 2, ny = Math.round(H * 0.22); if (Rt && M1 && nx - w1 < Rt.x + Rt.tw + 4 && M1.x - Rt.x - Rt.tw > 2 * w1 + 10) nx = Math.round((Rt.x + Rt.tw + M1.x) / 2); /* round 225: between the two where it fits */ if (Rt && nx - w1 < Rt.x + Rt.tw && ny < Rt.y + Rt.h && ny + 12 * sc1 > Rt.y) ny = Rt.y + Rt.h + 8; game.nameR = { x: nx - w1, y: ny - 2, w: 2 * w1, h: 12 * sc1 + 4, t: game.real }; text(nm1, nx, ny, PAL.gold1, { align: 'center', sc: sc1 }); } /* round 202: clear of the minimap; round 207: and of the quest tracker */ ctx.globalAlpha = 1; }
+  if (ct < 3.5 && !(room && room.hall && room.hall.ln0 != null && !room.hall.long) && game.state !== 'saintlv' && !game.banner && !(game.warden && !game.warden.dead) && !(game.focus && !game.focus.dead)) { ctx.globalAlpha = Math.min(1, ct * 3, (3.5 - ct) * 1.5); const nm1 = game.scene === 'town' && game.district ? game.district : room.name, M1 = HUD.minimap, sq1 = M1 && Math.round(H * 0.22) < M1.y + M1.h + 14 && W / 2 + textW(nm1, 2, false, 't') / 2 > M1.x - 8, sc1 = sq1 ? 1.5 : 2, w1 = textW(nm1, sc1, false, 't') / 2; { const Rt = game.trackR; let nx = sq1 ? Math.max(w1 + 4, Math.min(W / 2, M1.x - 8 - w1)) : W / 2, ny = Math.round(H * 0.22); if (Rt && M1 && nx - w1 < Rt.x + Rt.tw + 4 && M1.x - Rt.x - Rt.tw > 2 * w1 + 10) nx = Math.round((Rt.x + Rt.tw + M1.x) / 2); /* round 225: between the two where it fits */ if (Rt && nx - w1 < Rt.x + Rt.tw && ny < Rt.y + Rt.h && ny + 12 * sc1 > Rt.y) ny = Rt.y + Rt.h + 8; game.nameR = { x: nx - w1, y: ny - 2, w: 2 * w1, h: 12 * sc1 + 4, t: game.real }; text(nm1, nx, ny, PAL.gold1, { align: 'center', sc: sc1 }); } /* round 202: clear of the minimap; round 207: and of the quest tracker */ ctx.globalAlpha = 1; }
   if (game.scene !== 'wound') return;
   // The Warden's bar while it lives; otherwise the Toll.
   const wd = game.warden;
@@ -22192,7 +22192,7 @@ const HALL = {
     },
   },
   muster: {
-    name: 'THE MUSTER', stone: 'p_brick', wall: 0, // round 243: a long hall of worn slabs, the bells along its back wall
+    name: 'THE MUSTER', stone: 'crypt', wall: 0, // round 243: a long hall of worn slabs, the bells along its back wall
     lay(o) {
       const { r, place, lights } = o, { cx, y0, y1 } = r; hallWall(o, r, [-21, -15, 15, 21]);
       place(r, 'm_pull', cx, y0 + 4, 1, 1, { sheet: 'muster', anim: 'pull', frame: 0 });
@@ -22210,10 +22210,70 @@ function hallStart(o) {
   ({ gaol: gaolStart, past: pastStart, muster: musterStart })[o.id](H);
 }
 function hallLeave() { const H = room.hall; if (!H || H.left) return; sfx('tap'); if (H.id === 'muster' && H.st !== 'wait') return musterEnd(H); if (!game.kills && !drops.length && !game.run.items.length) { H.left = 1e9; bankRun(false); return enterTown(false); } H.left = 0.9; for (const d of drops) if (d.kind !== 'globe') d.vac = true; } // what still lies there comes along
-function hallTick(dt) { const H = room.hall; if (!H) return; H.t += dt; if (H.id === 'seam') return seamTick(H, dt); if (H.id === 'long') return longTick(H, dt); if (H.left > 0 && H.left < 9) { H.left -= dt; if (H.left <= 0) { H.left = 1e9; for (const d of drops) if (d.kind === 'item' && !d.taken) { d.taken = true; foundDrop(d); bagAdd(d.item, true); game.run.items.push(d.item); } bankRun(false); game.state = 'tally'; game.deathT = 0; } return; } ({ gaol: gaolTick, past: pastTick, muster: musterTick })[H.id](H, dt); }
+function hallTick(dt) { const H = room.hall; if (!H) return; H.t += dt; if (H.id === 'seam') return seamTick(H, dt); if (H.id === 'long') return longTick(H, dt); safe('hallLit', () => hallLit(H, dt)); if (H.id === 'gaol') safe('gaolLife', () => gaolLife(H, dt)); if (H.left > 0 && H.left < 9) { H.left -= dt; if (H.left <= 0) { H.left = 1e9; for (const d of drops) if (d.kind === 'item' && !d.taken) { d.taken = true; foundDrop(d); bagAdd(d.item, true); game.run.items.push(d.item); } bankRun(false); game.state = 'tally'; game.deathT = 0; } return; } ({ gaol: gaolTick, past: pastTick, muster: musterTick })[H.id](H, dt); }
 // The Wounds a fighter is handed at the door: taken by the Auto Wounds weights, never a screen.
 function hallWounds(n) { const R = game.run; for (let k = 0; k < n; k++) { const c = rollStigmata(); if (!c.length) break; const w = c[autoWoundPick(c)]; R.wounds[w.id] = (R.wounds[w.id] || 0) + 1; } applyGear(); player.hp = player.maxHp; }
-function drawHall() { const H = room.hall; if (!H || H.id === 'seam' || H.id === 'long') return; ({ gaol: drawGaol, past: drawPast, muster: drawMuster })[H.id](H); for (const d of [-18, 18]) spr('gaol', 'stair', 0, hallX(d / 6), hallY() + 1); }
+// ---------------------------------------------------------------- round 280: how the halls are lit, begun and ended ---
+// The torches catch one after another as the Saint comes in, nearest first. The two stairs lay the night on the floor: dimmed during a fight, bright again
+// when there is nothing left but to go. Each hall marks its course in the floor and the wall: gaolLife, pastRings, musterSeal. Nothing here hurts or warns.
+function hallLit(H, dt) {
+  if (!H.L0) { H.L0 = room.lights.map((l) => ({ l, a: l.a, d: Math.hypot(l.x - player.x, l.y - player.y) })).filter((q) => q.l.lampK == null); H.lt = 0; H.lit = false; }
+  if (!H.lit) { H.lt += dt; let all = true; for (const q of H.L0) { const k = Math.min(1, Math.max(0, (H.lt - 0.25 - q.d / 260) * 2.4)); if (k < 1) all = false; if (k > 0 && !q.on) { q.on = true; if (q.l.c === 'flame' || q.l.c === 'gold') sfxAt('fire_up', q.l.x, q.l.y, { vol: 0.35, rate: 1.2, gap: 0.08 }); } q.l.a = q.a * (k < 0.7 ? k * 1.8 : 1.26 - (k - 0.7) * 0.867); } if (all) { H.lit = true; for (const q of H.L0) q.l.a = q.a; } }
+  const way = H.st === 'done' || H.st === 'won' ? 1 : H.st === 'wait' ? 0.6 : 0.16; H.way = (H.way ?? 0) + (way - (H.way ?? 0)) * Math.min(1, dt * 2);
+}
+// Where the view stands: on the back wall (the cells, the robes, the bells) as the Saint comes in, gliding down once it has been seen or as soon as they
+// walk; up again while the cells open, while the bells are rung, and at the end. The Saint stays in view except for the first look.
+function hallLean() {
+  const H = room && room.hall; if (!H || H.id === 'seam' || H.id === 'long' || game.scene !== 'wound' || player.hp <= 0 || H.t == null) { if (H) H.ln = 0; return 0; }
+  if (H.st === 'wait' && H.ln0 == null) { H.ln0 = H.t; H.ln = 1; H.px = player.x; H.py = player.y; } if (Math.hypot(player.x - (H.px || 0), player.y - (H.py || 0)) > 46) H.moved = true;
+  const live = enemies.some((e) => !e.dead && !(e.spawnDelay > 0)), M = H.id === 'muster' && H.bells, rang = M && H.i < 0 && H.st === 'fight', want = H.st === 'wait' ? (!H.moved && H.t - H.ln0 < 2.1 ? 1 : 0) : H.id === 'gaol' && (H.st === 'open' || H.st === 'fight') && H.who.some((w) => w.out < 0) ? 0.85 : live ? 0 : rang ? 0.85 : H.st === 'done' && (M ? H.endT < 3.5 : H.shut > 0.7 && H.shut < 3.4) ? 0.8 : 0;
+  const now = game.real, dt = Math.min(0.05, Math.max(0, now - (H.lnT || now))); H.lnT = now; H.ln += (want - H.ln) * Math.min(1, dt * (H.moved || live ? 5 : 2.4)); if (H.ln < 0.004) { H.ln = 0; return 0; } const u = H.ln * H.ln * (3 - 2 * H.ln);
+  const far = player.y - 20 - (hallY() + 28); return Math.round(u * Math.max(0, H.st === 'wait' ? far : Math.min(H_VIEW() * 0.5 - 44, far)));
+}
+function hallName() { const h = room.hall; if (h.st !== 'wait' || !(h.ln > 0.02) || h.ln0 == null) return; const a = Math.min(1, (h.t - h.ln0) * 2, h.ln * 2.2); if (!(a > 0)) return; ctx.globalAlpha = a; text(room.name, W / 2, Math.round(H * 0.7), PAL.gold1, { align: 'center', title: true, sc: 2.2, glow: true }); ctx.globalAlpha = 1; } // its name, low in the picture
+const H_VIEW = () => H;
+function drawHallStairs(H) {
+  const k = H.way || 0; if (k < 0.03) return; const y0 = hallY() + 6, n = 62; ctx.globalCompositeOperation = 'screen';
+  for (const d of [-3, 3]) { const x = hallX(d); for (let j = 0; j < n; j++) { const u = j / n, w = 21 + u * 17, a = 0.55 * k * (1 - u) ** 0.8; if (j % 15 > 12) continue; ctx.fillStyle = `rgba(170,200,255,${a.toFixed(3)})`; ctx.fillRect(Math.round(x - w), y0 + j, Math.round(w * 2), 1); } // one band a stair
+    if (H.st === 'done') for (let i = 0; i < 3; i++) { const u = (game.real * 0.7 + i / 3) % 1, y = y0 + 54 - u * 46, a = Math.sin(u * Math.PI); for (let q = 0; q < 9; q++) { ctx.fillStyle = `rgba(222,234,255,${(0.9 * a).toFixed(2)})`; ctx.fillRect(Math.round(x - q - 1), Math.round(y + q * 0.5), 2, 2); ctx.fillRect(Math.round(x + q), Math.round(y + q * 0.5), 2, 2); } } }
+  ctx.globalCompositeOperation = 'source-over';
+}
+// The Gaol: a chain runs along the wall from the winch to every cell in use, and moves with it. Whoever sits behind the iron comes up to it as the Saint
+// comes near, and shakes it. When the last one is dead the grilles fall again, one after another.
+function gaolLife(H, dt) {
+  for (const w of H.who) { const x = hallX(w.k), d = Math.hypot(player.x - x, (player.y - hallY()) * 0.8), near = w.out < 0 && d < 92; w.n = (w.n || 0) + ((near ? 1 : 0) - (w.n || 0)) * Math.min(1, dt * 4); w.sh = Math.max(0, (w.sh || 0) - dt); if (w.out < 0 && w.up === 0 && (w.rt = (w.rt ?? 1.5 + w.k * 0.4 + 2) - dt) <= 0) { w.rt = near ? 1.1 + Math.random() : 5 + Math.random() * 6; w.sh = 0.35; sfxAt('chain_drag', x, hallY(), { vol: near ? 0.5 : 0.22, rate: 1.3 + w.k * 0.06, gap: 0.2 }); if (near) { cryOut({ type: w.c.t, x, y: hallY(), def: MON[w.c.t], tier: 'elite', r: 12, hy: 20 }, 'cry'); vemit(x, hallY() - 2, { n: 5, ramp: 'dust', sp: 22, up: 8, life: 0.5, grav: 60, spread: 20, glow: 0 }); } } }
+  if (H.st === 'done') { H.shut = (H.shut || 0) + dt; H.who.forEach((w, i) => { const t = H.shut - 1.1 - i * 0.38; if (t <= 0 || w.up <= 0) return; w.up = Math.max(0, w.up - dt * 5.5); if (w.up === 0) { const x = hallX(w.k); sfxAt('gate_lock', x, hallY(), { rate: 0.75 + i * 0.05, vol: 1.1, gap: 0 }); game.shake = Math.max(game.shake, 3.5); vemit(x, hallY() + 2, { n: LOWFX ? 4 : 12, ramp: 'dust', sp: 40, up: 12, life: 0.6, grav: 50, spread: 20, glow: 0 }); } }); H.turn -= H.who.some((w) => w.up > 0 && H.shut > 1.1) ? dt * 34 : 0; if (H.w && H.shut > 1.1) H.w.frame = ((Math.floor(H.turn) % 8) + 8) % 8; }
+}
+function gaolChains(H) {
+  const w = H.w; if (!w || !H.who.length) return; const y = hallY() - 66, off = Math.round((H.turn || 0) * 1.3), box = (c, x, Y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, Y, w, h); }, link = (x, flat) => { if (flat) { box(PAL.outline, x - 1, y - 2, 9, 5); box(PAL.stone2, x, y - 1, 7, 3); box(PAL.stone1, x, y - 1, 7, 1); box(PAL.outline, x + 2, y, 3, 1); } else { box(PAL.outline, x, y - 1, 5, 3); box(PAL.stone3, x, y, 5, 1); } }, X = H.who.map((q) => hallX(q.k)), x0 = Math.min(w.x, ...X), x1 = Math.max(w.x, ...X);
+  for (const z of [1, 0]) for (let x = x0 - ((off % 12) + 12) % 12; x <= x1; x += 12) { if (z ? x + 7 >= x0 && x + 7 <= x1 : x >= x0) link(Math.round(z ? x + 6 : x), !z); } for (const c of X) for (const s of [-1, 1]) { ctx.fillStyle = PAL.outline; ctx.fillRect(c + s * 14 - 3, y - 4, 7, 7); ctx.fillStyle = PAL.stone1; ctx.fillRect(c + s * 14 - 2, y - 3, 5, 5); ctx.fillStyle = PAL.stone4; ctx.fillRect(c + s * 14 - 1, y - 2, 3, 3); }
+}
+// Those Before You: kneeling sends the light out through the rings of the floor; each wave lights one ring more, and they go out from the rim when the Saint falls.
+const pastMid = () => [hallX(0), (room.start.cy + 1.5) * TILE], pastRingR = (i) => 52 + 56 * i;
+function pastRings(H) {
+  const [x, y] = pastMid(), T = game.real, dead = player.hp <= 0; if (dead && H.fall == null) { H.fall = T; } if (!H.wave && !H.knelt) return; const R = HZ.seam, n = Math.min(6, H.wave || 0), gone = H.fall == null ? 0 : (T - H.fall) * 5; pxOpen();
+  for (let i = 0; i < n; i++) { if (n - i <= gone) continue; const r = pastRingR(i), a = (0.34 + 0.1 * Math.sin(T * 2 - i * 0.9)) * (i === n - 1 && H.t0 != null ? Math.min(1, (H.t - H.t0) * 1.4) : 1); pxArc(x, y, r, r * 0.62, R[2], { th: 3, al: a }); pxArc(x, y, r, r * 0.62, R[1], { th: 1, al: a * 1.7, dash: 9, off: T * (i % 2 ? 16 : -16) }); }
+  const p = H.knelt ? T - H.knelt : 9, q = H.t0 != null ? H.t - H.t0 : 9; if (p < 1.6) for (let i = 0; i < 3; i++) { const r = (p - i * 0.12) * 300; if (r > 8) pxArc(x, y, r, r * 0.62, R[i ? 2 : 0], { th: 3 - i, al: Math.max(0, 1 - p / 1.6) }); }
+  if (q < 0.9 && H.lamps) for (const l of H.lamps) { if (!l.frame) continue; const a = Math.atan2(l.y - y, l.x - x), D = Math.hypot(l.x - x, l.y - y); for (let j = 0; j < 9; j++) { const d = D * Math.min(1, q * 1.5) - j * 7; if (d > 14 && d < D) px2(x + Math.cos(a) * d, y + Math.sin(a) * d, R[j ? 1 : 0], (1 - q / 0.9) * (1 - j / 9), j < 3 ? 3 : 2); } } // the light runs out to the lamps
+  pxClose(); if (dead && H.lamps && !H.dark) { const k = Math.floor((T - H.fall) / 0.13); H.lamps.forEach((l, i) => { if (i < k && l.frame) { l.frame = 0; for (const o of room.lights) if (o.lampK === l.lampK) o.a = 0; sfxAt('puff', l.x, l.y, { vol: 0.5, rate: 1 - i * 0.03, gap: 0 }); vemit(l.x, l.y - 30, { n: 5, ramp: 'dust', sp: 5, up: 30, life: 1, grav: -12, glow: 0 }); } }); if (k > H.lamps.length) H.dark = true; }
+}
+// The Muster: the Warden whose bell rings has its wheel laid into the middle of the floor, a light falls from that bell, and under each bell its sign is
+// cut into the floor: dark before, lit once that Warden is dead. So the row says how far the Saint has come.
+const sealMat = (id) => HZ_BY[id] || 'blood';
+function musterSeal(H) {
+  const x = hallX(0), y = (room.start.cy + 1.5) * TILE, y0 = hallY(), T = game.real; pxOpen();
+  for (const b of H.bells || []) { const R = HZ[sealMat(b.id)], s = W_SIGN[sealMat(b.id)] || W_SIGN.stone, X = Math.round(b.x), Y = y0 + 16, on = b.down, now = b.rung && !b.down; if (!b.has) { px2Box(X - 3, Y, 6, 1, '60,50,60', 0.8); continue; } px2Box(X - 12, Y - 8, 24, 16, '14,10,20', 0.55); px2Box(X - 11, Y - 7, 22, 14, on || now ? R[4] : '58,50,62', on || now ? 0.8 : 0.5); if (on) { px2Box(X - 11, Y - 7, 22, 1, R[1], 0.9); px2Box(X - 11, Y + 6, 22, 1, R[2], 0.7); } s((u, v, t, w, h) => px2Box(X + u, Y + v, w, h, on ? R[t] : now ? R[Math.floor(T * 6) % 2 ? t : 2] : '84,66,72', on || now ? 1 : 0.75)); }
+  const b = H.i >= 0 && H.bells.find((q) => q.id === H.list[H.i]); if (b && H.st !== 'done') { const t = H.t - b.t, M = sealMat(b.id), in0 = Math.min(1, t / 0.8), u = 1 - (1 - in0) ** 3; if (b.down) H.sealA = Math.max(0, (H.sealA ?? 0.5) - 0.02); else H.sealA = t < 2.4 ? 0.9 * u : Math.max(0.26, 0.9 - (t - 2.4) * 0.5); if (H.sealA > 0.02) wardWheel(Math.round(x), Math.round(y), Math.round(118 * (0.5 + 0.5 * u)), M, H.sealA, t < 2.4 ? (1 - t / 2.4) ** 2 * -5 : t * 0.04, { k: u }); }
+  pxClose();
+}
+function hallGlow() { // in the glow pass
+  const H = room.hall; if (!H || H.id === 'seam' || H.id === 'long') return; const T = game.real, y0 = hallY();
+  for (const d of [-3, 3]) glowRGB(hallX(d), y0 - 20, 46, '170,200,255', 0.3 * (H.way || 0));
+  if (H.id === 'gaol') for (const w of H.who) { const x = hallX(w.k); if (w.out < 0) { glowRGB(x, y0 - 24, 34, '255,90,60', 0.16 + 0.2 * (w.n || 0) + 0.3 * w.up + 0.04 * Math.sin(T * 7 + w.k)); } else if (H.t - w.out < 1.2) glowRGB(x, y0 + 4, 70, '255,140,80', 0.5 * (1 - (H.t - w.out) / 1.2)); }
+  if (H.id === 'past' && H.wave) { const [x, y] = pastMid(); glowRGB(x, y, 90, '170,120,255', 0.2 + 0.04 * Math.sin(T * 2)); }
+  if (H.id === 'muster') for (const b of H.bells || []) { const t = H.t - b.t, all = H.st === 'done'; if (!b.has || (t > 2 && !all) || !GLOW_TO) continue; const c = all ? '255,209,85' : HZ[sealMat(b.id)][1], a = all ? 0.5 * Math.min(1, t) : 0.7 * (1 - t / 2), G = GLOW_TO; if (t < 0 || (!all && t > 2)) continue; for (let j = 0; j < 96; j += 2) { const w = 7 + j * 0.1; G.globalAlpha = 1; G.fillStyle = `rgba(${c},${(a * 0.34 * (1 - j / 110)).toFixed(3)})`; G.fillRect(Math.round(b.x - w), y0 - 16 + j, Math.round(w * 2), 2); } glowRGB(b.x, y0 + 16, 24, c, a * 0.5); }
+}
+function drawHall() { const H = room.hall; if (!H || H.id === 'seam' || H.id === 'long') return; drawHallStairs(H); if (H.id === 'past') pastRings(H); else if (H.id === 'muster') musterSeal(H); ({ gaol: drawGaol, past: drawPast, muster: drawMuster })[H.id](H); if (H.id === 'gaol') gaolChains(H); for (const d of [-18, 18]) spr('gaol', 'stair', 0, hallX(d / 6), hallY() + 1); }
 
 // ---------------------------------------------------------------- the Gaol ---
 // An elite that dies in a descent (Station II and deeper) may leave its name: { u, n name, t type, a affixes, s Station,
@@ -22244,18 +22304,21 @@ function gaolPaid(e) {
   for (const o of left) { const A = shuffled(c.a.filter((a) => !o.affixes.includes(a) && a !== 'horde' && a !== 'chained'))[0]; if (!A) continue; o.affixes.push(A); if (A !== 'hale' && AFFIX[A].init) AFFIX[A].init(o); o.affT[A] = 1; o.dmgK *= 1.08; o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.12); rings.push({ x: o.x, y: o.y - o.hy, t: 0, max: 0.6, r: 40, color: '255,192,74' }); vemit(o.x, o.y - o.hy, { n: LOWFX ? 6 : 16, ramp: 'gold', sp: 40, up: 40, life: 0.7, size: 2 }); }
   if (left.length || wait) { const A = left.length ? 'THE REST TAKE ITS STRENGTH' : ''; if (A) { toast(A, 2); game.toastColor = PAL.gold1; } return; }
   for (let k = 1; k < H.who.length; k++) { later(0.35 + k * 0.28, () => { if (room.hall === H) gaolDrop('gem', e.x + rand(-16, 16), e.y + rand(-4, 10)); }); }
-  H.st = 'done'; for (const o of enemies) if (!o.dead && !o.gaol) killEnemy(o, 0, 0); later(1.2, () => { if (room.hall !== H) return; game.banner = { text: 'THE CELLS ARE EMPTY', sub: 'TAKE THE STAIRS TO LEAVE', t: 0, color: PAL.gold0 }; sfx('levelup', { vol: 0.7 }); });
+  H.st = 'done'; for (const o of enemies) if (!o.dead && !o.gaol) killEnemy(o, 0, 0); later(1.2, () => { if (room.hall !== H) return; game.banner = { text: 'THE CELLS ARE EMPTY', sub: 'TAKE THE STAIRS TO LEAVE', t: 0, color: PAL.gold0, foe: H, low: true }; sfx('levelup', { vol: 0.7 }); });
 }
+// Round 280: the Vigil by its light. In the last minute every flame burns lower, from the Saint's far side inwards; when the candle is out a gust takes them all.
+function vigilLight() { const V = game.vigil; if (!V || !room.lights) return 1; if (V.out) return 0.6; if (!(V.t < 60)) return 1; return 0.5 + 0.5 * (V.t / 60) + 0.05 * Math.sin(game.real * (9 + (60 - V.t) * 0.1)); }
+function vigilOut() { sfx('gust', { vol: 1.4, rate: 0.7, gap: 0 }); game.shake = Math.max(game.shake, 4); for (const l of room.lights) { l.a *= 0.55; if (!LOWFX && onScreen(l.x, l.y, cam.x, cam.y, 20)) vemit(l.x, l.y - 6, { n: 7, ramp: 'dust', sp: 8, up: 40, life: 1.3, grav: -14, glow: 0 }); } }
 const shuffled = (a) => a.map((v) => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map((q) => q[1]);
 function gaolStart(H) {
   const L = gaolNames(), at = { 1: [0], 2: [-1, 1], 3: [-1, 0, 1], 4: [-2, -1, 1, 2], 5: [-2, -1, 0, 1, 2] }; H.who = H.pick.map((u) => L.find((c) => c.u === u)).filter(Boolean).slice(0, GAOL.most).map((c, i, A) => ({ c, k: at[A.length][i], up: 0, out: -1 })); H.w = room.props.find((p) => p.kind === 'g_winch'); H.turn = 0; H.foeT = 6;
-  hallWounds(GAOL.wounds + H.who.length); const w = H.w; if (w) room.interact.push({ x: w.x, y: w.y + 12, r: 44, lift: 60, label: H.who.length > 1 ? 'OPEN THE CELLS' : 'OPEN THE CELL', icon: 'talk', use() { this.done = true; H.st = 'open'; H.openT = 0; sfx('winch', { gap: 0 }); } });
+  hallWounds(GAOL.wounds + H.who.length); const w = H.w; if (w) room.interact.push({ x: w.x, y: w.y + 12, r: 44, lift: 60, label: H.who.length > 1 ? 'OPEN THE CELLS' : 'OPEN THE CELL', icon: 'talk', use() { this.done = true; H.st = 'open'; H.openT = 0; if (/WINCH/.test((game.toast || {}).msg || '')) game.toast = null; sfx('winch', { gap: 0 }); } });
   setTimeout(() => { if (room.hall === H && H.st === 'wait') { toast(`YOU ARE GIVEN ${GAOL.wounds + H.who.length} WOUNDS. TURN THE WINCH WHEN YOU ARE READY.`, 4); game.toastColor = PAL.gold1; } }, 3600);
 }
 function gaolTick(H, dt) {
   if (H.st === 'open' || H.st === 'fight') { H.openT += dt; let up = false;
     H.who.forEach((w, i) => { const t = H.openT - 0.7 - i * 0.75; if (t <= 0) return; if (w.up < 1) { up = true; w.up = Math.min(1, t / 0.9); if (!w.snd) { w.snd = 1; sfxAt('gate_up', hallX(w.k), hallY(), { gap: 0 }); } }
-      if (w.up > 0.8 && w.out < 0) { w.out = H.t; const n = H.who.length, e = spawnMonster(w.c.t, hallX(w.k), hallY() + 16, { tier: 'elite', affixes: w.c.a.slice(), room: 0, name: w.c.n, hpK: GAOL.hp + GAOL.each * (n - 1) }); Object.assign(e, { gaol: w.c.u, state: 'move', asleep: false, awake: true }); e.dmgK *= 1.1 + 0.06 * (n - 1); game.focus = e; sfxAt('elite', e.x, e.y, { gap: 0.4 }); cryOut(e, 'cry'); kickDust(e.x, e.y, 0, 1); H.st = 'fight'; } });
+      if (w.up > 0.8 && w.out < 0) { w.out = H.t; const n = H.who.length, e = spawnMonster(w.c.t, hallX(w.k), hallY() + 16, { tier: 'elite', affixes: w.c.a.slice(), room: 0, name: w.c.n, hpK: GAOL.hp + GAOL.each * (n - 1) }); Object.assign(e, { gaol: w.c.u, state: 'move', asleep: false, awake: true }); e.dmgK *= 1.1 + 0.06 * (n - 1); game.focus = e; sfxAt('elite', e.x, e.y, { gap: 0.4 }); cryOut(e, 'cry'); kickDust(e.x, e.y, 0, 1); { const m = wMat(e); addPfx({ kind: 'gush', x: e.x, y: e.y, r: 24, mat: m, ramp: wRamp(e), seed: i * 9 + 2, max: 0.6 }); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 90, max: 0.6, ramp: wRamp(e), ground: true }); for (let q = 0; q < 6; q++) { const a = q / 5 * Math.PI, X = e.x + Math.cos(a) * 30, Y = e.y + 4 + Math.sin(a) * 18; if (!solidAt(X, Y)) addPfx({ kind: 'rise', t: -0.03 * q, mat: m, v: q % 3, x: X, y: Y, k: 0.8, flip: q > 2, max: 0.5 }); } game.shake = Math.max(game.shake, 4); } H.st = 'fight'; } });
     if (up || H.openT < 0.7) { H.turn += dt * 26; if (H.w) H.w.frame = Math.floor(H.turn) % 8; }
   }
   if (H.st === 'fight') { H.foeT -= dt; if (H.foeT <= 0) { H.foeT = 5; H.foeN = (H.foeN || 0) + 1; if (H.foeN % 4 === 0) evElite(player.x, player.y, { d0: 90, d1: 140, hpK: 0.8 }); const live = enemies.filter((e) => !e.dead && !e.gaol).length; for (let k = live; k < Math.min(11, live + 4); k++) { const a = Math.random() * Math.PI * 2, x = Math.max(hallX(-3) , Math.min(hallX(3), player.x + Math.cos(a) * 130)), y = Math.max(hallY() + 60, Math.min(hallY() + (HALL_H - 3) * TILE, player.y + Math.sin(a) * 90)); if (!solidAt(x, y)) digUp(pick(['risen', 'crawler', 'flagellant', 'acolyte']), x, y, k * 0.2, { minion: true }); } } }
@@ -22267,8 +22330,8 @@ function cellFigure(c, x, y, t, lit = 0.55, k = 1) {
 }
 function drawGaol(H) {
   const y = hallY() + 1; spr('gaol', 'drain', 0, hallX(0), y + 13.5 * TILE);
-  for (let k = -2; k <= 2; k++) { const x = hallX(k), w = H.who.find((q) => q.k === k), up = w ? w.up : 0; spr('gaol', 'cell', (k + 2) % 2, x, y); if (w && w.out < 0) cellFigure(w.c, x, y, H.t + k + 4, 0.5 + up * 0.4);
-    const f = SPR.gaol.anims.grille[0], gy = y - f.h + 1 - Math.round(up * 48); ctx.save(); ctx.beginPath(); ctx.rect(x - 26, y - 58, 52, 58); ctx.clip(); ctx.drawImage(IMG.gaol, f.x, f.y, f.w, f.h, Math.round(x - f.w / 2), gy, f.w, f.h); ctx.restore(); }
+  for (let k = -2; k <= 2; k++) { const x = hallX(k), w = H.who.find((q) => q.k === k), up = w ? w.up : 0; spr('gaol', 'cell', (k + 2) % 2, x, y); if (w && w.out < 0) { const n = w.n || 0; cellFigure(w.c, x + (w.sh > 0 ? Math.round(Math.sin(H.t * 50)) : 0), y + Math.round(n * 2), (H.t + k + 4) * (1 + n), 0.42 + n * 0.3 + up * 0.3, 0.88 + n * 0.12); }
+    const f = SPR.gaol.anims.grille[0], gy = y - f.h + 1 - Math.round(up * 48); ctx.save(); ctx.beginPath(); ctx.rect(x - 26, y - 58, 52, 58); ctx.clip(); ctx.drawImage(IMG.gaol, f.x, f.y, f.w, f.h, Math.round(x - f.w / 2) + (w && w.sh > 0 ? Math.round(Math.sin(H.t * 62)) : 0), gy, f.w, f.h); ctx.restore(); }
 }
 // The panel in Vael: names on the left, the cell of the last one touched on the right.
 // ---------------------------------------------------- round 216: grafts ---
@@ -22690,7 +22753,7 @@ function pastTap(x, y) {
 }
 function pastStart(H) {
   H.wave = 0; H.all = pastAll(); H.niche = [0, 1, 2, 3, 4].map((i) => ({ k: i - 2, h: [0, 1, 4, 2, 0][i], out: null })); H.lamps = room.props.filter((p) => p.kind === 'g_lamp'); hallWounds(PAST.wounds);
-  const r = room.start; room.interact.push({ x: (r.cx + 0.5) * TILE, y: (r.cy + 1) * TILE, r: 40, lift: 30, label: 'KNEEL', icon: 'talk', use() { const S = pastS(); if (!S.c) return; this.done = true; S.c--; S.n++; persist(); H.st = 'fight'; H.gap = 1.6; sfx('knell', { rate: 0.6, gap: 0 }); game.shake = Math.max(game.shake, 4); rings.push({ x: this.x, y: this.y, t: 0, max: 1.1, r: 150, color: '190,130,255', flat: true }); } });
+  const r = room.start; room.interact.push({ x: (r.cx + 0.5) * TILE, y: (r.cy + 1) * TILE, r: 40, lift: 30, label: 'KNEEL', icon: 'talk', use() { const S = pastS(); if (!S.c) return; this.done = true; S.c--; S.n++; persist(); H.st = 'fight'; H.gap = 1.6; H.knelt = game.real; if (/KNEEL/.test((game.toast || {}).msg || '')) game.toast = null; sfx('knell', { rate: 0.6, gap: 0 }); game.shake = Math.max(game.shake, 4); rings.push({ x: this.x, y: this.y, t: 0, max: 1.1, r: 150, color: '190,130,255', flat: true }); } });
   setTimeout(() => { if (room.hall === H && H.st === 'wait') { toast('KNEEL AT THE NAIL TO BEGIN. THAT BURNS THE CANDLE.', 4); game.toastColor = PAL.gold1; } }, 3600);
 }
 function pastWave(H) {
@@ -22787,7 +22850,7 @@ function musterNext(H) {
 function musterSlain(e) {
   const H = room.hall; for (const m of enemies) if (m !== e && !m.dead) { m.dead = true; m.gone = true; vemit(m.x, m.y - 12, { n: LOWFX ? 4 : 10, ramp: 'dust', sp: 40, up: 50, life: 0.7, grav: 60, spread: 8, glow: 0 }); } hazards = []; shots = []; game.warden = null; H.e = null; H.won++; H.at = H.clock; const b = H.bells.find((q) => q.id === e.type); if (b) b.down = 1;
   hitStop(0.14, true); game.slowmo = 0.7; game.flash = 0.16; game.shake = 9; sfx(AUDIO.has(`fall_${e.type}`) ? `fall_${e.type}` : 'death', { gap: 0 }); AUDIO.duck(2, 0.3); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 170, max: 0.9, ramp: wRamp(e), ground: true }); buzz([50, 30, 70]); player.hp = Math.min(player.maxHp, player.hp + player.maxHp * MUSTER.heal); addFervor(20);
-  const all = H.won >= H.list.length; game.banner = { text: `${H.won} OF ${H.list.length}`, sub: clockOf(H.clock), t: 0, color: PAL.gold0 }; if (all) { H.st = 'done'; H.endT = 3.4; } else { H.gap = MUSTER.gap; later(1.3, () => { if (room.hall === H && player.hp > 0) { game.run.pending++; game.stigAt = game.real + 0.1; } }); }
+  const all = H.won >= H.list.length; game.banner = { text: `${H.won} OF ${H.list.length}`, sub: clockOf(H.clock), t: 0, color: PAL.gold0 }; if (all) { H.st = 'done'; H.endT = 4.2; H.bells.filter((q) => q.has).forEach((q, i) => later(0.9 + i * 0.13, () => { if (room.hall !== H) return; q.t = H.t; sfx('knell', { vol: 0.5, rate: 1.5 - i * 0.05, gap: 0 }); if (!LOWFX) vemit(q.x, hallY() - 20, { n: 8, ramp: 'gold', sp: 30, up: 20, life: 1.4, grav: 60, spread: 10, glow: 4 }); })); } else { H.gap = MUSTER.gap; later(1.3, () => { if (room.hall === H && player.hp > 0) { game.run.pending++; game.stigAt = game.real + 0.1; } }); }
 }
 function musterTick(H, dt) {
   if (player.hp <= 0) return; const e = H.e; if (H.st === 'done') { H.endT -= dt; if (H.endT <= 0) musterEnd(H); return; } if (H.st !== 'fight') return; if (e && !e.dead && !(e.spawnDelay > 0) && e.state !== 'spawn') { H.clock += dt; if (H.i > 1 && !e.called2 && e.hp < e.maxHp * 0.5) { e.called2 = true; evElite(hallX(0), hallY() + 170, { d0: 60, d1: 160, hpK: 0.8 }); } } if (H.gap > 0 && !game.run.pending) { H.gap -= dt; if (H.gap <= 0) musterNext(H); }
@@ -23731,7 +23794,7 @@ function fightLean(EE) {
 // Round 274: at the foot of the House's stairs the view looks up them.
 function stairLean() { const s = room.hub ? { x: UF.cx, y: UF.y0 + 10 } : game.scene === 'town' && room.hang ? HANG_AT : null; if (!s) return 0; const k = Math.max(0, Math.min(1, 1.5 - Math.hypot(player.x - s.x, (player.y - s.y - 16) * 1.2) / 90)); return Math.round(k * k * (3 - 2 * k) * H * (room.hub ? 0.11 : 0.15)); }
 function camFollow() {
-  const O = game.camOff || { x: 0, y: 0 }, tx = Math.round(player.x + O.x) - Math.floor(W / 2), ty = Math.round(player.y + O.y) - (game.scene === 'town' ? Math.round(H * 0.26) : room.hub ? 62 : 20) - Math.floor(H / 2) - stairLean();
+  const O = game.camOff || { x: 0, y: 0 }, tx = Math.round(player.x + O.x) - Math.floor(W / 2), ty = Math.round(player.y + O.y) - (game.scene === 'town' ? Math.round(H * 0.26) : room.hub ? 62 : 20) - Math.floor(H / 2) - stairLean() - hallLean();
   // Round 263: below ground the view goes on past a map's edge, over more of the same rock, so that nobody stands under the buttons there.
   const R = game.scene === 'wound' && !room.region && room.rockD ? [40, 96, 30] : [0, 0, 0];
   cam.x = room.pw <= W ? (room.pw - W) / 2 : Math.max(-R[0], Math.min(room.pw - W + R[1], tx));
@@ -24084,7 +24147,7 @@ function render() {
   }
   drawAbilitiesGlow();
   drawFloatBowGlow(); drawSwingGlow(); drawVDaggerGlow(); drawPfxGlow(); if (PETF.on && petShown() && player.hp > 0 && petLv(petShown()) >= PET_MAX && got('pets3')) glowRGB(PETF.x, PETF.y - 14, 26, PET_RAR[PET_BY[petShown()].r].rgb, 0.2); if (game.scene === 'town') { drawTapers(cx, cy, true); safe('nightLight', () => drawNightLight(cx, cy)); } if (room.home) safe('homeL', drawHomeGlow); drawRelicGlow(); gemRing(false, true); candleRing(false, true);
-  if (game.scene === 'wound') { safe('wardGlow', wardGlow); if (game.run && game.run.above) safe('hourGlow', () => drawHour('glow')); drawSkillsGlow(); drawGlassGlow(); if (isSmith()) safe('smithGlow', drawSmithGlow); if (isSling()) safe('slingGlow', drawSlingGlow); }
+  if (game.scene === 'wound') { safe('wardGlow', wardGlow); if (room.hall) safe('hallGlow', hallGlow); if (game.run && game.run.above) safe('hourGlow', () => drawHour('glow')); drawSkillsGlow(); drawGlassGlow(); if (isSmith()) safe('smithGlow', drawSmithGlow); if (isSling()) safe('slingGlow', drawSlingGlow); }
   glowVparts();
   const BF = boltFx(), shardGl = pskin() ? FXR[shardRamp()][2] : null;
   for (const b of bolts) {
@@ -24149,7 +24212,7 @@ function render() {
   }
   mark('nums');
   renderScreenFx();
-  if (game.seen) safe('seen', drawSeen);   if (!['stig', 'pause', 'autow', 'never', 'wounds'].includes(game.state) && !sceneUp() && !(game.state === 'dead' && game.deathT > 0.3) && seenAt() > 0.3) renderHud(); // round 271: nor over the fallen Saint; round 110: the pause screen hides it too // round 107: the level-up screen hides the HUD (the Warden's name showed through its title)
+  if (game.seen) safe('seen', drawSeen);   if (!['stig', 'pause', 'autow', 'never', 'wounds'].includes(game.state) && !sceneUp() && !(game.state === 'dead' && game.deathT > 0.3) && seenAt() > 0.3 && !(room && room.hall && room.hall.st === 'wait' && room.hall.ln > 0.35)) renderHud(); if (game.state === 'play' && room && room.hall && seenAt() > 0.3) hallName(); // round 271: nor over the fallen Saint; round 110: the pause screen hides it too // round 107: the level-up screen hides the HUD (the Warden's name showed through its title)
   mark('hud');
   UI_SOFT = game.state !== 'play';
   if (game.state === 'pause') { layerBreak(); renderPause(); }
@@ -24390,8 +24453,8 @@ function renderLight(cx, cy) {
     if (r < 40) { const k = (((y - cy) >> 4) + 4) * cols + ((x - cx) >> 4) + 4; if (seen[k] === HOLE_N) return; seen[k] = HOLE_N; }
     dctx.globalAlpha = Math.min(1, a); dctx.drawImage(holeSprite(Math.max(4, Math.round(r / 4) * 4)), x - cx - r, y - cy - r, r * 2, r * 2); dctx.globalAlpha = 1;
   };
-  hole(player.x, player.y - 18, 150 + fervorTier() * 10);
-  for (const l of room.lights) if (onScreen(l.x, l.y, cx, cy, 100)) hole(l.x, l.y, l.r + Math.sin(game.real * 7 + (l.flick || 0)) * 3, l.a);
+  hole(player.x, player.y - 18, 150 + fervorTier() * 10); const vL = game.scene === 'wound' ? vigilLight() : 1;
+  for (const l of room.lights) if (onScreen(l.x, l.y, cx, cy, 100)) hole(l.x, l.y, (l.r + Math.sin(game.real * 7 + (l.flick || 0)) * 3) * vL, l.a * vL);
   for (const pl of pools) hole(pl.x, pl.y, pl.r * 1.6, 0.7);
   for (const l of lashes) if (l.hit) hole(l.x, l.y, 28, 0.7);
   for (const b of bolts) hole(b.x, b.y, 24, 0.6);
