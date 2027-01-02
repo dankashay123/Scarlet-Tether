@@ -1509,7 +1509,7 @@ addEventListener('keydown', (e) => {
   if (game.state === 'dev') { if (e.code === 'Escape') closeDev(); return; }
   if (game.state === 'yard') { if (e.code === 'Escape') game.state = 'play'; return; }
   if (game.state === 'never') { if (e.code === 'Escape') game.state = 'autow'; return; }
-  if (game.state === 'settings' || game.state === 'autow' || game.state === 'wounds') { if (e.code === 'Escape') game.state = 'pause'; return; }
+  if (game.state === 'settings' || game.state === 'autow' || game.state === 'wounds') { if (e.code === 'Escape') { game.state = (game.state === 'settings' && game.setBack) || 'pause'; game.setBack = null; } return; }
   if (game.state === 'visit') { if (e.code === 'Escape') game.state = 'play'; return; } if (game.state === 'trade') { if (e.code === 'Escape') closeTrade(); return; } if (game.state === 'rival') { if (e.code === 'Escape') closeRival(); return; } if (game.state === 'duo') { if (e.code === 'Escape') closeDuo(); return; }
   if (game.state === 'codex') { if (e.code === 'Escape') game.state = game.codex.back; return; }
   if (game.state === 'guide') { if (e.code === 'Escape') { guideSeen(); if (game.guide.sec >= 0) game.guide.sec = -1; else game.state = game.guide.back; } return; }
@@ -5553,7 +5553,8 @@ const SAVE = (() => { try { return JSON.parse(localStorage.getItem('hollow-saint
 const NEWS = SAVE.seenBuild !== BUILD && (SAVE.seenBuild || SAVE.descents) && CHANGES[BUILD] ? BUILD : null;
 SAVE.seenBuild = BUILD;
 if (/[?&]dev\b/.test(location.search)) SAVE.dev = true;
-function persist() { try { localStorage.setItem('hollow-saint', JSON.stringify(SAVE)); } catch { /* private mode */ } }
+let SAVE_OFF = false; // round 280: set while another save is being laid in, so that closing this page does not write over it
+function persist() { if (SAVE_OFF) return; try { localStorage.setItem('hollow-saint', JSON.stringify(SAVE)); } catch { /* private mode */ } }
 // Round 70: characters. Each character is a whole save with a class chosen
 // when it is made (no switching later). The one being played lives under
 // 'hollow-saint' as before; the others wait under 'hollow-saint-char-<id>'.
@@ -5611,6 +5612,77 @@ function deleteChar(id) {
     try { sessionStorage.setItem('hs-front', 'chars'); } catch { /* private */ } location.reload(); return;
   }
   lsSet(CHAR_KEY, R0); game.charSel = R0.active;
+}
+
+// ------------------------------------------------------------ the save ---
+// Round 280 (the owner's wish): the whole save, all characters with what belongs to the account, as a file or as text, and back again (Settings, SAVE).
+// A save text is `HSZ1.<sum>.<base64>` (deflated) or `HS1.<sum>.<base64>` where the browser cannot deflate; the sum finds text that was cut short.
+// packSave makes the object, packText its text, readSave checks a text and throws a word of SAVE_BAD, laySave puts it in place of everything here
+// (what was here is kept under BEFORE_KEY, PUT BACK undoes it) and loads the page again.
+const BEFORE_KEY = 'hollow-saint-before', SAVE_BAD = { empty: 'THERE IS NO SAVE IN THAT.', cut: 'THAT SAVE IS NOT COMPLETE. COPY ALL OF IT.', other: 'THAT IS NOT A SAVE OF THIS GAME.', newer: 'THAT SAVE IS FROM A NEWER BUILD. RELOAD THE GAME FIRST.', old: 'THIS BROWSER IS TOO OLD TO READ THAT SAVE.', room: 'THERE IS NO ROOM FOR IT ON THIS DEVICE.' };
+function packSave() {
+  try { snapRun(); } catch { /* best effort */ } const R0 = roster(); stashMeta(R0);
+  const saves = {}; for (const c of R0.list) { const S = c.id === R0.active ? SAVE : lsGet(charKey(c.id)); if (S) saves[c.id] = S; }
+  return { game: 'hollow-saint', v: 1, build: +BUILD, at: Date.now(), chars: { active: R0.active, list: R0.list.filter((c) => saves[c.id]) }, saves };
+}
+function stashMeta(R0) { const c = R0.list.find((q) => q.id === R0.active); if (c) Object.assign(c, charMeta(c, R0)); }
+const saveSum = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(36); };
+const b64Of = (u) => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+const piped = async (u, T) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer());
+async function packText(P) {
+  const u = new TextEncoder().encode(JSON.stringify(P)); if (typeof CompressionStream !== 'undefined') try { const b = b64Of(await piped(u, new CompressionStream('deflate'))); return `HSZ1.${saveSum(b)}.${b}`; } catch { /* plain, then */ }
+  const b = b64Of(u); return `HS1.${saveSum(b)}.${b}`;
+}
+async function readSave(t) {
+  t = String(t || '').replace(/\s+/g, ''); if (!t) throw new Error('empty'); const m = /(HSZ1|HS1)\.([a-z0-9]+)\.([A-Za-z0-9+/=]*)/.exec(t); if (!m) throw new Error(/^\W*HSZ?1?\.?[a-z0-9]*\.?$/.test(t) ? 'cut' : 'other'); if (saveSum(m[3]) !== m[2]) throw new Error('cut');
+  let P; try { let u = Uint8Array.from(atob(m[3]), (c) => c.charCodeAt(0)); if (m[1] === 'HSZ1') { if (typeof DecompressionStream === 'undefined') throw new Error('old'); u = await piped(u, new DecompressionStream('deflate')); } P = JSON.parse(new TextDecoder().decode(u), (k, v) => (k === '__proto__' ? undefined : v)); } catch (e) { throw new Error(e.message === 'old' ? 'old' : 'cut'); }
+  const obj = (o) => o && typeof o === 'object' && !Array.isArray(o); if (!obj(P) || P.game !== 'hollow-saint' || P.v !== 1 || !obj(P.chars) || !Array.isArray(P.chars.list) || !obj(P.saves)) throw new Error('other'); if (+P.build > +BUILD) throw new Error('newer');
+  const L = P.chars.list; if (!L.length || L.length > MAX_CHARS || L.some((c) => !obj(c) || !/^[a-z0-9]{1,24}$/i.test(c.id) || !HEROES[c.hero] || typeof c.name !== 'string' || !obj(P.saves[c.id]) || (P.saves[c.id].bag !== undefined && !Array.isArray(P.saves[c.id].bag)) || (P.saves[c.id].equip !== undefined && !obj(P.saves[c.id].equip)))) throw new Error('other');
+  for (const c of L) c.name = c.name.slice(0, 14).toUpperCase(); if (!L.some((c) => c.id === P.chars.active)) P.chars.active = L[0].id; return P;
+}
+function laySave(P, note) {
+  const old = packSave(), put = (k, v) => localStorage.setItem(k, JSON.stringify(v)), lay = (Q) => { for (const k of Object.keys(localStorage)) if (k.startsWith('hollow-saint-char-')) localStorage.removeItem(k); for (const c of Q.chars.list) if (c.id !== Q.chars.active) put(charKey(c.id), Q.saves[c.id]); put(CHAR_KEY, Q.chars); put('hollow-saint', Q.saves[Q.chars.active] || {}); };
+  SAVE_OFF = true; try { if (old.chars.list.length) put(BEFORE_KEY, old); else localStorage.removeItem(BEFORE_KEY); } catch { SAVE_OFF = false; return saveSay('room'); }
+  try { lay(P); } catch { try { lay(old); } catch { /* as it was, as far as it goes */ } SAVE_OFF = false; persist(); return saveSay('room'); }
+  try { sessionStorage.setItem('hs-front', 'chars'); sessionStorage.setItem('hs-note', note); } catch { /* private */ } location.reload();
+}
+const saveSay = (k) => { toast(SAVE_BAD[k] || k, 3.5); if (SAVE_BAD[k]) sfx('deny', { gap: 0 }); };
+const saveDay = (t) => { const n = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(t).setHours(12, 0, 0, 0)) / 864e5); return n < 1 ? 'FROM TODAY' : n < 2 ? 'FROM YESTERDAY' : `THAT IS ${n} DAYS OLD`; };
+const saveWho = (L) => L.map((c) => { CASE_TERMS.add(c.name); return `${c.name} (LEVEL ${c.lvl || 1})`; }).join(', ');
+async function takeSave(t) { let P; try { P = await readSave(t); } catch (e) { return saveSay(SAVE_BAD[e.message] ? e.message : 'other'); } const go = () => laySave(P, 'SAVE LOADED.'); if (!roster().list.length) return go(); ask(`LOAD THE SAVE ${saveDay(P.at)}? IT HOLDS ${saveWho(P.chars.list)}. IT REPLACES ALL CHARACTERS ON THIS DEVICE.`, go, 'LOAD IT'); }
+// Files, the clipboard and the share sheet only open from inside a finger's lifting: a tap is handled as it lands, so these wait for the end of it.
+function byHand(fn) { const E = ['touchend', 'mouseup', 'keyup'], go = () => { for (const k of E) removeEventListener(k, go, true); fn(); }; for (const k of E) addEventListener(k, go, true); }
+const saveFile = () => `hollow-saint-${new Date().toISOString().slice(0, 10)}.txt`;
+function saveOut(code) {
+  const f = new File([code], saveFile(), { type: 'text/plain' }), down = () => { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 8000); saveSay('THE FILE IS IN YOUR DOWNLOADS.'); };
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).then(() => saveSay('SAVED.'), (e) => { if (e.name !== 'AbortError') down(); }); else down();
+}
+function saveIn() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.txt,text/plain'; i.style.cssText = 'position:fixed;left:-99px;opacity:0'; document.body.appendChild(i); i.onchange = async () => { const f = i.files[0]; i.remove(); if (f) takeSave(f.size > 2e7 ? 'x' : await f.text()); }; i.oncancel = () => i.remove(); i.click(); }
+function saveCopy(code) { const ok = () => saveSay('COPIED. PASTE IT WHERE YOU KEEP THINGS.'), by = () => textBox(code); try { navigator.clipboard.writeText(code).then(ok, by); } catch { by(); } }
+function savePaste() { const by = () => textBox(); try { navigator.clipboard.readText().then((t) => (t ? takeSave(t) : by()), by); } catch { by(); } }
+// Where the clipboard is shut: a box to copy the text out of, or to put it into.
+function textBox(code) {
+  const d = document.createElement('div'), t = document.createElement('textarea'), row = document.createElement('div'), btn = (l, fn) => { const b = document.createElement('button'); b.textContent = l; b.style.cssText = 'flex:1;padding:10px;font:600 16px Grenze,serif;color:#1a1008;background:#d9a441;border:2px solid #1a1008'; b.onclick = fn; row.appendChild(b); };
+  d.id = 'savebox'; d.style.cssText = 'position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;gap:8px;justify-content:center;padding:6vmin 12vmin;background:rgba(6,5,12,.9)'; t.style.cssText = 'height:40%;font:16px monospace;background:#14101c;color:#e8e0d2;border:2px solid #6b5a3a;padding:8px;user-select:text;-webkit-user-select:text'; row.style.cssText = 'display:flex;gap:8px';
+  t.placeholder = 'Paste your save here'; if (code) { t.value = code; t.readOnly = true; } else btn('Load it', () => { const v = t.value; d.remove(); takeSave(v); }); btn('Close', () => d.remove()); d.append(t, row); document.body.appendChild(d); t.focus(); if (code) t.select();
+}
+// The page in Settings.
+const savesSec = () => SET_SECS.length - 1;
+function openSaves(back) { game.setBack = back; game.setSec = savesSec(); game.state = 'settings'; savesReady(); }
+function savesReady() { const Q = game.svx = { code: null, old: lsGet(BEFORE_KEY) }, P = packSave(); if (P.chars.list.length) packText(P).then((c) => { Q.code = c; }); }
+function savesGeo(L) {
+  const top = L.y0 + 36, bot = L.slip.y - 5, R0 = roster(), n = R0.list.length, old = game.svx && game.svx.old, rows = old ? 3 : 2, bh = Math.min(27, Math.floor((bot - top - 62) / rows) - 4), by = bot - rows * (bh + 4) + 4, bw = Math.floor((L.aw - 6) / 2), at = (i, r) => ({ x: L.ax + i * (bw + 6), y: by + r * (bh + 4), w: bw, h: bh });
+  return { R0, n, box: { x: L.ax, y: top, w: L.aw, h: by - 5 - top }, out: at(0, 0), copy: at(1, 0), into: at(0, 1), paste: at(1, 1), undo: old ? { ...at(0, 2), w: L.aw } : null };
+}
+function renderSaves(L) {
+  const G0 = savesGeo(L), B = G0.box, L0 = G0.R0.list.map((c) => charMeta(c, G0.R0)), can = !!(game.svx && game.svx.code), sm = { small: true, outline: null }; inset(B.x, B.y, B.w, B.h); text('ON THIS DEVICE', B.x + 9, B.y + 6, PAL.gold1, sm);
+  const lh = Math.min(20, Math.floor((B.h - 20) / 4)); if (!L0.length) text('NO CHARACTER YET', B.x + 9, B.y + 20, PAL.stone1, sm);
+  L0.forEach((c, i) => { CASE_TERMS.add(c.name); const y = B.y + 19 + i * lh, st = c.cleared >= 0 ? `STATION ${ROMAN[c.cleared]}` : 'NEW', mid = `${HEROES[c.hero].name.replace('THE ', '')}, LEVEL ${c.lvl || 1}`; text(c.name, B.x + 9, y, PAL.white, { outline: null, small: lh < 13 }); text(mid, B.x + 9 + Math.round(B.w * 0.33), y, PAL.cloth1, sm); text(st, B.x + B.w - 9, y, PAL.gold1, { ...sm, align: 'right' }); });
+  invButton(G0.out, 'EXPORT FILE', PAL.gold3, can); invButton(G0.copy, 'COPY AS TEXT', PAL.stone4, can); invButton(G0.into, 'IMPORT FILE', PAL.stone4, true); invButton(G0.paste, 'PASTE TEXT', PAL.stone4, true); if (G0.undo) invButton(G0.undo, 'PUT BACK WHAT WAS HERE BEFORE', PAL.stone4, true);
+}
+function savesTap(L, x, y) {
+  const G0 = savesGeo(L), Q = game.svx || {}; for (const [b, fn] of [[G0.out, () => Q.code && saveOut(Q.code)], [G0.copy, () => Q.code && saveCopy(Q.code)], [G0.into, saveIn], [G0.paste, savePaste]]) if (inRect(b, x, y)) { sfx('tap'); byHand(fn); return; }
+  if (G0.undo && inRect(G0.undo, x, y)) { const P = Q.old; ask(`PUT BACK ${saveWho(P.chars.list)}? WHAT IS HERE NOW CAN BE BROUGHT BACK THE SAME WAY.`, () => laySave(P, 'PUT BACK.'), 'PUT BACK'); }
 }
 
 // ---------------------------------------------------------------- town ---
@@ -10187,11 +10259,11 @@ const OPT_ROWS = [
   { sec: 2, k: 'hand', name: 'MOVE STICK', vals: ['right', 'left'], seg: ['LEFT', 'RIGHT'], show: (v) => (v === 'right' ? 'STICK LEFT' : 'STICK RIGHT') },
   { sec: 2, k: 'stick', name: 'STICK BASE', vals: ['lock', 'follow'], seg: ['LOCKED', 'FOLLOWS'], show: (v) => (v === 'lock' ? 'LOCKED' : 'FOLLOWS') }, // round 167
 ];
-const SET_SECS = [['GRAPHICS', 'LOW EFFECTS RUNS BETTER ON OLDER PHONES. CRITS ONLY SHOWS BIG HITS. WITH GORE OFF, FOES FALL TO DUST.'], ['SOUND', 'FEWER CRIES PLAYS ONLY RARE, ELITE AND WARDEN VOICES.'], ['CONTROLS', 'HAPTICS VIBRATE ON BIG HITS IF YOUR PHONE SUPPORTS IT. A LOCKED STICK STAYS WHERE IT IS WHILE YOU DRAG; FOLLOWS LETS IT SLIDE AFTER YOUR THUMB.']];
+const SET_SECS = [['GRAPHICS', 'LOW EFFECTS RUNS BETTER ON OLDER PHONES. CRITS ONLY SHOWS BIG HITS. WITH GORE OFF, FOES FALL TO DUST.'], ['SOUND', 'FEWER CRIES PLAYS ONLY RARE, ELITE AND WARDEN VOICES.'], ['CONTROLS', 'HAPTICS VIBRATE ON BIG HITS IF YOUR PHONE SUPPORTS IT. A LOCKED STICK STAYS WHERE IT IS WHILE YOU DRAG; FOLLOWS LETS IT SLIDE AFTER YOUR THUMB.'], ['SAVE', 'A SAVE HOLDS ALL YOUR CHARACTERS AND SETTINGS. IMPORTING ONE REPLACES WHAT IS ON THIS DEVICE.']]; // round 280: the last one is the save's own page
 function setLayout() {
   const pw = Math.min(660, W - 12), ph = Math.min(H - 12, 300), x0 = Math.round(W / 2 - pw / 2), y0 = Math.round(H / 2 - ph / 2), sec = game.setSec || 0;
   const rail = { x: x0 + 8, y: y0 + 36, w: Math.max(84, Math.min(120, Math.round(pw * 0.22))) }, ax = rail.x + rail.w + 8, aw = x0 + pw - 9 - ax, lw = Math.min(140, Math.round(aw * 0.36)), note = wrapW(SET_SECS[sec][1], aw - 24, true), nh = note.length * 9 + 12;
-  const rows = OPT_ROWS.filter((r) => r.sec === sec), top = y0 + 36, rh = Math.max(18, Math.min(33, Math.floor((ph - 36 - 8 - nh - 4) / rows.length)));
+  const rows = OPT_ROWS.filter((r) => r.sec === sec), top = y0 + 36, rh = Math.max(18, Math.min(33, Math.floor((ph - 36 - 8 - nh - 4) / Math.max(1, rows.length))));
   return { pw, ph, x0, y0, sec, rows, ax, aw, lw, rh, note, slip: { x: ax, y: y0 + ph - 8 - nh, w: aw, h: nh }, rail: { ...rail, h: ph - 44 }, close: { x: x0 + pw - 14, y: y0 + 13, r: 10 },
     tab: (i) => ({ x: rail.x + 4, y: rail.y + 5 + i * 31, w: rail.w - 8, h: 26 }),
     line: (i) => ({ x: ax, y: top + i * rh, w: aw, h: rh - 3 }),
@@ -10204,6 +10276,7 @@ function renderSettings() { // round 222: plates, not see-through strips; what a
   text('SETTINGS', L.x0 + 12, L.y0 + 9, PAL.gold1, { bold: true }); sprC('ui', 'close', 0, L.close.x, L.close.y); inset(L.rail.x, L.rail.y, L.rail.w, L.rail.h);
   SET_SECS.forEach(([name], i) => { const t = L.tab(i), on = i === L.sec; tabPlate(t, on); text(name, t.x + t.w / 2, t.y + Math.round(t.h / 2) - 4, on ? TAB_INK : PAL.cloth1, { align: 'center', bold: on, ...(on ? { outline: null } : {}) }); });
   { const y = L.rail.y + L.rail.h - 14, cx = L.rail.x + L.rail.w / 2; text(`BUILD ${BUILD}`, cx, y, PAL.stone1, { small: true, outline: null, align: 'center' }); }
+  if (L.sec === savesSec()) renderSaves(L);
   L.rows.forEach((r, i) => {
     const ln = L.line(i), b = L.row(i), cur = r.vals.indexOf(opt(r.k)), n = r.vals.length, sw = b.w / n; rowPlate(ln, false);
     text(fitText(r.name, L.lw - 14, r.short, false), ln.x + 9, ln.y + Math.round(ln.h / 2) - 4, PAL.white);
@@ -10215,8 +10288,9 @@ function renderSettings() { // round 222: plates, not see-through strips; what a
 }
 function settingsTap(x, y) {
   const L = setLayout();
-  if (Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6 || !inRect({ x: L.x0, y: L.y0, w: L.pw, h: L.ph }, x, y)) { game.state = 'pause'; sfx('tap'); return; }
-  for (let i = 0; i < SET_SECS.length; i++) if (inRect(L.tab(i), x, y)) { game.setSec = i; sfx('tap', { vol: 0.5 }); return; }
+  if (Math.hypot(x - L.close.x, y - L.close.y) < L.close.r + 6 || !inRect({ x: L.x0, y: L.y0, w: L.pw, h: L.ph }, x, y)) { game.state = game.setBack || 'pause'; game.setBack = null; sfx('tap'); return; }
+  for (let i = 0; i < SET_SECS.length; i++) if (inRect(L.tab(i), x, y)) { game.setSec = i; if (i === savesSec()) savesReady(); sfx('tap', { vol: 0.5 }); return; }
+  if (L.sec === savesSec()) return savesTap(L, x, y);
   L.rows.forEach((r, i) => { const b = L.row(i); if (!inRect(b, x, y)) return; const j = Math.min(r.vals.length - 1, Math.floor((x - b.x) / (b.w / r.vals.length))); setOpt(r.k, r.vals[j]); sfx('toggle', { gap: 0 }); });
 }
 
@@ -11106,12 +11180,13 @@ function keepBuild(seed, S0) {
 }
 function keepTake(f, x, y) { const A = aboveS(); if (keepHas(f)) return; A.keep = (A.keep || 0) | 1 << (f - 1); game.upKeep = f; threadsGive(KEEP_TH, x, y); foundNote('threads', null, KEEP_TH); sfx('find', { gap: 0 }); sfx('cordsnap', { rate: 0.8, vol: 0.7, gap: 0 }); game.banner = { text: KEEPS[f - 1][0], sub: keepN() === KEEPS.length ? 'THAT WAS THE LAST OF THEM' : `${keepN()} OF 10 THINGS THAT VAEL BURIED`, t: 0, color: PAL.rose1 }; persist(); }
 // In the Underfloor: where each one hangs over the back edge, and how low.
-const KEEP_AT = [[122, 172], [158, 190], [190, 166], [262, 178], [292, 194], [618, 176], [668, 168], [738, 186], [822, 174], [858, 192]];
+// Round 280: they lie in one case (`kcase` in underroom.mjs; its holes, from its left upper corner), the last arms in the arched hole in its middle.
+const KCASE = { x: 196, y: 228, w: 256, h: 120, holes: [[10, 24], [50, 24], [170, 24], [210, 24], [10, 68], [50, 68], [90, 68], [130, 68], [170, 68], [210, 68]] };
 function keepLay(interact, lights) {
-  const n = keepN(); if (!n) return []; const L = []; KEEP_AT.forEach(([x, y], i) => { if (keepHas(i + 1)) L.push({ kind: 'hkeep', sheet: 'hroom', anim: 'hkeep', frame: i, x, y, ph: i, hangs: true }); }); lights.push({ x: 176, y: 176, r: 70, c: 'blood', a: 0.3, flick: 0.5, gy: 230 });
-  interact.push({ x: 122, y: 288, r: 28, lift: 46, label: 'LOOK', icon: 'use', use: () => { const A = aboveS(), I = KEEPS.map((_, i) => i).filter((i) => keepHas(i + 1)), i = I[(A.kl = ((A.kl ?? -1) + 1)) % I.length]; playScene([['note', KEEPS[i][1]]]); if (game.dialog) game.dialog.noteName = KEEPS[i][0]; persist(); } }); return L;
+  const n = keepN(); if (!n) return []; const L = []; KCASE.holes.forEach(([x, y], i) => { if (keepHas(i + 1)) L.push({ frame: i, x: KCASE.x - KCASE.w / 2 + x + 18, y: KCASE.y - KCASE.h + y + 34, ph: i }); });
+  interact.push({ x: KCASE.x, y: KCASE.y + 16, r: 46, lift: 60, label: 'LOOK', icon: 'use', use: () => { const A = aboveS(), I = KEEPS.map((_, i) => i).filter((i) => keepHas(i + 1)), i = I[(A.kl = ((A.kl ?? -1) + 1)) % I.length]; playScene([['note', KEEPS[i][1]]]); if (game.dialog) game.dialog.noteName = KEEPS[i][0]; persist(); } }); return L;
 }
-const drawKeeps = () => { const U = room.hub; if (!U || !U.keeps || !got('hroom')) return; for (const q of U.keeps) { if (!onScreen(q.x, q.y - 60, cam.x, cam.y, 90)) continue; const s = LITE ? 0 : Math.round(Math.sin(game.real * 0.8 + q.ph * 1.7) * 1.5); for (let y = 40; y < q.y - 26; y++) { px2(q.x + Math.round(s * (y - 40) / (q.y - 66)), y, y % 5 < 3 ? '214,46,66' : '122,16,40', 1, 1); } spr('hroom', 'hkeep', q.frame, q.x + s, q.y); } };
+const drawKeeps = () => { const U = room.hub; if (!U || !U.keeps || !got('hroom')) return; for (const q of U.keeps) { if (!onScreen(q.x, q.y, cam.x, cam.y, 60)) continue; spr('hroom', 'hkeep', q.frame, q.x, q.y); const t = (game.real * 0.35 + q.ph * 0.37) % 1; if (t < 0.12) { const k = t < 0.04 || t > 0.08 ? 1 : 2, x = q.x + 7 - (q.ph % 3) * 6, y = q.y - 20 + (q.ph % 4) * 3; for (let i = -k; i <= k; i++) { px2(x + i, y, '255,242,176', 0.8, 1); px2(x, y + i, '255,242,176', 0.8, 1); } } } };
 function keepDone() { const A = aboveS(); if (keepN() < KEEPS.length || A.keepAll) return false; A.keepAll = 1; threadsGive(KEEP_ALL); { const it = rewardPiece(3, Math.max(1, bestIl())); if (it) bagAdd(it, true); } persist(); playScene([['hands', 'TEN. THAT IS EVERYTHING THEY TOOK.'], ['hands', 'WE COULD NOT SEND THEM HOME. NOBODY IS LEFT AT THE OTHER END OF THE THREAD. SO THEY HANG HERE, WHERE IT IS HALF WAY.'], ['see', '*FIVE HANDS GO ON SEWING. THE SIXTH HOLDS SOMETHING OUT TO YOU.']], () => { toast(`${KEEP_ALL} RED THREADS AND A HALLOWED PIECE`, 3); sfx('win_gold', { gap: 0 }); }); return true; }
 // ------------------------------------------------ what they say when you come back ---
 // Round 278: game.upBack is how the last flight went ({ win, f, sub, t }, noted in aboveSlain; nothing: you fell). One of them says something about it, over the boards, without a talk.
@@ -11133,8 +11208,8 @@ function porterTick(dt) {
   n.x += n.s * 74 * dt; const near = Math.hypot(n.x - player.x, n.y0 - player.y); n.y += ((near < 60 ? n.y0 + (player.y > n.y0 ? -26 : 26) : n.y0) - n.y) * Math.min(1, dt * 4); const edge = Math.min(n.x - UF.x0 + 6, UF.x1 + 6 - n.x); n.fade = Math.max(0, Math.min(1, edge / 40)); if (!n.told && near < 90) { n.told = true; n.say = { text: pick(PORTER_SAYS), t: 2.6 }; }
   if ((U.stepT = (U.stepT || 0) - dt) < 0) { U.stepT = 0.17; sfxAt('step_wood', n.x, n.y, { rate: 1.5, vol: 0.45, gap: 0.05 }); } if ((n.s > 0 && n.x > UF.x1 + 6) || (n.s < 0 && n.x < UF.x0 - 6)) { const i = room.npcs.indexOf(n); if (i >= 0) room.npcs.splice(i, 1); U.porter = null; U.porterT = 20 + Math.random() * 22; }
 }
-// The last arms hang either side of the loom, each on its two threads.
-const drawArmsHung = () => { if (!inHub() || !room.hub) return; const ic = ['saint', 'mendicant', 'anchoress', 'smith', 'sling'].indexOf(heroId()) * 2; [['bow', 84, 142], ['quiver', 320, 142]].forEach(([sl, x, y0], i) => { if (!armRank(sl)) return; const y = y0 + Math.round(Math.sin(game.real * 0.9 + i * 2) * 1.5), f = frameOf('loot', 'larms', ic + i); for (const d of [-5, 5]) for (let v = 44; v < y - f.h / 2; v++) px2(x + d, v, v % 5 < 3 ? '214,46,66' : '122,16,40', 0.9, 1); glowHung(x, y); ctx.drawImage(IMG.loot, f.x, f.y, f.w, f.h, Math.round(x - f.w / 2), Math.round(y - f.h / 2), f.w, f.h); }); };
+// The last arms float in the arched hole of the case, one beside the other.
+const drawArmsHung = () => { if (!inHub() || !room.hub) return; const ic = ['saint', 'mendicant', 'anchoress', 'smith', 'sling'].indexOf(heroId()) * 2; [['bow', KCASE.x - 18, KCASE.y - 84], ['quiver', KCASE.x + 18, KCASE.y - 84]].forEach(([sl, x, y0], i) => { if (!armRank(sl)) return; const y = y0 + Math.round(Math.sin(game.real * 0.9 + i * 2) * 1.5), f = frameOf('loot', 'larms', ic + i); glowHung(x, y); ctx.drawImage(IMG.loot, f.x, f.y, f.w, f.h, Math.round(x - f.w / 2), Math.round(y - f.h / 2), f.w, f.h); }); };
 const glowHung = (x, y) => { for (let k = 0; k < 5; k++) { const a = k * 1.257 + game.real * 0.5, q = (game.real * 0.4 + k * 0.2) % 1; px2(Math.round(x + Math.cos(a) * (12 + q * 8)), Math.round(y + Math.sin(a) * (10 + q * 6)), '190,170,255', 0.8 * (1 - q), 1); } };
 function aboveKill(e) { questBump('afoe'); questBump(`a_${e.type}`); if (e.tier === 'rare' || e.tier === 'elite') questBump('abig'); }
 const threadsGive = (n, x, y) => { const A = aboveS(); A.th = (A.th || 0) + n; persist(); if (x != null) for (let i = 0; i < Math.min(8, n); i++) vemit(x + rand(-14, 14), y - 20, { n: 3, ramp: 'blood', sp: 40, up: 60, life: 1, grav: 40, size: 2, glow: 3 }); };
@@ -11150,7 +11225,10 @@ function aboveSlain(e, df) {
 // lights far below, the undersides of its coffins and roots overhead, and on top of those somebody walking. Reached by the stair that hangs in Vael's
 // Empty Quarter once chapter 10 is done (HANG_AT). makeUnderfloor builds it, hubTick runs it, hubTalk speaks for its four people.
 const HANG_AT = { x: 742, y: 1712 }, OSANNE_AT = { x: 2662, y: 764 }, inHub = () => !!(room && room.hub && game.scene === 'house');
-const UF = { w: 60, h: 31, x0: 88, x1: 872, y0: 216, y1: 424, cx: 480 };
+// Round 280, laid out anew (the owner: "too much clutter on the ground ... more cohesive and laid out and designed well"): a red runner from the gap to the
+// House's stair, an aisle across it, and along the aisle one station after the other, the same left and right: the case, the loom, the Usher, the stair, the
+// Visitor, the one who subtracts, and the corner where what has fallen down is stood in a row. Nothing else stands on the boards: the aisle stays free.
+const UF = { w: 88, h: 31, x0: 72, x1: 1336, y0: 216, y1: 424, cx: 704, aisle: 332, mats: [[196, 1], [434, 0], [974, 0], [1212, 1]] };
 // Far below: rows of roofs with a window lit here and there, the cathedral in the middle.
 function vaelBelow(c, x0, y0, x1, y1) {
   for (let r = 0; r < 5; r++) { const y = y0 + 6 + r * 13, k = r / 5; for (let x = x0; x < x1;) { const w = 9 + Math.floor(whash(x, r, 611) * 13), h = 4 + Math.floor(whash(x, r, 612) * 5); if (whash(x, r, 613) < 0.72 && y < y1) { c.fillStyle = k > 0.5 ? '#0c0a18' : '#100d20'; c.fillRect(x, y - h, w, h + 5); c.fillStyle = '#1b1733'; c.fillRect(x, y - h, w, 1); for (let i = 2; i < w - 2; i += 4) if (whash(x + i, r, 614) < 0.2 + Math.min(10, aboveS().f || 0) * 0.035) { c.fillStyle = whash(i, x, 615) < 0.3 ? '#ffd155' : '#c07428'; c.fillRect(x + i, y - h + 3, 1, 2); } } x += w + 2 + Math.floor(whash(x, r, 616) * 9); } }
@@ -11164,12 +11242,13 @@ function makeUnderfloor() {
   // the House's own floor overhead, and what hangs out of it: Vael buries its dead downwards, and here is where they come out
   c.fillStyle = '#0a0711'; c.fillRect(0, 0, PW, 10); { const f = frameOf('joist', 'joist', 0); for (let x = -40; x < PW; x += f.w) c.drawImage(IMG.joist, f.x, f.y, f.w, f.h, x, 4, f.w, f.h); }
   c.fillStyle = 'rgba(8,6,16,0.45)'; c.fillRect(0, 0, PW, 50);
-  for (const [k, x, d] of [['root', 34, 0], ['lid', 92, 1], ['root', 150, 1], ['lid', 206, 0], ['root', 300, 2], ['lid', 356, 2], ['root', 402, 0], ['lid', 620, 1], ['root', 566, 1], ['lid', 690, 0], ['root', 742, 2], ['lid', 800, 2], ['root', 858, 0], ['lid', 922, 1]]) { const y = 34 + Math.round(whash(x, d, 620) * 12); pic(k, x, y, d); }
-  for (const [d, x] of [[1, 262], [3, 648], [0, 766], [5, 50]]) pic('oddup', x, 40, d);
+  for (const s of [-1, 1]) for (const [k, x, d] of [['root', 100, 0], ['lid', 158, 1], ['root', 216, 1], ['lid', 274, 0], ['root', 332, 2], ['lid', 390, 2], ['root', 448, 0], ['lid', 506, 1], ['root', 564, 1], ['lid', 622, 0], ['root', 680, 2]]) pic(k, cx + s * x, 34 + Math.round(whash(x, d, 620) * 8), s > 0 ? (d + 1) % 3 : d);
   c.fillStyle = 'rgba(9,7,20,0.38)'; c.fillRect(0, 50, PW, y0 - 50); for (const [x, y, r] of [[cx, 160, 90]]) { const G0 = c.createRadialGradient(x, y, 10, x, y, r); G0.addColorStop(0, 'rgba(255,209,120,0.16)'); G0.addColorStop(1, 'rgba(255,209,120,0)'); c.fillStyle = G0; c.fillRect(x - r, y - r, r * 2, r * 2); }
   // the boards, each as wide as a street, on their beam
   { const f = frameOf('joist', 'joist', 0); for (let x = x0 - 60; x < x1 + 40; x += f.w) c.drawImage(IMG.joist, f.x, f.y, f.w, Math.min(f.h, 40), x, y1 + 20, f.w, Math.min(f.h, 40)); c.fillStyle = 'rgba(6,5,14,0.62)'; c.fillRect(x0 - 60, y1 + 20, x1 - x0 + 140, 40); }
   const F0 = document.createElement('canvas'); F0.width = PW; F0.height = PH; const g = F0.getContext('2d'); g.imageSmoothingEnabled = false; { const f = frameOf('joist', 'planks', 0); for (let y = y0; y < y1; y += f.h) for (let x = x0 - 40; x < x1 + 40; x += f.w) g.drawImage(IMG.joist, f.x, f.y, f.w, Math.min(f.h, y1 - y), x, y, f.w, Math.min(f.h, y1 - y)); const e = frameOf('joist', 'edge', 0); for (let x = x0 - 40; x < x1 + 40; x += e.w) g.drawImage(IMG.joist, e.x, e.y, e.w, e.h, x, y1, e.w, e.h); }
+  { const lay = (anim, x, y, fr = 0) => pic(anim, x, y, fr, g), A = UF.aisle, tile = (anim, x, y, w0, h0) => { const f = frameOf('joist', anim, 0); g.drawImage(IMG.joist, f.x, f.y, w0, h0, x, y, w0, h0); }; for (const [x, v] of UF.mats) lay('mat', x, 282, v);
+    for (let y = y0 + 4; y < y1 - 56; y += 32) tile('runner', cx - 30, y, 60, Math.min(32, y1 - 56 - y)); const a0 = cx - 30 - 32 * 18, a1 = cx + 30 + 32 * 18; for (let x = a0; x < a1; x += 32) tile('aisle', x, A - 19, 32, 38); tile('across', cx - 30, A - 19, 60, 38); tile('aend', a0 - 18, A - 19, 18, 38); g.save(); g.translate(a1 + 18, 0); g.scale(-1, 1); tile('aend', 0, A - 19, 18, 38); g.restore(); }
   g.globalCompositeOperation = 'destination-out'; // the ends of the boards are broken off, every one at its own length; a few splits run into them
   for (let y = y0; y < PH; y += 2) { const b = Math.floor((y - y0) / 24), n = (a, k) => Math.round(whash(b, a, k) * 26 + whash(y >> 1, a, k + 1) * 5); g.fillRect(0, y, x0 - 30 + n(1, 631), 2); g.fillRect(x1 + 30 - n(2, 633), y, PW, 2); }
   for (const [x, y, l, d] of SPLITS) for (let i = 0; i < l; i += 2) { const t = Math.max(1, Math.round((1 - Math.abs(i / l - 0.4) / 0.6) * 5 + whash(i, y, 635) * 2)); g.fillRect(x + i * d, y + Math.round(whash(i >> 2, x, 636) * 2) - (t >> 1), 2, t); }
@@ -11182,14 +11261,15 @@ function makeUnderfloor() {
   SPLITS.slice(0, sewnUp()).forEach(([x, y, l, d], k) => pic('stitch', x + d * l / 2, y + 11, k % 3)); // round 276: sewn up by the Six Hands
   const add = (kind, anim, x, y, o = {}) => { const p = { kind, sheet: 'joist', anim, x, y, frame: 0, ...o }; props.push(p); return p; };
   add('hubstair', 'stair', cx, y0 + 10, { frame: undefined, big: 130 }); block(cx - 58, y0 - 10, cx + 58, y0 + 8); lights.push({ x: cx, y: y0 - 152, r: 104, c: 'gold', a: 0.7, flick: 0.6, gy: y0 }); for (const s of [-1, 1]) lights.push({ x: cx + s * 52, y: y0 - 46, r: 60, c: 'gold', a: 0.6, flick: 2.1 + s, gy: y0 + 10 }); lights.push({ x: cx, y: y0 - 6, r: 70, c: 'gold', a: 0.6, flick: 0.9, gy: y0 }); interact.push({ x: cx, y: y0 + 22, r: 44, lift: 62, label: 'GO UP', icon: 'ascend', use: () => openFlights() });
-  const upTo = aboveS().f || 0; for (const [k, x, y, f, wd] of [[6, 116, 250, false, 16], [5, 146, 398, false, 24], [8, upTo >= 2 ? 250 : 268, 410, true, 40], [3, 846, 252, false, 26], ...(upTo >= 2 ? [] : [[1, 640, 402, true, 14]]), ...(upTo ? [] : [[4, 590, 236, false, 20]])]) { add('odd', 'odd', x, y, { frame: k, flip: f }); block(x - wd / 2, y - 8, x + wd / 2, y); }
+  add('odd', 'odd', cx - 190, 404, { frame: 8 }); block(cx - 230, 396, cx - 150, 404); if ((aboveS().f || 0) < 7) { add('odd', 'odd', 1222, 230, { frame: 3 }); block(1196, 222, 1248, 230); } // the bench with the shears, in the light of the gap; a cupboard where the clock and the window will stand
+  pic('kcase', KCASE.x, KCASE.y); block(KCASE.x - 124, 216, KCASE.x + 124, KCASE.y - 4); lights.push({ x: KCASE.x, y: KCASE.y - 78, r: 92, c: 'gold', a: 0.5, flick: 0.5, gy: 240 });
   const who = (id, x, y, r, dy = 10) => { const n = { sheet: 'joist', npc: `${id}_idle`, talk: id, hub: true, x, y, face: 1, ph: x % 7, still: true, tall: HUB_TALL[id] }; npcs.push(n); interact.push({ x, y: y + dy, r, lift: HUB_TALL[id], label: 'TALK', icon: 'talk', who: n, use: () => hubTalk(id) }); return n; };
-  who('usher', 364, 258, 44); block(344, 246, 384, 258); lights.push({ x: 408, y: 160, r: 66, c: 'gold', a: 0.75, flick: 1.7, gy: 258 });
-  who('hands', 222, 304, 62, 14); block(150, 288, 294, 304); lights.push({ x: 222, y: 214, r: 96, c: 'violet', a: 0.75, flick: 0.4, gy: 304 }); lights.push({ x: 222, y: 270, r: 70, c: 'blood', a: 0.4, flick: 0.8, gy: 304 });
-  who('sum', 700, 292, 50, 12); block(676, 278, 726, 292); lights.push({ x: 700, y: 216, r: 80, c: 'holy', a: 0.6, flick: 0.5, gy: 292 });
-  if (!UPQ('none1') && !((qOf('side_none1') || {}).st === 'active')) { const n = who('nobody', 806, 378, 40); lights.push({ x: n.x + 28, y: n.y - 28, r: 74, c: 'holy', a: 0.85, flick: 2.1, gy: n.y }); }
-  fellLay(add, block, lights, interact); if (visitorHere()) { who('visitor', 604, 396, 42); block(580, 387, 632, 396); lights.push({ x: 604, y: 340, r: 84, c: 'gold', a: 0.6, flick: 0.6, gy: 402 }); }
-  const keeps = keepLay(interact, lights); for (const [sl, x] of [['bow', 84], ['quiver', 320]]) if (armRank(sl)) lights.push({ x, y: 142, r: 44, c: 'holy', a: 0.75, flick: 0.4, gy: 230 }); if (!got('hroom') && keepN()) sheet('hroom');
+  who('usher', cx - 116, 258, 44); block(cx - 136, 246, cx - 96, 258); lights.push({ x: cx - 72, y: 160, r: 66, c: 'gold', a: 0.75, flick: 1.7, gy: 258 });
+  who('hands', cx - 270, 296, 62, 14); block(cx - 342, 280, cx - 198, 296); lights.push({ x: cx - 270, y: 206, r: 96, c: 'violet', a: 0.75, flick: 0.4, gy: 304 }); lights.push({ x: cx - 270, y: 262, r: 70, c: 'blood', a: 0.4, flick: 0.8, gy: 304 });
+  who('sum', cx + 270, 292, 50, 12); block(cx + 246, 278, cx + 296, 292); lights.push({ x: cx + 270, y: 216, r: 80, c: 'holy', a: 0.6, flick: 0.5, gy: 292 });
+  if (!UPQ('none1') && !((qOf('side_none1') || {}).st === 'active')) { const n = who('nobody', cx + 190, 398, 40); lights.push({ x: n.x + 28, y: n.y - 28, r: 74, c: 'holy', a: 0.85, flick: 2.1, gy: n.y }); }
+  fellLay(add, block, lights, interact); if (visitorHere()) { who('visitor', cx + 122, 258, 42); block(cx + 98, 249, cx + 150, 258); lights.push({ x: cx + 122, y: 202, r: 84, c: 'gold', a: 0.6, flick: 0.6, gy: 264 }); }
+  const keeps = keepLay(interact, lights); for (const [sl, x] of [['bow', KCASE.x - 18], ['quiver', KCASE.x + 18]]) if (armRank(sl)) lights.push({ x, y: KCASE.y - 84, r: 44, c: 'holy', a: 0.75, flick: 0.4, gy: 230 }); if (!got('hroom') && keepN()) sheet('hroom');
   room = { kind: 'house', hub: { t: 0, step: 5, walk: null, keeps }, homeId: 'underfloor', home: null, name: 'THE UNDERFLOOR', w, h, solid, isSolid, props, lights, decals: [], npcs, interact, pw: PW, ph: PH, cx: w / 2, cy: h / 2, top: 0, ambient: 'rgba(8,6,22,0.5)', rooms: [], live };
   return { x: cx, y: y1 - 90 };
 }
@@ -11278,23 +11358,23 @@ function visitorTalk() { const A = aboveS(); if (!A.met) { A.met = 1; persist();
 // Round 276: each flight cleared leaves one thing of the House in the Underfloor. HUB_FELL[f - 1]: the picture, where it stands, half its solid width, what a
 // LOOK says. The newest one falls as the Saint comes back (fellDrop). Its first four split boards are sewn up as the Six Hands' quests are done.
 const HUB_FELL = [
-  { a: 'wleg', x: 578, y: 226, w: 22, say: ['THE LEG OF A TABLE. IT CAME THROUGH THE CEILING WHEN THE WHOLE WEIGHT FELL, AND STAYS WHERE IT STOOD.', 'SOMEWHERE UP THERE A TABLE LEANS.'] },
-  { a: 'fell_basket', x: 336, y: 396, w: 24, say: ['HER WASHING, AND THE IRON ON TOP, STILL WARM.', 'THE SHEETS ARE TWICE AS LONG AS ANY BED IN VAEL. ONE OF THEM HAS A HOLE THE SIZE OF YOU.'] },
-  { a: 'fell_chandelier', x: 742, y: 396, w: 34, say: ['IT LIT A ROOM THAT NOBODY HAS CROSSED ON FOOT.', 'THE CANDLES WERE NEVER BURNT. SOMEBODY BLEW AT THEM ALL THE SAME.'] },
-  { a: 'fell_cord', x: 318, y: 246, w: 0, move: true, lab: 'PULL', say: null },
-  { a: 'fell_halo', x: 370, y: 346, w: -1, move: true, say: ['HALF OF IT. THE OTHER HALF IS STILL OVER HIM.', 'PUT YOUR HAND ON IT AND YOU FEEL SOMEBODY SHAKE THEIR HEAD, SLOWLY, A LONG WAY UP.'] },
-  { a: 'fell_coffin', x: 150, y: 356, w: 44, say: ['ONE OF OURS. THE ROOTS LET GO OF IT WHEN THE SIXTH FLIGHT SHOOK.', 'IT IS EMPTY. ON THE INSIDE SOMEBODY HAS SCRATCHED HOW OFTEN THEY TURNED OVER.'] },
-  { a: 'fell_clock', x: 646, y: 226, w: 16, move: true, say: ['IT HAS ONE HAND AND COUNTS TO THREE. THEN IT WAITS.', 'YOU CATCH YOURSELF WAITING WITH IT.'] },
-  { a: 'fell_keys', x: 846, y: 330, w: 14, say: ['HER KEYS. EACH HAS A TAG.', 'VESTRY. ACRE. CELLAR STAIR. THE LAST ONE SAYS: THE ROOM YOU WERE BORN IN.'] },
-  { a: 'fell_window', x: 788, y: 228, w: 24, say: ['A MORNING, WITH A HILL AND A HOUSE IN IT. IT IS NOT A PICTURE: THE SMOKE HAS MOVED.', 'NOBODY HERE KNOWS WHERE IT LOOKS OUT. NOBODY HAS WIPED IT, EITHER.'] },
-  { a: 'fell_cage', x: 552, y: 306, w: 12, move: true, say: ['A STAR. FROM BELOW IT LOOKED LARGER.', 'IT TURNS TOWARD YOU WHEN YOU WALK PAST. SOMEBODY HAS PUT A CRUMB IN ITS CAGE.'] }];
-const SPLITS = [[170, 300, 90, 1], [596, 384, 120, -1], [742, 246, 70, 1], [330, 402, 60, -1]], sewnUp = () => ['loom0', 'loom2', 'loom4', 'loom6'].filter((k) => UPQ(k)).length;
+  { a: 'wleg', x: 1128, y: 226, w: 22, say: ['THE LEG OF A TABLE. IT CAME THROUGH THE CEILING WHEN THE WHOLE WEIGHT FELL, AND STAYS WHERE IT STOOD.', 'SOMEWHERE UP THERE A TABLE LEANS.'] },
+  { a: 'fell_basket', x: 294, y: 394, w: 24, say: ['HER WASHING, AND THE IRON ON TOP, STILL WARM.', 'THE SHEETS ARE TWICE AS LONG AS ANY BED IN VAEL. ONE OF THEM HAS A HOLE THE SIZE OF YOU.'] },
+  { a: 'fell_chandelier', x: 1212, y: 296, w: 34, say: ['IT LIT A ROOM THAT NOBODY HAS CROSSED ON FOOT.', 'THE CANDLES WERE NEVER BURNT. SOMEBODY BLEW AT THEM ALL THE SAME.'] },
+  { a: 'fell_cord', x: 541, y: 246, w: 0, move: true, lab: 'PULL', say: null },
+  { a: 'fell_halo', x: 1114, y: 394, w: -1, move: true, say: ['HALF OF IT. THE OTHER HALF IS STILL OVER HIM.', 'PUT YOUR HAND ON IT AND YOU FEEL SOMEBODY SHAKE THEIR HEAD, SLOWLY, A LONG WAY UP.'] },
+  { a: 'fell_coffin', x: 196, y: 298, w: 44, say: ['ONE OF OURS. THE ROOTS LET GO OF IT WHEN THE SIXTH FLIGHT SHOOK.', 'IT IS EMPTY. ON THE INSIDE SOMEBODY HAS SCRATCHED HOW OFTEN THEY TURNED OVER.'] },
+  { a: 'fell_clock', x: 1176, y: 230, w: 16, move: true, say: ['IT HAS ONE HAND AND COUNTS TO THREE. THEN IT WAITS.', 'YOU CATCH YOURSELF WAITING WITH IT.'] },
+  { a: 'fell_keys', x: 1284, y: 232, w: 14, say: ['HER KEYS. EACH HAS A TAG.', 'VESTRY. ACRE. CELLAR STAIR. THE LAST ONE SAYS: THE ROOM YOU WERE BORN IN.'] },
+  { a: 'fell_window', x: 1228, y: 230, w: 24, say: ['A MORNING, WITH A HILL AND A HOUSE IN IT. IT IS NOT A PICTURE: THE SMOKE HAS MOVED.', 'NOBODY HERE KNOWS WHERE IT LOOKS OUT. NOBODY HAS WIPED IT, EITHER.'] },
+  { a: 'fell_cage', x: 890, y: 246, w: 12, move: true, say: ['A STAR. FROM BELOW IT LOOKED LARGER.', 'IT TURNS TOWARD YOU WHEN YOU WALK PAST. SOMEBODY HAS PUT A CRUMB IN ITS CAGE.'] }];
+const SPLITS = [[360, 378, 90, 1], [1048, 378, 90, -1], [130, 402, 80, 1], [1278, 402, 80, -1]], sewnUp = () => ['loom0', 'loom2', 'loom4', 'loom6'].filter((k) => UPQ(k)).length;
 function fellLay(add, block, lights, interact) {
   const A = aboveS(), f = Math.min(HUB_FELL.length, A.f || 0), was = A.down ?? 0; for (let i = 0; i < f; i++) { const Q = HUB_FELL[i], p = add('fell', Q.a, Q.x, Q.y, Q.move ? { frame: undefined } : {}); if (Q.w > 0) block(Q.x - Q.w, Q.y - 9, Q.x + Q.w, Q.y); else if (Q.w < 0) for (const s of [-48, 48]) block(Q.x + s - 6, Q.y - 8, Q.x + s + 6, Q.y);
     if (i === f - 1 && f > was) { p.gone = true; A.down = f; A.fellNow = null; room0Fall = { p, t: 1.1, Q }; }
     interact.push({ x: Q.x, y: Q.y + 10, r: Q.w > 30 ? 36 : 28, lift: 44, label: Q.lab || 'LOOK', icon: 'use', get done() { return !!p.gone; }, use: () => { if (Q.say) return playScene(Q.say.map((s) => ['see', s])); sfx('bell_great', { rate: 1.7, vol: 0.5, gap: 0 }); if (!room.hub.walk) room.hub.step = 0.9; const n = room.npcs.find((q) => q.talk === 'usher'); if (n) n.say = { text: pick(['DID YOU RING?', 'I AM STANDING RIGHT HERE.', 'NOW THEY ARE AWAKE.']), t: 3 }; } }); }
-  if (f >= 5) lights.push({ x: 370, y: 312, r: 74, c: 'gold', a: 0.5, flick: 0.5, gy: 346 }); if (f >= 9) lights.push({ x: 788, y: 186, r: 84, c: 'holy', a: 0.7, flick: 0.2, gy: 228 }); if (f >= 10) lights.push({ x: 552, y: 250, r: 78, c: 'holy', a: 0.9, flick: 0.7, gy: 306 });
-  if ((A.f || 0) < 2) return; if (!visitorHere()) { add('vcase', 'vcase', 604, 396); block(594, 387, 656, 396); interact.push({ x: 616, y: 406, r: 32, lift: 84, label: 'LOOK', icon: 'use', use: () => { playScene([['note', A.met ? 'BACK ON SUNDAY. PLEASE DO NOT FEED THE CASE.' : 'A COAT STAND WITHOUT A COAT, AND A LOCKED CASE. A LABEL HANGS ON IT: SUNDAYS ONLY.']]); if (game.dialog) game.dialog.noteName = 'A LUGGAGE LABEL'; } }); }
+  { const at = (k, up, r, c, a, flick) => { const Q = HUB_FELL[k - 1]; if (f >= k) lights.push({ x: Q.x, y: Q.y - up, r, c, a, flick, gy: Q.y }); }; at(5, 34, 74, 'gold', 0.5, 0.5); at(9, 42, 84, 'holy', 0.7, 0.2); at(10, 56, 78, 'holy', 0.9, 0.7); }
+  if ((A.f || 0) < 2) return; if (!visitorHere()) { add('vcase', 'vcase', 812, 258); block(802, 249, 864, 258); interact.push({ x: 826, y: 268, r: 32, lift: 84, label: 'LOOK', icon: 'use', use: () => { playScene([['note', A.met ? 'BACK ON SUNDAY. PLEASE DO NOT FEED THE CASE.' : 'A COAT STAND WITHOUT A COAT, AND A LOCKED CASE. A LABEL HANGS ON IT: SUNDAYS ONLY.']]); if (game.dialog) game.dialog.noteName = 'A LUGGAGE LABEL'; } }); }
 }
 let room0Fall = null; // what is on its way down: it drops out of the ceiling once the Saint has arrived
 function fellTick(dt) { const F = room0Fall; if (!F) return; if (!room.props.includes(F.p)) { room0Fall = null; return; } if (game.state !== 'play') return; F.t -= dt; const p = F.p;
@@ -23437,7 +23517,7 @@ function update(realDt) {
   // Music and ambience follow the scene.
   // While a Warden lives its battle loop plays: orchestral, the organ in the Drowned Nave, the harvest dance in the Red Orchard.
   soundTick(realDt);
-  const mus = game.state === 'dead' ? 'dead' : ['title', 'chars', 'create', 'fetch'].includes(game.state) ? 'title' : game.scene === 'house' ? (room && room.hub ? 'hub' : 'house') : game.scene === 'wound' && (game.warden || (room && room.hall && room.hall.id === 'muster' && room.hall.st === 'fight')) ? 'warden' : game.scene === 'wound' && room && REGION_MUSIC[room.region] ? `region_${room.region}` : game.scene;
+  const mus = game.state === 'dead' ? 'dead' : ['title', 'chars', 'create', 'fetch'].includes(game.state) || !game.scene ? 'title' : game.scene === 'house' ? (room && room.hub ? 'hub' : 'house') : game.scene === 'wound' && (game.warden || (room && room.hall && room.hall.id === 'muster' && room.hall.st === 'fight')) ? 'warden' : game.scene === 'wound' && room && REGION_MUSIC[room.region] ? `region_${room.region}` : game.scene;
   if (mus !== game.music || (mus === 'wound' && game.musicK !== stratum())) { const was = game.music; game.music = mus; game.musicK = stratum(); // round 265: from one Stratum straight into another, too
     AUDIO.set(mus.startsWith('region_') ? REGION_MUSIC[mus.slice(7)] : mus === 'hub' ? ['music_underfloor', 'amb_wind'] : mus === 'house' ? ['amb_wind'] : mus === 'town' || mus === 'title' ? ['music_town', 'amb_choir', 'amb_town', seasonNow().S.id === 'candles' ? 'amb_crickets' : 'amb_wind'] : mus === 'warden' ? [curDiff().vigil ? 'music_warden' : ['music_warden', 'music_warden', 'music_warden_nave', 'music_warden_ossuary', 'music_warden_hollow', 'music_warden_orchard', 'music_warden_above'][stratum()]] : mus === 'wound' ? [curDiff().vigil ? 'music_dungeon' : ['music_undercroft', 'music_undercroft', 'music_nave', 'music_ossuary', 'music_hollow', 'music_orchard', 'music_above'][stratum()], ...(stratum() >= 5 ? ['amb_wind'] : [])] : [], MUSIC_TURN(was, mus)); }
   // The altar's and the forge's fires crackle as the Saint walks by.
@@ -23741,7 +23821,7 @@ function render() {
   { const k = TEXT_SIZES[opt('text')] || 1; if (k !== TEXT_K) { TEXT_K = k; TEXT_W.clear(); } }
   ctx.fillStyle = '#0b0710'; ctx.fillRect(0, 0, W, H);
   if (game.state === 'designer' && DES) { renderDesigner(); if (game.ask) { layerBreak(); renderAsk(); } if (game.toast) text(game.toast.msg, W / 2, Math.round(H * 0.4), game.toastColor || PAL.gold1, { align: 'center' }); blit(); flushText(); return; }
-  if (game.state === 'title' || game.state === 'chars' || game.state === 'create' || game.state === 'fetch' || !player) { UI_SOFT = true; if (game.state === 'fetch') renderFetch(); else if (game.state === 'chars') renderChars(); else if (game.state === 'create') renderCreate(); else renderTitle(); if (game.ask) { layerBreak(); renderAsk(); } blit(); flushText(); return; }
+  if (game.state === 'title' || game.state === 'chars' || game.state === 'create' || game.state === 'fetch' || !player) { UI_SOFT = true; if (game.state === 'fetch') renderFetch(); else if (game.state === 'chars') renderChars(); else if (game.state === 'create') renderCreate(); else if (game.state === 'settings') renderSettings(); else renderTitle(); renderMenuNote(); if (game.ask) { layerBreak(); renderAsk(); } blit(); flushText(); return; }
   // Round 198: behind a full-screen page nothing shows, so the world and the HUD rest until it closes.
   const paged = PAGE_AT === game.state && UI_LAST === game.state && game.real - UI_OPEN > 0.4; PAGE_AT = '';
   if (paged) { ctx.fillStyle = '#0b0710'; ctx.fillRect(0, 0, W, H); UI_SOFT = true; } else {
@@ -24066,7 +24146,7 @@ function noteSpot(msg) {
   return best;
 }
 function renderMenuNote() {
-  const N = game.toast; if (!N || HUD_NOTES.has(game.state) || N.st !== game.state) { NOTE_R = null; return; } layerBreak(); if (!N.at) { if (!NOTE_R) { NOTE_R = []; return; } N.at = noteSpot(String(N.msg)); NOTE_R = null; }
+  const N = game.toast; if (!N || (HUD_NOTES.has(game.state) && !['title', 'chars', 'create'].includes(game.state)) || N.st !== game.state) { NOTE_R = null; return; } layerBreak(); if (!N.at) { if (!NOTE_R) { NOTE_R = []; return; } N.at = noteSpot(String(N.msg)); NOTE_R = null; }
   const { L, w, h, x } = N.at, a = Math.min(1, N.t * 5, (N.full - N.t) * 9 + 0.2), y = N.at.y - Math.round((1 - a) * 4), bad = /^(NOT ENOUGH|NO |YOUR BAG|THE BAG|YOU NEED)|NOT CHARGED/.test(N.msg);
   ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x + 1, y + 3, w, h); ctx.fillStyle = PAL.outline; ctx.fillRect(x - 1, y, w + 2, h); ctx.fillRect(x, y - 1, w, h + 2); ctx.fillStyle = bad ? PAL.crimson3 : PAL.gold3; ctx.fillRect(x, y, w, h); ctx.fillStyle = PAL.ink2; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = PAL.ink3; ctx.fillRect(x + 1, y + h - 3, w - 2, 2);
   for (const [cx, cy] of [[x, y], [x + w - 3, y], [x, y + h - 3], [x + w - 3, y + h - 3]]) { ctx.fillStyle = PAL.outline; ctx.fillRect(cx, cy, 3, 3); ctx.fillStyle = bad ? PAL.crimson1 : PAL.gold1; ctx.fillRect(cx + 1, cy + 1, 1, 1); }
@@ -24928,7 +25008,7 @@ function backdrop(style) {
     const e = Math.min(1, 0.5 + 1.1 * Math.min(x, W - 1 - x) / W * 2) * (0.6 + 0.45 * y / H), a = Math.max(0, (y - H * 0.5) / (H * 0.5)) ** 2 * 0.13 * (1 - ax / W), t = Math.round(Math.max(0, k * e) * 9) / 9, i = (y * W + x) * 4;
     for (let m = 0; m < 3; m++) q[i + m] = base[m] * (0.4 + t * 1.5) + gl[m] * Math.round(a * 60) / 60; q[i + 3] = 255;
   }
-  g.putImageData(im, 0, 0); g.fillStyle = `rgba(${glow},0.34)`; for (const fx of fig) for (const o of [-3, 3]) g.fillRect(Math.round(fx + o - 0.5), H - 126, 1, 3);
+  g.putImageData(im, 0, 0); g.fillStyle = `rgba(${glow},0.34)`; for (const fx of fig) g.fillRect(Math.round(fx - 0.5), H - 129, 1, 9); // round 280: one slit of light, no pair of eyes
   return (UI_BACKS[key] = c);
 }
 // Round 193: worn iron round a window: an ink line, two pixels of metal lit from the top left, an ink line inside, and a
@@ -26476,7 +26556,7 @@ function pauseTap(x, y) {
     if (t.id === 'map') { if (subDeny('map')) return; game.state = 'map'; return; }
     if (t.id === 'guide') return openGuide('pause');
     if (t.id === 'codex') { const nw = CODEX_SECS.findIndex((_, i) => codexNewIn(i)); return openCodex(nw >= 0 ? nw : game.codex ? game.codex.sec : 0, 'pause'); }
-    if (t.id === 'settings') { game.state = 'settings'; return; }
+    if (t.id === 'settings') { game.state = 'settings'; game.setBack = null; if (game.setSec === savesSec()) savesReady(); return; }
     if (t.id === 'auto') { game.state = 'autow'; return; }
     if (t.id === 'wounds') { game.woundWin = { sel: 0 }; game.state = 'wounds'; return; }
     if (t.id === 'portal') { game.state = 'play'; return portalCast(); }
@@ -26539,7 +26619,7 @@ function frontHero(hero, x, y, k, live = false) {
 // A head-and-shoulders crop of a hero in a box.
 function heroPortrait(hero, x, y, w, h, live = false) {
   const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#2a3550'); g.addColorStop(1, '#0d1220'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.translate(Math.round(x + w / 2 + 4), y + 114); ctx.scale(2, 2); live ? sprLook('idle', 0, 0, 0) : spr(HEROES[hero].sheet, 'idle', 0, 0, 0); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); if (h < 38) ctx.translate(Math.round(x + w / 2 + 2), y + 60); else { ctx.translate(Math.round(x + w / 2 + 4), y + 114); ctx.scale(2, 2); } /* round 280: four characters on a small phone: the head whole */ live ? sprLook('idle', 0, 0, 0) : spr(HEROES[hero].sheet, 'idle', 0, 0, 0); ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, y, w, 1);
 }
 function renderTitle() {
@@ -26571,7 +26651,7 @@ function charsLayout() {
   const lw = Math.min(170, Math.round(W * 0.32)), logo = { x: W - SAFE.r - 12 - lw, y: 30, w: lw, h: 46 };
   const sel = list.find((c) => c.id === (game.charSel || R0.active)) || list[0] || null;
   return { R0, list, slots, plus, logo, sel, start: { x: Math.round(W / 2 - 75), y: Math.round(H * 0.82) - 12, w: 150, h: 24 }, back: { x: W - SAFE.r - 18, y: 15, r: 12 },
-    tut: { x: sx, y: Math.round(H * 0.82) - 9, w: 92, h: 18 }, del: sel ? (() => { const s0 = slots.find((q) => q.c.id === sel.id); return s0 && { x: s0.x + s0.w - 22, y: s0.y - 3, w: 22, h: 11 }; })() : null };
+    tut: { x: sx, y: Math.round(H * 0.82) - 9, w: 92, h: 18 }, save: { x: W - SAFE.r - 12 - 92, y: Math.round(H * 0.82) - 9, w: 92, h: 18 }, del: sel ? (() => { const s0 = slots.find((q) => q.c.id === sel.id); return s0 && { x: s0.x + s0.w - 22, y: s0.y - 3, w: 22, h: 11 }; })() : null };
 }
 function renderChars() {
   const L = charsLayout(), small = { small: true, outline: null };
@@ -26584,11 +26664,11 @@ function renderChars() {
     const g = ctx.createLinearGradient(0, S.y, 0, S.y + S.h); g.addColorStop(0, on ? 'rgba(44,56,80,0.95)' : 'rgba(24,30,44,0.88)'); g.addColorStop(1, on ? 'rgba(20,26,40,0.95)' : 'rgba(12,16,26,0.88)'); ctx.fillStyle = g; ctx.fillRect(S.x, S.y, S.w, S.h);
     ctx.fillStyle = on ? 'rgba(240,244,255,0.9)' : 'rgba(170,190,225,0.22)'; ctx.fillRect(S.x, S.y, S.w, 1); ctx.fillRect(S.x, S.y + S.h - 1, S.w, 1); ctx.fillRect(S.x, S.y, 1, S.h); ctx.fillRect(S.x + S.w - 1, S.y, 1, S.h);
     const ph = S.h - 4; heroPortrait(c.hero, S.x + 2, S.y + 2, ph, ph, c.id === L.R0.active);
-    text(`LV.${c.lvl}`, S.x + 4, S.y + S.h - 12, PAL.white, { small: true });
+    text(`LV.${c.lvl}`, S.x + 4, S.y + S.h - 13, PAL.white, { small: true });
     const tx = S.x + ph + 8;
     text(fitText(c.name, S.w - ph - 14, null, false), tx, S.y + 4, PAL.white, { bold: on });
     text(`${titleOf(c.lvl || 1)}${HEROES[c.hero].name.replace('THE ', '')}`, tx, S.y + 17, (c.lvl || 1) >= 50 ? PAL.gold1 : PAL.stone1, small);
-    if (S.h >= 40) text(c.cleared >= 0 ? `STATION ${ROMAN[c.cleared]} CLEARED` : 'NEW', tx, S.y + 28, PAL.gold1, small);
+    if (S.h >= 40) text(c.cleared >= 0 ? `STATION ${ROMAN[c.cleared]} CLEARED` : 'NEW', tx, S.y + S.h - 13, PAL.gold1, small);
   }
   if (L.plus) { const P = L.plus; ctx.fillStyle = 'rgba(12,16,26,0.75)'; ctx.fillRect(P.x, P.y, P.w, P.h); ctx.fillStyle = 'rgba(170,190,225,0.22)'; ctx.fillRect(P.x, P.y, P.w, 1); ctx.fillRect(P.x, P.y + P.h - 1, P.w, 1);
     ctx.fillStyle = '#c9ced8'; ctx.fillRect(P.x + P.w / 2 - 6, P.y + P.h / 2 - 1, 12, 2); ctx.fillRect(P.x + P.w / 2 - 1, P.y + P.h / 2 - 6, 2, 12); }
@@ -26603,14 +26683,14 @@ function renderChars() {
   if (L.sel) frontHero(L.sel.hero, Math.round(mid), Math.round(H * 0.72), 2, L.sel.id === L.R0.active);
   else text('MAKE A CHARACTER TO BEGIN.', Math.round(mid), Math.round(H * 0.45), PAL.cloth1, { align: 'center' });
   invButton(L.start, L.sel ? 'START' : 'NEW CHARACTER', PAL.gold3, true);
-  if (L.sel && SAVE.tutorialDone) invButton(L.tut, 'REPLAY TUTORIAL', PAL.stone4, true);
+  if (L.sel && SAVE.tutorialDone) invButton(L.tut, 'REPLAY TUTORIAL', PAL.stone4, true); invButton(L.save, 'SAVES', PAL.stone4, true);
 }
 // Making a character: two class cards, a name, and CREATE.
 function createLayout() {
   const cls = Object.keys(HEROES), gap = W < 480 ? 4 : 8, cw = Math.min(150, Math.floor((W - 24 - gap * (cls.length - 1)) / cls.length)), top = 32, say = 26, cy = H - 34, ch = Math.min(150, cy - 6 - 20 - 5 - say - 5 - top), tw = cls.length * cw + (cls.length - 1) * gap, x0 = Math.round(W / 2 - tw / 2);
   return { top, cw, ch, cards: cls.map((h, i) => ({ h, x: x0 + i * (cw + gap), y: top, w: cw, h0: ch })), say: { x: x0, y: top + ch + 5, w: tw, h: say }, name: { x: x0, y: top + ch + say + 10, w: tw, h: 20 }, // round 232: four classes; what the chosen one does stands under the cards
     roll: { x: x0 + tw - 148, y: top + ch + say + 10, w: 70, h: 20 }, type: { x: x0 + tw - 74, y: top + ch + say + 10, w: 74, h: 20 },
-    create: { x: Math.round(W / 2 - 75), y: Math.min(cy, top + ch + say + 40), w: 150, h: 24 }, back: { x: W - SAFE.r - 18, y: 15, r: 12 } };
+    create: { x: Math.round(W / 2 - 75), y: Math.min(cy, top + ch + say + 40), w: 150, h: 24 }, save: { x: W - SAFE.r - 12 - 92, y: Math.min(cy, top + ch + say + 40) + 3, w: 92, h: 18 }, back: { x: W - SAFE.r - 18, y: 15, r: 12 } };
 }
 const CLASS_RGB = { saint: '232,56,63', mendicant: '214,160,90', anchoress: '190,130,255', smith: '224,90,50', sling: '226,210,176' };
 function renderCreate() {
@@ -26636,7 +26716,7 @@ function renderCreate() {
   { const N = L.name; ctx.fillStyle = 'rgba(3,6,12,0.6)'; ctx.fillRect(N.x, N.y, N.w - 156, N.h); ctx.fillStyle = 'rgba(200,212,232,0.35)'; ctx.fillRect(N.x, N.y + N.h - 1, N.w - 156, 1);
     text('NAME', N.x + 6, N.y + 6, PAL.stone2, small); text(C0.name, N.x + 40, N.y + 5, PAL.white, { bold: true }); }
   invButton(L.roll, 'ANOTHER', PAL.stone4, true); invButton(L.type, 'TYPE ONE', PAL.stone4, true);
-  invButton(L.create, 'CREATE', PAL.gold3, true);
+  invButton(L.create, 'CREATE', PAL.gold3, true); invButton(L.save, 'IMPORT A SAVE', PAL.stone4, true);
 }
 function frontTap(x, y) {
   const st = game.state;
@@ -26648,6 +26728,7 @@ function frontTap(x, y) {
     for (const S of L.slots) if (inRect(S, x, y)) { if (game.charSel !== S.c.id) { game.charSel = S.c.id; sfx('tap', { vol: 0.5, rate: 1.3 }); } return; }
     if (L.plus && inRect(L.plus, x, y)) { game.create = { hero: 'saint', name: randName() }; game.state = 'create'; sfx('tap'); return; }
     if (L.sel && SAVE.tutorialDone && inRect(L.tut, x, y)) { sfx('tap'); if (L.sel.id === L.R0.active) { SAVE.tutorialDone = false; SAVE.metOdile = false; persist(); Object.assign(tut, { on: true, step: 0, t: 0, flags: { moved: 0 } }); } playChar(L.sel.id); return; }
+    if (inRect(L.save, x, y)) { sfx('tap'); openSaves('chars'); return; }
     if (inRect(L.start, x, y)) { sfx('tap'); if (L.sel) playChar(L.sel.id); else { game.create = { hero: 'saint', name: randName() }; game.state = 'create'; } }
     return;
   }
@@ -26657,6 +26738,7 @@ function frontTap(x, y) {
     for (const K of L.cards) if (inRect({ x: K.x, y: K.y, w: K.w, h: K.h0 }, x, y)) { if (C0.hero !== K.h) { C0.hero = K.h; sfx('tap', { vol: 0.5, rate: 1.3 }); } return; }
     if (inRect(L.roll, x, y)) { C0.name = randName(C0.name); sfx('tap', { vol: 0.4, rate: 1.4 }); return; }
     if (inRect(L.type, x, y)) { let n = null; try { n = prompt('Name your character', C0.name.charAt(0) + C0.name.slice(1).toLowerCase()); } catch { /* no prompt */ } if (n && n.trim()) C0.name = n.trim().slice(0, 14).toUpperCase(); return; }
+    if (inRect(L.save, x, y)) { sfx('tap'); openSaves('create'); return; }
     if (inRect(L.create, x, y)) { sfx('shrine', { vol: 0.6 }); createChar(C0.hero, C0.name); }
   }
 }
@@ -28478,7 +28560,7 @@ if (!SAVE.stations) { SAVE.cleared = -1; SAVE.diff = 0; SAVE.stations = 1; persi
 gearInit(); G = gearStats();
 migrateDevotion();
 loadAssets().then(() => {
-  let auto = false, front = null; try { auto = sessionStorage.getItem('hs-autostart') === '1'; sessionStorage.removeItem('hs-autostart'); front = sessionStorage.getItem('hs-front'); sessionStorage.removeItem('hs-front'); } catch { /* private */ }
+  let auto = false, front = null; try { auto = sessionStorage.getItem('hs-autostart') === '1'; sessionStorage.removeItem('hs-autostart'); front = sessionStorage.getItem('hs-front'); sessionStorage.removeItem('hs-front'); const note = sessionStorage.getItem('hs-note'); sessionStorage.removeItem('hs-note'); if (note) setTimeout(() => { toast(note, 3); sfx('shrine', { vol: 0.6 }); }, 900); } catch { /* private */ }
   roster(); bestArrive(); // an old save becomes the first character
   if (location.search.includes('run')) { tut.on = false; newRun(); }
   else if (location.search.includes('town') || auto) { if (location.search.includes('town') && !location.search.includes('opening')) { SAVE.introSeen = SAVE.walkStart = SAVE.walkDone = SAVE.metOdile = SAVE.storyPro = true; } toTown(); } // round 172: ?town (tests) starts past the opening; add &opening to see it

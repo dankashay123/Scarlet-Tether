@@ -9,6 +9,7 @@ import { hand5, sleeve } from './palm.mjs';
 import { RAMPS, ramp as rampOf } from '../palette.mjs';
 import home from './home.mjs';
 import STEPS from './steps.mjs';
+import ROOM from './underroom.mjs';
 import { skullAt, robe, torso, belt, hood, lerp, arm, PI as PI_, C as C_ } from './kit.mjs'; void PI_; void C_;
 
 const NIGHT = tone('ink', 'ink3', 'ink2', 'ink1', 'ink0', 'ink0'), PAPER = mat('cloth', 0, 0, 1, 3, 4), LINEN = mat('bone', 0, 1, 2, 4, 5), PALM = mat('cloth', 0, 1, 2, 4, 5), DUSK = mat('slate', 4, 6, 7, 8, 8), BONEW = mat('sand', 1, 2, 4, 5, 7);
@@ -150,6 +151,6 @@ const hang = Object.fromEntries(Object.entries(HANG).map(([k, fn]) => [`hang_${k
 const U = (n, o, k = 1) => () => Array.from({ length: n }, (_, i) => usher(i * k, -1, o));
 export default {
   joist: { usher_idle: U(8, {}, 0.5), usher_say: U(8, { say: true }, 0.5), usher_bow: U(4, { bow: true }, 1), hands_idle: eight((t, i) => hands(t, i)), hands_say: eight((t, i) => hands(t, i, true)), sum_idle: eight((t, i) => sum(t, i)), sum_say: eight((t, i) => sum(t, i, true)), nobody_idle: eight((t, i) => nobody(t, i)), nobody_say: eight((t, i) => nobody(t, i, true)),
-    planks: () => [planks()], edge: () => [edge()], joist: () => [joist()], lid: () => [0, 1, 2].map(lid), root: () => [0, 1, 2].map(root), ...STEPS, herchair: () => [herchair()], herlamp: () => [...Array.from({ length: 8 }, (_, i) => herlamp(i * PI / 4)), herlamp(0, true)], odd: () => ODDS().map((f) => housed(f)), oddup: () => ODDS().map((f) => housed(f, true)) },
+    planks: () => [planks()], edge: () => [edge()], joist: () => [joist()], lid: () => [0, 1, 2].map(lid), root: () => [0, 1, 2].map(root), ...STEPS, ...ROOM, herchair: () => [herchair()], herlamp: () => [...Array.from({ length: 8 }, (_, i) => herlamp(i * PI / 4)), herlamp(0, true)], odd: () => ODDS().map((f) => housed(f)), oddup: () => ODDS().map((f) => housed(f, true)) },
   last: hang,
 };
