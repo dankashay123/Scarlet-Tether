@@ -173,6 +173,39 @@ def _(t, r): return far(at((0, S(f'kr/creak{1 + t}', rate=0.7, dur=0.6, fade=0.2
 @snd('gust', 4, -31, pr=0, vary=0.04)
 def _(t, r): return whoosh(r, 2.6, (200, [700, 520, 900, 610][t], 220), 0.7, [0.4, 0.55, 0.35, 0.5][t], 1.2, 0.35)
 
+# Round 279: what the roads of each region sound like between one place and the next
+@snd('far_sheepbell', 3, -30, send=0.5, pr=0, vary=0.05)  # a wether walks on somewhere in the heather, its bell with it
+def _(t, r): return lp(at(*[(0.31 * i + r.uniform(0, 0.13), at((0, struck('iron', r.uniform(560, 620), 0.3, r, det=0.04)), (0, struck('wood', 430, 0.06, r), -8)), -r.uniform(0, 8)) for i in range(6 + t)], (1.2, S(f'ken/footstep_grass_00{t}', rate=0.7), -17)), 3800)
+@snd('far_curlew', 3, -31, send=0.7, pr=0, vary=0.03)  # two rising calls and a trill that runs out
+def _(t, r):
+    def cry(d, a, b, trill=0.0): n = int(d * SR); u = np.linspace(0, 1, n); f = a + (b - a) * u ** 1.7; f = f * (1 + trill * np.sin(PI2 * 13 * u * d)); ph = PI2 * np.cumsum(f) / SR; return (np.sin(ph) + 0.22 * np.sin(2 * ph) + 0.05 * bp(noise(r, d), 1500, 4000)[:n]) * curve(n, (0, 0), (0.2, 0.7), (0.8, 1), (1, 0))
+    return far(at((0, cry(0.5, 980, 1700 + 60 * t)), (0.66, cry(0.46, 1040, 1850)), *([(1.24, cry(1.0, 1500, 1250, 0.13), -2)] if t else [])), 3600)
+@snd('far_frogs', 3, -32, send=0.35, pr=0, vary=0.05)  # one begins, and the whole ditch answers
+def _(t, r):
+    def croak(f): d = r.uniform(0.16, 0.26); n = int(d * SR); x = np.zeros(n); k = np.arange(0, n, int(SR / r.uniform(34, 46))); x[k] = 1; y = bp(x, f * 0.8, f * 1.25) + 0.5 * bp(x, f * 2.1, f * 2.9); return norm(y * curve(n, (0, 0), (0.3, 1), (0.8, 0.8), (1, 0)))
+    f = [[620, 760, 480], [540, 700, 820], [660, 500, 900]][t]; return at(*[(r.uniform(0, 0.1) + 0.27 * i, pan(croak(f[i % 3] * r.uniform(0.96, 1.04)), r.uniform(-0.8, 0.8)), -2 - r.uniform(0, 8) + (4 if i < 2 else 0)) for i in range(9)])
+@snd('far_bittern', 2, -29, send=0.6, pr=0, vary=0.03, speak=0.8)  # a bird in the reeds that sounds like a jug blown across its mouth
+def _(t, r):
+    def boom(): n = int(0.75 * SR); ph = PI2 * np.cumsum(np.linspace(172, 148, n)) / SR; return (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.3 * np.sin(3 * ph) + 0.16 * np.sin(4 * ph)) * curve(n, (0, 0), (0.12, 1), (0.4, 0.7), (1, 0))
+    return at(*[(0.95 * i, at((0, breathy(r, 0.18, 'u'), -14), (0.16, boom(), 0)), -i) for i in range(2 + t)])
+@snd('far_timber', 3, -30, send=0.6, pr=0, vary=0.05)  # a burnt beam gives up, months after the fire
+def _(t, r): return far(at((0, S(f'wm/wood_cracking_0{1 + t}', rate=0.7, fade=0.3), -4), (0.55, S(f'bfh/bfh1_wood_falling_0{1 + t % 2}', rate=0.65, fade=0.4)), (0.6, thump(110, 44, 0.04, 0.3), -4), (0.8, crackle(r, 1.3, 26, 900, 4200), -13)), 3000)
+@snd('far_cinders', 3, -32, send=0.3, pr=0, vary=0.05)  # something under the ash is still alight: it draws, spits and sinks
+def _(t, r): return at((0, whoosh(r, 1.6, (300, 1300, 500), 1.1, 0.4, 1.2, flutter=0.5), -4), (0.15, crackle(r, 1.5, [40, 28, 54][t], 900, 5200), 0), (0.9, S(f'ken/footstep_snow_00{t}', rate=0.6), -9))
+@snd('far_gulls', 4, -31, send=0.45, pr=0, vary=0.05)  # three or four of them over something that washed up
+def _(t, r):
+    def cry(d, f): n = int(d * SR); u = np.linspace(0, 1, n); q = f * (1 + 0.3 * np.sin(np.pi * u ** 0.6) - 0.16 * u); ph = PI2 * np.cumsum(q) / SR; x = np.sin(ph) + 0.7 * np.sin(2 * ph + 0.4) + 0.4 * np.sin(3 * ph) + 0.25 * np.sin(4 * ph); x = x * (1 + 0.35 * np.sin(PI2 * 47 * u * d)) + 0.25 * bp(noise(r, d), 1200, 4200)[:n]; return norm(x * curve(n, (0, 0), (0.08, 1), (0.6, 0.8), (1, 0)))
+    n = [5, 6, 4, 7][t]; return bp(at(*[(0.3 * i + r.uniform(0, 0.08), pan(cry(r.uniform(0.2, 0.42) * (1.5 if i == 0 else 1), r.uniform(780, 980)), -0.6 + 1.2 * i / n), -1.1 * i) for i in range(n)]), 500, 5200)
+@snd('far_surf', 3, -29, send=0.2, pr=0, vary=0.04, st=True, fade=0.8)  # the big one of every seven, and the stones drawn back after it
+def _(t, r): return at((0, wide(whoosh(r, 2.0, (200, 1000, 400), 1.3, 0.35, 1.3))), (0.55, S(f'water/splash_{[3, 5, 2][t]:02d}', rate=0.5, fade=0.5), -5), (1.1, wide(grains(r, [S(f'rpg/stones_0{1 + i}', dur=0.2, fade=0.08) for i in range(4)], 40, 1.5, (1.0, 1.9), (-16, -5), lambda u: u ** 0.8)), -8), (1.0, whoosh(r, 1.7, (900, 2600, 1100), 1, 0.25, 1.4), -9))
+@snd('far_arch', 3, -32, send=0.9, pr=0, vary=0.02)  # wind finds the one broken window of the abbey and blows across it
+def _(t, r):
+    f = [392, 440, 349][t]; n = int(2.8 * SR); x = noise(r, 2.8, -1); y = bp(x, f * 0.985, f * 1.015) * 3 + bp(x, f * 1.97, f * 2.03) * 1.2 + bp(x, f * 2.96, f * 3.04) * 0.5; return norm(y) * curve(n, (0, 0), (0.3, 0.6), (0.55, 1), (0.8, 0.5), (1, 0)) + 0.1 * whoosh(r, 2.8, (200, 800, 250), 0.9, 0.5, 1.2)[:n]
+@snd('far_rigging', 3, -30, send=0.4, pr=0, vary=0.05)  # a hull leans on its rope; a loose block knocks against the mast
+def _(t, r): return far(at((0, S(f'kr/creak{1 + t}', rate=0.45, dur=1.3, fade=0.5), 0), (1.0, S(f'kr/creak{1 + (t + 1) % 3}', rate=0.55, dur=0.9, fade=0.4), -4), *[(0.5 + 0.52 * i + r.uniform(0, 0.1), at((0, S(f'wm/wood_hit_0{2 + i}', rate=0.9)), (0, struck('wood', 300, 0.1, r), -5)), -3 - 2 * i) for i in range(3 + t % 2)]), 3200)
+@snd('far_buoy', 3, -31, send=0.7, pr=0, vary=0.0, fade=0.8)  # a bell on the water that only the swell rings
+def _(t, r): p = [(0, 0.9, 2.3, 2.9), (0, 1.6, 2.1), (0, 0.6, 1.9, 3.1)][t]; return far(at(*[(q, struck('bell', 415 * (1 if i % 2 else 1.006), 2.0, r, det=0.008), -r.uniform(0, 6)) for i, q in enumerate(p)], (0.4, S(f'water/splash_{[9, 12, 13][t]:02d}', rate=0.7, dur=0.5, fade=0.3), -14)), 2600)
+
 # --------------------------------------------------------------- the empty houses (round 207) ---
 @snd('musicbox', 1, -30, send=0.5, pr=2, far=True, vary=0.0, st=True)  # a little comb and pins, slowing as the spring runs out
 def _(t, r):

@@ -56,3 +56,22 @@ def _(t, r): return at((0, whoosh(r, 0.2, (500, 2600, 1800), 0.9, 0.8, 1.8), -5)
 def _(t, r): return at((0, whoosh(r, 0.14, (1200, 5200, 2600), 0.6, 0.7, 2.4), -8), (0.05, note('harp', 62, 1.1, a=0.001, r=0.5), -1), (0.05, struck('bell', 587.3, 1.0, r, det=0.006), -5), (0.05, struck('bell', 1174.7, 0.5, r, det=0.01), -12), (0.06, crackle(r, 0.4, 40 + 10 * t, 2200, 8200), -13))
 @snd('wheave', 2, -15, send=0.45, pr=3, vary=0.02, far=True, bal=0.3, fade=0.3, speak=0.5, cap=2.4)  # everything in the room leaves the floor at once
 def _(t, r): return at((0, S(['kr/creak2', 'kr/creak1'][t], rate=0.45, dur=1.7, fade=0.5), 0), (0.1, K(lp(noise(r, 1.9, -6), 360), (0, 0), (0.7, 1), (1, 0)), -4), (0.1, grains(r, [S('kr/bookplace1'), S('kr/metallatch'), S('wm/wood_hit_08'), S('kr/bookplace3'), S('ken/tin_medium_000')], 22, 1.3, (0.6, 1.3), (-15, -2), lambda u: u ** 0.8), -2), (0.5, whoosh(r, 1.5, (260, 900, 1700), 1, 0.85, 1.4), -5), (1.5, rev(struck('bell', [349.2, 329.6][t], 0.7, r, det=0.012)), -8))
+
+# Round 279: each hour of the House is heard before it does anything
+@snd('hr_strike', 2, -15, send=0.5, pr=3, vary=0.0, fade=0.8, cap=3.4, speak=0.3)  # a tall clock: the catch lets go, the train runs, and the hammer falls three times on its rod
+def _(t, r):
+    f = [196, 185][t]; blow = lambda g: at((0, struck('plate', f, 2.0, r, det=0.006), 0), (0, struck('bell', f * 2.01, 1.6, r, det=0.004), -3), (0.004, struck('bell', f * 4.9, 0.7, r, det=0.01), -13), (0, board(r, 1.1, 0.25), -7), (0, thump(120, 60, 0.03, 0.2), -6))
+    return at((0, S('kr/metallatch', rate=0.8), -6), (0.05, grains(r, [S('kr/metalclick', rate=1.3), S('kr/metallatch', rate=1.8, dur=0.06)], 26, 0.62, (0.9, 1.2), (-12, -5), lambda u: u), -7), (0.1, S('kr/creak1', rate=0.7, dur=0.5, fade=0.2), -12), *[(0.72 + 0.62 * i, blow(i), -1.5 * i) for i in range(3)])
+@snd('hr_wash', 2, -18, send=0.35, pr=3, vary=0.02, fade=0.4, cap=2.6, speak=0.2)  # a line runs out over a dry pulley, and wet linen is slapped straight on it
+def _(t, r):
+    sq = lambda f: at((0, K(struck('glass', f, 0.16, r, det=0.03), (0, 0), (0.3, 1), (1, 0)), 0), (0, S('kr/creak2', rate=2.1, dur=0.14, fade=0.06), -4)); slap = lambda k: at((0, S('kr/dropleather', rate=[1.1, 0.95, 1.25][k], dur=0.2, fade=0.1), 0), (0.01, S('shop/course fabric 1', skip=0.12 * k, dur=0.35, lo=350, fade=0.15), -1), (0.02, S(f'water/splash_{[9, 12, 13][k]:02d}', rate=1.2, dur=0.3, fade=0.15), -8))
+    return at(*[(0.15 * i, sq(1150 + 130 * (i % 3) + 40 * t), -9 - i % 2) for i in range(6)], (0, whoosh(r, 0.9, (500, 1400, 700), 0.8, 0.5, 1.2), -13), *[(0.92 + 0.34 * k, pan(slap(k), -0.5 + 0.5 * k), -k) for k in range(3)], *[(1.9 + 0.17 * i + r.uniform(0, 0.04), struck('glass', r.uniform(1500, 2600), 0.06, r), -17) for i in range(4)])
+@snd('hr_dinner', 2, -16, send=0.4, pr=3, vary=0.0, fade=0.5, cap=2.8, speak=0.1)  # a hand bell rung on the stairs, chairs drawn up, and the knives laid straight
+def _(t, r):
+    f = [988, 932][t]; ring = [(0.105 * i + r.uniform(0, 0.012), struck('bell', f * (1 if i % 2 else 1.012), 0.9, r, det=0.01), -2 - 3 * (i % 2) - 0.3 * i) for i in range(9)]
+    return at(*ring, *[(1.05 + 0.27 * i, pan(S(['kr/creak1', 'kr/creak2', 'kr/creak3'][i], rate=0.9 - 0.1 * i, dur=0.32, fade=0.1), -0.6 + 0.6 * i), -7) for i in range(3)], (1.2, thump(150, 70, 0.03, 0.16), -9), *[(1.75 + 0.11 * i + r.uniform(0, 0.03), pan(struck('plate', r.uniform(1900, 3300), 0.3, r, det=0.03), 0.7 - 0.24 * i), -13) for i in range(6)])
+@snd('hr_sleep', 2, -17, send=0.6, pr=3, vary=0.0, fade=0.7, cap=3.2, speak=0.4, st=True)  # take 0: the whole House draws in its breath, every board with it. Take 1: it lets it go
+def _(t, r):
+    n = 2.7 if t == 0 else 2.1; c = choir(r, [110, 164.8, 220] if t == 0 else [98, 146.8, 196], n, 'u', 'o' if t == 0 else 'u', voices=3, breath=0.7); w = whoosh(r, n, (220, 1500, 900) if t == 0 else (1100, 700, 200), 1.1, 0.75 if t == 0 else 0.2, 1.2)
+    L = [(0, wide(w), 0), (0, K(c, (0, 0), (0.7, 1), (1, 0)) if t == 0 else K(c, (0, 0), (0.15, 1), (1, 0)), -5), (0.1, wide(breathy(r, n - 0.1, 'o', size=0.6)), -3)]
+    return at(*L, *[(0.25 + 0.55 * i, pan(S(f'kr/creak{1 + (i + t) % 3}', rate=0.5 + 0.06 * i, dur=0.7, fade=0.3), [-0.7, 0.6, -0.2, 0.8][i]), -9) for i in range(4 if t == 0 else 2)])
