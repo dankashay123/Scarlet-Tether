@@ -9929,7 +9929,7 @@ function renderAltar() {
     // A tablet of ash-grey stone with a niche for the piece; a fuller one glows.
     ctx.drawImage(altarTablet(b.w, b.h, !!Lg), b.x, b.y); const nw = Math.min(46, b.h - 12), nh = b.h - 10, nx = b.x + 6, ny = b.y + 5, cx = nx + nw / 2, cy = Math.round(ny + nh / 2); ctx.drawImage(woundNiche(nw, nh, Lg ? '255,122,31' : '96,100,122', Lg ? 3 : 1), nx, ny);
     if (Lg) { glowRGB(cx, cy, 24, '255,122,31', 0.26 + 0.05 * Math.sin(game.real * 2.4 + i)); ctx.save(); ctx.translate(Math.round(cx), cy); itemIcon({ slot: Lg.slot, ri: 3, power: Lg.id }, 0, 0); ctx.restore(); if (!LOWFX) twinkles(cx, cy, 14, i * 0.3, 4, 1); }
-    else { const gh = slots[0], m = noBow() && (gh === 'bow' || gh === 'quiver'); sprC('loot', m ? armSheet() : 'item', m ? 0 : ICON_OF.indexOf(gh), cx, cy, { alpha: 0.22 }); }
+    else { const gh = slots[0], m = noBow() && (gh === 'bow' || gh === 'quiver'); { const [a0, f0] = m ? [armSheet(), 0] : plainOf(gh); sprC('loot', a0, f0, cx, cy, { alpha: 0.22 }); } }
     const tx = nx + nw + 7, tw = b.x + b.w - 7 - tx; text(label, tx, b.y + 6, PAL.gold1, { ...small, bold: true }); text(`${known}/${all}`, b.x + b.w - 8, b.y + 6, PAL.stone1, { ...small, align: 'right' });
     if (P) { text(fitText(Lg.name, tw), tx, b.y + 17, RARITY[3].color, small); const ls = wrapW(P.text, tw, true), n = Math.max(1, Math.floor((b.h - 32) / 9)); ls.slice(0, n).forEach((l, j) => text(j === n - 1 && ls.length > n ? 'TAP TO READ ALL OF IT.' : l, tx, b.y + 28 + j * 9, PAL.cloth1, small)); }
     else wrapW(known ? 'EMPTY. TAP TO CHOOSE A POWER.' : 'EMPTY. BURN A PIECE OF THIS KIND FIRST.', tw, true).slice(0, 2).forEach((l, j) => text(l, tx, b.y + 18 + j * 10, known ? PAL.flame1 : PAL.stone1, small));
@@ -14947,7 +14947,7 @@ function renderWall() {
   ctx.fillStyle = 'rgba(11,7,16,0.74)'; ctx.fillRect(0, 0, W, H); panelFrame(L.x0, L.y0, L.pw, L.ph, '_iron'); headerBar(L.x0, L.y0, L.pw, 26); text('THE OFFERING WALL', L.x0 + 12, L.y0 + 9, PAL.gold1); whereBtn(L.close.x - 18, L.y0 + 7, 'wall'); sprC('ui', 'close', 0, L.close.x, L.close.y);
   inset(B.x, B.y, B.w, B.h); inset(C.x, C.y, C.w, C.h);
   SLOT_ORDER.forEach((sl, i) => { const b = Q.niche(i), on = G0.sl === sl, l = wallLv(sl), it = S.best[sl], cx = Math.round(b.x + b.w / 2), nh = b.h - 16; ctx.drawImage(woundNiche(b.w, nh, on ? '255,209,120' : l ? '200,150,90' : '110,120,150', on ? 2 : 1), b.x, b.y);
-    if (it) itemIcon(it, cx, b.y + Math.round(nh * 0.6), { noStar: true }); else { const m = noBow() && (sl === 'bow' || sl === 'quiver'); sprC('loot', m ? armSheet() : 'item', m ? (sl === 'bow' ? 0 : 1) : ICON_OF.indexOf(sl), cx, b.y + Math.round(nh * 0.6), { alpha: 0.18 }); }
+    if (it) itemIcon(it, cx, b.y + Math.round(nh * 0.6), { noStar: true }); else { const m = noBow() && (sl === 'bow' || sl === 'quiver'); { const [a0, f0] = m ? [armSheet(), sl === 'bow' ? 0 : 1] : plainOf(sl); sprC('loot', a0, f0, cx, b.y + Math.round(nh * 0.6), { alpha: 0.18 }); } }
     ledgePlate(b.x, b.y + nh - 2, b.w, 17, on); text(l >= WALL_MAX ? 'FULL' : `LEVEL ${l}`, cx, b.y + nh + 4, on ? TAB_INK : l ? PAL.gold1 : PAL.stone1, { ...sm, align: 'center', bold: on });
     if (SAVE.bag.some((q) => q.slot === sl) && l < WALL_MAX) { ctx.fillStyle = PAL.outline; ctx.fillRect(b.x + b.w - 8, b.y + 3, 5, 5); ctx.fillStyle = PAL.moss0; ctx.fillRect(b.x + b.w - 7, b.y + 4, 3, 3); } });
   { const y = B.y + B.h - 43, x = B.x + 10, w = B.w - 20; text(`${all} OF 100 LEVELS`, x, y, PAL.gold1, sm); text(`${S.n} PIECE${S.n === 1 ? '' : 'S'} LEFT HERE`, x + w, y, PAL.stone1, { ...sm, align: 'right' }); gauge(x, y + 11, w, 6, all / 100, 'gold', { marks: 'quarters' }); const s = nx ? `AT ${nx[0]}: ${nx[1]}` : 'EVERY NICHE IS FULL.'; wrapW(s, w, true).slice(0, 2).forEach((l, j) => text(l, x, y + 22 + j * 9, PAL.cloth1, sm)); }
@@ -27560,7 +27560,10 @@ function renderXpBar() {
 // chosen item's card on the right. The game is paused while it is open.
 const ICON_OF = ['hood', 'mantle', 'gloves', 'girdle', 'greaves', 'rosary', 'seal', 'relic', 'bow', 'quiver'];
 // A piece's icon: each Hallowed piece has its own (loot 'legend', in LEGENDS order), the rest share their slot's.
-// Set pieces and set arms wear their set's colours and mark (loot 'setitem', SET_ICONS order).
+// Round 280: a plain vestment is cut the way this class's own are (loot 'plainc', eight a class); arms keep their old row.
+const PLAIN_CLASS = ['saint', 'mendicant', 'anchoress', 'smith', 'sling'];
+function plainOf(slot) { const k = ICON_OF.indexOf(slot), h = PLAIN_CLASS.indexOf(heroId()); return k < 8 && h >= 0 ? ['plainc', h * 8 + k] : ['item', k]; }
+// Set pieces and set arms are drawn after what the body wears (loot 'setitem', SET_ICONS order; tools/models/gearlooks.mjs).
 const SET_ICONS = ['habit', 'nails', 'stride', 'font', 'confessor', 'choir', 'reliquary', 'rags', 'iron', 'road', 'alms', 'gaol', 'bell', 'shroud', 'glass', 'psalter', 'lantern', 'thorn', 'cinder', 'anvil', 'vein', 'furnace', 'redchain', 'apron', 'bough', 'pruning', 'hive', 'heartwood', 'vaultcoat', 'stakes', 'lights', 'bonewall', 'rattle', 'dice', 'sowing']; // matches tools/models/vfx.mjs SET_LOOK order
 // Which picture of the loot sheet a piece is drawn with: [anim, frame].
 function itemPic(it) {
@@ -27572,7 +27575,7 @@ function itemPic(it) {
   if (isAnch() && arms && (li < 0 || LEGENDS[li].hero !== 'anchoress')) return ['aarms', si >= 0 ? 2 + si * 2 + k : k];
   if (isSmith() && arms && (li < 0 || LEGENDS[li].hero !== 'smith')) return ['barms', si >= 0 ? 2 + si * 2 + k : k]; // round 232: a greatsword and bellows
   if (isSling() && arms && (li < 0 || LEGENDS[li].hero !== 'sling')) return ['sarms', si >= 0 ? 2 + si * 2 + k : k]; // round 252: a sling and a pouch
-  return li >= 0 ? ['legend', li] : si >= 0 ? ['setitem', si * 10 + ICON_OF.indexOf(it.slot)] : ['item', ICON_OF.indexOf(it.slot)];
+  return li >= 0 ? ['legend', li] : si >= 0 ? ['setitem', si * 10 + ICON_OF.indexOf(it.slot)] : plainOf(it.slot);
 }
 function itemIcon(it, x, y, o) {
   const [a0, f0] = itemPic(it); sprC('loot', a0, f0, x, y, o);
@@ -27806,7 +27809,7 @@ function itemSlot(r, it, { ghost = null, sel = false, bag = false } = {}) {
   } else if (bag) ctx.drawImage(pocket(r.w, r.h), r.x, r.y);
   else {
     ctx.fillStyle = PAL.outline; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.fillStyle = '#151926'; ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2); ctx.fillStyle = '#0c0f19'; ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, 2); ctx.fillStyle = '#2a3145'; ctx.fillRect(r.x + 1, r.y + r.h - 2, r.w - 2, 1);
-    if (ghost) { const m = noBow() && (ghost === 'bow' || ghost === 'quiver'); sprC('loot', m ? armSheet() : 'item', m ? (ghost === 'bow' ? 0 : 1) : ICON_OF.indexOf(ghost), r.x + r.w / 2, r.y + r.h / 2, { alpha: 0.2 }); }
+    if (ghost) { const m = noBow() && (ghost === 'bow' || ghost === 'quiver'); { const [a0, f0] = m ? [armSheet(), ghost === 'bow' ? 0 : 1] : plainOf(ghost); sprC('loot', a0, f0, r.x + r.w / 2, r.y + r.h / 2, { alpha: 0.2 }); } }
   }
   if (sel) { ctx.strokeStyle = Math.floor(game.real * 4) % 2 ? PAL.white : PAL.gold0; ctx.lineWidth = 1; ctx.strokeRect(r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3); }
 }
