@@ -8,6 +8,7 @@
 import { Fig, chain, ell, poly, rect, ring, mat, glow, bands, pleats, C, leg, hand as handP, cape as capeP, joint, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { IDX } from '../ink.mjs';
 import { HM, SKINS, OX, OY, trimC } from './hero.mjs';
+import { mood } from './mood.mjs';
 
 const M = (n) => { const m = typeof n === 'string' ? HM[n] : n; if (!m) throw new Error(`sling: no material ${n}`); return m; };
 const GILT = mat('gold', 1, 3, 4, 6, 7, { shiny: 1 }), DARK = mat('ink', 1, 1, 0, 0, 0), NONE = mat('ink', 0, 0, 0, 0, 0), LEAD = mat('iron', 2, 3, 5, 6, 7), AMBER = glow('gold', 0, 1, 3);
@@ -111,7 +112,7 @@ export function slingModel(pose = {}) {
   if (!lift[0] && !lift[1]) { const sp = 5 * Math.max(0, 1 - Math.max(Math.abs(legX[0]), Math.abs(legX[1])) / 6); legX[0] -= sp; legX[1] += sp; }
   const hx = cx + 1.8 + X * 1.15 + nod[0], hy = 21 + B + nod[1], bc = [cx - 13.4 + X * 0.7, 30.4 + B], ba = -0.1 + lean * 0.022;
   const rise = (h) => Math.max(0, Math.min(3.4, (-h[1] - 5) * 0.5)), fs = [cx + 5 + X, 32 + B - rise(fh)], bs = [cx - 5 + X, 32 + B - rise(bhT)], hd = [fs[0] + fh[0], fs[1] + fh[1]], bh = [bs[0] + bhT[0], bs[1] + bhT[1]];
-  const J = { F, cx, B, X, hx, hy, hand: hd, bh, hero: 'sling', K, q, sway, ph: phase, t: phase / 4, k: 0.9, blink, gown: false, slim: true, premium, box: bc, tilt: ba };
+  const J = { F, cx, B, X, hx, hy, hand: hd, bh, hero: 'sling', K, q, sway, ph: phase, t: phase / 4, k: 0.9, blink, gown: false, slim: true, premium, box: bc, tilt: ba }; if (premium) Object.assign(J, mood(F, J.t));
   if (SK && SK.back) SK.back(skin === 'dread' ? { ...J, cx: cx + 9 } : J); // the scythe stands clear of the casket
   if (SK && SK.beside) SK.beside(J); // things strapped on behind the casket
   // ---- the coat's two long tails, blown back as he moves

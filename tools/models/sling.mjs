@@ -2,6 +2,7 @@
 import { SKINS } from './hero.mjs';
 import { slingModel } from './slingbody.mjs';
 import { flinch, dashing, falling, posedFrame } from './base.mjs';
+import { acting } from './mood.mjs'; // round 279
 
 const PI = Math.PI, STANCE = { fh: [4.6, 9.6], bh: [0.4, 12.4] }; // the sling hangs from the front hand; the near hand at the belt
 export const slingAnims = (skin) => { const M = (o) => slingModel({ skin, ...STANCE, ...o }); return {
@@ -83,4 +84,4 @@ export const slingAnims = (skin) => { const M = (o) => slingModel({ skin, ...STA
   ],
 }; };
 const mine = Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'sling');
-export default { sling: slingAnims(null), ...Object.fromEntries(mine.map((k) => [`sling_${k}`, slingAnims(k)])) };
+export default { sling: slingAnims(null), ...Object.fromEntries(mine.map((k) => [`sling_${k}`, acting('sling', slingAnims(k))])) };

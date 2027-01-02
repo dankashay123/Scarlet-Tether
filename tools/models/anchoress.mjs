@@ -3,6 +3,7 @@
 // veil, a reliquary held up in her palm. Her shards are drawn in the game.
 import { saintModel as base, SKINS } from './hero.mjs';
 import { flinch, dashing, falling } from './base.mjs';
+import { acting } from './mood.mjs'; // round 279
 const saintModel = (o) => base({ ...o, hero: 'anchoress' });
 
 const A = (f) => f;
@@ -56,4 +57,4 @@ const anims = (skin) => ({
     ], { cape: -0.4 }, REST),
 });
 // One sheet per vestment set skin: saint_nails, saint_font and so on.
-export default { anchoress: anims(null), ...Object.fromEntries(Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'anchoress').map((k) => [`anchoress_${k}`, anims(k)])) };
+export default { anchoress: anims(null), ...Object.fromEntries(Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'anchoress').map((k) => [`anchoress_${k}`, acting('anchoress', anims(k))])) };

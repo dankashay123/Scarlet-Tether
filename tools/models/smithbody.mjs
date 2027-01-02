@@ -7,6 +7,7 @@
 // two: both hands on the grip (the default; the near hand's target is worked out); carry: the near hand alone holds it.
 import { Fig, chain, ell, poly, rect, ring, mat, tone, glow, pleats, C, leg, hand as handP, cape as capeP, joint, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { HM, SKINS, OX, OY } from './hero.mjs';
+import { mood } from './mood.mjs';
 
 const M = (n) => { const m = typeof n === 'string' ? HM[n] : n; if (!m) throw new Error(`smith: no material ${n}`); return m; };
 const BLOOD = mat('blood', 0, 1, 3, 5, 7, { shiny: 1, bright: 1 }), HOT = glow('blood', 0, 1, 3), COAL = mat('ink', 5, 4, 3, 1), DARK = mat('iron', 3, 5, 6, 7, 8, { shiny: 1 });
@@ -88,7 +89,7 @@ export function smithModel(pose = {}) {
   // Where the near hand is: on the grip behind the front one, or where the pose puts it.
   const held = two && !carry && !noWeapon; let bh = held ? [hd[0] - d[0] * 5.6, hd[1] - d[1] * 5.6] : bhT ? [bs[0] + bhT[0], bs[1] + bhT[1]] : [cx - 11 + X - sway * 1.6, 45 + B];
   if (held) { const l = hyp(bh[0] - bs[0], bh[1] - bs[1]); if (l > 14.8) { const k = Math.min(5, l - 14.8); bs[0] += (bh[0] - bs[0]) / l * k; bs[1] += (bh[1] - bs[1]) / l * k * 0.6; } } // the shoulder follows a long reach
-  const J = { F, cx, B, X, hx, hy, hand: carry ? bh : hd, bh, hero: 'smith', K, q, sway, ph: phase, t: phase / 4, k: 1.16, blink, swing, gown: false, slim: false, premium };
+  const J = { F, cx, B, X, hx, hy, hand: carry ? bh : hd, bh, hero: 'smith', K, q, sway, ph: phase, t: phase / 4, k: 1.16, blink, swing, gown: false, slim: false, premium }; if (premium) Object.assign(J, mood(F, J.t));
   if (SK && SK.back) SK.back(J);
   // ---- the cloak: long, burnt away along its edge
   if (!SK?.noCape) capeP(F, [cx - 4.6 + X, 28 + B], 29, 9.8, phase, M(K.cape), { q: q * 0.98 + 0.26, hem: M(K.capeHem), teeth: 4, rag: 3.6, floor: g0 - 2 });

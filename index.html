@@ -2563,11 +2563,12 @@ function bakeRings(rc, r) {
 // door is; `cross` closes the corners) and the furniture (`lay`; Q is the kit of `roomKit`: left tiles count from the middle).
 const FURN = { sarco: ['props', 'sarcophagus', 3, 'sarcophagus'], grave: ['props', 'gravestone', 1, 'gravestone'], pew: ['loot', 'pew', 3, 'pew'], cage: ['loot', 'cage', 1, 'cage'], maiden: ['loot', 'maiden', 1, 'maiden'], shelf: ['props', 'boneshelf', 2, 'boneshelf'], heap: ['props', 'skullheap', 2, 'skullheap'], cairn: ['props', 'cairn', 2, 'cairn'], statue: ['props', 'statue', 1, 'statue'], candelabra: ['props', 'candelabra', 1, 'candelabra'], altar: ['loot', 'altar', 3, 'altar'],
   sheets: ['hroom', 'sheets', 7], linen: ['hroom', 'linen', 3], lbasket: ['hroom', 'lbasket', 3], coats: ['hroom', 'hcoats', 7], hats: ['hroom', 'hhats', 2], trunks: ['hroom', 'trunks', 5], lclock0: ['hroom', 'lclock0', 2], lclock1: ['hroom', 'lclock1', 2], lclock2: ['hroom', 'lclock2', 2], sflight: ['hroom', 'flight', 6], bath: ['hroom', 'bath', 5], hscreen: ['hroom', 'screen', 5], hpipes: ['hroom', 'pipes', 3], // round 278
+  htable: ['hroom', 'htable', 7], dresser: ['hroom', 'dresser', 5], hbed: ['hroom', 'hbed', 5], hstand: ['hroom', 'hstand', 2], hpress: ['hroom', 'hpress', 4], heasel: ['hroom', 'heasel', 3], hdraped: ['hroom', 'hdraped', 2], // round 279
   table: ['props', 'rm_table', 7], chair: ['props', 'rm_chair', 1], bench: ['props', 'rm_bench', 2], hearth: ['props', 'rm_hearth', 5], bed: ['props', 'rm_bed', 5], cupboard: ['props', 'rm_cupboard', 4], vat: ['props', 'rm_vat', 3], books: ['props', 'rm_books', 4], desk: ['props', 'rm_desk', 4], irons: ['props', 'rm_irons', 4], barrels: ['props', 'rm_barrels', 4], barrel: ['props', 'rm_barrels', 1], stack: ['props', 'rm_stack', 2], sacks: ['props', 'rm_sacks', 2], wood: ['props', 'rm_wood', 2], coffins: ['grave', 'stand', 2], well: ['props', 'drywell', 3, 'drywell'],
   otree: ['orchard', 'tree', 1, 'column'], ohive: ['orchard', 'hive', 4], opress: ['orchard', 'press', 4], ogoods: ['orchard', 'goods', 4], owhips: ['orchard', 'whips', 4], ostand: ['orchard', 'stand', 2] };
 const goods = (Q, y, k) => { let x = 6; const L = [['stack', 2], ['barrels', 4], ['sacks', 2], ['wood', 2], ['stack', 2], ['barrels', 4]]; for (let i = 0; i < 4 && x < Q.hw; i++) { const [id, n] = L[(i + k) % 6]; Q.two(id, x, y, { frame: id === 'barrels' ? (i + k) % 3 === 2 ? 2 : 0 : 0 }); x += n + 1; } };
 // Round 257: a clearing too small or too crooked for the furniture of its use gets the same pieces closer in, a pair or two; if not even that fits, it is not paved.
-const SNUG = { crypt: ['sarco', 'grave'], refectory: ['bench', 'barrels'], cistern: ['barrels', 'stack'], books: ['books', 'candelabra'], dorter: ['bed', 'chair'], cells: ['cage', 'maiden'], chapel: ['pew', 'candelabra'], charnel: ['shelf', 'cairn'], robes: ['statue', 'candelabra'], coffins: ['coffins', 'candelabra'], gallery: ['candelabra'], store: ['stack', 'barrels'], grove: ['otree'], hives: ['ohive'], pressroom: ['ogoods'], nursery: ['owhips'], staked: ['ostand'], fruitstore: ['ogoods'], linenroom: ['lbasket', 'linen'], cloakroom: ['hats', 'trunks'], clockroom: ['lclock0', 'lclock2'], stairroom: ['sflight', 'candelabra'], bathroom: ['bath', 'hpipes'] };
+const SNUG = { crypt: ['sarco', 'grave'], refectory: ['bench', 'barrels'], cistern: ['barrels', 'stack'], books: ['books', 'candelabra'], dorter: ['bed', 'chair'], cells: ['cage', 'maiden'], chapel: ['pew', 'candelabra'], charnel: ['shelf', 'cairn'], robes: ['statue', 'candelabra'], coffins: ['coffins', 'candelabra'], gallery: ['candelabra'], store: ['stack', 'barrels'], grove: ['otree'], hives: ['ohive'], pressroom: ['ogoods'], nursery: ['owhips'], staked: ['ostand'], fruitstore: ['ogoods'], linenroom: ['lbasket', 'linen'], cloakroom: ['hats', 'trunks'], clockroom: ['lclock0', 'lclock2'], stairroom: ['sflight', 'candelabra'], bathroom: ['bath', 'hpipes'], supperroom: ['htable', 'hstand'], bedroom: ['hbed', 'hstand'], pictureroom: ['hdraped', 'heasel'] };
 function snugLay(r, Q, n) {
   let left = 2; for (const id of SNUG[r.use] || []) { for (const dy of [-3, 4, -4, 3, -2, 2, 5, -5, 1]) { for (let dx = 4; dx <= 11 && left; dx++) if (Q.two(id, dx, dy, id === 'pew' ? Q.pew() : {})) { left--; break; } if (!left) return; } }
   if (n() < 2) for (const id of SNUG[r.use] || []) for (const dy of [-3, 3, -4, 4]) for (const dx of [5, -7, 7, -9, 3, -5]) if (n() < 2) Q.put(id, dx, dy, id === 'pew' ? Q.pew() : {});
@@ -2620,6 +2621,15 @@ const USE = {
   stairroom: { stone: 'p_board', wall: 3, fire: 1, cut: [2, 2, 2], tone: 'violet', // stairs that stop
     lay(Q) { Q.two('sflight', 5, -4, { frame: 0 }); Q.two('sflight', 11, 1, { frame: 1 }); Q.two('sflight', 5, 6, { frame: 0 }); Q.two('candelabra', 14, -4); Q.two('candelabra', 14, 5); },
     bay(B, D) { B.type = 'bare'; if (B.rank % 2 || !D.wall(B, 'sflight', { frame: 1 })) B.type = 'niche'; } },
+  supperroom: { stone: 'p_board', wall: 3, fire: 1, cut: [2, 3, 0], tone: 'ember', // round 279: supper is over, or has not been yet
+    lay(Q) { Q.two('htable', 5, -5, { frame: 0 }); Q.two('htable', 5, 1, { frame: 1 }); Q.two('htable', 5, 7, { frame: 0 }); Q.two('candelabra', 14, -4); Q.two('candelabra', 14, 5); },
+    bay(B, D) { B.type = 'bare'; if (B.rank === 0 && !D.hearth) D.hearth = D.wall(B, 'hearth'); else D.wall(B, 'dresser'); } },
+  bedroom: { stone: 'p_board', wall: 3, fire: 1, cut: [0, 3, 4], tone: 'flame', // every bed is made, and every one has been slept in
+    lay(Q) { for (const [i, y] of [-4, 6].entries()) { Q.two('hbed', 5, y, { frame: i }); Q.two('hstand', 11, y, { frame: i, m: 0 }); Q.two('hbed', 13, y, { frame: 1 - i }); } },
+    bay(B, D) { B.type = 'bare'; if (B.rank % 2 || !D.wall(B, 'hpress', { frame: (B.a >> 2) & 1 })) B.type = 'frames'; } },
+  pictureroom: { stone: 'p_check', wall: 2, fire: 1, cut: [4, 4, 0], tone: 'gold', // the pictures of everybody who was to come
+    lay(Q) { for (const y of [-4, 5]) { Q.two('hdraped', 5, y, { frame: y > 0 ? 1 : 0 }); Q.two('heasel', 9, y, { frame: y > 0 ? 0 : 1, m: 0 }); Q.two('hdraped', 14, y, { frame: y > 0 ? 0 : 1 }); } },
+    bay(B) { B.type = 'frames'; } },
   bathroom: { stone: 'p_check', wall: 1, fire: 1, cut: [3, 3, 2], tone: 'holy', // baths, filled to the brim with night
     lay(Q) { for (const y of [-4, 5]) { Q.two('bath', 4, y); Q.two('bath', 11, y); } Q.two('hscreen', 7, 1); Q.flat('drain', 0, 0, true); },
     bay(B, D) { B.type = 'bare'; if (B.rank % 2 === 0) D.wall(B, 'hpipes'); } },
@@ -2657,7 +2667,7 @@ const STORY_USE = [
   { stone: 'p_sett', wall: 1, fire: 1, tone: 'gold', bay(B) { B.type = B.rank % 2 ? 'bare' : 'graves'; }, lay(Q) { for (const y of [-5, 0, 6]) Q.pillars(10, y); Q.band([10], [-5, 0, 6]); Q.two('candelabra', 13, 3); } },
   { stone: 'p_check', wall: 2, fire: 0, tone: 'violet', bay(B) { B.type = 'robe'; }, lay(Q) { for (const y of [-5, 6]) { Q.two('statue', 9, y); Q.two('candelabra', 12, y); } } },
 ];
-const USES = { 1: ['chapel', 'store', 'crypt', 'refectory', 'books', 'cells', 'gallery', 'cistern', 'dorter'], 2: ['chapel', 'store', 'crypt', 'books', 'gallery', 'cistern', 'cells'], 3: ['charnel', 'crypt', 'chapel', 'cells', 'gallery', 'books'], 4: ['robes', 'coffins', 'gallery', 'crypt', 'chapel', 'books'], 5: ['grove', 'hives', 'pressroom', 'nursery', 'fruitstore', 'staked'], 6: ['linenroom', 'cloakroom', 'clockroom', 'stairroom', 'bathroom', 'dorter', 'refectory', 'gallery'], u: ['crypt', 'chapel', 'gallery'] };
+const USES = { 1: ['chapel', 'store', 'crypt', 'refectory', 'books', 'cells', 'gallery', 'cistern', 'dorter'], 2: ['chapel', 'store', 'crypt', 'books', 'gallery', 'cistern', 'cells'], 3: ['charnel', 'crypt', 'chapel', 'cells', 'gallery', 'books'], 4: ['robes', 'coffins', 'gallery', 'crypt', 'chapel', 'books'], 5: ['grove', 'hives', 'pressroom', 'nursery', 'fruitstore', 'staked'], 6: ['linenroom', 'cloakroom', 'clockroom', 'stairroom', 'bathroom', 'bedroom', 'supperroom', 'pictureroom'], u: ['crypt', 'chapel', 'gallery'] };
 const RARE_LOOK = { rare_chapel: { stone: null, wall: 0, fire: 1 }, rare_library: { stone: 'p_board', wall: 3, fire: 1, bay(B, D) { B.type = 'bare'; D.wall(B, 'books'); } }, rare_furnace: { stone: 'p_sett', wall: 1, fire: 1, bay(B) { B.type = B.rank % 2 ? 'graves' : 'skulls'; } }, rare_shed: { stone: null, wall: 0, fire: 1 }, rare_robes: { stone: 'p_check', wall: 2, fire: 0, bay(B) { B.type = 'robe'; } }, rare_grave: { stone: null, wall: 0, fire: 2 }, rare_dinner: { stone: 'p_check', wall: 2, fire: 1 }, rare_nursery: { stone: 'p_board', wall: 3, fire: 0 }, rare_corridor: { stone: 'p_board', wall: 3, fire: 1 } };
 // Which use each room has: the special ones by their type, the rest from a shuffled list, so none comes twice before all came once.
 function useRooms(rooms, seed, st, far) {
@@ -3178,9 +3188,10 @@ function makeDungeon() {
     for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, x = ox + Math.cos(a) * (R0 - 2.5), y = oy + Math.sin(a) * (R0 - 2.5) * 0.62; groove(x - 1, y); groove(x + 1, y); groove(x, y - 1); }
   }
   for (const run of wallRuns) for (const B of run.bays) {
-    if (!/^(window|cell|robe|skulls)$/.test(B.type) || EA) continue;
+    if (!/^(window|cell|robe|skulls|frames)$/.test(B.type) || EA) continue;
     const r = run.r, mx = ((B.a + B.b) / 2 + 0.5) * TILE, wy = (run.y - 3) * TILE;
     // Round 224: barred arches, robes on their nails, a wall of skulls.
+    if (B.type === 'frames') { if (B.b - B.a < 4 || !got('hroom')) continue; const wd = (B.b - B.a + 1) * TILE, n = wd > 200 ? 2 : 1, v = run.bays.indexOf(B); for (let k = 0; k < n; k++) { const f = frameOf('hroom', 'hframes', (v + k) % 3), x = mx + (n > 1 ? (k ? 52 : -52) : 0); rc.drawImage(IMG.hroom, f.x, f.y, f.w, f.h, Math.round(x - f.w / 2), run.y * TILE + 9 - (f.ay ?? f.h), f.w, f.h); } continue; } // round 279
     if (B.type === 'cell' || B.type === 'robe') { if (B.b - B.a < 5) continue; const v = whash(Math.round(mx), run.y, 228), put = (an, i, dy) => { const f = frameOf('props', an, i); rc.drawImage(IMG.props, f.x, f.y, f.w, f.h, Math.round(mx - f.w / 2), run.y * TILE - f.h + dy, f.w, f.h); liveAdd('props', f, mx - f.w / 2, run.y * TILE - f.h + dy); }; if (B.type === 'cell') { put('rm_cell', v < 0.4 ? 1 : 0, 3); if (v > 0.25) put('rm_grille', 0, -1); } else { put('rm_robe', Math.floor(v * 8), 3); lights.push({ x: mx, y: run.y * TILE - 12, r: 44, c: 'violet', a: 0.5, flick: v * 9 }); } continue; }
     if (B.type === 'skulls') { const sf = frameOf('loot', 'skullwall', 0); rc.drawImage(IMG.loot, sf.x, sf.y, sf.w, sf.h, Math.round(mx - sf.w / 2), wy, sf.w, sf.h); continue; }
     const df = HA.decor[B.glass ? [0, 3, 4, 5, 6][Math.floor(whash(Math.round(Math.abs(mx / TILE - (run.x0 + run.x1 + 1) / 2) * 2), run.y * 31 + run.x0, (game.run && game.run.seed) || 1) * 5)] : 1]; // round 199: five windows, the same two either side of the middle
@@ -3335,7 +3346,7 @@ function wallNiches(rc, runs, lights, o) {
   const used = new Set();
   for (const run of runs) { const S = wallStyle(run), top = (run.y - 4) * TILE, mid = (run.x0 + run.x1 + 1) / 2; for (let x = run.x0; x <= run.x1; x++) used.add(`${x},${run.y}`);
     for (const B of run.bays) { const mx = ((B.a + B.b) / 2 + 0.5) * TILE, wide = (B.b - B.a) * TILE, id = Math.round(Math.abs(mx / TILE - mid) * 2), v = (k, L) => L[Math.floor(wallHash(run, 20 + id * 5 + k) * L.length)];
-      if (B.type === 'bare' || B.type === 'cell' || B.type === 'robe' || B.type === 'skulls') continue; // round 224
+      if (B.type === 'bare' || B.type === 'frames' || B.type === 'cell' || B.type === 'robe' || B.type === 'skulls') continue; // round 224
       if (B.type === 'graves') { const n = wide >= 100 ? 2 : 1; for (let k = 0; k < n; k++) put(A.loculus[Math.floor(wallHash(run, 40 + id * 3 + k) * 4)], mx + (n > 1 ? (k ? 25 : -25) : 0), top + 45); continue; }
       if (B.type === 'niche') { niche(v(0, LIST), mx, top); if (wide >= 88) for (const s of [-1, 1]) niche(v(1, LIST), mx + s * 28, top); continue; }
       if (B.type === 'plain') { const q = wallHash(run, 11 + id); if (wide >= 76 && q < 0.5) { put(A.loculus[[0, 1, 2, 3][Math.floor(wallHash(run, 40 + id) * 4)]], mx, top + 45); if (wide >= 100) for (const s of [-1, 1]) niche(v(1, LIST), mx + s * 38, top); } else { niche(v(0, LIST), mx, top); if (wide >= 88) for (const s of [-1, 1]) shelf(v(2, KEEP), mx + s * 26, top); } continue; }
@@ -6435,6 +6446,8 @@ function makeTown() {
   mc.save(); mc.scale(MK, MK); for (const p of props.filter((q) => q.bldg || q.kind === 'ringtree').sort((a1, b1) => a1.y - b1.y)) spr(p.sheet, p.anim, p.frame || 0, p.x, p.y, { c: mc }); mc.restore();
   let road0 = null; room = { live: liveDone(), hang: aboveOpen(), kind: 'town', road: (x, y) => (road0 ||= trodField(w, h, false))(x, y), mapCanvas, mapK: MK, name: 'VAEL', w, h, solid, isSolid, props, lights, decals: [], npcs, interact, pw: PW, ph: PH, cx: 146, cy: 13, top: TOP, season: SN && SN.id, water: ground.water, waves: ground.waves, ambient: SN ? SN.ambient : 'rgba(16,8,30,0.55)', smoke, crows, fg, sky: makeSky(PW), smokeParts: [], ash: [], lightning: { t: 6 + rng() * 8, flash: 0 }, wins, bakedWins: wins.filter((q) => !props.some((p) => p.wins && p.wins.includes(q))), lamps: lampL, lampRound, cats };
   lampsStart(); townTapers(hsh);
+  for (const q of props) if (q.wins) for (const w of q.wins) w.foot = q.y; // round 279: where its light falls
+  for (const [i, n] of npcs.filter((m) => m.path && m.talk !== 'crier').entries()) if (i % 2 === 0) lights.push(n.lan = { x: n.x, y: n.y - 18, r: 54, c: 'gold', a: 0.75, flick: 3 + i });
 }
 // Round 225: the small lights of Vael. In the Candle Weeks a candle stands in the dark windows, on the doorsteps, along the canal's rail, and paper
 // boats with a light in them drift down the canal; after the ending there is one at most doors, all year. In the Flood whatever burns near the water
@@ -6458,6 +6471,26 @@ function drawTapers(cx, cy, glowing) {
   for (const b of R.boats) { const p = boat(b); if (!p || !see(p[0], p[1])) continue; const [x, y] = p; ctx.fillStyle = PAL.outline; ctx.fillRect(x - 5, y - 2, 11, 3); ctx.fillStyle = PAL.bone1; ctx.fillRect(x - 5, y - 3, 2, 2); ctx.fillRect(x + 4, y - 3, 2, 2); ctx.fillRect(x - 4, y - 1, 9, 1); ctx.fillStyle = PAL.bone2; ctx.fillRect(x - 3, y, 7, 1); ctx.fillStyle = PAL.ember1; ctx.fillRect(x, y - 5, 2, 3); ctx.fillStyle = PAL.flame0; ctx.fillRect(x, y - 5 - (fl(b.h) > 0.1 ? 1 : 0), 1, 2); ctx.globalAlpha = 0.3; ctx.fillStyle = 'rgb(255,176,84)'; ctx.fillRect(x - 2 + Math.round(Math.sin(T * 2 + b.h * 7)), y + 3, 5, 1); ctx.fillRect(x - 1, y + 5, 3, 1); ctx.globalAlpha = 1; }
 }
 const drawSill = (q) => { const T = game.real; ctx.fillStyle = PAL.bone1; ctx.fillRect(q.x, q.y - 2, 2, 3); ctx.fillStyle = PAL.ember1; ctx.fillRect(q.x, q.y - 5, 2, 3); ctx.fillStyle = PAL.flame0; ctx.fillRect(q.x + (Math.sin(T * 8 + q.h * 30) > 0 ? 1 : 0), q.y - 4, 1, 2); }; // a candle on a dark window's sill, drawn with its house
+
+// Round 279: what the lights of Vael do outside. A lit window lays its light on the street before it, with the bars in it and the shadow of whoever goes
+// past behind the glass; in the lamplight one sees what is in the air (moths, or the season's own snow, rain or ash); every second walker carries a
+// lantern; and in the snow people's breath shows.
+function drawNightLight(cx, cy) { // in the glow pass
+  const R = room, G = GLOW_TO, T = game.real; if (!R || !R.wins || !G) return;
+  G.globalAlpha = 1; for (const w of R.wins) { if (w.foot == null || w.k < 0.05) continue; const up = w.foot - w.y - w.h; if (up > 104 || w.x > cx + W + 30 || w.x + w.w < cx - 30 || w.foot > cy + H || w.foot + 70 < cy) continue;
+    const y0 = w.foot + 2 + up * 0.26, len = 20 + up * 0.3, n = 7, a = 0.56 * w.k * (1 - up / 140) * (0.94 + 0.06 * Math.sin(T * 5 + w.L.flick)), c = w.x + w.w / 2, s = w.s && w.h < 60 && w.k > 0.5 ? w.s.x / w.w : null;
+    for (let i = 0; i < n; i++) { const u = i / (n - 1), hw = w.w * (0.5 + 0.34 * u) + up * 0.05, y = Math.round(y0 + len * i / n), h = Math.ceil(len / n), bar = 1 + u; G.fillStyle = `rgba(255,${Math.round(158 - u * 26)},72,${(a * (1 - u * 0.8)).toFixed(3)})`; if (i === 3) continue; // the bar across
+      const cut = s != null && s > -0.3 && s < 1.3 ? [c - hw + s * hw * 2 - 4 - u * 2, c - hw + s * hw * 2 + 4 + u * 2] : null; for (let [x0, x1] of [[c - hw, c - bar], [c + bar, c + hw]]) { if (cut && cut[0] < x1 && cut[1] > x0) { if (cut[0] > x0) G.fillRect(Math.round(x0), y, Math.round(cut[0] - x0), h); x0 = cut[1]; } if (x1 > x0) G.fillRect(Math.round(x0), y, Math.round(x1 - x0), h); } } }
+  if (LOWFX || LITE) return; const se = R.season, dot = (x, y, w, h, c, a) => { if (a <= 0.02) return; G.globalAlpha = Math.min(1, a); G.fillStyle = c; G.fillRect(Math.round(x), Math.round(y), w, h); };
+  for (const [k, L] of R.lamps.entries()) { if (L.k < 0.3 || !onScreen(L.x, L.y - 40, cx, cy, 50)) continue; const x = L.L.x, y = L.L.y;
+    if (se === 'snow' || se === 'ash') for (let i = 0; i < 9; i++) { const h = whash(k, i, 279), v = se === 'snow' ? 17 : 9, u = (T * v / 62 + h) % 1, px = x - 24 + whash(k, i, 280) * 48 + Math.sin(T * (0.8 + h) + i) * (se === 'ash' ? 7 : 4); dot(px, y - 20 + u * 62, h > 0.7 ? 2 : 1, h > 0.7 ? 2 : 1, se === 'snow' ? 'rgb(236,240,255)' : 'rgb(255,178,110)', L.k * 0.8 * Math.sin(u * Math.PI) * (1 - Math.abs(px - x) / 34)); }
+    else if (se === 'flood') for (let i = 0; i < 9; i++) { const h = whash(k, i, 281), u = (T * 3.1 + h) % 1, px = x - 22 + whash(k, i + Math.floor(T * 3.1 + h) * 9, 282) * 44; dot(px - u * 5, y - 24 + u * 66, 1, 5, 'rgb(190,214,255)', L.k * 0.55 * (1 - Math.abs(px - x) / 30)); }
+    else for (let i = 0; i < 3; i++) { const h = whash(k, i, 283), q = T * (2.2 + h * 1.6) + h * 30, r = 7 + 6 * Math.sin(q * 0.37 + i), fl = Math.sin(T * 40 + i * 2) > 0; dot(x + Math.cos(q) * r - (fl ? 1 : 0), y - 4 + Math.sin(q * 1.3) * r * 0.6, fl ? 3 : 1, 1, 'rgb(255,226,170)', L.k * 0.75); } }
+  G.globalAlpha = 1;
+}
+const LAN_X = 11, lanAt = (n) => [Math.round(n.x + n.face * LAN_X), Math.round(n.y - 20 + (n.moving ? Math.sin(game.real * 11 + n.ph) * 1.2 : Math.sin(game.real * 1.6 + n.ph) * 0.6))];
+function drawLantern(n) { const [x, y] = lanAt(n); ctx.fillStyle = PAL.outline; ctx.fillRect(x - 3, y, 7, 9); ctx.fillRect(x - 1, y - 3, 3, 3); ctx.fillStyle = PAL.iron3; ctx.fillRect(x, y - 2, 1, 2); ctx.fillRect(x - 2, y + 1, 5, 1); ctx.fillRect(x - 2, y + 7, 5, 1); ctx.fillStyle = PAL.ember1; ctx.fillRect(x - 2, y + 2, 5, 5); ctx.fillStyle = PAL.gold0; ctx.fillRect(x - 1, y + 3, 3, 3); ctx.fillStyle = PAL.white; ctx.fillRect(x, y + (Math.sin(game.real * 9 + n.ph) > 0 ? 3 : 4), 1, 2); }
+function drawBreath(x, y, f, ph) { const u = ((game.real + ph * 7) % 3.3) / 1.1; if (u >= 1) return; ctx.globalAlpha = 0.34 * (1 - u); ctx.fillStyle = PAL.cloth1; for (const [a, b, s] of [[0, 0, 2], [3, -1, 3], [6, 1, 2], [7, -2, 1]]) ctx.fillRect(Math.round(x + f * (5 + a * (0.5 + u) + u * 5)) - (f < 0 ? s : 0), Math.round(y + b * (1 + u) - u * 3), s, s - (s > 2 ? 1 : 0)); ctx.globalAlpha = 1; }
 
 // Round 204: Vael at night. Windows go dark and light up again by themselves, somebody passes behind the glass, and the
 // lamplighter walks LAMP_ROUND lighting the lamps, which burn down again some minutes later.
@@ -6485,6 +6518,7 @@ function townNight(dt) {
     L.k += ((L.on ? 1 : 0) - L.k) * Math.min(1, dt * (L.on ? 2.2 : 3)); const gutter = L.on && L.t < 12 && R.lighter ? 0.55 + 0.45 * Math.sin(game.real * 23 + L.x) * Math.sin(game.real * 7) : 1;
     L.L.a = 0.95 * L.k * gutter; L.L.r = L.k > 0.05 ? 120 * (0.6 + 0.4 * L.k * gutter) : 0; const lit = L.k > 0.3; L.p.sheet = lit ? 'town' : 'city'; L.p.anim = lit ? 'lamp' : 'lampoff';
   }
+  for (const m of R.npcs) if (m.lan) { const [x, y] = lanAt(m); m.lan.x = x; m.lan.y = y + 4; m.lan.gy = m.y; }
   const n = R.lighter; if (n) {
     n.moving = false; n.glow.x = n.x + n.face * 10; n.glow.y = n.y - 44;
     if (n.lightT > 0) { n.lightT -= dt; if (n.lightT <= 0.5 && n.lampId != null) { const L = R.lamps[n.lampId]; n.lampId = null; if (!L.on) { L.on = true; if (Math.hypot(L.x - player.x, L.y - player.y) < 260) { vemit(L.x, L.y - 50, { n: LOWFX ? 4 : 10, ramp: 'fire', sp: 18, up: 24, life: 0.7, size: 2, glow: 4 }); sfxAt('fire_up', L.x, L.y, { vol: 0.35, rate: 1.3, gap: 0.1 }); } } L.t = 170 + rng() * 90; } }
@@ -12283,6 +12317,7 @@ function drawNpc(n) {
   const walkAnim = SPR[n.sheet].anims[n.npc] && n.npc.endsWith('_walk'), F = folkId(n) ? folkFrame(n) : null;
   const hubSay = n.hub && game.state === 'dialog' && game.dialog && (game.dialog.who ? game.dialog.who[game.dialog.i] : game.dialog.id) === n.talk, sh = F ? folkOf(folkId(n)) : n.sheet, an = F ? F[0] : hubSay ? `${n.talk}_say` : n.npc, i = n.hub ? Math.floor(game.real * (hubSay ? 7 : 5) + n.ph) : F ? F[1] : walkAnim ? (n.moving ? Math.floor(game.real * 11 + n.ph) : 2) : Math.floor(game.real * (n.npc.startsWith('kid') ? 12 : 2) + n.ph);
   n.cast = n.fade != null && n.fade < 0.6 ? null : [sh, an, i, n.face < 0, 1]; spr(sh, an, i, n.x, n.y, { flip: n.face < 0, alpha: n.fade ?? 1 });
+  if (n.lan) drawLantern(n); if (game.scene === 'town' && room.season === 'snow' && !LOWFX && !n.temp && !/^(kid|cat|dog)/.test(n.npc) && Math.abs(n.x - player.x) < W * 0.6) drawBreath(n.x, n.y - 41, n.face, n.ph || 0);
   if (n.say && !n.cry && !(game.banner && !game.banner.foe) && game.state !== 'dialog' && Math.abs(n.x - (drawNpc.cx ?? 0) - W / 2) < W / 2 + 10 && n.y - (n.tall ? n.tall + 10 : 60) > (drawNpc.cy ?? -1e9) && n.y - 40 < (drawNpc.cy ?? 0) + H) { const a = Math.min(1, n.say.t * 2); ctx.globalAlpha = a; const hw = textW(n.say.text) / 2 + 6, c0 = drawNpc.cx, sx = Math.max(c0 + hw, Math.min(c0 + W - hw, n.x)); let sy = n.y - (n.tall ? n.tall + 6 : 56); if (inHub()) { sy = clearOfHud(sx - c0, sy - drawNpc.cy, hw * 2) + drawNpc.cy; const T = game.trackR, u = sy - drawNpc.cy; if (T && sx - c0 - hw < T.x + T.w + 2 && sx - c0 + hw > T.x && u > T.y - 12 && u < T.y + T.h + 2) sy = T.y + T.h + 4 + drawNpc.cy; } /* round 278: below the quests' lines */ text(n.say.text, sx, sy, PAL.cloth1, { align: 'center' }); ctx.globalAlpha = 1; } // round 207: kept on the screen for somebody at its edge
 }
 // The Crier's call has a fixed place (round 207): a small plate under the minimap with his head in a niche, his name and
@@ -17461,12 +17496,22 @@ function goreKind(e) {
   for (const [k, v] of Object.entries(w)) { r -= v; if (r <= 0) return k; }
   return Object.keys(w)[0];
 }
+// Round 279: the common ones of the House Above end in their own way (tools/models/abovedie.mjs), not in one of the eleven: nothing in
+// them bleeds. Frame i of `_die` -> what is heard and what flies. What is left lies for OWN_LIE seconds.
+const OWN_T = 0.62, OWN_LIE = 7;
+const OWN_END = {
+  vacancy: (e, i) => { if (i === 0) sfxAt('rustle', e.x, e.y, { rate: 0.8, vol: 1.3, gap: 0.05 }); if (i === 2) { sfxAt('breath', e.x, e.y, { rate: 0.9, vol: 0.7, gap: 0.08 }); vemit(e.x, e.y - 6, { n: 10, ramp: 'violet', sp: 24, up: 46, life: 0.9, grav: -20, spread: 10, glow: 3 }); } if (i === 5) sfxAt('rustle', e.x, e.y, { rate: 1.3, vol: 0.7, gap: 0.05 }); },
+  borrowed: (e, i) => { if (i === 0) sfxAt('cordsnap', e.x, e.y, { rate: 1.4, vol: 0.9, gap: 0.05 }); if (i === 3) { sfxAt('down_cloth', e.x, e.y, { rate: 1.3, vol: 0.9, gap: 0.05 }); vemit(e.x, e.y, { n: 6, ramp: 'dust', sp: 40, up: 10, life: 0.5, grav: 20, spread: 14, glow: 0 }); } },
+  remainder: (e, i) => { if (i === 0) vemit(e.x, e.y - 40, { n: 14, ramp: 'violet', sp: 46, up: 30, life: 0.9, grav: -24, spread: 8, glow: 3 }); if (i === 2 || i === 3) sfxAt('down_wood', e.x, e.y, { rate: 1.7 + i * 0.12, vol: 0.55, gap: 0.04 }); if (i === 4) sfxAt('down_wood', e.x, e.y, { rate: 1.5, vol: 0.8, gap: 0.04 }); },
+  guest: (e, i) => { if (i === 0) sfxAt('rustle', e.x, e.y, { rate: 0.7, vol: 1.4, gap: 0.05 }); if (i === 3) { sfxAt('down_cloth', e.x, e.y, { rate: 0.8, vol: 1.2, gap: 0.05 }); for (const s of [-1, 1]) vemit(e.x + s * 22, e.y, { n: 8, ramp: 'dust', ang: s > 0 ? 0 : Math.PI, arc: 0.6, sp: 60, up: 10, life: 0.7, grav: 14, drag: 3, spread: 8, glow: 0 }); } },
+};
 function goreStart(e, dirx, diry, force) {
   if (!SPR.gore || !e.def.walk || gores.length >= GORE_CAP * 2) return false; // a whole room killed at once: the old cheap burst
   const yd = game.yard && game.yard.death != null ? GORE_KINDS[game.yard.death] : null; // round 182: the yard can pick one
   let kind = force || GORE_FORCE || yd || goreKind(e); if (goreOpt() === 'off' && !GORE_FORCE) kind = VOICE[e.type] === 'spirit' ? 'ecto' : kind === 'ash' ? 'ash' : 'bones'; goreLast = [kind, ...goreLast].slice(0, 2);
   const fam = VOICE[e.type] || 'flesh', mat = kind === 'bile' ? 'bile' : kind === 'ash' ? 'ash' : kind === 'bones' ? 'dust' : GORE_MAT[fam] || 'blood';
   let L = Math.hypot(dirx, diry); if (L < 0.1) { dirx = e.x - player.x; diry = e.y - player.y; L = Math.hypot(dirx, diry) || 1; } dirx /= L; diry /= L;
+  if (!force && !yd && !e.elite && OWN_END[e.type] && !GORE_FORCE) { falls.push({ e, dirx, diry, t: 0, y: e.y, own: true, fi: -1 }); return true; }
   // A soul rises from every death (round 63), in the family's colour; elites shake the floor.
   if (!LOWFX) vemit(e.x, e.y - e.hy, { n: e.elite ? 10 : 4, ramp: fam === 'spirit' ? 'violet' : 'holy', sp: 12, up: 70, life: 0.9, grav: -30, size: 2, glow: 4 });
   if (e.elite) { const R = monRamp(e); addPfx({ kind: 'quake', x: e.x, y: e.y, r: e.tier === 'elite' ? 90 : 60, max: 0.5, ramp: R, ground: true }); pfxCrack(e.x, e.y, 5, R); }
@@ -23588,7 +23633,7 @@ const NOCAST = new Set(['hdrop', 'hkeep', 'cdoor', 'clamp', 'cframe', 'mobile', 
 const FOOT_D = { shed: 14, stock: 6, wrong: 5, guide: 7, ribs: 9, toll: 8, tidebell: 9, bookcase: 9, furnace: 16, desk: 10, bell: 9, beams: 16, kneel: 8, pillar: 7, column: 9, statue_saint: 9, statue_angel: 9, statue_knight: 9, statue: 9, skullpillar: 8, altar: 11, ashaltar: 11, sarcophagus: 13, tomb: 6, shrine: 9, organ: 13, boneshelf: 9, cairn: 12, skullheap: 8, crate: 9, chest: 10, coffin: 5, maiden: 7, cage: 7, pew: 11, bonepew: 11, drywell: 4, well: 4, urn: 4, barrel: 5, torch: 0, candelabra: 0, lamp: 2, fence: 1, post: 2, scarecrow: 0, thorn: 4, oak: 5, tree: 4, chartree: 4, willow: 5, gibbet: 2, tent: 14, sheep: 3, drywall: 6, menhir: 6, boulder: 5 };
 // Boxes with a top that shows: how high they stand. Their shadow is their footprint swept to the lower right. Lying things
 // (`LIES`) sweep their whole picture instead.
-const BOXED = { linen: 44, trunks: 40, bath: 30, lclock0: 96, lclock1: 96, lclock2: 96, hpipes: 60, shed: 70, rm_table: 24, rm_bench: 10, rm_hearth: 70, rm_bed: 18, rm_cupboard: 70, rm_books: 72, rm_desk: 26, rm_irons: 34, rm_barrels: 26, rm_stack: 28, rm_sacks: 10, rm_wood: 14, tor: 96, hcairn: 60, spoil: 18, dam: 44, nave: 92, rick: 64, bodycart: 26, ribs: 22, cover: 40, granary: 44, coffer: 12, strong: 16, sunk: 12, hymnal: 14, sledge: 14, ashcart: 28, snow_work: 34, flood_work: 40, ash_work: 22, kiln: 30, bookcase: 72, clerk: 28, lid: 14, desk: 26, sarcophagus: 20, altar: 24, ashaltar: 26, crate: 17, chest: 17, pew: 24, bonepew: 24, boneshelf: 46, organ: 58, stall: 50, stall_ench: 50, stall_pool: 50, stall_board: 50, plush: 50, stall_awning: 36, house: 78, tall: 96, tavern: 92, forge: 88, mausoleum: 96, chapel: 80, hut: 52, farm: 60, mill: 80, ruin: 60, abbey: 90, stilthouse: 60, sunkhouse: 46, belltower: 90, loft: 104, crane: 70, customs: 92, deadhouse: 74, ropewalk: 54, hull: 110, cradle: 26, barrels: 18, coil: 12, capstan: 24, dory: 16, figure: 30, gatetower: 84, sluice: 60, furnace: 56, cryptdoor: 56, crate_stack: 28, hedge: 34, wagon: 34, cart: 26, trough: 12, planter: 12, flowers: 12, bench: 11, drywall: 22, barrow: 50, woodpile: 14, hay: 14, sacks: 10, tomb: 14,
+const BOXED = { htable: 30, dresser: 84, hbed: 84, hpress: 96, linen: 44, trunks: 40, bath: 30, lclock0: 96, lclock1: 96, lclock2: 96, hpipes: 60, shed: 70, rm_table: 24, rm_bench: 10, rm_hearth: 70, rm_bed: 18, rm_cupboard: 70, rm_books: 72, rm_desk: 26, rm_irons: 34, rm_barrels: 26, rm_stack: 28, rm_sacks: 10, rm_wood: 14, tor: 96, hcairn: 60, spoil: 18, dam: 44, nave: 92, rick: 64, bodycart: 26, ribs: 22, cover: 40, granary: 44, coffer: 12, strong: 16, sunk: 12, hymnal: 14, sledge: 14, ashcart: 28, snow_work: 34, flood_work: 40, ash_work: 22, kiln: 30, bookcase: 72, clerk: 28, lid: 14, desk: 26, sarcophagus: 20, altar: 24, ashaltar: 26, crate: 17, chest: 17, pew: 24, bonepew: 24, boneshelf: 46, organ: 58, stall: 50, stall_ench: 50, stall_pool: 50, stall_board: 50, plush: 50, stall_awning: 36, house: 78, tall: 96, tavern: 92, forge: 88, mausoleum: 96, chapel: 80, hut: 52, farm: 60, mill: 80, ruin: 60, abbey: 90, stilthouse: 60, sunkhouse: 46, belltower: 90, loft: 104, crane: 70, customs: 92, deadhouse: 74, ropewalk: 54, hull: 110, cradle: 26, barrels: 18, coil: 12, capstan: 24, dory: 16, figure: 30, gatetower: 84, sluice: 60, furnace: 56, cryptdoor: 56, crate_stack: 28, hedge: 34, wagon: 34, cart: 26, trough: 12, planter: 12, flowers: 12, bench: 11, drywall: 22, barrow: 50, woodpile: 14, hay: 14, sacks: 10, tomb: 14,
   high: 92, row: 80, shop: 60, burnt: 56, fallen: 34, clock: 110, church: 96, barracks: 70, granary: 92, shed: 44, deadstall: 36, coffins: 24, plinth: 34 };
 const LIES = { slates: 8, bookfall: 16, ash: 7, coffin: 9, fallencol: 14, boat: 16, anvil: 9, bucket: 6, sixth: 20, bonepile: 5, grave_moor: 18, grave_fen: 18, grave_ash: 18, grave_salt: 18, grave_isle: 18, grave_port: 18 };
 const BOX_IN = { tor: 18, hcairn: 12, spoil: 8, rick: 16, bodycart: 6, ribs: 10, house: 6, tall: 6, tavern: 10, forge: 8, hut: 10, stall: 4, stilthouse: 8, sunkhouse: 6, chapel: 8, mill: 34, gatetower: 3, wagon: 24, cart: 6, barrow: 26, abbey: 4 };
@@ -23644,7 +23689,7 @@ function drawCasts(cx, cy) {
   if (room.house) for (const s of room.house.s || []) if (onScreen(s.x, s.y, cx, cy, 60)) blob(s.x, s.y, s.down ? 20 : 13);
   const shade = !rareGot('worn') && !(SAVE.above && SAVE.above.shade); if (shade) blob(player.x, player.y, 8); /* round 276: or it has been sold */ if (PETF.on && petShown() && player.hp > 0) blob(PETF.x, PETF.y, 5);
   for (const g of gibs) if (onScreen(g.x, g.y, cx, cy, 8)) blob(g.x, g.y, 3);
-  for (const f of falls) if (!(f.wd && f.soul) && !(f.cr && f.t > f.cr.tl)) blob(f.e.x, f.e.y, f.e.r * 1.2);
+  for (const f of falls) if (!(f.own && f.t > 0.3) && !(f.wd && f.soul) && !(f.cr && f.t > f.cr.tl)) blob(f.e.x, f.e.y, f.e.r * 1.2);
   for (const n of room.npcs) if (n.cast && onScreen(n.x, n.y, cx, cy, 40)) fig(n.cast, n.x, n.y, 0, n);
   CAST.n = ((CAST.n || 0) + 1) % 3; const busy = seen.length > 24; for (let i = 0; i < seen.length; i++) { const e = seen[i]; fig(e.cast, e.x, e.y, e.def.fly, e, busy && (i + CAST.n) % 3); }
   if (room.house) for (const s of room.house.s || []) if (onScreen(s.x, s.y, cx, cy, 60)) { if (!s.down) fig(['house', 'stood', s.i, s.f < 0], s.x, s.y, 0, s); }
@@ -23844,7 +23889,7 @@ function render() {
     troveGlow(cx, cy);
   }
   drawAbilitiesGlow();
-  drawFloatBowGlow(); drawSwingGlow(); drawVDaggerGlow(); drawPfxGlow(); if (PETF.on && petShown() && player.hp > 0 && petLv(petShown()) >= PET_MAX && got('pets3')) glowRGB(PETF.x, PETF.y - 14, 26, PET_RAR[PET_BY[petShown()].r].rgb, 0.2); if (game.scene === 'town') drawTapers(cx, cy, true); drawRelicGlow(); gemRing(false, true); candleRing(false, true);
+  drawFloatBowGlow(); drawSwingGlow(); drawVDaggerGlow(); drawPfxGlow(); if (PETF.on && petShown() && player.hp > 0 && petLv(petShown()) >= PET_MAX && got('pets3')) glowRGB(PETF.x, PETF.y - 14, 26, PET_RAR[PET_BY[petShown()].r].rgb, 0.2); if (game.scene === 'town') { drawTapers(cx, cy, true); safe('nightLight', () => drawNightLight(cx, cy)); } drawRelicGlow(); gemRing(false, true); candleRing(false, true);
   if (game.scene === 'wound') { safe('wardGlow', wardGlow); if (game.run && game.run.above) safe('hourGlow', () => drawHour('glow')); drawSkillsGlow(); drawGlassGlow(); if (isSmith()) safe('smithGlow', drawSmithGlow); if (isSling()) safe('slingGlow', drawSlingGlow); }
   glowVparts();
   const BF = boltFx(), shardGl = pskin() ? FXR[shardRamp()][2] : null;
@@ -24335,8 +24380,8 @@ const END = {
   abbot: { k: 'burn', s: 'down_cloth', keep: [[0, 0, 24, 15], [22, 6, 78, 15, 0.1]], c: 'clatter', cr: 0.8 },
   beekeeper: { k: 'swarm', s: 'down_flesh', sw: ['rgb(28,20,24)', 'rgb(232,168,40)', 'rgb(28,20,24)', 'rgb(150,96,30)'], keep: [[0, 17, 18, 53], [35, 4, 52, 25]], c: 'down_cloth', at: [[0.1, endS('bees', { vol: 1.4 })], [0.7, endS('bees', { vol: 1, rate: 1.1 })]] },
   tiedOne: { k: 'burn', s: 'down_wood', at: [[0, endFly('wpetal', 10, { up: 120, g: 50 })], [0.05, endS('cordsnap')], [0.28, endS('cordsnap', { rate: 1.2, vol: 0.8 })], [0.5, endS('cordsnap', { rate: 0.85, vol: 0.7 })]] },
-  leftlit: { k: 'shatter', s: 'down_iron', keep: [[40, 41, 56, 59], [23, 46, 39, 63], [57, 50, 80, 69], [16, 71, 40, 88], [40, 62, 61, 82]], out: 0.34, c: 'glass', at: [[0, endS('break_glass', { vol: 0.8, rate: 0.9 })], [0, endFly('wshard', 9, { up: 170, h: 300 })]] },
-  weight: { k: 'shatter', s: 'down_stone', sr: 0.7, keep: [[7, 18, 24, 35]], c: 'crownspin', cr: 0.6, blow: endS('cordsnap', { rate: 0.6, vol: 1.3 }), at: [[0, endS('mslam', { rate: 0.7, vol: 0.7 })]] },
+  leftlit: { k: 'shatter', s: 'down_iron', keep: [[85, 2, 98, 25], [56, 46, 73, 66], [67, 28, 90, 58], [60, 0, 74, 26], [49, 21, 66, 43], [85, 42, 102, 66]], out: 0.34, c: 'glass', at: [[0, endS('break_glass', { vol: 0.8, rate: 0.9 })], [0, endFly('wshard', 9, { up: 170, h: 300 })]] },
+  weight: { k: 'shatter', s: 'down_stone', sr: 0.7, keep: [[2, 16, 20, 34]], c: 'crownspin', cr: 0.6, blow: endS('cordsnap', { rate: 0.6, vol: 1.3 }), at: [[0, endS('mslam', { rate: 0.7, vol: 0.7 })]] },
   colossus: { k: 'melt', s: 'down_flesh', keep: [[0, 30, 18, 37], [6, 43, 22, 53], [14, 55, 30, 68]], c: 'clatter', cr: 0.7, at: [[0, endS('mslam', { rate: 0.65, vol: 0.8 })]] },
   seraph: { k: 'fade', s: 'down_cloth', keep: [[11, 41, 21, 69], [30, -9, 66, 11, 1.25]], c: 'crownspin', cr: 0.8, at: [[0, endFly('wfeather', 14, { up: 130, g: 34 })], [0.1, endS('rustle', { rate: 0.6, vol: 1.2 })], [0.5, endFly('wfeather', 6, { up: 90, g: 30 })]] },
   golem: { k: 'shatter', s: 'down_stone', keep: [[60, 0, 84, 15], [56, 54, 79, 75]], c: 'break_stone', cr: 0.7, at: [[0, endS('clatter', { rate: 0.8 })]] },
@@ -24536,6 +24581,7 @@ function updateFalls(dt) {
     if (f.dr) { dragStep(f, dt); continue; } // round 197
     if (f.cr) { updateCrumble(f, dt); continue; }
     if (f.we) { let i = 4; while (f.t < WEND.at[i]) i--; if (i !== f.fi) { f.fi = i; if (i === 3) { const e = f.e; sfxAt(WEND.down[e.type] || 'down_flesh', e.x, e.y, { vol: 1.25, rate: 0.85, gap: 0 }); game.shake = Math.max(game.shake, 6); buzz(18); if (!LOWFX) for (const s of [-1, 1]) vemit(e.x + s * 14, e.y + 2, { n: 9, ramp: 'dust', ang: s > 0 ? 0 : Math.PI, arc: 0.5, sp: 70, up: 10, life: 0.7, grav: 12, drag: 3, spread: 10, glow: 0 }); } WEND_FX[f.e.type](f.e, i, goreOpt() === 'off' ? null : 'blood'); } if (f.t > WEND.stay) f.done = true; continue; } // round 198
+    if (f.own) { const i = Math.min(5, Math.floor(f.t / OWN_T * 6)); while (f.fi < i) OWN_END[f.e.type](f.e, ++f.fi); if (f.t > OWN_T + OWN_LIE) f.done = true; continue; } // round 279
     if (f.wd) {
       const n = SPR[f.e.def.sheet].anims[f.e.def.die].length, i = Math.min(n - 1, Math.floor(f.t / WDIE.step));
       if (i !== f.fi) { f.fi = i; const fx = WDIE_FX[f.e.type]; if (fx) fx(f, i, f.e); if (i === n - 1) wardenSettle(f.e); }
@@ -24553,6 +24599,7 @@ function drawFall(f) {
   if (f.we) { const e = f.e, a = Math.min(1, (WEND.stay - f.t) / 3), k = e.scaleK || 1; ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(k, k); spr(e.def.sheet, `${e.type}_end`, Math.max(0, f.fi), 0, 0, { flip: e.face < 0, alpha: Math.max(0, a) }); if (f.t < 0.05) spr(e.def.sheet, `${e.type}_end`, 0, 0, 0, { flip: e.face < 0, white: true, alpha: 0.5 }); ctx.restore(); return; }
   const e = f.e, d = e.def, k = e.scaleK;
   const nd = SPR[d.sheet].anims[d.die].length; let i = nd > 4 ? Math.min(nd - 1, Math.floor(f.t / dieStep(e) * 3)) : Math.min(2, Math.floor(f.t / dieStep(e))), alpha = e.illusion ? 0.6 : 1;
+  if (f.own) { i = Math.max(0, f.fi); const q = OWN_T + OWN_LIE - f.t; if (q < 1.5) alpha = Math.max(0, q / 1.5); }
   if (f.wd) { const n = SPR[d.sheet].anims[d.die].length, end = n * WDIE.step + WDIE.hold; i = Math.min(n - 1, Math.floor(f.t / WDIE.step)); if (f.t > end) alpha = Math.max(0.35, 1 - (f.t - end) / 60 * 0.65); } // round 163: remains dim to a third over a minute
   // The first instant of a death washes white over the sprite (round 64: not a solid white shape).
   const draw = (o) => { if (k !== 1) { ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(k, k); spr(d.sheet, d.die, i, 0, 0, o); ctx.restore(); } else spr(d.sheet, d.die, i, e.x, e.y, o); };

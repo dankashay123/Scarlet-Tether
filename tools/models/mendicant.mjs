@@ -3,6 +3,7 @@
 // blade in each hand. swing cuts with the front blade, then the back one.
 import { saintModel, SKINS } from './hero.mjs';
 import { flinch, dashing, falling } from './base.mjs';
+import { acting } from './mood.mjs'; // round 279
 
 const H = 'mendicant';
 const A = (f) => f;
@@ -96,4 +97,4 @@ const anims = (skin) => { const M = (o) => saintModel({ hero: H, skin, ...STANCE
   ], { legs: [-2, 2], bend: [0.6, 0.6], cape: -0.4 }, STANCE),
 }; };
 // One sheet per vestment set (round 50), like the Saint's: mendicant_nails and so on.
-export default { mendicant: anims(null), ...Object.fromEntries(Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'mendicant').map((k) => [`mendicant_${k}`, anims(k)])) };
+export default { mendicant: anims(null), ...Object.fromEntries(Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'mendicant').map((k) => [`mendicant_${k}`, acting('mendicant', anims(k))])) };

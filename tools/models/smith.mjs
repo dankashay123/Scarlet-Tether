@@ -4,6 +4,7 @@
 import { SKINS } from './hero.mjs';
 import { smithModel, SWORD } from './smithbody.mjs';
 import { flinch, dashing, falling } from './base.mjs';
+import { acting } from './mood.mjs'; // round 279
 
 // At rest and running the near hand alone trails the sword behind (carry); for a blow both hands take it (T).
 const STANCE = { carry: true, fh: [4.6, 10.6, 3], bh: [-3.6, 12, 1], swing: -3.56 };
@@ -99,4 +100,4 @@ export const smithAnims = (skin, more = {}) => { const M = (o) => smithModel({ s
 // The sword alone, at its second and third size.
 const grown = (skin) => { const out = {}; for (const w of [1, 2]) for (const [a, fn] of Object.entries(smithAnims(skin, { weapon: w, layer: true }))) if (w > 1 || a !== 'heavy') out[a + w] = fn; return out; };
 const mine = Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'smith');
-export default { smith: smithAnims(null), smithw: grown(null), ...Object.fromEntries(mine.flatMap((k) => [[`smith_${k}`, smithAnims(k)], ...(SWORD[k] ? [[`smithw_${k}`, grown(k)]] : [])])) };
+export default { smith: smithAnims(null), smithw: grown(null), ...Object.fromEntries(mine.flatMap((k) => [[`smith_${k}`, acting('smith', smithAnims(k))], ...(SWORD[k] ? [[`smithw_${k}`, grown(k)]] : [])])) };

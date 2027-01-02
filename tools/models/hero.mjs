@@ -13,6 +13,7 @@ import { PREMIUM2, PM2, PTRIM2 } from './premium2.mjs';
 import './premium3.mjs'; // round 276: more on each of the seven older ones
 Object.assign(PREMIUM, PREMIUM2); Object.assign(PM, PM2); Object.assign(PTRIM, PTRIM2); // round 272: the four at three times the price
 import { dress } from './setlooks.mjs';
+import { mood } from './mood.mjs';
 
 export const OX = 22, OY = 24; // room round the old 72 x 68 frame for capes, wings and blades
 const UP = 5; // how much longer the legs are than in the first model (round 193)
@@ -71,7 +72,7 @@ export function saintModel(pose = {}) {
   // Round 206: he stands turned three quarters toward us, so this is his near arm: its shoulder lies on the chest under the
   // mantle and the arm passes in front of the coat (it used to start behind his back).
   const bs = [cx - 4.7 + X, 31.6 + B], bh = bhT ? [cx - 6 + X + bhT[0], 31.4 + B + bhT[1]] : [cx - 6.6 + X - sway * 2, 43.4 + B - Math.abs(sway)];
-  const J = { F, cx, B, X, hx, hy, hand: hd, bh, hero, K, q, sway, ph: ph ?? cape * 0.4, t: (ph ?? cape * 0.4) / 4, k: 1, blink, swing, swing2, gown, slim, premium, crown: !!SK?.crown, own: !!SK?.back };
+  const J = { F, cx, B, X, hx, hy, hand: hd, bh, hero, K, q, sway, ph: ph ?? cape * 0.4, t: (ph ?? cape * 0.4) / 4, k: 1, blink, swing, swing2, gown, slim, premium, crown: !!SK?.crown, own: !!SK?.back }; if (premium) Object.assign(J, mood(F, J.t));
   if (HR && HR.back) HR.back(J); if (SK && SK.back) SK.back(J);
   const HM0 = haloAt ? null : [hx - 0.6, hy - 13.6 + halo * 0.7], hasHalo = !SK?.crown && !(HR && HR.noHalo), hM = M((HR && HR.halo) || 'halo');
   // The cape streams out as he moves (cape -9 at a dash, +3 knocked back).

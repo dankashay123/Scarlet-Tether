@@ -1,6 +1,7 @@
 // The Saint's animation set, sculpted (see base.mjs for the model).
 import { saintModel, SKINS } from './hero.mjs';
 import { flinch, dashing, falling } from './base.mjs';
+import { acting } from './mood.mjs'; // round 279
 
 const A = (f) => f;
 const REST = { bh: [0.6, 10.4, 1] }; // the near hand by the belt
@@ -47,4 +48,4 @@ const anims = (skin) => ({
     ], { cape: -0.4 }, REST),
 });
 // One sheet per vestment set skin: saint_nails, saint_font and so on.
-export default { saint: anims(null), ...Object.fromEntries(Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'saint').map((k) => [`saint_${k}`, anims(k)])) };
+export default { saint: anims(null), ...Object.fromEntries(Object.keys(SKINS).filter((k) => !SKINS[k].hero || SKINS[k].hero === 'saint').map((k) => [`saint_${k}`, acting('saint', anims(k))])) };
