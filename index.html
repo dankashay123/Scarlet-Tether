@@ -4746,8 +4746,8 @@ function wardenSlain(e) {
   // The fall: a long slow beat, a white flash, and a fountain of coins that
   // lands before it is drawn to the Saint.
   hitStop(0.16, true); game.slowmo = 1.1; game.flash = 0.2; game.shake = 10; sfx('elite', { rate: 0.7 }); sfx(AUDIO.has(`fall_${e.type}`) ? `fall_${e.type}` : 'death', { gap: 0 }); AUDIO.duck(3, 0.2); buzz([60, 40, 90]);
-  for (const [r, c] of [[110, '255,209,85'], [70, '255,244,176']]) rings.push({ x: e.x, y: e.y - 20, t: 0, max: 0.9, r, color: c });
-  playFx('fx', 'wardenfall', e.x, e.y, 14, { anchor: true }); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 190, max: 0.9, ramp: 'gold', ground: true }); pfxHit(e.x, e.y - 30, true, 'gold'); for (let k = 0; k < 3; k++) pfxCrack(e.x + rand(-20, 20), e.y + rand(-10, 10), 6, 'gold');
+  rings.push({ x: e.x, y: e.y - 20, t: 0, max: 0.9, r: 110, color: HZ[wMat(e)][1] });
+  addPfx({ kind: 'quake', x: e.x, y: e.y, r: 190, max: 0.9, ramp: wRamp(e), ground: true }); for (let k = 0; k < 3; k++) pfxCrack(e.x + rand(-20, 20), e.y + rand(-10, 10), 6, wRamp(e)); // round 280: in its own stuff; the golden shaft had covered every death for its first second
   for (let k = 0; k < (opt('fx') === 'low' ? 14 : 36); k++) drops.push({ kind: 'gold', amount: Math.max(1, Math.round(rand(1, 4) * df.gold)), x: e.x + rand(-6, 6), y: e.y, z: 14, vx: rand(-120, 120), vy: rand(-70, 70), vz: rand(170, 320), t: -1.1 - rng() * 0.6 });
   if (e.hunter) return hunterSlain(e, df); // round 215
   if (e.world) { // round 172: a region's world boss: loot and Emberstones, no Station, no Waystone
@@ -4793,12 +4793,11 @@ function raiseWaystone(x, y) {
   for (let rr = 0; rr < 6 && room.isSolid(wx, wy); rr++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!room.isSolid(wx + dx * rr, wy + dy * rr)) { wx += dx * rr; wy += dy * rr; break; }
   const px = (wx + 0.5) * TILE, py = (wy + 1) * TILE;
   // Round 272 (the owner): it is the portal this character uses, grown out of the floor beside the Warden.
-  const K = portalSkin(), t0 = game.real, sh = () => portalSheet(K), n = (a) => SPR[sh()].anims[a].length, up = () => game.real - t0 >= PORTAL_T; if (K.id && !got(`portal_${K.id}`)) sheet(`portal_${K.id}`);
-  room.props.push({ kind: 'portalfloor', get sheet() { return sh(); }, anim: 'floor', x: px, y: py - 14, dy: 14, get frame() { return Math.floor(game.real * 5) % n('floor'); } });
-  game.waystone = { kind: 'portal', get sheet() { return sh(); }, get anim() { return up() ? 'home' : 'open'; }, x: px, y: py, ph: 0, get frame() { return up() ? Math.floor(game.real * 9) % n('home') : Math.min(n('open') - 1, Math.floor((game.real - t0) / PORTAL_T * n('open'))); } };
-  room.props.push(game.waystone); room.lights.push({ x: px, y: py - 36, r: 104, c: K.c, a: 0.85, flick: 4, gy: py });
-  room.interact.push({ x: px, y: py + 4, r: 30, lift: K.big || (K.id ? 136 : 96), label: 'RETURN', icon: 'descend', use: wayHome });
-  rings.push({ x: px, y: py - 30, t: 0, max: 0.8, r: 70, color: K.rgb }); sfxAt('portal', px, py, { gap: 0, vol: 0.8 }); if (inRun()) portalSound(K, 0.7); vemit(px, py - 30, { n: LOWFX ? 6 : 18, ramp: K.ramp, sp: 34, up: 40, life: 0.9, size: 2, glow: 5 });
+  let at0 = null; const K = portalSkin(), on = () => { if (at0 == null && !wardenFalls()) { at0 = game.real; rise(); } return at0 != null; }, sh = () => portalSheet(K), n = (a) => SPR[sh()].anims[a].length, up = () => on() && game.real - at0 >= PORTAL_T, rise = () => { rings.push({ x: px, y: py - 30, t: 0, max: 0.8, r: 70, color: K.rgb }); sfxAt('portal', px, py, { gap: 0, vol: 0.8 }); if (inRun()) portalSound(K, 0.7); vemit(px, py - 30, { n: LOWFX ? 6 : 18, ramp: K.ramp, sp: 34, up: 40, life: 0.9, size: 2, glow: 5 }); }; if (K.id && !got(`portal_${K.id}`)) sheet(`portal_${K.id}`); // round 280: it opens once the Warden lies still
+  room.props.push({ kind: 'portalfloor', get sheet() { return sh(); }, anim: 'floor', x: px, y: py - 14, dy: 14, get gone() { return !on(); }, get frame() { return Math.floor(game.real * 5) % n('floor'); } });
+  game.waystone = { kind: 'portal', get sheet() { return sh(); }, get anim() { return up() ? 'home' : 'open'; }, x: px, y: py, ph: 0, get gone() { return !on(); }, get frame() { return up() ? Math.floor(game.real * 9) % n('home') : Math.min(n('open') - 1, Math.floor((game.real - (at0 ?? game.real)) / PORTAL_T * n('open'))); } };
+  room.props.push(game.waystone); room.lights.push({ x: px, y: py - 36, r: 104, c: K.c, get a() { return on() ? 0.85 : 0; }, flick: 4, gy: py });
+  room.interact.push({ x: px, y: py + 4, r: 30, get done() { return !on(); }, lift: K.big || (K.id ? 136 : 96), label: 'RETURN', icon: 'descend', use: wayHome });
 }
 
 function updateFloor(dt) {
@@ -16737,7 +16736,7 @@ function drawShots() {
 const wMat = (e) => (HZ_BY[e.type] || 'blood'), wRamp = (e) => HZ_RAMP[wMat(e)] || 'blood', wBusy = (e) => e.state === 'windup' || (e.state === 'act' && e.atk && e.atk.type !== 'come');
 const W_LIGHT = new Set(['bell', 'star', 'seam', 'frost', 'beam', 'ember', 'plume']), W_WET = new Set(['blood', 'tide', 'wax', 'venom']);
 function wardTick(e, dt) { // once a frame for each living Warden
-  const on = wBusy(e) && !e.under ? 1 : 0; e.sg = (e.sg || 0) + (on - (e.sg || 0)) * Math.min(1, dt * (on ? 5 : 3.2)); e.sgA = (e.sgA || 0) + dt * (0.5 + (on ? 1.4 * Math.min(1, e.t / Math.max(0.3, windOf(e))) : 0)) * (e.face < 0 ? -1 : 1);
+  if (e.last) lastWheelTick(e, dt); const on = wBusy(e) && !e.under ? 1 : 0; e.sg = (e.sg || 0) + (on - (e.sg || 0)) * Math.min(1, dt * (on ? 5 : 3.2)); e.sgA = (e.sgA || 0) + dt * (0.5 + (on ? 1.4 * Math.min(1, e.t / Math.max(0.3, windOf(e))) : 0)) * (e.face < 0 ? -1 : 1);
   const big = on && e.atk.big; game.wdim = Math.max(game.wdim || 0, big ? 1 : on ? 0.35 : 0);
   if (e.state === 'act' && e.atk && (e.atk.type === 'lunge' || e.atk.type === 'multidash') && !(e.subWind > 0) && (e.afT = (e.afT || 0) - dt) <= 0) { // a charge leaves itself behind, and tears the floor on either side
     e.afT = 0.045; const c = e.cast, n = e.afN = (e.afN || 0) + 1; if (c) addPfx({ kind: 'wghost', sh: c[0], an: c[1], fr: c[2], fl: c[3], x: e.x, y: e.y, rgb: HZ[wMat(e)][1], max: 0.34, ground: true });
@@ -16752,7 +16751,8 @@ const W_SIGN = {
   star: (p) => { p(0, -5, 1, 1, 11); p(-5, 0, 1, 11, 1); p(-1, -2, 0, 3, 5); p(-2, -1, 0, 5, 3); }, plume: (p) => { p(3, -5, 0, 2, 2); p(0, -4, 1, 4, 3); p(-2, -1, 1, 4, 3); p(-4, 2, 0, 3, 1); p(-5, 3, 1, 2, 2); }, chain: (p) => { p(-3, -3, 1, 6, 1); p(-3, 2, 1, 6, 1); p(-4, -2, 0, 1, 4); p(3, -2, 0, 1, 4); },
 };
 function wardGround() {
-  for (const e of enemies) {
+  wardFallGround(); for (const e of enemies) {
+    if (e.boss && e.last && !e.dead && !e.under && e.last.w) { const L = e.last, u = 1 - (1 - L.w) ** 3, r = Math.round(lastR(e) * (0.55 + 0.45 * u)), up = L.t < 0, m = wMat(e), al = up ? u : Math.max(0.22, 0.42 - lastTired(L) * 0.1); if (up) pxOval(Math.round(e.x), Math.round(e.y), r + 9, (r + 9) * 0.6, `rgba(${HZ[m][3]},${(0.55 * u).toFixed(2)})`); pxOpen(); wardWheel(Math.round(e.x), Math.round(e.y), r, m, al, L.g, { k: up ? 0.5 + 0.5 * u : 1 }); if (up) wardStream(e, LITE || LOWFX ? 14 : 40, r + 130, (w) => (game.real * 0.8 + w) % 1, u, HZ[m], 61, (e.hy || 30)); pxClose(); }
     if (!e.boss || e.dead || e.under || (e.sg || 0) < 0.03 || e.last && e.last.t < 0) continue; const mat = wMat(e), R = HZ[mat], a = e.sg, big = e.atk && e.atk.big ? 1.35 : 1, k = e.state === 'windup' ? Math.min(1, e.t / windOf(e)) : 1, r = Math.round(((e.hr || 22) + 16) * big * (0.72 + 0.28 * a)), x = Math.round(e.x), y = Math.round(e.y), s = W_SIGN[mat] || W_SIGN.stone, g0 = ctx.globalAlpha; pxOval(x, y, r + 8, (r + 8) * 0.6, `rgba(${R[3]},${(0.5 * a).toFixed(2)})`); pxOpen();
     pxArc(x, y, r + 3, (r + 3) * 0.6, R[3], { th: 3, al: 0.55 * a }); pxArc(x, y, r, r * 0.6, R[1], { th: 2, al: 0.9 * a, full: 0.55 + 0.45 * k }); pxArc(x, y, r * 0.68, r * 0.41, R[2], { th: 1, al: a, dash: 5, off: -e.sgA * 20 }); pxArc(x, y, r + 7, (r + 7) * 0.6, R[2], { th: 1, al: a * 0.8, dash: 3, off: e.sgA * 26 });
     for (let i = 0; i < 8; i++) { const g = i / 8 * 6.2832 + e.sgA, c = Math.cos(g), n = Math.sin(g), X = Math.round(x + c * r * 0.84), Y = Math.round(y + n * r * 0.84 * 0.6), lit = k * 8 > i; s((u, v, t, w, h) => px2Box(X + u, Y + v, w, h, lit ? R[t] : R[2], a)); if (i % 2) { const q = g + 0.39; for (let d = 0.34; d < 0.64; d += 1.6 / r) px2(x + Math.cos(q) * d * r, y + Math.sin(q) * d * r * 0.6, R[2], a * 0.9, 1); } }
@@ -16775,6 +16775,7 @@ function wardLand(h) {
   addPfx({ kind: 'quake', x: h.x, y: h.y, r: h.r * 2.1, max: 0.5, ramp: R, ground: true }); if (h.r < 18 || LOWFX || LITE) return; const n = Math.min(8, Math.round(h.r / 5)); for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.2832 + h.y, x = h.x + Math.cos(a) * h.r * 0.98, y = h.y + Math.sin(a) * h.r * 0.69; if (!solidAt(x, y)) addPfx({ kind: 'rise', t: -0.05, mat, v: i % 3, x, y, k: 0.7, flip: Math.cos(a) < 0, max: 0.4 }); }
 }
 function drawGush(f) {
+  if (f.t < 0) return; // round 280: one that waits its turn
   const k = f.t / f.max, R = HZ[f.mat] || HZ.blood, x = Math.round(f.x), y = Math.round(f.y), up = Math.min(1, k * 6), out = k < 0.35 ? 1 : 1 - (k - 0.35) / 0.65, S = f.seed;
   if (W_LIGHT.has(f.mat)) { // a shaft, widest at the foot, that frays upward and closes
     const H = (70 + f.r * 1.5) * up, w0 = Math.max(2, f.r * 0.52 * out); for (let j = 0; j < H; j += 3) { const u = j / H, w = w0 * (1 - u * 0.45) + (hzN(j >> 2, S) - 0.5) * 3; if (hzN(j, S + Math.floor(game.real * 24)) < u * u * 0.8) continue; for (const [q, c] of [[1, 2], [0.66, 1], [0.28, 0]]) { const v = Math.round(w * q); if (v > 0) px2Box(x - v, y - j, v * 2, 3, R[c], (c === 2 ? 0.55 : 0.85) * Math.min(1, out * 1.6) * (1 - u * 0.5)); } }
@@ -16811,8 +16812,45 @@ function wardGlow() { // the light all of it throws
   if (!LITE) { let n = 0; for (const e of enemies) if (isRank(e) && !e.dead && !e.under && (e.sg || 0) > 0.1 && onScreen(e.x, e.y, cam.x, cam.y, 40) && n++ < RANK_MOST) glowRGB(e.x, e.y - 6, 34, HZ[wMat(e)][1], 0.2 * e.sg); }
   for (const e of enemies) if (e.boss && !e.dead && !e.under && (e.sg || 0) > 0.05) { const k = e.state === 'windup' ? Math.min(1, e.t / windOf(e)) : 0.7, c = HZ[wMat(e)][1]; glowRGB(e.x, e.y - 4, 66 + 30 * k, c, 0.19 * e.sg); glowRGB(e.x + e.face * 8, e.y - e.hy, 20 + 22 * k, c, 0.3 * e.sg * k); }
   for (const h of hazards) { const e = h.src; if (!e || !e.boss || !onScreen(h.x, h.y, cam.x, cam.y, 240)) continue; const c = (HZ[h.style === 'beam' ? wMat(e) : hzMat(h)] || HZ.seam)[1]; if (h.kind === 'circle' && !h.done && h.delay > 0.2 && h.t > h.delay * 0.55) glowRGB(h.x, h.y, h.r * 1.3, c, 0.15 * (h.t / h.delay)); else if (h.kind === 'line' && h.style !== 'none' && h.t >= h.delay && h.t < h.delay + h.dur + 0.12) { for (let d = 10; d < h.len; d += 34) glowRGB(h.x + Math.cos(h.ang) * d, h.y + Math.sin(h.ang) * d, 24, c, 0.3); } else if (h.kind === 'ring' && !(h.wait > 0) && !LITE) { const n = Math.min(14, Math.round(h.R / 9)); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, X = h.x + Math.cos(a) * h.R, Y = h.y + Math.sin(a) * h.R * 0.6; if (!solidAt(X, Y) && (!h.open || !inOpen(h, X, Y))) glowRGB(X, Y - 4, 20, c, 0.2); } } }
-  for (const f of pfx) if (f.kind === 'gush' && W_LIGHT.has(f.mat)) { const k = f.t / f.max; glowRGB(f.x, f.y - 30, (30 + f.r) * (1 - k * 0.5), HZ[f.mat][1], 0.5 * (1 - k)); glowRGB(f.x, f.y, f.r * 1.7, HZ[f.mat][1], 0.5 * (1 - k)); }
+  for (const f of falls) if (f.wd && f.t < FALL_T + 0.5 && onScreen(f.e.x, f.e.y, cam.x, cam.y, 120)) { const e = f.e, k = Math.min(1, f.t / FALL_T), o = f.t > FALL_T ? 1 - (f.t - FALL_T) / 0.5 : 1, c = HZ[wMat(e)][1]; glowRGB(e.x, e.y - 4, 84 + 26 * k, c, (0.16 + 0.1 * k) * o); glowRGB(e.x, e.y - (e.hy || 30) * (1.2 - k), 40, c, 0.16 * o); }
+  for (const e of enemies) if (e.boss && e.last && !e.dead && !e.under) { const c = HZ[wMat(e)][1], up = e.last.t < 0; glowRGB(e.x, e.y - 2, lastR(e) * (up ? 1.7 : 1.35), c, up ? 0.3 * (e.last.w || 0) : 0.14); }
+  for (const f of pfx) if (f.kind === 'gush' && f.t >= 0 && W_LIGHT.has(f.mat)) { const k = f.t / f.max; glowRGB(f.x, f.y - 30, (30 + f.r) * (1 - k * 0.5), HZ[f.mat][1], 0.5 * (1 - k)); glowRGB(f.x, f.y, f.r * 1.7, HZ[f.mat][1], 0.5 * (1 - k)); }
   { let n = 0; for (const s of shots) if (s.src && s.src.boss) n++; const SEEN = new Set(); for (const s of shots) if (s.src && s.src.boss && onScreen(s.x, s.y, cam.x, cam.y, 20)) { const q = (s.x >> 4) * 4096 + (s.y >> 4); if (SEEN.has(q)) continue; SEEN.add(q); glowRGB(s.x, s.y, 17, HZ[s.src.type === 'saintabove' ? 'star' : W_SHOT[s.kind] || wMat(s.src)][1], 0.4 * Math.min(1, 0.35 + 5 / n)); } } // shots close together share one light
+}
+// Round 280: the same for the two great moments of a fight. A last stand: the wheel under the Warden turns twice as wide while it gets up again, its stuff
+// streams in from far off, then breaks out all round it (lastBurst), and the wheel goes on turning until it falls (wardWheel). A death: nothing covers the
+// body any more; the wheel stops and goes out mark by mark, what the Warden had gathered runs out of it again (wardFallGround), and only once it has come
+// to rest does the loot fly (held back in updateDrops) and the portal open. The print of the wheel stays on the floor under what is left.
+function wardWheel(x, y, r, mat, a, g0, { k = 1, off = 0, still = false } = {}) { // k: how much of it is lit, off: marks already gone
+  const R = HZ[mat], s = W_SIGN[mat] || W_SIGN.stone; pxArc(x, y, r + 3, (r + 3) * 0.6, R[3], { th: 3, al: 0.55 * a }); pxArc(x, y, r, r * 0.6, R[still ? 2 : 1], { th: 2, al: 0.9 * a, full: k }); pxArc(x, y, r * 0.7, r * 0.42, R[2], { th: 1, al: a, dash: 5, off: -g0 * 20 }); pxArc(x, y, r + 8, (r + 8) * 0.6, R[2], { th: 1, al: a * 0.8, dash: 3, off: g0 * 26 });
+  const n = r > 60 ? 12 : 8; for (let i = off; i < n; i++) { const g = i / n * 6.2832 + g0, X = Math.round(x + Math.cos(g) * r * 0.85), Y = Math.round(y + Math.sin(g) * r * 0.51); s((u, v, t, w, h) => px2Box(X + u, Y + v, w, h, still ? R[2] : R[t], a)); if (i % 2) for (let d = 0.34; d < 0.66; d += 1.6 / r) px2(x + Math.cos(g + 0.26) * d * r, y + Math.sin(g + 0.26) * d * r * 0.6, R[2], a * 0.9, 1); }
+}
+const lastR = (e) => ((e.hr || 22) + 16) * 1.75;
+function lastWheelTick(e, dt) {
+  const L = e.last, up = L.t < 0; L.w = Math.min(1, (L.w || 0) + dt * 0.55); L.g = (L.g || 0) + dt * (up ? 2.4 : 0.45) * (e.face < 0 ? -1 : 1); game.wdim = Math.max(game.wdim || 0, up ? 1 : 0.3);
+  if (!up && !L.out) { L.out = true; lastBurst(e); } if (!up && !LOWFX && !LITE && !e.under && (L.pz = (L.pz || 0) - dt) < 0) { L.pz = 0.34 + lastTired(L) * 0.2; const a = rand(0, 6.2832), r = lastR(e), x = e.x + Math.cos(a) * r, y = e.y + Math.sin(a) * r * 0.6; if (!solidAt(x, y)) addPfx({ kind: 'rise', mat: wMat(e), v: Math.floor(rand(0, 3)), x, y, k: 0.55, flip: a > 1.57 && a < 4.71, max: 0.5 }); }
+}
+function lastBurst(e) {
+  const mat = wMat(e), R = wRamp(e), r = lastR(e), n = LOWFX || LITE ? 5 : 9; for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + 0.35, x = e.x + Math.cos(a) * r, y = e.y + Math.sin(a) * r * 0.6; if (!solidAt(x, y)) addPfx({ kind: 'gush', t: -0.045 * i, x, y, r: 13, mat, ramp: R, seed: i * 7 + 3, max: 0.62 }); }
+  addPfx({ kind: 'quake', x: e.x, y: e.y, r: r * 3, max: 0.8, ramp: R, ground: true }); addPfx({ kind: 'quake', x: e.x, y: e.y, r: r * 1.7, max: 0.55, ramp: R, ground: true }); pfxCrack(e.x, e.y, 11, R); vemit(e.x, e.y - (e.hy || 30), { n: LOWFX ? 12 : 46, ramp: R, sp: 220, up: 90, life: 0.8, grav: 140, spread: 10, glow: W_WET.has(mat) ? 0 : 5 }); game.shake = Math.max(game.shake, 9); sfxAt(LAND_OF[mat] || 'mslam', e.x, e.y, { rate: 0.6, vol: 1.5, gap: 0 }); buzz(40);
+}
+// What streams along a curve between far off (u 0) and the body (u 1), or back out of it.
+function wardStream(e, N, far, u0, a, R, seed, hy) {
+  for (let i = 0; i < N; i++) { const w = hzN(i, seed), g = hzN(i, seed + 5) * 6.2832 + w, q = i % 2 ? 1 : -1, at = (u) => { const d = far * (1 - u * u) + 10, gg = g + u * 1.5 * q; return [e.x + Math.cos(gg) * d, e.y + Math.sin(gg) * d * 0.6 - u * u * hy]; }, u = u0(w, i); if (u == null) continue; const [X, Y] = at(u); if (solidAt(X, Y + u * u * hy)) continue; for (let j = 0; j < 6; j++) { const [x, y] = at(Math.max(0, Math.min(1, u - j * 0.02))); px2(x, y, j ? R[j < 3 ? 1 : 2] : R[0], a * Math.min(1, u * 4) * Math.min(1, (1 - u) * 6) * (1 - j * 0.15), j < 2 ? 3 : j < 4 ? 2 : 1); } }
+}
+const FALL_T = 2.4; // 16 frames of WDIE.step
+function wardFallTick(f, dt) {
+  const e = f.e, k = Math.min(1, f.t / FALL_T); if (f.t < FALL_T) { game.wdim = Math.max(game.wdim || 0, 0.9); f.g = (f.g ?? e.sgA ?? 0) + dt * 2.2 * (1 - k) ** 1.5; }
+  const q = Math.floor(f.t / 0.3); if (q !== f.q && q < 8) { f.q = q; const mat = wMat(e), R = wRamp(e), a = f.g + q * 2.4, r = (e.hr || 22) + 16; if (!LOWFX) vemit(e.x + Math.cos(a) * 9, e.y - (e.hy || 30) * (1.5 - q * 0.13), { n: 9 + q, ramp: R, sp: 70 + q * 8, up: 60, life: 0.8, grav: W_LIGHT.has(mat) ? -20 : 190, spread: 7, glow: W_WET.has(mat) ? 0 : 4 }); if (q % 2) addPfx({ kind: 'quake', x: e.x, y: e.y, r: r * (1.3 + q * 0.12), max: 0.5, ramp: R, ground: true }); }
+}
+function wardRest(e) { // it has come to rest: the last of it goes up
+  const mat = wMat(e), R = wRamp(e), r = (e.hr || 22) + 20; addPfx({ kind: 'gush', x: e.x, y: e.y, r: Math.min(44, r * 0.8), mat, ramp: R, seed: 11, max: 0.75 }); if (LOWFX) return;
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832 + 0.3, x = e.x + Math.cos(a) * r * 1.25, y = e.y + Math.sin(a) * r * 0.75; if (!solidAt(x, y)) addPfx({ kind: 'rise', t: -0.02 * i, mat, v: i % 3, x, y, k: 0.9, flip: Math.cos(a) < 0, max: 0.6 }); }
+}
+function wardFallGround() {
+  for (const f of falls) { if (!f.wd || !onScreen(f.e.x, f.e.y, cam.x, cam.y, 160)) continue; const e = f.e, mat = wMat(e), k = f.t / FALL_T, r = (e.hr || 22) + 18, x = Math.round(e.x), y = Math.round(e.y), R = HZ[mat]; if (k < 1) pxOval(x, y, r + 8, (r + 8) * 0.6, `rgba(${R[3]},${(0.5 * Math.min(1, f.t * 5)).toFixed(2)})`); pxOpen();
+    if (k < 1) { wardWheel(x, y, r, mat, Math.min(1, f.t * 5), f.g || 0, { k: 1 - k * 0.5, off: Math.floor(k * 8) }); wardStream(e, LITE || LOWFX ? 10 : 26, r + 96, (w) => { const v = (f.t * 0.75 + w) % 1; return f.t * 0.75 + w < 1 && k < 0.3 ? null : 1 - v; }, Math.min(1, f.t * 3) * Math.min(1, (1 - k) * 5), R, 41, (e.hy || 30) * (1.3 - k * 0.9)); }
+    else wardWheel(x, y, r, mat, Math.max(0.16, 0.5 - (f.t - FALL_T) * 0.02), f.g || 0, { still: true }); pxClose(); }
 }
 // Round 276: rares and elites get a lighter hand of the same: a thinner wheel while they gather themselves, a small burst, pieces that ride on an elite's
 // ring, a tail behind a shot, a second edge on a swing. A pack does it in turns: at most RANK_MOST wheels are drawn at once, fewer under LITE.
@@ -18832,8 +18870,9 @@ function dropOut(d) {
 // Round 271: while a Warden falls nothing is picked up, named or explained: it has the moment to itself until it lies still.
 const wardenFalls = () => game.scene === 'wound' && falls.some((f) => f.wd && f.t < WDIE.step * 15.5);
 function updateDrops(dt, now = false) {
-  const still = !now && wardenFalls();
+  const still = !now && wardenFalls(), hold = still && falls.find((f) => f.wd && f.t < FALL_T - 0.25);
   for (const d of drops) {
+    if (d.held || (hold && d.t <= 0 && !d.fell && Math.hypot(d.x - hold.e.x, d.y - hold.e.y) < 70)) { d.held = !!hold; if (hold) continue; if (d.t <= 0 && d.vz > 0) d.vz *= 1.12; } // round 280: what it carried comes out as it comes to rest
     d.t += dt; if (d.hop) { const h = d.hop, k = h[4] = Math.min(1, h[4] + dt / 0.3); d.x = h[0] + (h[2] - h[0]) * k; d.y = h[1] + (h[3] - h[1]) * k; d.z = Math.sin(k * Math.PI) * 14; d.vz = 0; if (k >= 1) { d.hop = null; d.z = 0; } else continue; }
     if (d.z > 0 || d.vz > 0) { d.vz -= 300 * dt; d.z += d.vz * dt; moveCircle(d, d.vx * dt, d.vy * dt, 2); if (d.z <= 0) { d.z = 0; if (!d.fell) { d.fell = true; d.landT = game.time; dropOut(d); if (d.kind === 'item') { sfxAt('drop', d.x, d.y, { gap: 0.07 }); bigLanding(d); } } if (Math.abs(d.vz) > 40) { d.vz = -d.vz * 0.35; d.vx *= 0.5; d.vy *= 0.5; } else { d.vz = 0; d.vx = d.vy = 0; } } }
     if (still && d.kind !== 'globe') continue;
@@ -18870,7 +18909,7 @@ function updateDrops(dt, now = false) {
   drops = drops.filter((d) => !d.taken);
 }
 function drawDrops() {
-  for (const d of drops) {
+  for (const d of drops) { if (d.held) continue;
     const y = d.y - d.z - (d.z === 0 ? Math.round(Math.sin(game.real * 4 + d.x) * 1) : 0);
     if (d.kind === 'gold') spr('loot', 'gold', d.amount > 7 ? 2 : d.amount > 4 ? 1 : 0, d.x, y + 4);
     if (d.kind === 'globe') sprC('loot', 'globe', Math.floor(game.real * 3) % 2, d.x, y - 4);
@@ -18933,7 +18972,7 @@ const NAMES_UP = [];
 let LAB_BOX = []; // round 217: where the loot names stand this frame, so that numbers keep off them
 function drawDropLabels(cx, cy) {
   const said = NAMES_UP.splice(0); LAB_BOX = said.slice(); if (game.state === 'dialog' || wardenFalls()) return; // round 223: nobody reads loot while somebody speaks
-  const L = []; for (const d of drops) { if (d.kind !== 'item' || d.z !== 0 || d.x < cx - 10 || d.x > cx + W + 10 || d.y < cy - 10 || d.y > cy + H + 30) continue; L.push({ d, dist: Math.hypot(d.x - player.x, d.y - player.y) }); }
+  const L = []; for (const d of drops) { if (d.kind !== 'item' || d.held || d.z !== 0 || d.x < cx - 10 || d.x > cx + W + 10 || d.y < cy - 10 || d.y > cy + H + 30) continue; L.push({ d, dist: Math.hypot(d.x - player.x, d.y - player.y) }); }
   if (!L.length) return; const many = L.length > 5, near = many ? 26 : 60;
   const show = L.filter((q) => q.d.item.ri >= 1 || q.dist < near).sort((p, q) => (q.d.item.ri + (q.dist < 40 ? 9 : 0)) - (p.d.item.ri + (p.dist < 40 ? 9 : 0)) || q.d.y - p.d.y || q.d.x - p.d.x).slice(0, LABEL_MAX);
   const zones = [...hudZones(), ...said], placed = [];
@@ -18976,7 +19015,7 @@ function beamPic(kind, rgb, f) {
   });
 }
 function drawLootBeams(cx, cy) {
-  for (const d of drops) {
+  for (const d of drops) { if (d.held) continue;
     if (d.landT == null && d.z > 0 || (d.kind !== 'item' && d.kind !== 'vkey' && d.kind !== 'ingr' && d.kind !== 'gem' && d.kind !== 'pane' && d.kind !== 'card' && d.kind !== 'graft' && d.kind !== 'bark') || (d.kind === 'item' && !d.item.ri) || !onScreen(d.x, d.y, cx, cy, 170)) continue;
     const kind = d.kind === 'bark' ? 'hallowed' : d.kind === 'graft' ? ['blessed', 'consecrated', 'hallowed'][d.g] : d.kind === 'card' ? 'card' : d.kind === 'pane' ? ['blessed', 'blessed', 'consecrated', 'hallowed'][d.pane.r] : d.kind === 'gem' ? ['blessed', 'blessed', 'consecrated', 'hallowed', 'hallowed'][d.gem.r] : d.kind === 'vkey' ? 'key' : d.kind === 'ingr' ? 'ingr' : [0, 'blessed', 'consecrated', 'hallowed', 'set'][d.item.ri], rgb = d.kind === 'bark' ? '224,60,56' : d.kind === 'graft' ? GRAFT_BY[d.id].rgb : d.kind === 'card' ? CARD_SUIT[CARD_BY[d.id].suit].rgb : d.kind === 'pane' ? WIN_COL[d.pane.c].rgb : d.kind === 'gem' ? GEM_STONES[d.gem.c].rgb : d.kind === 'vkey' ? VKEY_RGB : d.kind === 'ingr' ? ENCHANTS[Math.floor(d.i / 3)].rgb : RARITY[d.item.ri].rgb;
     const P = beamPic(kind, rgb, LOWFX ? 0 : Math.floor(game.real * BEAM_FPS + d.x) % BEAM_N), x = Math.round(d.x) - BEAM_W / 2, y = Math.round(d.y), lt = d.landT == null ? 9 : game.time - d.landT, rise = Math.min(1, lt * 3.2), h = Math.max(12, Math.round(P.height * rise));
@@ -18988,7 +19027,7 @@ function drawLootBeams(cx, cy) {
 }
 // Round 271: thin enough that the thing itself keeps its colours (gems, cards and vials had burnt out to white).
 function drawDropGlow() {
-  for (const d of drops) {
+  for (const d of drops) { if (d.held) continue;
     if (d.kind === 'globe') glow(d.x, d.y - d.z - 6, 17, 'rgba(224,32,46,0.5)');
     if (d.kind === 'vkey') glowRGB(d.x, d.y - d.z - 9, 20 + Math.sin(game.real * 5) * 3, VKEY_RGB, 0.4);
     if (d.kind === 'ember') glow(d.x, d.y - d.z - 5, 12 + Math.sin(game.real * 6 + d.x) * 2, 'rgba(255,122,31,0.55)');
@@ -22701,7 +22740,7 @@ function musterNext(H) {
 // Called by wardenSlain in place of a Station's reward.
 function musterSlain(e) {
   const H = room.hall; for (const m of enemies) if (m !== e && !m.dead) { m.dead = true; m.gone = true; vemit(m.x, m.y - 12, { n: LOWFX ? 4 : 10, ramp: 'dust', sp: 40, up: 50, life: 0.7, grav: 60, spread: 8, glow: 0 }); } hazards = []; shots = []; game.warden = null; H.e = null; H.won++; H.at = H.clock; const b = H.bells.find((q) => q.id === e.type); if (b) b.down = 1;
-  hitStop(0.14, true); game.slowmo = 0.7; game.flash = 0.16; game.shake = 9; sfx(AUDIO.has(`fall_${e.type}`) ? `fall_${e.type}` : 'death', { gap: 0 }); AUDIO.duck(2, 0.3); playFx('fx', 'wardenfall', e.x, e.y, 14, { anchor: true }); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 170, max: 0.9, ramp: 'gold', ground: true }); buzz([50, 30, 70]); player.hp = Math.min(player.maxHp, player.hp + player.maxHp * MUSTER.heal); addFervor(20);
+  hitStop(0.14, true); game.slowmo = 0.7; game.flash = 0.16; game.shake = 9; sfx(AUDIO.has(`fall_${e.type}`) ? `fall_${e.type}` : 'death', { gap: 0 }); AUDIO.duck(2, 0.3); addPfx({ kind: 'quake', x: e.x, y: e.y, r: 170, max: 0.9, ramp: wRamp(e), ground: true }); buzz([50, 30, 70]); player.hp = Math.min(player.maxHp, player.hp + player.maxHp * MUSTER.heal); addFervor(20);
   const all = H.won >= H.list.length; game.banner = { text: `${H.won} OF ${H.list.length}`, sub: clockOf(H.clock), t: 0, color: PAL.gold0 }; if (all) { H.st = 'done'; H.endT = 3.4; } else { H.gap = MUSTER.gap; later(1.3, () => { if (room.hall === H && player.hp > 0) { game.run.pending++; game.stigAt = game.real + 0.1; } }); }
 }
 function musterTick(H, dt) {
@@ -24310,7 +24349,7 @@ function renderLight(cx, cy) {
   for (const l of lashes) if (l.hit) hole(l.x, l.y, 28, 0.7);
   for (const b of bolts) hole(b.x, b.y, 24, 0.6);
   for (const s of shots) hole(s.x, s.y, 16, 0.5);
-  for (const d of drops) if (d.kind === 'item' && d.item.ri >= 2) hole(d.x, d.y - 20, 30, 0.6);
+  for (const d of drops) if (d.kind === 'item' && d.item.ri >= 2 && !d.held) hole(d.x, d.y - 20, 30, 0.6);
   // Round 194: every foe lifts a little of the dark round itself, so none sinks into the ground at the edge of the light.
   for (const e of enemies) if (!e.dead && !(e.arr && e.spawnDelay > 0) && onScreen(e.x, e.y, cx, cy, 60)) { if (e.tier === 'elite') hole(e.x, e.y - e.hy, 52, 0.7); else hole(e.x, e.y - e.hy, 32, 0.55); }
   for (const f of fxs) if (f.anim === 'impact' || f.anim === 'burst') hole(f.x, f.y, 26, 0.6);
@@ -24690,10 +24729,10 @@ function updateFalls(dt) {
     if (f.cr) { updateCrumble(f, dt); continue; }
     if (f.we) { let i = 4; while (f.t < WEND.at[i]) i--; if (i !== f.fi) { f.fi = i; if (i === 3) { const e = f.e; sfxAt(WEND.down[e.type] || 'down_flesh', e.x, e.y, { vol: 1.25, rate: 0.85, gap: 0 }); game.shake = Math.max(game.shake, 6); buzz(18); if (!LOWFX) for (const s of [-1, 1]) vemit(e.x + s * 14, e.y + 2, { n: 9, ramp: 'dust', ang: s > 0 ? 0 : Math.PI, arc: 0.5, sp: 70, up: 10, life: 0.7, grav: 12, drag: 3, spread: 10, glow: 0 }); } WEND_FX[f.e.type](f.e, i, goreOpt() === 'off' ? null : 'blood'); } if (f.t > WEND.stay) f.done = true; continue; } // round 198
     if (f.own) { const i = Math.min(5, Math.floor(f.t / OWN_T * 6)); while (f.fi < i) OWN_END[f.e.type](f.e, ++f.fi); if (f.t > OWN_T + OWN_LIE) f.done = true; continue; } // round 279
-    if (f.wd) {
+    if (f.wd) { wardFallTick(f, dt);
       const n = SPR[f.e.def.sheet].anims[f.e.def.die].length, i = Math.min(n - 1, Math.floor(f.t / WDIE.step));
-      if (i !== f.fi) { f.fi = i; const fx = WDIE_FX[f.e.type]; if (fx) fx(f, i, f.e); if (i === n - 1) wardenSettle(f.e); }
-      if (f.t >= n * WDIE.step + WDIE.hold && !f.soul) { f.soul = true; if (!LOWFX) vemit(f.e.x, f.e.y - 10, { n: 8, ramp: 'holy', sp: 10, up: 60, life: 1.2, grav: -30, size: 2, glow: 4 }); }
+      if (i !== f.fi) { f.fi = i; const fx = WDIE_FX[f.e.type]; if (fx) fx(f, i, f.e); if (i === n - 1) { wardenSettle(f.e); wardRest(f.e); } }
+      if (f.t >= n * WDIE.step + WDIE.hold && !f.soul) { f.soul = true; if (!LOWFX) for (let i = 0; i < 5; i++) later(i * 0.16, () => vemit(f.e.x + rand(-9, 9), f.e.y - 8, { n: 5, ramp: i % 2 ? 'holy' : wRamp(f.e), sp: 8, up: 76, life: 1.5, grav: -34, size: 2, glow: 4 })); sfxAt('breath', f.e.x, f.e.y, { rate: 1.4, vol: 0.5, gap: 0 }); }
       continue;
     }
     if (f.gore === 'geyser' && f.t < dieStep(f.e) * 4 && rng() < 0.9) gush(f.e.x + f.dirx * 3, f.e.y, (f.e.hy || 12) * Math.max(0.4, 1.3 - f.t / (dieStep(f.e) * 3)), 2, f.mat, { sp: 40, up: 175 }); // round 180: a jet from the neck as it falls
