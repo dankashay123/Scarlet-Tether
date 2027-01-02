@@ -201,6 +201,7 @@ function hollow(G, { keep, r = 'holy' } = {}) {
 }
 
 export const DEATH = {
+  carver: (G) => heap(G, { spread: 0.5, pieces: 120 }), cupred: (G) => melt(G, { pool: 'crimson', rows: 3 }), cupblack: (G) => melt(G, { pool: 'ink', rows: 3 }), chair: (G) => shatter(G, { force: 0.7, pieces: 20, seed: 9 }), // round 282: the Long Table
   candlemass: (G) => melt(G, { pool: 'bone', keep: isOf(['flame', 'ember']), keepOut: 0.72, rows: 2 }),
   tideBishop: (G) => melt(G, { pool: 'sea', rows: 3 }),
   ossuarch: (G) => heap(G, { spread: 0.45, pieces: 110 }),
