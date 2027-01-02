@@ -1,17 +1,17 @@
 # Handoff
 
-Last updated 2027-01-02, after round 279 (build 279, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
+Last updated 2027-01-02, after round 280 (build 280, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
 Order here: right now, starting a session, shipping a round, where the game stands, the owner's preferences, then the older plans and the history.
 
 ## Right now
 
-- **Nothing is open.** Build 279 is on `master` and deployed: all five suggestions of the report of build 278 (the owner wrote "All").
-- **The five suggestions of this report** (numbers or "All" mean build 280):
-  1. **Wardens' deaths and last stands:** their attacks were redone in round 275, how they fall (round 158) and stand up again (217) was not.
-  2. **Vael's nine houses from inside:** the light through their windows, the seasons in them, and everybody's work there.
-  3. **The halls:** the Gaol, Those Before You, the Muster and the Vigil with the lights, entrances and end scenes of later rounds.
-  4. **Gear pictures:** set pieces, arms and Hallowed pieces beside the looks they give on the body since round 266.
-  5. **The first half hour:** the opening, the Vestry and the first descent looked at again with everything redrawn since round 244.
+- **Nothing is open.** Build 280 is on `master` and deployed: all five suggestions of the report of build 279 (the owner wrote "All, especially gear pictures"), a new app icon, the save as a file or text in the settings, and a tidier Underfloor.
+- **The five suggestions of this report** (numbers or "All" mean build 281):
+  1. **The regions' camps and landmarks at night:** lamps, mist and ground light like the new Quiet Acre's.
+  2. **The House's ten flights:** their rooms laid out as calmly as the Underfloor now is, with clear ways between the furniture.
+  3. **The Muster's, Gaol's and hall's windows in Vael:** their pages beside the new entrances.
+  4. **Ingredients, gems and keys:** their small pictures beside the new gear.
+  5. **Chapters 2 to 5:** their first rooms and message rooms looked at again like the first half hour.
 
 **Rules that hold now**
 - **Polish only** (since build 243, the owner): nothing new is built or suggested until they say so. A wish they send themselves is done all the same.
@@ -104,6 +104,8 @@ their own rites, the Vesper's near deaths deep down, and shorter texts in chapte
 met in a descent stands in plain view, and (the owner's report) taking a part of a dev build off no longer undoes what was done meanwhile.
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
+
+**Round 280** ("All, especially gear pictures"): every gear picture is new and plain pieces differ by class, a new app icon, the save can be taken out and loaded as a file or text, the Underfloor is tidied, Wardens fall and stand up again as strongly as they attack, moonlight and seasons reach into Vael's houses, the halls open on their walls and mark how far one has come, and the first night is fought in a real graveyard.
 
 **Round 279** ("All"): premium skins act in attacks, rites, hits and deaths; the House's first seven foes fall each in their own way and three more of its rooms have furniture of their own; the lights of Vael reach the street in every season; the Codex shows landmarks as they are today; a sound for each hour of the House and for the roads of each region.
 
@@ -908,6 +910,7 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 280 (build 280), the five suggestions of the report of build 279 and three wishes of the owner:** new files `gearset.mjs`, `gearlooks.mjs`, `gearlooks2.mjs`, `underroom.mjs`, test `round280.cjs`. Found on the way: the golden shaft at a Warden's fall covered the body; its loot and the portal lay over it; the region's cache kept its button once it was empty (one line of text, a hundred times over in Auto Play); the Quiet Acre's note explained a camp that is not there and its count stood over the name at the end; two lodgers and a doll had two dots for eyes; the message of the first quest lay over the Saint's head.
 - **Round 279 (build 279), the five suggestions of the report of build 278:** new files `mood.mjs`, `abovedie.mjs`, test `round279.cjs`. (1) Skins: `acting` wraps each class's animations so that `mood(F, t)` tells a skin what the body is doing; wings beat and spread in a blow, suns flare at a cast, swords scatter at a hit, everything goes out or lies down at a death. Looked at as strips of every class; two lit moons side by side (the Unmade with its door open) and the void's squares staying lit at a death were mended.
   (2) The House: refectory, dormitory and gallery are gone up there; `supperroom`, `bedroom` and `pictureroom` took their place (sheet `hroom`, pictures hang in `frames` bays). The four common foes have six death frames of their own and lie for a while (`OWN_END`), the three larger ones three. (3) Vael: until now a lit window lit nothing but itself. Its light lies on the street with the bars and the shadow of whoever passes behind it; lamplight shows moths, snow, rain or ash; every second walker has a lantern; breath in the snow.
   (4) Codex: pictures come from the game's own sheets, so nothing was old there but the lore pages: ten of them still showed the small pieces from before round 219, and things that hang on moving parts (the gibbet's cage, the abbey's bells, nets) were missing altogether. Landmarks have a plate on their card now. Three foes of the House showed an empty corner in their small cell. "might be" was written "Might be", as if it were the stat. (5) Sounds: 15 new ones, built from the libraries and from nothing (`world.py`, `above.py`), levelled through 350 Hz. Regions shared one list of five far-off sounds before; now each has seven, and those that belong to a landmark come from its direction.
