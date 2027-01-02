@@ -11,7 +11,7 @@ const wav = (file, b64, sr) => { const d = Buffer.from(b64, 'base64'), h = Buffe
   if (P.has('names')) {
     const have = new Set([...Object.keys(index.snd), 'hit0', 'kill0', 'kill1']), asked = new Set([...src.matchAll(/\bsfx(?:At)?\('(\w+)'/g)].map((m) => m[1]));
     for (const t of ['HIT_OF', 'LAND_OF', 'SHOT_OF', 'STEP_OF', 'TAKE_OF']) { const m = src.match(new RegExp(`const ${t} = \\{([^}]*)\\}`)); for (const q of m[1].matchAll(/'(\w+)'/g)) asked.add(q[1]); }
-    const F = src.slice(src.indexOf(', FAR = {'), src.indexOf('const PAGE_DEPTH')); for (const q of F.matchAll(/'(\w+)'/g)) asked.add(q[1]);
+    const F = src.slice(src.indexOf(', FAR = {'), src.indexOf('const PAGE_DEPTH')).replace(/(\['\w+'), '\w+'\]/g, '$1]'); /* round 279: the second word is the landmark it comes from */ for (const q of F.matchAll(/'(\w+)'/g)) asked.add(q[1]);
     for (const q of src.matchAll(/snd: '(\w+)'/g)) asked.add(q[1]); for (const q of src.matchAll(/snd: \['(\w+)'/g)) asked.add(q[1]);
     for (const n of asked) if (!have.has(n)) bad.push(`no sound called ${n}`); console.log('names', asked.size, 'asked for,', Object.keys(index.snd).length, 'in the packs; never asked for by name:', Object.keys(index.snd).filter((n) => !asked.has(n) && !/^(die|cry|atk|roar|fall)_/.test(n)).join(' '));
   }
