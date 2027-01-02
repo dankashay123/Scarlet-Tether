@@ -2,6 +2,7 @@
 // inked pieces (kit.mjs); the shared sculpted builder is gone. 36x36, feet at (18, 33), facing right.
 import { Fig, chain, ell, poly, rect, ring, mat, glow, bands, C, sin, cos, PI, eyes } from './kit.mjs';
 import { setPose } from '../sdf.mjs';
+import { goose } from './tableloot.mjs'; // round 282
 
 // Round 220: eight frames of going (`<id>`) and eight of standing (`<id>_idle`: 0 to 3 breathing, 4 to 7 something it does now
 // and then). draw(F, s, b, i, P): s runs 0 to 1 and back once a stride (tails, ears, wings: 0 down, 1 up), b is the lift of a
@@ -11,7 +12,7 @@ const sink = (f, n, at) => { if (!n) return f; const { w, px } = f; for (let y =
 const GO = [0, 1, 2, 3, 4, 5, 6, 7], swing = (t) => 0.5 - 0.5 * cos(t * PI * 2);
 // Round 229: what a pet wears as it grows: from level 3 a collar with a bell (sheet pets2), at level 6 a mantle and a ring of
 // small flames over its head as well (sheet pets3). WORN[id]: n the neck, h the head's crown, m a mantle's corners on the back.
-let STAGE = 0, CUR = ''; const TALL = new Set(['hart', 'lantbat']); // these need room above the usual 36 px
+let STAGE = 0, CUR = ''; const TALL = new Set(['sungoose', 'hart', 'lantbat']); // these need room above the usual 36 px
 const WORN = {
   nailfinch: { n: [22, 21], h: [25, 7], m: [[11, 15], [20, 12], [20, 18], [12, 19]] }, bellcrow: { n: [22, 21], h: [25, 7], m: [[11, 15], [20, 12], [20, 18], [12, 19]] }, magpie: { n: [22, 21], h: [25, 7], m: [[11, 15], [20, 12], [20, 18], [12, 19]] },
   censermouse: { n: [21, 25], h: [22, 11], m: [[11, 21], [18, 20], [19, 28], [10, 28]] }, almshound: { n: [22, 18], h: [27, 2], m: [[9, 18], [18, 17], [18, 25], [9, 25]] }, votivewisp: { n: [18, 33], h: [18, -2], w: 4 },
@@ -21,12 +22,14 @@ const WORN = {
   tithecat: { n: [23, 20], h: [25, 1], m: [[10, 21], [18, 20], [18, 27], [10, 28]] }, cherub: { n: [18, 17], h: null, w: 3 }, glassmoth: { n: [18, 15], h: [18, 1], w: 2.4 }, rosemoth: { n: [18, 15], h: [18, 1], w: 2.4 },
   hart: { n: [23, 19], h: null, w: 2.6, m: [[8, 19], [18, 18], [18, 25], [8, 25]] }, adder: { n: [21.6, 15], h: [24, 3], w: 2.4, m: [[8, 24], [12, 20], [20, 20], [23, 25], [15, 28]] }, lantbat: { n: [18, 17], h: [18, 2], w: 2.8 }, beetle: { n: [25, 24], h: [30, 12], w: 2, m: null },
   cindernewt: { n: [23.6, 25], h: [27, 14], w: 2.6, m: [[9, 23], [18, 20.6], [19, 28], [10, 29]] }, nailhog: { n: [23.4, 26.6], h: [27, 15], w: 2.6, m: [[8, 26], [13, 24], [18, 25], [17, 30], [9, 30]] },
+  sungoose: { n: [25.4, 10.6], h: [29, 2], w: 2.6, m: [[10, 10], [19, 8.4], [20, 16], [10, 17]] },
   cryptspider: { n: [21.6, 26], h: [24, 9.6], w: 2.2, m: [[14, 21.6], [17, 19.6], [21, 20.6], [20, 26], [14, 27]] }, jackdaw: { n: [22, 21], h: [25, 7], m: [[11, 15], [20, 12], [20, 18], [12, 19]] },
 };
 // Round 267: every pet's own cloth (from level 3 a scarf with a bell, at level 6 a trimmed mantle too), and what comes alive
 // on it at level 6. LIVE[id]: small flames (`f`), rising motes (`m`) or a glint that wanders (`g`) at points on its body.
-const CLOTH = { nailfinch: C.teal, censermouse: C.crimson, almshound: C.crimson, bellcrow: C.violet, lamb: C.crimson, emberimp: C.teal, hare: C.moss, magpie: C.crimson, relicrat: C.violet, emberfox: C.teal, herbmole: C.rose, rubricowl: C.crimson, chrismsnail: C.blue, orbtoad: C.violet, bookworm: C.crimson, tithecat: C.crimson, hart: C.violet, adder: C.tealD, lantbat: C.crimson, cindernewt: C.crimson, nailhog: C.crimson, cryptspider: C.violet, jackdaw: C.crimson, cherub: C.violet, beetle: C.crimson };
+const CLOTH = { sungoose: C.violet, nailfinch: C.teal, censermouse: C.crimson, almshound: C.crimson, bellcrow: C.violet, lamb: C.crimson, emberimp: C.teal, hare: C.moss, magpie: C.crimson, relicrat: C.violet, emberfox: C.teal, herbmole: C.rose, rubricowl: C.crimson, chrismsnail: C.blue, orbtoad: C.violet, bookworm: C.crimson, tithecat: C.crimson, hart: C.violet, adder: C.tealD, lantbat: C.crimson, cindernewt: C.crimson, nailhog: C.crimson, cryptspider: C.violet, jackdaw: C.crimson, cherub: C.violet, beetle: C.crimson };
 const LIVE = {
+  sungoose: ['m', 'holy', [[11, 5], [16, 4], [22, 6]]],
   nailfinch: ['g', 'gold', [[9, 17], [13, 16], [17, 15]]], censermouse: ['f', 'ember', [[10, 14], [7, 16]]], almshound: ['m', 'crimson', [[3, 12], [10, 17], [22, 4]]], bellcrow: ['m', 'violet', [[8, 16], [14, 14], [4, 19]]],
   lamb: ['g', 'holy', [[8, 17], [14, 15], [20, 17]]], emberimp: ['f', 'ember', [[12, 1], [26, 0]]], hare: ['m', 'moss', [[8, 22], [13, 19], [4, 25]]], magpie: ['g', 'holy', [[9, 17], [14, 15], [31, 17]]], relicrat: ['m', 'gold', [[11, 11], [14, 9], [17, 11]]],
   emberfox: ['f', 'ember', [[2, 9], [4, 11], [23, 3]]], herbmole: ['g', 'gold', [[9, 12], [15, 8], [21, 13]]], rubricowl: ['m', 'gold', [[11, 2], [27, 2]]], rosemoth: ['m', 'rose', [[6, 8], [30, 8], [18, 30]]], glassmoth: ['g', 'holy', [[7, 10], [29, 10], [10, 26]]],
@@ -36,7 +39,7 @@ const LIVE = {
 };
 // Round 277: who moves its head by itself (P.h); every other four-legged one nods with the finished picture: columns from the first number on sink by what the
 // nod is, whole from the crown up (the second number: how far down the head goes; above the third, right of the fourth, it moves as one piece). Before, only the ring nodded and cut through the head.
-const BIRDS = new Set(['nailfinch', 'bellcrow', 'magpie', 'jackdaw']), HEADS = new Set([...BIRDS, 'rubricowl', 'cindernewt', 'nailhog']);
+const BIRDS = new Set(['nailfinch', 'bellcrow', 'magpie', 'jackdaw']), HEADS = new Set(['sungoose', ...BIRDS, 'rubricowl', 'cindernewt', 'nailhog']);
 const NOD = { censermouse: [20, 26, 18, 14], almshound: [20, 17, 14, 17], lamb: [21, 21, 16, 17], hare: [20, 20, 15, 12], relicrat: [21, 27, 19, 18], emberfox: [19, 20, 16, 16], tithecat: [18, 19, 17, 17], hart: [21, 15, 13, 10], adder: [20, 12, 9, 16], bookworm: [20, 21, 14, 16]}, NODS = [0, 0, 0, 0, -1, 2, 4, 1];
 // Who carries something on its back keeps a short scarf, so that it does not lie across it.
 const LADEN = new Set(['censermouse', 'relicrat', 'herbmole', 'chrismsnail', 'orbtoad', 'nailhog', 'cryptspider']);
@@ -195,10 +198,12 @@ P.cryptspider = four((F, s, b, i, Q) => { const B = mat('bone', 0, 1, 2, 4, 6), 
   leg(15, 25, 9, 27, 5, 0, false); leg(17, 26, 13, 28, 12, 0.5, false); leg(20, 22, 23, 15, 25, 0, false); leg(22, 22, 30, 15, 34, 0.5, false); }, { dip: [0] });
 // The Jackdaw: black, grey about the neck, a finger bone in its beak that is not its own.
 P.jackdaw = four((F, s, b, i, Q) => bird(F, s, b, { mat: mat('slate', 5, 6, 7, 8), belly: mat('slate', 6, 7, 8, 8), wing: mat('slate', 3, 5, 6, 8), wing2: mat('ink', 3, 5, 6, 7), beak: C.ironD, glare: 'white', glare2: 'slate1', len: 12, hr: 4.2, extra: (G, y, u, hx, hy) => { G.piece(poly([[20.4 + hx, y - 7.4 + hy], [23.6 + hx, y - 7 + hy], [23.6 + hx, y - 2 + hy], [22, y + 1.4], [18.6, y - 1.6]], { r: 0.8 }), mat('iron', 1, 2, 3, 5), { cast: 0 }); const x = 33 + hx * 0.2, q = y - 3 + hy * 1.1; G.piece(chain([[x, q - 2.4, 0.9], [x, q + 2.4, 0.9]]), C.bone, { cast: 0 }); for (const d of [-2.8, 2.8]) G.piece(ell([x, q + d], 1.6, 1), C.bone, { cast: 0 }); } }, Q), { fly: true, perch: 7 });
+// The Sunday Goose (round 282): only from the Host of the Long Table.
+P.sungoose = four((F, s, b, i, Q) => goose(F, s, b, i, Q, T, STAND));
 // The Indulgence: a writ on a rolled sheet with a red wax seal (16x16, the currency icon).
 const indul = () => { const F = new Fig(18, 18); F.piece(rect(3, 4, 12, 10), C.cream); F.piece(chain([[2.6, 3.6, 1.6], [15.4, 3.6, 1.6]]), C.white); F.piece(chain([[2.6, 14.4, 1.6], [15.4, 14.4, 1.6]]), C.creamD); for (const [y, l] of [[6, 8], [8, 7], [10, 4]]) F.line([[4, y], [4 + l, y]], 'stone4'); F.dot(4, 6, 'crimson3'); F.dot(4, 7, 'crimson3'); F.piece(poly([[10, 12], [9.4, 17], [11.4, 15.6], [13.4, 17], [13, 12]]), C.crimsonD); F.piece(ell([11.6, 11.2], 3), C.crimson); F.stamp(10.6, 10, ['.g.', 'ggg', '.g.'], { g: 'crimson6' }); return F.frame(9, 9); };
 
-const IDS = ['nailfinch', 'censermouse', 'almshound', 'bellcrow', 'glassmoth', 'votivewisp', 'lamb', 'cherub', 'emberimp', 'hare', 'magpie', 'relicrat', 'emberfox', 'herbmole', 'rubricowl', 'rosemoth', 'chrismsnail', 'orbtoad', 'bookworm', 'tithecat', 'hart', 'adder', 'lantbat', 'beetle', 'cindernewt', 'nailhog', 'cryptspider', 'jackdaw'];
+const IDS = ['nailfinch', 'censermouse', 'almshound', 'bellcrow', 'glassmoth', 'votivewisp', 'lamb', 'cherub', 'emberimp', 'hare', 'magpie', 'relicrat', 'emberfox', 'herbmole', 'rubricowl', 'rosemoth', 'chrismsnail', 'orbtoad', 'bookworm', 'tithecat', 'hart', 'adder', 'lantbat', 'beetle', 'cindernewt', 'nailhog', 'cryptspider', 'jackdaw', 'sungoose'];
 const at = (st, k, fn) => () => { STAGE = st; CUR = k; try { return fn(); } finally { STAGE = 0; CUR = ''; } };
 const grown = (st, ids = IDS) => [...ids.map((k) => [k, at(st, k, P[k].go)]), ...ids.filter((k) => P[k].idle).map((k) => [`${k}_idle`, at(st, k, P[k].idle)])];
 const plain = grown(0), n0 = IDS.length;

@@ -3,6 +3,7 @@
 // little above: what stands on its far side is drawn before it, what stands on the near side after it.
 import { Fig, chain, ell, poly, rect, ring, mat, glow, bands, C, sin, cos, PI } from './kit.mjs';
 import { flame, FIRE } from './premium.mjs';
+import { haloTable } from './tableloot.mjs'; // round 282
 
 const TAU = PI * 2, CX = 22, CY = 20, RX = 10, RY = 4.5, S = (t, p = 0) => sin(TAU * (t + p));
 const B = (r, ...a) => mat(r, a[0], a[1], a[2], a[3], a[4] ?? a[3] + 1, { shiny: 1, bright: 1 });
@@ -60,6 +61,7 @@ const LOOK = {
   // the First Tree: a living branch bent into a ring, red leaves on it, one falling
   crimson: (F, t) => { const M = mat('shroud', 1, 3, 5, 7), R = B('blood', 0, 1, 3, 5), A = Array.from({ length: 9 }, (_, i) => [i / 9 * TAU + 0.2, i]).sort((p, q) => sin(p[0]) - sin(q[0])); back(F, M, 1.4, { tex: bands(3, 0.6) }); front(F, M, 1.5, { tex: bands(3, 0.6) }); for (const [a, i] of A) { const p = at(a), d = -PI / 2 + cos(a) * 1.1 + S(t, i / 9) * 0.14; F.piece(chain([[...p, 0.8], [p[0] + cos(d) * 3, p[1] + sin(d) * 3, 0.5]]), M, { cast: 0 }); leaf(F, [p[0] + cos(d) * 2.4, p[1] + sin(d) * 2.4], d + (i % 2 ? 0.4 : -0.4), 4.8, R); } leaf(F, [CX + 6 + sin(t * TAU) * 2, CY + 3 + t * 9], 1 + S(t) * 0.8, 3.6, R); },
 };
+LOOK.table = (F, t) => haloTable(F, t, { B, at, back, front, S });
 LOOK.gold = (F, t) => { back(F, B('gold', 0, 1, 2, 4), 1.4); front(F, B('gold', 0, 1, 2, 4), 1.4); wink(F, t); };
 
 export default { halos: Object.fromEntries(Object.entries(LOOK).map(([id, fn]) => [id, () => Array.from({ length: 8 }, (_, i) => { const F = new Fig(44, 40).soft(); fn(F, i / 8); return F.frame(CX, CY); })])) };

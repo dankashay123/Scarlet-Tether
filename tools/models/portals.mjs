@@ -16,7 +16,8 @@ class Pic {
   // A thick curve through pts with a radius r(t), lit from the upper left. `col(u, l, lit, d)` may paint it: u across (-1..1), l pixels along it.
   limb(pts, r, ramp, o = {}) {
     const P = curve(pts, o.n || 40), L = [0]; for (let i = 1; i < P.length; i++) L[i] = L[i - 1] + hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const all = L[L.length - 1];
-    return this.each((x, y) => { let b = 1e9, bi = 0, bt = 0; for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], dx = bx - ax, dy = by - ay, t = cl(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)), d = hypot(x - ax - dx * t, y - ay - dy * t), R0 = r((i - 1 + t) / (P.length - 1)); if (d / R0 < b) { b = d / R0; bi = i; bt = t; } }
+    let rm = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i <= 20; i++) rm = max(rm, r(i / 20)); rm = rm * 1.1 + 2; for (const [X, Y] of P) { x0 = min(x0, X); x1 = max(x1, X); y0 = min(y0, Y); y1 = max(y1, Y); }
+    return this.each((x, y) => { if (x < x0 - rm || x > x1 + rm || y < y0 - rm || y > y1 + rm) return null; let b = 1e9, bi = 0, bt = 0; for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], dx = bx - ax, dy = by - ay, t = cl(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)), d = hypot(x - ax - dx * t, y - ay - dy * t), R0 = r((i - 1 + t) / (P.length - 1)); if (d / R0 < b) { b = d / R0; bi = i; bt = t; } }
       if (b > 1) return null; const [ax, ay] = P[bi - 1], [bx, by] = P[bi], l = L[bi - 1] + (L[bi] - L[bi - 1]) * bt, R0 = r((bi - 1 + bt) / (P.length - 1)), nx = (x - lerp(ax, bx, bt)) / R0, ny = (y - lerp(ay, by, bt)) / R0, lit = -(nx * 0.62 + ny * 0.78), u = nx * -(by - ay) + ny * (bx - ax) > 0 ? b : -b;
       return o.col ? o.col(u, l, lit, l / all) : tone(ramp, 2 - lit * 2.1); });
   }
