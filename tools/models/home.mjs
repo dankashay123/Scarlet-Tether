@@ -7,7 +7,8 @@ import { candle } from './chapel.mjs';
 import { doorway } from './city.mjs';
 import { hearth as flames, N } from './fire.mjs';
 import { person } from './townfolk.mjs';
-import { C } from './kit.mjs';
+import { C, poly } from './kit.mjs';
+import { idle, key } from './folk.mjs'; // also brings the broom, the needle and the rag
 const K = (n, f) => () => Array.from({ length: n }, (_, i) => f(i));
 const edge = (A, f, ramp, lit = 1.8, deep = 7) => A.each(f, (x, y) => { if (!f(x, y - 1) || !f(x - 1, y)) A.set(x, y, ramp, lit); else if (!f(x + 1, y) || !f(x, y + 1)) A.set(x, y, ramp, deep); });
 const box = (A, f, ramp, s, k) => { A.rim(f); A.fill(f, ramp, s, k); return f; };
@@ -182,22 +183,35 @@ function portrait(v) { const A = new Art(34, 42), f = rect(2, 2, 31, 38), q = re
 function pots() { const A = new Art(44, 44), g = 40; for (const x of [10, 33]) A.beam([x, 24], [x + (x < 20 ? -3 : 3), g], 3, { base: 5.6, seed: x }); const t = pg([[7, 18], [36, 18], [40, 25], [3, 25]]); A.rim(t); A.planks(t, { level: true, w: 4, base: 4.4, seed: 1, nails: false }); for (const [x, r] of [[13, 'slate'], [31, 'sand']]) A.turned(x, 11, 21, () => 4, { ramp: r, base: 4.8 }); for (const [x, y, r] of [[10, 2, 'crimson'], [13, 0, 'violet'], [16, 3, 'bone'], [29, 3, 'gold'], [33, 1, 'moss']]) { A.beam([x, y + 2], [x < 20 ? 13 : 31, 12], 1, { base: 4 }); A.set(x, y + 1, r, 4); A.set(x, y + 2, r, 5); } for (const [x, r] of [[20, 'crimson'], [23, 'violet'], [25, 'gold']]) A.fill(oval(x, 21, 1.8, 1), r, 4); return A.frame(); }
 // Those who come in off the roads and take a bed: from the moor, the fen, the Ashfields, the coast. Two frames each.
 const LODGE = [
-  { hat: 'hood', veil: C.moss, glow: ['holy0', 'holy2'], eyes: 'far', robe: C.sack, len: 'coat', legs: C.brownD, belt: C.rope, prop: 'mug', rag: 1.4 },
+  { hat: 'hood', veil: C.moss, glow: ['holy0', 'holy2'], eyes: 'cross', robe: C.sack, len: 'coat', legs: C.brownD, belt: C.rope, prop: 'mug', rag: 1.4 },
   { hat: 'scarf', veil: C.tealD, glow: ['moss0', 'moss2'], eyes: 'halves', robe: C.teal, len: 'long', apron: C.linenD, prop: 'candle', noEar: true, hem: 'slate3' },
   { hat: 'hood', veil: C.brownD, glow: ['ember0', 'ember2'], eyes: 'slits', robe: C.brick, len: 'long', belt: C.leather, prop: 'bowl', hunch: 1 },
   { hat: 'hood', veil: C.linenD, glow: ['gold0', 'gold2'], eyes: 'moons', robe: C.slate, len: 'coat', legs: C.inkD, belt: C.rope, prop: 'rosary', both: true, collar: C.white },
   // Round 209: the four who follow them: off the last ferry, a washer of the dead, a mother, and one who came up the stair
-  { hat: 'scarf', veil: C.crimsonD, glow: ['holy0', 'holy2'], eyes: 'slits', robe: C.teal, len: 'coat', legs: C.inkD, belt: C.rope, prop: 'mug' },
+  { hat: 'scarf', veil: C.crimsonD, glow: ['holy0', 'holy2'], eyes: 'bar', robe: C.teal, len: 'coat', legs: C.inkD, belt: C.rope, prop: 'mug' },
   { hat: 'nun', veil: C.white, glow: ['violet0', 'violet2'], eyes: 'halves', robe: C.linenD, len: 'long', apron: C.white, prop: 'bowl', noEar: true },
   { hat: 'hood', veil: C.brick, glow: ['gold0', 'gold2'], eyes: 'moons', robe: C.brownD, len: 'long', belt: C.leather, prop: 'plush', noEar: true, hem: 'sand4' },
-  { hat: 'hood', veil: C.violetD, glow: ['bone0', 'bone2'], eyes: 'far', robe: C.ink, len: 'long', prop: 'rosary', both: true, hunch: 2, rag: 2 },
+  { hat: 'hood', veil: C.violetD, glow: ['bone0', 'bone2'], eyes: 'column', robe: C.ink, len: 'long', prop: 'rosary', both: true, hunch: 2, rag: 2 },
 ];
 // What fills the house as they come: washing on a line, the meal laid out on the rug.
 function washing() { const A = new Art(48, 40); for (let x = 1; x < 47; x++) A.set(x, 3 + sin((x - 1) / 46 * PI) * 3, 'sand', 5 + (x % 3 === 0 ? 1 : 0)); A.part('cloth', (B) => { for (const [x0, x1, y1, r, k] of [[4, 13, 26, 'bone', 4], [17, 29, 34, 'slate', 5], [33, 42, 23, 'crimson', 5.6]]) B.cloth(x0, x1, 6, y1, { ramp: r, base: k, seed: x0, torn: 2 }); }); return A.frame(); }
 function meal() { const A = new Art(92, 40), c = oval(45, 20, 43, 17); A.rim(c); A.fill(c, 'bone', 4.8, (x, y) => (y - 20) * 0.04 + (abs((x + y) % 11) < 1 ? 0.8 : 0) + (nz(x * 0.1, y * 0.14, 3) > 0.68 ? 0.8 : 0)); A.each(c, (x, y) => { const d = ((x - 45) / 43) ** 2 + ((y - 20) / 17) ** 2; if (d > 0.8 && d < 0.87) A.set(x, y, 'crimson', 5); });
   for (let k = 0; k < 8; k++) { const a = k * PI / 4 + 0.39, x = 45 + cos(a) * 31, y = 20 + sin(a) * 11, o = oval(x, y, 5, 3); A.rim(o); A.fill(o, 'wood', 4, (X, Y) => (X - x) * 0.2 + (Y - y) * 0.4); A.fill(oval(x, y - 0.6, 3.4, 1.6), k % 3 ? 'sand' : 'ember', k % 3 ? 5.6 : 6.4); }
   A.turned(45, 9, 22, (y) => 7 + sin((y - 9) / 13 * PI) * 2, { ramp: 'iron', base: 5 }); const l = oval(45, 9, 7.6, 2.8); A.rim(l); A.fill(l, 'ember', 6.6, (x) => (x - 45) * 0.12); A.beam([49, 9], [56, 2], 1, { ramp: 'wood', base: 4 }); const b = pg([[58, 15], [69, 13], [72, 18], [60, 21]]); A.rim(b); A.fill(b, 'sand', 4.6, (x) => ((x - 58) % 4 === 0 ? -1.6 : 0)); return A.frame(); }
-const lodge = (k) => K(2, (i) => person(LODGE[k], { bob: i, t: i }));
+// Round 280: eight frames of breathing, then twelve of what each of them does: the shepherd warms both hands at the fire, the net mender mends, the ploughhand
+// eats, the lamp carrier wipes the lamp, the ferry hand drinks, the washer sweeps, the mother rocks the doll, and the one who came up looks at the ceiling.
+const two = PI * 2, wv = (t) => 0.5 - 0.5 * cos(t * two);
+const WORK = [
+  (t) => person({ ...LODGE[0], prop: 'warm', both: false }, { grip: [wv(t * 2) * 1.2, -3 - wv(t) * 3], far: [7, 1.4 - wv(t) * 3], palm: true, pa: -0.5, lean: 1, nod: [0.8, 1 - wv(t) * 0.6], bob: 0.4 * wv(t) }),
+  (t) => { const u = key([[0, 0], [0.35, 1], [0.55, 1], [0.8, 0], [1, 0]], t); return person({ ...LODGE[1], prop: 'needle' }, { lean: 1.2, nod: [1.2, 1.6 - u * 0.6], grip: [u * 3.4, -u * 7], far: [4.6, 7.4], bob: 0.4 - u * 0.4, t: round(u * 2) - 1 }); },
+  (t) => { const u = key([[0, 0], [0.3, 0], [0.5, 1], [0.72, 1], [0.9, 0], [1, 0]], t); return person(LODGE[2], { grip: [-u * 2, -u * 7.4], far: [4 - u, 8 - u * 7], lean: 0.8 + u * 0.4, nod: [0.8, 1.2 - u * 1.6], bob: 0.3 }); },
+  (t) => { const w = t * two * 2, x = 4.6 + cos(w) * 2.2, y = 5 + sin(w) * 1.8; return person({ ...LODGE[3], prop: 'wipe', both: false, front: (J) => J.F.piece(poly([[J.tx + 2 + x, J.sh + 1 + y], [J.tx + 7.6 + x, J.sh + 0.4 + y], [J.tx + 8.4 + x, J.sh + 4.4 + y], [J.tx + 6 + x, J.sh + 8 + y], [J.tx + 3 + x, J.sh + 5.6 + y]]), C.linen || C.cream, { bev: 1.4 }) }, { far: [x, y], fs: 1, lean: 1, nod: [0.8, 1.2], bob: 0.3 + sin(w) * 0.2, ns: 1 }); },
+  (t) => { const u = key([[0, 0], [0.25, 0], [0.42, 1], [0.7, 1], [0.9, 0], [1, 0]], t); return person(LODGE[4], { grip: [-u * 2.4, -u * 8.6], lean: -u * 1, nod: [-u * 0.6, -u * 1.4], bob: -u * 0.3 }); },
+  (t) => { const a = sin(t * two) * 0.95; return person({ ...LODGE[5], prop: 'broom', both: true }, { a, lean: 1.4 + a * 0.8, nod: [0.8, 1.2], bob: 0.6 - abs(a) * 0.5, legs: [-3 - a * 0.6, 3 + a * 0.6] }); },
+  (t) => { const s = sin(t * two); return person(LODGE[6], { lean: s * 1.7, nod: [s * 0.9 + 0.6, 1.4 - abs(s) * 0.4], grip: [s * 1.2, -2 - wv(t * 2) * 1.2], far: [5.6 + s, 4], bob: 0.4 * wv(t * 2), ns: 1 }); },
+  (t) => { const u = key([[0, 0], [0.3, 1], [0.7, 1], [1, 0]], t); return person(LODGE[7], { lean: -u * 1.2, nod: [-u * 1, -u * 3], grip: [0, -u * 1.6], bob: -u * 0.8 }); },
+];
+const lodge = (k) => () => [...idle(LODGE[k]), ...Array.from({ length: 12 }, (_, i) => WORK[k](i / 12))];
 // A lantern set down on the floor.
 function floorlamp() { const A = new Art(20, 30), g = 26, b = rect(4, 9, 14, g - 2); A.rim(b); A.fill(b, 'iron', 5); A.fill(rect(6, 11, 12, g - 5), 'gold', 3, (x, y) => abs(x - 9) * 0.7 + (g - 5 - y) * 0.16); A.fill(rect(9, 11, 9, g - 5), 'iron', 6); box(A, rect(3, g - 3, 15, g - 1), 'iron', 4.4); box(A, pg([[4, 9], [7, 5], [11, 5], [14, 9]]), 'iron', 4); const r = but(oval(9, 4, 3.4, 3.4), oval(9, 4, 2, 2)); A.fill(r, 'iron', 3.4); return A.frame(); }
 const open = () => { const A = new Art(46, 60); doorway(A, 22, 56, 13, 46, 'ajar', 1); return A.frame(); };
