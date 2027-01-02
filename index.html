@@ -25,7 +25,7 @@
 <script>
 // Round 228: the first pictures start coming while the rest of this page is still on its way.
 // BUILD names this version. Raise it whenever a round ships: a running game that finds a newer BUILD on the server reloads itself in Vael.
-const BUILD = '280';
+const BUILD = '281';
 // Sheets and sound packs carry their own content's number in their address, so what has not changed is kept on the device (the browser's
 // Cache Storage) and an update brings only what is new. Without that storage they are fetched as before.
 const LOAD = { kept: new Set(), box: self.caches && isSecureContext && (!navigator.webdriver || /[?&]cache/.test(location.search)) ? caches.open('hollow-saint').catch(() => null) : null };
@@ -128,6 +128,10 @@ function blit() { if (!buf.width || !buf.height || !screen.width) return; sctx.d
 // ------------------------------------------------------------- assets ---
 // What each build changed, shown once in Vael after the game updates.
 const CHANGES = {
+  '281': [
+    'THE LAST ARMS: YOU GET THE FIRST ONE AROUND FLIGHT III AND THE SECOND WITH THE SAINT ABOVE ON FLIGHT V.',
+    'THE LAST ARMS: NOTHING FLOATS BEHIND YOU ANY MORE. THEIR SIGN ONLY SHOWS FOR A MOMENT AS THEIR SHARED POWER STRIKES.',
+    'HOUSES: LIGHT FROM THE WINDOWS STAYS INSIDE THE WALLS.'],
   '280': [
     'GEAR: EVERY PICTURE OF EVERY PIECE IS NEW, AND PLAIN PIECES LOOK DIFFERENT FOR EACH CLASS.',
     'SAVES: SETTINGS HAS A SAVE PAGE. KEEP ALL YOUR CHARACTERS AS A FILE OR TEXT, AND LOAD THEM ON ANY DEVICE.',
@@ -6612,9 +6616,10 @@ function homePasser(H) { const T = game.real - H.in, n = Math.floor(T / 17), u =
 function drawHomeGround() {
   const H = room.home; if (!H || !H.panes) return; const T = game.real, se = H.se; H.pass = homePasser(H);
   const rgb = MOON[se] || '182,202,240', a = (se === 'snow' ? 0.8 : se === 'flood' ? 0.56 : se === 'ash' ? 0.52 : 0.68) * (0.93 + 0.07 * Math.sin(T * 0.5)); ctx.globalCompositeOperation = 'screen'; // under whoever stands in it
+  // 320 is the edge of the floor (makeHome, X1): no light beyond it
   for (const q of H.panes) { const gx = q[0] - 17, y0 = 103, ps = H.pass && H.pass.q === q ? H.pass.u * 51 - 9 : null; // laid out on the floor: the foot of the window lies nearest the wall, its top furthest off
     for (let j = 39; j >= 0; j--) { const v = 39 - j, y = y0 + Math.round(v * 1.15), w = 1 + v * 0.009, x0 = gx + 7 + v * 0.62 + (se === 'flood' ? Math.sin(T * 2.2 + v * 0.55) * 1.3 : 0), al = a * (1 - v / 39 * 0.62); if (j === 19 || j === 20) continue;
-      for (let k = 0; k < 3; k++) { let i0 = k * 11 + (k ? 0 : 0), i1 = k * 11 + 9.6; if (!paneOpen(q, j, i0 + 5)) continue; const cut = ps != null && (j < 21 ? 6 : 10); const seg = (s, e) => { if (e - s > 0.6) { ctx.fillStyle = `rgba(${rgb},${al.toFixed(3)})`; ctx.fillRect(Math.round(x0 + s * w), y, Math.round((e - s) * w), 1); } }; if (cut && ps + cut > i0 && ps - cut < i1) { seg(i0, ps - cut); seg(ps + cut, i1); } else seg(i0, i1); } } }
+      for (let k = 0; k < 3; k++) { let i0 = k * 11 + (k ? 0 : 0), i1 = k * 11 + 9.6; if (!paneOpen(q, j, i0 + 5)) continue; const cut = ps != null && (j < 21 ? 6 : 10); const seg = (s, e) => { if (e - s > 0.6) { const X = Math.round(x0 + s * w), n = Math.min(Math.round((e - s) * w), 320 - X); if (n <= 0) return; ctx.fillStyle = `rgba(${rgb},${al.toFixed(3)})`; ctx.fillRect(X, y, n, 1); } }; if (cut && ps + cut > i0 && ps - cut < i1) { seg(i0, ps - cut); seg(ps + cut, i1); } else seg(i0, i1); } } }
   ctx.globalCompositeOperation = 'source-over';
   for (const q of H.panes) { const gx = q[0] - 17, gy = q[1] - 47;
     if (H.pass && H.pass.q === q) { const x = Math.round(-9 + H.pass.u * 51), b = Math.floor(T * 5) % 2; ctx.fillStyle = 'rgb(14,11,24)'; for (let j = 8 + b; j < 40; j++) { const k = j - 8 - b, w = k < 12 ? Math.round(Math.sqrt(Math.max(0, 36 - (k - 6) ** 2)) * 0.9) + 1 : Math.min(11, 5 + Math.round((k - 12) * 0.6)); for (let i = Math.max(0, x - w); i < Math.min(33, x + w); i++) if (i % 11 !== 10 && paneOpen(q, j, i)) ctx.fillRect(gx + i, gy + j, 1, 1); } } // a hood and shoulders, nothing else to be seen of them
@@ -6625,8 +6630,8 @@ function drawHomeGround() {
 function drawHomeGlow() {
   const H = room.home, G = GLOW_TO; if (!H || !H.panes || !G) return; const T = game.real, se = H.se, rgb = MOON[se] || '182,202,240', a0 = se === 'snow' ? 0.4 : se === 'flood' ? 0.27 : se === 'ash' ? 0.25 : 0.33, a = a0 * (0.93 + 0.07 * Math.sin(T * 0.5)); G.globalAlpha = 1;
   for (const q of H.panes) { const gx = q[0] - 17;
-    for (let s = 0; s < 3; s++) { G.fillStyle = `rgba(${rgb},${(a * 0.13).toFixed(3)})`; for (let y = q[1] - 42; y < 124; y += 2) { const v = (y - q[1] + 42) / (166 - q[1]); G.fillRect(Math.round(gx + s * 11 + v * 14), y, 9, 2); } } // the shaft itself
-    glowRGB(q[0], q[1] - 26, 30, rgb, 0.16); if (!LOWFX) for (let i = 0; i < 12; i++) { const h = whash(i, q[0], 285), u = (T * 0.035 * (0.6 + h) + h * 9) % 1, x = gx + 2 + whash(i, 2, 285) * 44 + Math.sin(T * 0.6 + i) * 4 + u * 10, y = q[1] - 40 + u * 96; G.fillStyle = `rgba(${rgb},${(0.75 * Math.sin(u * Math.PI)).toFixed(2)})`; G.fillRect(Math.round(x), Math.round(y), 1, 1); } }
+    for (let s = 0; s < 3; s++) { G.fillStyle = `rgba(${rgb},${(a * 0.13).toFixed(3)})`; for (let y = q[1] - 42; y < 124; y += 2) { const v = (y - q[1] + 42) / (166 - q[1]); const X = Math.round(gx + s * 11 + v * 14); if (X < 320) G.fillRect(X, y, Math.min(9, 320 - X), 2); } } // the shaft itself
+    glowRGB(q[0], q[1] - 26, 30, rgb, 0.16); if (!LOWFX) for (let i = 0; i < 12; i++) { const h = whash(i, q[0], 285), u = (T * 0.035 * (0.6 + h) + h * 9) % 1, x = gx + 2 + whash(i, 2, 285) * 44 + Math.sin(T * 0.6 + i) * 4 + u * 10, y = q[1] - 40 + u * 96; G.fillStyle = `rgba(${rgb},${(0.75 * Math.sin(u * Math.PI)).toFixed(2)})`; if (x < 319) G.fillRect(Math.round(x), Math.round(y), 1, 1); } }
   for (const s of H.sills) { glowRGB(s.x + 1, s.y - 10, 26, '255,176,84', 0.42 + 0.06 * Math.sin(T * 8 + s.h * 30)); glowRGB(s.x + 1, 104, 30, '255,160,74', 0.15); }
 }
 // Round 279: what the lights of Vael do outside. A lit window lays its light on the street before it, with the bars in it and the shadow of whoever goes
@@ -11281,7 +11286,7 @@ function aboveSlain(e, df) {
   if (subOn('second') && !game.run.second) return; const A = aboveS(), f = df.flight, wk = aboveRun() && aboveRun().wk, fresh = f > (A.f || 0), sub = (game.run.above && game.run.above.sub) || [], t = Math.round(game.run.clock || game.time), n = 1 + Math.floor(f / 3) + (fresh ? 3 : 0) + (e.type === 'saintabove' ? 2 : 0) + subPay(sub, f) + (wk ? flightWeekPay(wk, f, t) : 0);
   if (curOn('luck')) dropHallowed(e.x, e.y); A.n = (A.n || 0) + 1; if (fresh) A.f = f; const was = (A.best ||= {})[f]; if (!wk && !curOn('hour') && (!was || t < was)) A.best[f] = t; threadsGive(n, e.x, e.y);
   df.sub = `${n} RED THREADS${fresh && f < ABOVE.n ? `. FLIGHT ${ROMAN[f]} IS OPEN` : ''}`; foundNote('threads', null, n);
-  game.upBack = { f, sub: sub.length, t }; questBump('aflight'); questBump(`aflight${f}`); questBump(`k_${e.type}`); if (f >= 6) questBump('ahigh'); if (t <= 420) questBump('afast'); if (sub.length) questBump('asub'); if (sub.length >= 3) questBump('asub3'); if (f >= 7 && sub.reduce((a, id) => a + SUB_BY[id].p, 0) >= 8) questBump('asum8'); if (e.type === 'saintabove' && isLast(SAVE.equip.bow)) questBump('armsaint');
+  game.upBack = { f, sub: sub.length, t }; questBump('aflight'); questBump(`aflight${f}`); questBump(`k_${e.type}`); if (f >= 4) questBump('ahigh'); if (t <= 420) questBump('afast'); if (sub.length) questBump('asub'); if (sub.length >= 3) questBump('asub3'); if (f >= 7 && sub.reduce((a, id) => a + SUB_BY[id].p, 0) >= 8) questBump('asum8'); if (e.type === 'saintabove' && isLast(SAVE.equip.bow)) { A.armSaint = 1; questBump('armsaint'); }
   persist();
 }
 // ------------------------------------------------------------ the Underfloor ---
@@ -11515,7 +11520,7 @@ function loomPay() {
   ask(`GIVE THE CLOTH ${L.map((it) => nm(it)).join(', ')} AND 300 EMBERSTONES?`, () => { SAVE.bag = SAVE.bag.filter((it) => !L.includes(it)); SAVE.embers = embers() - 300; persist(); sfx('burn', { gap: 0 }); questBump('loompay'); questTalk('hands'); }, 'GIVE THEM');
 }
 // A Warden that dies in one of Vael's own descents at Station XXV or deeper leaves a thread, once for each kind.
-function loomWarden(e, df) { const q = qOf('side_loom1'); if (!q || q.st !== 'active' || q.step !== 0 || df.n < 25) return; const S = (aboveS().six ||= []); if (S.includes(e.type)) return; S.push(e.type); questBump('redthread'); later(1.6, () => { toast(`A RED THREAD. ${S.length} OF 6.`, 3); game.toastColor = PAL.rose1; }); persist(); }
+function loomWarden(e, df) { const q = qOf('side_loom1'); if (!q || q.st !== 'active' || q.step !== 0 || df.n < 25) return; const S = (aboveS().six ||= []); if (S.includes(e.type)) return; S.push(e.type); questBump('redthread'); later(1.6, () => { toast(`A RED THREAD. ${Math.min(3, S.length)} OF 3.`, 3); game.toastColor = PAL.rose1; }); persist(); }
 function goUnder(two) {
   Object.assign(game, { nextUnder: true, nextCount2: two === true, nextStory: null, nextStratum: 1, nextMap: 'rooms', nextDiff: Math.max(0, SAVE.cleared ?? 0), nextOmens: [], nextMartyr: false, nextAuto: false, nextVigil: 0, nextCell: null, nextRegion: null, nextHard: false });
   game.state = 'loading'; game.loadT = 0; game.loadOdds = ODDS[0]; sfx('knell', { vol: 0.5, rate: 0.6 }); sfx('scrape', { rate: 0.6, gap: 0 });
@@ -13351,34 +13356,34 @@ Object.assign(SIDE, {
     intro: U$('usher', ['THREE KNOCKS. NOT FROM BELOW. NOT FROM THE HOUSE. THE HOUSE WAS LISTENING AS WELL.', 'THERE ARE TEN FLIGHTS. I HAVE BEEN TO THE NINTH. THE PEOPLE UP THERE WALK ON TIPTOE, AND THEY KEEP LOOKING AT THE CEILING.', 'I HAVE STOOD UNDER THIS FLOOR FOR LONGER THAN THERE HAVE BEEN FLOORS. I SHOULD LIKE TO KNOW WHOSE CELLAR I AM IN.']),
     outro: U$('usher', ['ANOTHER STAIR. AND IT WAS LOCKED FROM OUR SIDE. THEN WE DID THAT. THEN SOMEBODY UP HERE KNEW, ONCE.', '*THE USHER TAKES THE BELL OFF ITS HOOK, LOOKS AT IT, AND HANGS IT BACK.', 'IF THEY COME DOWN, I SHALL SAY WHAT I SAID TO YOU. ONE HAS ONE\'S PRIDE.']) },
   // --- the Six Hands: the last arms
-  loom0: { above: true, xp: 3, need: () => aboveHub() && aboveS().f >= 2, giver: 'hands', turn: 'hands', title: 'A STEADY HAND', goals: [['a_borrowed', 150, 'TAKE BACK BORROWED HANDS']], reward: { gold: 12000, embers: 20, threads: 10 }, tip: 'THEY LEAP AT YOU IN THE HOUSE ABOVE',
-    sum: 'SIX HANDS WORK AT A LOOM WITH THE NIGHT IN IT. THE HOUSE HAS BORROWED THE REST OF THEM. TAKE BACK A HUNDRED AND FIFTY.',
+  loom0: { above: true, xp: 3, need: () => aboveHub() && aboveS().f >= 1, giver: 'hands', turn: 'hands', title: 'A STEADY HAND', goals: [['a_borrowed', 60, 'TAKE BACK BORROWED HANDS']], reward: { gold: 12000, embers: 20, threads: 10 }, tip: 'THEY LEAP AT YOU IN THE HOUSE ABOVE',
+    sum: 'SIX HANDS WORK AT A LOOM WITH THE NIGHT IN IT. THE HOUSE HAS BORROWED THE REST OF THEM. TAKE BACK SIXTY.',
     intro: U$('hands', ['*THE SIX HANDS STOP. ONE OF THEM TURNS OVER YOUR WEAPON, WEIGHS IT, AND LAYS IT ASIDE LIKE A TOY.', 'YOU KILL WITH SOMETHING THAT WAS MADE DOWN THERE. IT SHOWS.', 'WE MADE ONE THING FOR EACH OF YOUR KIND, BEFORE THERE WERE ANY OF YOU. NOBODY EVER CAME FOR THEM.', 'WE HAD MORE HANDS THEN. THE HOUSE BORROWED THEM. BRING US ENOUGH TO WORK WITH.']),
     outro: U$('hands', ['*THEY SORT WHAT YOU BRING: LEFT, RIGHT, LEFT. MOST THEY FOLD UP AND PUT AWAY. ONE THEY SHAKE.', 'THESE WILL DO. NOW THE WARP. THAT IS THE PART THAT HOLDS.']) },
-  loom1: { above: true, xp: 3.6, need: () => UPQ('loom0'), giver: 'hands', turn: 'hands', title: 'SIX DIFFERENT ENDS', goals: [['redthread', 6, 'KILL SIX DIFFERENT WARDENS AT STATION XXV OR DEEPER']], reward: { gold: 14000, embers: 30, threads: 12 }, tip: 'IN VAEL\'S OWN DESCENTS, ANY STRATUM',
-    sum: 'THE WARP IS MADE OF ENDINGS. KILL SIX DIFFERENT WARDENS IN DESCENTS FROM VAEL AT STATION XXV OR DEEPER. EACH OF THEM GIVES ONE THREAD.',
-    intro: U$('hands', ['A THREAD OF THIS KIND IS NOT SPUN. IT IS WHAT IS LEFT WHEN SOMETHING LARGE COMES TO AN END.', 'SIX, AND NO TWO ALIKE. FROM DOWN THERE. FROM THE DEEP END OF IT.', 'WE WILL KNOW IF ONE OF THEM IS TWICE THE SAME.']),
-    outro: U$('hands', ['*EACH HAND TAKES ONE THREAD AND HOLDS IT UP TO THE STARS IN THE CLOTH.', 'THE ONE WITH THE BELL. THE ONE WHO DROWNED. YES. THEY WILL HOLD.', 'NOW IT NEEDS TIME PUT INTO IT. NOT OURS. WE HAVE ANY AMOUNT OF THAT.']) },
-  loom2: { above: true, xp: 4.2, need: () => UPQ('loom1'), giver: 'hands', turn: 'hands', title: 'THE LONG COUNT', goals: [['afoe', 700, 'KILL FOES IN THE HOUSE ABOVE'], ['abig', 40, 'KILL ITS RARES AND ELITES']], reward: { gold: 18000, embers: 40, threads: 15, arm: 'bow' }, tip: 'THE FIRST OF THE TWO IS NEARLY DONE',
-    sum: 'EVERY ROW OF THE CLOTH IS A THING THAT ENDED IN THE HOUSE ABOVE. SEVEN HUNDRED ROWS, AND FORTY OF THEM THICK. THEN THE FIRST OF THE LAST ARMS IS YOURS.',
-    intro: U$('hands', ['EVERY ROW IS SOMETHING THAT ENDED UP THERE. SEVEN HUNDRED ROWS. FORTY OF THEM MUST BE THICK ONES.', 'WE WILL WORK AS FAST AS YOU DO. YOU WILL HEAR THE LOOM THROUGH THE FLOOR.']),
+  loom1: { above: true, xp: 3.6, need: () => UPQ('loom0'), giver: 'hands', turn: 'hands', title: 'THREE DIFFERENT ENDS', goals: [['redthread', 3, 'KILL THREE DIFFERENT WARDENS AT STATION XXV OR DEEPER']], reward: { gold: 14000, embers: 30, threads: 12 }, tip: 'IN VAEL\'S OWN DESCENTS, ANY STRATUM',
+    sum: 'THE WARP IS MADE OF ENDINGS. KILL THREE DIFFERENT WARDENS IN DESCENTS FROM VAEL AT STATION XXV OR DEEPER. EACH OF THEM GIVES ONE THREAD.',
+    intro: U$('hands', ['A THREAD OF THIS KIND IS NOT SPUN. IT IS WHAT IS LEFT WHEN SOMETHING LARGE COMES TO AN END.', 'THREE, AND NO TWO ALIKE. FROM DOWN THERE. FROM THE DEEP END OF IT.', 'WE WILL KNOW IF ONE OF THEM IS TWICE THE SAME.']),
+    outro: U$('hands', ['*TWO HANDS TAKE EACH THREAD BY ITS ENDS AND HOLD IT UP TO THE STARS IN THE CLOTH.', 'THE ONE WITH THE BELL. THE ONE WHO DROWNED. YES. THEY WILL HOLD.', 'NOW IT NEEDS TIME PUT INTO IT. NOT OURS. WE HAVE ANY AMOUNT OF THAT.']) },
+  loom2: { above: true, xp: 4.2, need: () => UPQ('loom1'), giver: 'hands', turn: 'hands', title: 'THE LONG COUNT', goals: [['afoe', 300, 'KILL FOES IN THE HOUSE ABOVE'], ['abig', 15, 'KILL ITS RARES AND ELITES']], reward: { gold: 18000, embers: 40, threads: 15, arm: 'bow' }, tip: 'THE FIRST OF THE TWO IS NEARLY DONE',
+    sum: 'EVERY ROW OF THE CLOTH IS A THING THAT ENDED IN THE HOUSE ABOVE. THREE HUNDRED ROWS, AND FIFTEEN OF THEM THICK. THEN THE FIRST OF THE LAST ARMS IS YOURS.',
+    intro: U$('hands', ['EVERY ROW IS SOMETHING THAT ENDED UP THERE. THREE HUNDRED ROWS. FIFTEEN OF THEM MUST BE THICK ONES.', 'WE WILL WORK AS FAST AS YOU DO. YOU WILL HEAR THE LOOM THROUGH THE FLOOR.']),
     outro: U$('hands', ['*THE LOOM STOPS. ALL SIX HANDS LET GO AT THE SAME TIME, AND SOMETHING HANGS IN THE CLOTH THAT WAS NOT WOVEN INTO IT.', 'IT HAS A NAME. IT HAD IT BEFORE WE BEGAN.', 'TAKE IT. IT IS ONLY HALF. IT WILL ASK FOR THE OTHER.']) },
-  loom3: { above: true, xp: 4.2, need: () => UPQ('loom2'), giver: 'hands', turn: 'hands', title: 'BEFORE IT COOLS', goals: [['afast', 2, 'CLEAR 2 FLIGHTS WITHIN 7 MINUTES EACH'], ['asub', 3, 'CLEAR 3 FLIGHTS WITH SOMETHING TAKEN FROM YOU']], reward: { gold: 18000, embers: 40, threads: 18 }, tip: 'THE ONE WHO SUBTRACTS TAKES THINGS AWAY',
-    sum: 'THE SECOND PIECE MUST BE WORKED HOT. CLEAR TWO FLIGHTS IN UNDER SEVEN MINUTES EACH, AND THREE WITH SOMETHING TAKEN FROM YOU.',
-    intro: U$('hands', ['THE FIRST ONE KNOWS YOU NOW. THE SECOND WILL WANT TO KNOW WHAT YOU ARE WITHOUT IT.', 'BE QUICK, TWICE. AND BE LESS, THREE TIMES. OUR NEIGHBOUR WITH THE BEADS WILL HELP YOU TO BE LESS.']),
+  loom3: { above: true, xp: 4.2, need: () => UPQ('loom2'), giver: 'hands', turn: 'hands', title: 'BEFORE IT COOLS', goals: [['afast', 1, 'CLEAR A FLIGHT WITHIN 7 MINUTES'], ['asub', 1, 'CLEAR A FLIGHT WITH SOMETHING TAKEN FROM YOU']], reward: { gold: 18000, embers: 40, threads: 18 }, tip: 'THE ONE WHO SUBTRACTS TAKES THINGS AWAY',
+    sum: 'THE SECOND PIECE MUST BE WORKED HOT. CLEAR A FLIGHT IN UNDER SEVEN MINUTES, AND ONE WITH SOMETHING TAKEN FROM YOU.',
+    intro: U$('hands', ['THE FIRST ONE KNOWS YOU NOW. THE SECOND WILL WANT TO KNOW WHAT YOU ARE WITHOUT IT.', 'BE QUICK, ONCE. AND BE LESS, ONCE. OUR NEIGHBOUR WITH THE BEADS WILL HELP YOU TO BE LESS.']),
     outro: U$('hands', ['GOOD. YOU ARE STILL SHAPED LIKE YOURSELF WITH PIECES MISSING. NOT EVERYBODY IS.', 'NOW THE PRICE. WE DO NOT WANT IT. THE CLOTH DOES.']) },
   loom4: { above: true, xp: 4, need: () => UPQ('loom3'), giver: 'hands', turn: 'hands', title: 'WHAT IT COSTS', goals: [['loompay', 1, 'GIVE THEM 3 HALLOWED PIECES AND 300 EMBERSTONES']], reward: { gold: 0, threads: 20 }, tip: 'BRING THEM TO THE LOOM IN YOUR BAG',
     sum: 'THE CLOTH WANTS SOMETHING HOLY TO EAT: THREE HALLOWED PIECES OUT OF YOUR BAG, AND THREE HUNDRED EMBERSTONES. TALK TO THE SIX HANDS WHEN YOU HAVE THEM.',
     intro: U$('hands', ['THREE HALLOWED THINGS, AND THREE HUNDRED STONES TO BURN THEM WITH.', 'NOT WHAT YOU WEAR. WE ARE NOT CRUEL. WHAT YOU HAVE PUT AWAY AND CANNOT BRING YOURSELF TO SELL.']),
     outro: U$('hands', ['*THE CLOTH FOLDS OVER THEM. WHEN IT OPENS AGAIN THERE ARE THREE MORE STARS IN IT.']) },
-  loom5: { above: true, xp: 5, need: () => UPQ('loom4'), giver: 'hands', turn: 'hands', title: 'HIGHER THAN THE THREAD', goals: [['ahigh', 4, 'CLEAR FLIGHT VI OR HIGHER 4 TIMES']], reward: { gold: 25000, embers: 60, threads: 25 },
-    sum: 'THE THREAD RUNS UP OUT OF THE LOOM AND THROUGH THE CEILING. FOLLOW IT PAST THE FIFTH FLIGHT, FOUR TIMES.',
-    intro: U$('hands', ['THE THREAD GOES UP. IT ALWAYS HAS. WE HAVE NEVER SEEN WHAT IT IS TIED TO.', 'GO UP PAST THE FIFTH FLIGHT, FOUR TIMES. PULL IT TIGHT FOR US.']),
+  loom5: { above: true, xp: 5, need: () => UPQ('loom4'), giver: 'hands', turn: 'hands', title: 'HIGHER THAN THE THREAD', goals: [['ahigh', 2, 'CLEAR FLIGHT IV OR HIGHER TWICE']], reward: { gold: 25000, embers: 60, threads: 25 },
+    sum: 'THE THREAD RUNS UP OUT OF THE LOOM AND THROUGH THE CEILING. FOLLOW IT TO THE FOURTH FLIGHT OR HIGHER, TWICE.',
+    intro: U$('hands', ['THE THREAD GOES UP. IT ALWAYS HAS. WE HAVE NEVER SEEN WHAT IT IS TIED TO.', 'GO UP TO THE FOURTH FLIGHT OR HIGHER, TWICE. PULL IT TIGHT FOR US.']),
     outro: U$('hands', ['IT IS TIGHT. SOMEBODY PULLED BACK.', '*FOR THE FIRST TIME ALL SIX HANDS ARE QUITE STILL.', 'ONE ROW LEFT.']) },
-  loom6: { above: true, xp: 6, need: () => UPQ('loom5'), giver: 'hands', turn: 'hands', title: 'THE LAST STITCH', goals: [['armsaint', 1, 'KILL THE SAINT ABOVE WITH THE FIRST PIECE IN HAND'], ['asub3', 1, 'CLEAR A FLIGHT WITH THREE THINGS TAKEN FROM YOU']], reward: { gold: 30000, embers: 80, threads: 30, arm: 'quiver' },
-    sum: 'THE SECOND OF THE LAST ARMS NEEDS ONE MORE ROW. KILL THE SAINT ABOVE WHILE YOU WEAR THE FIRST, AND CLEAR A FLIGHT WITH THREE THINGS TAKEN FROM YOU.',
-    intro: U$('hands', ['THE LAST ROW IS HIS. THE ONE WITH THE KEY. HE MUST SEE WHAT YOU CARRY WHEN HE FALLS.', 'AND ONCE, GO UP WITH THREE THINGS LESS THAN YOU ARE. THEN WE CAN TIE IT OFF.']),
-    outro: U$('hands', ['*THE SCISSORS CLOSE. IT IS THE LOUDEST THING YOU HAVE HEARD ON THIS LANDING.', 'BOTH OF THEM ARE YOURS. WEAR THEM TOGETHER, AND SOMETHING WILL STAND BEHIND YOU. DO NOT TURN ROUND. IT IS SHY.', 'THREAD WILL MAKE THEM MORE. BRING IT, AND WE WILL SEW FOR AS LONG AS YOU LIKE.']) },
+  loom6: { above: true, xp: 6, need: () => UPQ('loom5'), have: () => (aboveS().armSaint ? 1 : 0), giver: 'hands', turn: 'hands', title: 'THE LAST STITCH', goals: [['armsaint', 1, 'KILL THE SAINT ABOVE WITH THE FIRST PIECE IN HAND']], reward: { gold: 30000, embers: 80, threads: 30, arm: 'quiver' },
+    sum: 'THE SECOND OF THE LAST ARMS NEEDS ONE MORE ROW. KILL THE SAINT ABOVE, ON FLIGHT V, WHILE YOU WEAR THE FIRST.',
+    intro: U$('hands', ['THE LAST ROW IS HIS. THE ONE WITH THE KEY. HE MUST SEE WHAT YOU CARRY WHEN HE FALLS.', 'THEN WE CAN TIE IT OFF.']),
+    outro: U$('hands', ['*THE SCISSORS CLOSE. IT IS THE LOUDEST THING YOU HAVE HEARD ON THIS LANDING.', 'BOTH OF THEM ARE YOURS. WEAR THEM TOGETHER, AND SOMETHING WILL LOOK OVER YOUR SHOULDER NOW AND THEN. DO NOT TURN ROUND. IT IS SHY.', 'THREAD WILL MAKE THEM MORE. BRING IT, AND WE WILL SEW FOR AS LONG AS YOU LIKE.']) },
   // --- the one who subtracts
   sum0: { above: true, xp: 2.8, need: () => aboveHub() && aboveS().f >= 1, giver: 'sum', turn: 'sum', title: 'TAKE ONE AWAY', goals: [['asub', 2, 'CLEAR 2 FLIGHTS WITH SOMETHING TAKEN FROM YOU']], reward: { gold: 12000, embers: 20, threads: 10 }, tip: 'CHOOSE WHAT TO LOSE BEFORE YOU GO UP',
     sum: 'THE ONE WHO SUBTRACTS WANTS TO KNOW HOW LITTLE OF YOU IS ENOUGH. LET IT TAKE SOMETHING FROM YOU BEFORE YOU GO UP, AND CLEAR TWO FLIGHTS WITHOUT IT.',
@@ -14070,6 +14075,8 @@ const dailyIds = () => Object.keys(QS()).filter((id) => id.startsWith('daily_'))
 const dailyDone = () => { const ids = dailyIds(); if (!ids.length) return null; return { n: ids.filter((id) => { const q = QS()[id]; return q.st === 'done' || (q.c && q.c[q.g[0]] || 0) >= q.g[1]; }).length, of: ids.length }; };
 const weeklyId = () => Object.keys(QS()).find((id) => id.startsWith('weekly_'));
 // A quest step counts once; the story's are counted only in that chapter's own descents.
+// Round 281: the quests for the last arms ask for less than they did. One that was under way and already holds enough is ready to hand in.
+function armQuestsFit() { for (let k = 0; k < 7; k++) { const q = qOf(`side_loom${k}`), D = SIDE[`loom${k}`]; if (!q || q.st !== 'active' || q.step !== 0) continue; q.c ||= {}; if (k === 6 && aboveS().armSaint) q.c.armsaint = 1; for (const [g, m] of D.goals) q.c[g] = Math.min(m, q.c[g] || 0); if (D.goals.every(([g, m]) => q.c[g] >= m)) q.step = 1; } }
 function questBump(key, n = 1) {
   if (game.yard) return;
   for (const id in QS()) {
@@ -14093,6 +14100,7 @@ function questBump(key, n = 1) {
 // New quests: the next story chapter, and any town site that has opened since this character last looked.
 const SIDE_WAIT = 3, SIDE_FROM = { homes: 0, pell: 1, crier: 2 }, sideFrom = (k) => (k.startsWith('err_') ? 1 : k.startsWith('sn_') ? 0 : SIDE_FROM[k] ?? -1); // the Station (0 is I) that must be cleared first; Barnaby asks at once
 function ensureQuests() {
+  if (SAVE.above && SAVE.above.hub) armQuestsFit();
   if (!storyDone()) { const k = storyN(); if (k === 0 && SAVE.walkStart && !SAVE.walkDone) { if (!qOf('walk_vael')) { QS().walk_vael = { st: 'active', step: 0, c: {} }; persist(); } } else if (!qOf(`story${k}`)) { qOffer(`story${k}`); persist(); } }
   else { const c = SAVE.cleared ?? -1, wait = () => Object.keys(QS()).filter((id) => /^side_/.test(id) && QS()[id].st === 'offer').length; // round 218: up to Station V, at most three people wait at once
     for (const k in SIDE) if (!qOf(`side_${k}`) && c >= sideFrom(k) && (c > 4 || wait() < SIDE_WAIT) && (!SIDE[k].wave || c >= 9) && (!SIDE[k].need || SIDE[k].need())) { qOffer(`side_${k}`); persist(); } }
@@ -18585,7 +18593,7 @@ function armTake(dmg) { // the last word on a blow, in damagePlayer
 }
 function armLoss(share) { if (!G.lastArms || !isSmith() || !armBoth()) return; AR().owed += Math.max(0, share); }
 function armShot(x, y, a) { // once an attack
-  if (!G.lastArms) return; const K = armBoth(), D = LAST_ARMS[heroId()], A = AR(); if (!K || !D.every || isAnch()) return; if (++A.n < D.every) return; A.n = 0; const p = player;
+  if (!G.lastArms) return; const K = armBoth(), D = LAST_ARMS[heroId()], A = AR(); if (!K || !D.every || isAnch()) return; if (++A.n < D.every) return; A.n = 0; hangShow(); const p = player;
   if (heroId() === 'saint') { A.W.push({ x, y, a, t: 0, k: 6 * K, d: 0, hit: new Set(), back: false }); sfx('voice_lo', { rate: 0.4, vol: 1.2, gap: 0 }); game.kick = { x: -Math.cos(a) * 5, y: -Math.sin(a) * 5, t: 0 }; game.shake = Math.max(game.shake || 0, 3); }
   else if (isMelee()) { const t = p.target, X = t ? t.x : x + Math.cos(a) * 40, Y = t ? t.y : y + Math.sin(a) * 40; A.H.push({ x: X, y: Y, a, t: 0, next: 0, k: 2.2 * K }); if (A.H.length > 3) A.H.shift(); sfxAt('shing', X, Y, { rate: 0.6, vol: 1.2, gap: 0 }); }
   else if (isSling()) { const t = bestCluster(280) || p.target; if (t) { A.G.push({ x: t.x, y: t.y, t: 0, k: 7 * K, fr: Math.floor(rng() * 2) }); sfxAt('gust', t.x, t.y, { rate: 0.6, vol: 0.8, gap: 0 }); } }
@@ -18597,8 +18605,8 @@ function armTick(dt) {
     for (const h of A.H) { h.t += dt; h.next -= dt; for (const e of armFoes(h.x, h.y, 92)) if (!e.boss && e.tier !== 'elite') { const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy); if (d > 10) { e.kx += dx / d * 260 * dt * 3; e.ky += dy / d * 260 * dt * 3; } } if (h.next <= 0) { h.next = 0.25; for (const e of armFoes(h.x, h.y, 44)) armHurt1(e, h.k / 4, h.x, h.y, 0); } } A.H = A.H.filter((h) => h.t < 3);
     for (const q of A.E) { q.t += dt; q.next -= dt; if (q.next <= 0) { q.next = 0.45; const e = nearestFoes(q.x, q.y, 1, 170)[0]; if (e) { q.face = e.x < q.x ? -1 : 1; q.at = [e.x, e.y - (e.hy || 10), game.time]; armHurt1(e, q.k * 1.6, q.x, q.y, 40); sfxAt('slash', q.x, q.y, { rate: 0.7, vol: 0.6, gap: 0.1 }); } } } A.E = A.E.filter((q) => q.t < 3);
     for (const g of A.G) { g.t += dt; if (g.t > 0.5 && !g.hit) { g.hit = true; for (const e of armFoes(g.x, g.y, 66)) armHurt1(e, g.k, g.x, g.y, 120); addLight(2, g.x, g.y); game.shake = Math.max(game.shake || 0, 4); sfxAt('glass', g.x, g.y, { rate: 0.55, vol: 1.4, gap: 0 }); addPfx({ kind: 'glass', x: g.x, y: g.y - 10, r: 62, rot: rng() * 6, seed: Math.floor(rng() * 999), max: 0.5, ramp: 'violet' }); addPfx({ kind: 'quake', x: g.x, y: g.y, r: 70, max: 0.4, ramp: 'gold', ground: true }); vemit(g.x, g.y - 12, { n: LOWFX ? 8 : 26, ramp: 'gold', sp: 170, up: 80, life: 0.6, grav: 320, size: 2, glow: 3 }); } } A.G = A.G.filter((g) => g.t < 0.8);
-    if (isAnch() && K && (A.dayT = (A.dayT ?? 5) - dt) <= 0) { A.dayT = 5; let n = 0; for (const e of enemies) if (e.dayD && !e.dead) { const d = e.dayD.reduce((a, [t, v]) => a + (game.time - t < 3 ? v : 0), 0); e.dayD = null; if (d <= 0) continue; n++; hurtEnemy(e, d * 0.35 * K, false, 0, 0, 0, { share: true, status: true, kind: 'nova', color: '#cfd6ff' }); addPfx({ kind: 'glass', x: e.x, y: e.y - (e.hy || 10), r: 20, rot: rng() * 6, seed: Math.floor(rng() * 999), max: 0.32, ramp: 'violet' }); } if (n) { sfx('glass', { rate: 0.5, vol: 1, gap: 0 }); A.dayAt = game.time; } }
-    if (isSmith() && K && A.owed >= 0.2) { A.owed = 0; const L = armFoes(p.x, p.y, 120); for (const e of L) armHurt1(e, 9 * K, p.x, p.y, 90); addPfx({ kind: 'quake', x: p.x, y: p.y, r: 124, max: 0.5, ramp: 'blood', ground: true }); pfxCrack(p.x, p.y, 7, 'blood'); vemit(p.x, p.y - 14, { dark: true, n: LOWFX ? 10 : 34, ramp: 'blood', sp: 230, up: 60, life: 0.5, drag: 2.5, grav: 160, size: 2, glow: 5 }); game.shake = Math.max(game.shake || 0, 5); sfx('bloodburst', { rate: 0.6, vol: 1.2, gap: 0 }); }
+    if (isAnch() && K && (A.dayT = (A.dayT ?? 5) - dt) <= 0) { A.dayT = 5; let n = 0; for (const e of enemies) if (e.dayD && !e.dead) { const d = e.dayD.reduce((a, [t, v]) => a + (game.time - t < 3 ? v : 0), 0); e.dayD = null; if (d <= 0) continue; n++; hurtEnemy(e, d * 0.35 * K, false, 0, 0, 0, { share: true, status: true, kind: 'nova', color: '#cfd6ff' }); addPfx({ kind: 'glass', x: e.x, y: e.y - (e.hy || 10), r: 20, rot: rng() * 6, seed: Math.floor(rng() * 999), max: 0.32, ramp: 'violet' }); } if (n) { sfx('glass', { rate: 0.5, vol: 1, gap: 0 }); A.dayAt = game.time; hangShow(); } }
+    if (isSmith() && K && A.owed >= 0.2) { A.owed = 0; hangShow(); const L = armFoes(p.x, p.y, 120); for (const e of L) armHurt1(e, 9 * K, p.x, p.y, 90); addPfx({ kind: 'quake', x: p.x, y: p.y, r: 124, max: 0.5, ramp: 'blood', ground: true }); pfxCrack(p.x, p.y, 7, 'blood'); vemit(p.x, p.y - 14, { dark: true, n: LOWFX ? 10 : 34, ramp: 'blood', sp: 230, up: 60, life: 0.5, drag: 2.5, grav: 160, size: 2, glow: 5 }); game.shake = Math.max(game.shake || 0, 5); sfx('bloodburst', { rate: 0.6, vol: 1.2, gap: 0 }); }
   } finally { ARM_IN = was; }
 }
 function armNote(e, d) { if (ARM_IN || !isAnch() || !G.lastArms || !armBoth() || e.dead) return; const L = (e.dayD ||= []); L.push([game.time, d]); if (L.length > 40) { const k = L.splice(0, 20); L.unshift([k[19][0], k.reduce((a, q) => a + q[1], 0)]); } } // the Anchoress: what was dealt, and when
@@ -18611,10 +18619,12 @@ function drawArms(air) {
   for (const q of A.E) { const k = ghostKey(q.sheet, '150,150,235'); if (k) spr(q.sheet, 'idle', Math.floor(t0 * 4), q.x, q.y, { tint: k, flip: q.face < 0, alpha: 0.6 * Math.min(1, (3 - q.t) * 2) }); if (q.at && game.time - q.at[2] < 0.12) hardLine(q.x, q.y - 24, Math.atan2(q.at[1] - q.y + 24, q.at[0] - q.x), Math.hypot(q.at[0] - q.x, q.at[1] - q.y + 24), 2, PALE, 0, 0, 0.9); }
   for (const g of A.G) if (!g.hit) { const y = g.y - 230 * (1 - Math.pow(g.t / 0.5, 2)); sprC('slingfx', 'glass', g.fr, g.x, y - 34, { scale: 2 }); }
 }
-function drawHang(front) { // both worn: the one that stands behind (drawPlayer)
-  if (front || !G.lastArms || !armBoth() || !SPR.last || player.hp <= 0 || game.state === 'dead') return; const p = player, id = `hang_${heroId()}`; if (!SPR.last.anims[id]) return; if (!got('last')) { missed('last'); return; }
-  const near = game.scene === 'wound' ? Math.min(1, enemies.reduce((n, e) => n + (!e.dead && Math.abs(e.x - p.x) < 60 && Math.abs(e.y - p.y) < 46 ? 1 : 0), 0) / 5) : 0; p.hangA = (p.hangA ?? 1) + ((1 - 0.6 * near) - (p.hangA ?? 1)) * 0.08; p.hangX = p.hangX == null || Math.abs(p.hangX - p.x) > 60 ? p.x - p.face * 20 : p.hangX + (p.x - p.face * 20 - p.hangX) * 0.12; p.hangY = p.hangY == null || Math.abs(p.hangY - p.y) > 60 ? p.y : p.hangY + (p.y - p.hangY) * 0.16;
-  spr('last', id, Math.floor(game.real * 7) % 8, Math.round(p.hangX), Math.round(p.hangY - 58 + Math.sin(game.real * 1.6) * 3), { flip: p.face < 0, alpha: p.hangA });
+// Round 281 (the owner: "very distracting"): nothing follows the Saint about any more. Only as the two of them strike, and at most every HANG_GAP
+// seconds, their sign shows over a shoulder for a moment, small and half there.
+const HANG_GAP = 10, HANG_T = 1.1, hangShow = () => { const A = AR(); if (game.real - (A.hangT ?? -99) >= HANG_GAP) A.hangT = game.real; };
+function drawHang() { // drawPlayer
+  if (!G.lastArms || !armBoth() || !SPR.last || player.hp <= 0 || game.state === 'dead') return; const p = player, u = (game.real - (AR().hangT ?? -99)) / HANG_T, id = `hang_${heroId()}`; if (!(u >= 0 && u < 1) || !SPR.last.anims[id]) return; if (!got('last')) { missed('last'); return; }
+  spr('last', id, Math.floor(game.real * 7) % 8, Math.round(p.x - p.face * 18), Math.round(p.y - 54 - u * 8), { flip: p.face < 0, alpha: 0.6 * Math.min(1, u * 6, (1 - u) * 2.5) });
 }
 const missed = (n) => { void IMG[n]; }; // send for a sheet that is only needed now
 const SALVAGE = [5, 15, 40, 120, 200], sellFor = (ri) => Math.round(SALVAGE[ri] * (1 + gm('haggle') / 100)); // round 209: an amber may raise it
@@ -24542,7 +24552,7 @@ function gemRing(front, glowOnly) {
   for (const o of P) if (o.s >= 0 === front) sprC('gems', 'gem_mote', o.c * 5 + o.q.r, o.x, o.y);
 }
 function drawPlayer() { const t = seenAt(), s = game.seen; if (s && t < 0.66 && (s.dx || s.dy)) { const u = (1 - t / 0.66) ** 1.4, A0 = player.anim, T0 = player.animT; player.anim = 'run'; player.animT = game.real; ctx.save(); ctx.translate(Math.round(s.dx * u), Math.round(s.dy * u)); drawPlayer0(); ctx.restore(); player.anim = A0; player.animT = T0; } else drawPlayer0(); }
-function drawPlayer0() { drawHang(false); gemRing(false); candleRing(false); drawSaint(); gemRing(true); candleRing(true); }
+function drawPlayer0() { drawHang(); gemRing(false); candleRing(false); drawSaint(); gemRing(true); candleRing(true); }
 // Round 220: six frames of a dash over its length (6 and 7 are the skid after it), and when each frame of the Saint's fall ends.
 const dashAt = (p) => Math.max(0, Math.min(5, Math.floor((1 - p.dashT / (T.dash.time * (p.dashLen || 1))) * 6)));
 const DIE_AT = [0.07, 0.14, 0.22, 0.31, 0.43, 0.6, 0.68, 0.75, 0.83];

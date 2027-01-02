@@ -1,11 +1,18 @@
 # Handoff
 
-Last updated 2027-01-02, after round 280 (build 280, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
+Last updated 2027-01-02, after round 281 (build 281, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
 Order here: right now, starting a session, shipping a round, where the game stands, the owner's preferences, then the older plans and the history.
 
 ## Right now
 
-- **Nothing is open.** Build 280 is on `master` and deployed: all five suggestions of the report of build 279 (the owner wrote "All, especially gear pictures"), a new app icon, the save as a file or text in the settings, and a tidier Underfloor.
+- **Open: the first raid (the owner's wish of 2027-01-02, agreed in a brainstorm).** What they want: raids like World of Warcraft's in spirit (our own names and ideas), where each boss's mechanics must be learned; never "walk in, kill everything and leave". Decided:
+  - **Alone** (no companions in it), no Auto Play, opens once both last arms are won. Five bosses, next to nothing between them, kept after each boss; whoever dies starts that boss again, as often as they like.
+  - **The first is THE LONG TABLE:** the family of the House Above sits down to eat and you are on the table. The Carver (cuts the table, pick the right piece), the Three Candles (must go out within seconds of each other), the Cupbearers (red and black, only your own colour is safe), the Empty Chair (an order of plates to remember), the Host (all of it).
+  - **Three difficulties,** each adds mechanics, not only numbers: CANDLELIGHT, MOONLIGHT (one more a boss), NO LIGHT (a last phase, mistakes kill). A failed mechanic costs a share of the health whatever the gear, and no boss can be burst down.
+  - **Nothing is explained;** the Codex only lists what has already killed you.
+  - **Loot every two days** for each boss and difficulty; practice any time. Only things found nowhere else: a raid set a class, a new gear slot for RELICS (many, rare, powerful, each unlike anything else), a trophy a boss, a halo, portal, dash trail and title, one very rare pet; a seal a kill buys a missing piece.
+- **Round 281 (build 281):** the last arms come sooner (first about Flight III, second with the Saint Above on V), nothing floats behind their bearer any more (their sign shows for a second as they strike, at most every 10 s), and light from a house's window ends at its wall.
+- Build 280: all five suggestions of the report of build 279 (the owner wrote "All, especially gear pictures"), a new app icon, the save as a file or text in the settings, and a tidier Underfloor.
 - **The five suggestions of this report** (numbers or "All" mean build 281):
   1. **The regions' camps and landmarks at night:** lamps, mist and ground light like the new Quiet Acre's.
   2. **The House's ten flights:** their rooms laid out as calmly as the Underfloor now is, with clear ways between the furniture.
@@ -104,6 +111,8 @@ their own rites, the Vesper's near deaths deep down, and shorter texts in chapte
 met in a descent stands in plain view, and (the owner's report) taking a part of a dev build off no longer undoes what was done meanwhile.
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
+
+**Round 281:** the last arms come halfway through the House and no longer draw a sign behind you; window light stays inside.
 
 **Round 280** ("All, especially gear pictures"): every gear picture is new and plain pieces differ by class, a new app icon, the save can be taken out and loaded as a file or text, the Underfloor is tidied, Wardens fall and stand up again as strongly as they attack, moonlight and seasons reach into Vael's houses, the halls open on their walls and mark how far one has come, and the first night is fought in a real graveyard.
 
