@@ -5,6 +5,7 @@
 // blink), so the helpers in base.mjs work here.
 // weapon: how far the sword has grown (0, 1, 2); layer: draw the whole figure, keep only the sword (sheet smithw);
 // two: both hands on the grip (the default; the near hand's target is worked out); carry: the near hand alone holds it.
+import { TABLE_SWORD } from './tablesets.mjs';
 import { Fig, chain, ell, poly, rect, ring, mat, tone, glow, pleats, C, leg, hand as handP, cape as capeP, joint, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { HM, SKINS, OX, OY } from './hero.mjs';
 import { mood } from './mood.mjs';
@@ -17,6 +18,7 @@ const FORGED = mat('iron', 1, 3, 5, 6, 8, { shiny: 1 }), SOOT = mat('iron', 3, 5
 // the grip, band guard and pommel. kind: crack (heat runs through it), block (an executioner's broad square end), thorn (barbed),
 // cage (bands of metal hold it), hook (a hook at the back of the tip, chain at the pommel).
 export const SWORD = {
+  hsilver: TABLE_SWORD,
   base: { iron: DARK, cr: BLOOD, core: ['blood0', 'blood1'], edge: 'blood0', haft: C.leather, band: C.bronze },
   cinder: { iron: C.char, cr: mat('blood', 2, 3, 5, 7, 8, { shiny: 1, bright: 1 }), core: ['gold0', 'ember1'], edge: 'ember0', haft: C.ironD, band: C.char, kind: 'crack' },
   anvil: { iron: C.iron, cr: mat('blood', 1, 2, 4, 6, 7, { shiny: 1, bright: 1 }), core: ['blood0', 'blood1'], edge: 'blood0', haft: C.ironD, band: C.steel, kind: 'block' },

@@ -5,6 +5,7 @@
 // Its own: sl [x, y] where the sling's pouch is, from the hand (null: it hangs); arc [from, to] the blur of a sling whirled over the
 // head, load (0: the pouch is empty and the cords fly), lid how far the casket stands open (0 to 1), pane a sheet of stained glass
 // held over the head, dust thrown from the near hand, hunch how bent the back is.
+import { TABLE_SLING } from './tablesets.mjs';
 import { Fig, chain, ell, poly, rect, ring, mat, glow, bands, pleats, C, leg, hand as handP, cape as capeP, joint, sin, cos, PI, lerp, hyp } from './kit.mjs';
 import { IDX } from '../ink.mjs';
 import { HM, SKINS, OX, OY, trimC } from './hero.mjs';
@@ -18,6 +19,7 @@ export const KNUCKLE = [['.a.a.', '..aa.', '..b..', '.bb..', '.c.c.'], ['...aa.a
 // thing: knuckle, nail, pane, rib, die, seed, coal, star, eyeless orb), trail the blur's shades from bright to faint.
 const K1 = (cord, pouch, stone, kind, trail, o = {}) => ({ cord, pouch, stone, kind, trail, ...o });
 export const SLING = {
+  fbones: TABLE_SLING,
   base: K1(C.rope, C.leather, C.bone, 'knuckle', ['bone1', 'sand1', 'sand3']),
   vaultcoat: K1(C.linenD, C.tan, C.bone, 'knuckle', ['bone1', 'sand1', 'sand3']),
   stakes: K1(C.leatherD, C.leatherD, C.steel, 'nail', ['iron0', 'iron2', 'pine3']),

@@ -2,6 +2,7 @@
 // Wounds and the Enchanter's ingredients. Drawn in inked pieces (ink.mjs, kit.mjs) at 24 x 24 (ingredients 18 x 18).
 // A slot is drawn from a palette P (materials by role) and leaves one spot, its MARK, where a set's emblem or a Hallowed
 // piece's own detail goes, so the emblem is part of the piece: sewn on a hood, set in a ring, hung from the beads.
+import { TABLE_ICONS, TABLE_EM } from './tablesets.mjs';
 import { mir } from '../mirror.mjs';
 import { Fig, join, tone, chain, ell, poly, smooth, rect, ring, cut, C, mat, glow, sin, cos, PI } from './kit.mjs';
 import { getModelK } from '../sdf.mjs';
@@ -259,6 +260,7 @@ export const SET_LOOKS = {
   dice: { em: 'die', cl: mat('roof', 2, 3, 5, 7), cd: C.brownD, tr: C.bronze, le: mat('roof', 3, 4, 6, 7), ld: C.brownD, me: C.gold, ge: jewel('bone', 0), gd: 'white', bo: C.bone, wo: C.leatherD, co: C.leather },
   sowing: { em: 'seed', cl: mat('shroud', 2, 3, 5, 6), cd: C.crimsonD, tr: C.pine, le: mat('shroud', 2, 3, 5, 6), ld: C.woodD, me: C.wood, ge: jewel('blood', 0), gd: 'white', bo: C.boneD, wo: C.woodD, co: C.pine },
 };
+Object.assign(SET_LOOKS, TABLE_ICONS); Object.assign(EM, TABLE_EM); // round 282
 const setLook = (id) => { const L0 = SET_LOOKS[id]; return { ...L0, ld: L0.ld || C.leatherD }; };
 // Round 280: a set's piece is drawn after what the body wears (gearlooks.mjs); the old shape in the set's colours only where a set has no such piece.
 const ARM_SLOT = { mace: 'bow', gsword: 'bow', lsling: 'bow', satchel: 'quiver', bellows: 'quiver', lpouch: 'quiver' }, CLASS_ARM = { mace: 'rags iron road alms gaol bell pruning', satchel: 'rags iron road alms gaol bell pruning', gsword: 'apron cinder anvil vein furnace redchain heartwood', bellows: 'apron cinder anvil vein furnace redchain heartwood', lsling: 'vaultcoat stakes lights bonewall rattle dice sowing', lpouch: 'vaultcoat stakes lights bonewall rattle dice sowing' };

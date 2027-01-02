@@ -3,6 +3,7 @@
 // (never negative, so both halves are the same), v runs down; 1 is the edge of the disc's ground. It answers 0 (nothing),
 // 1 (the icon's own colour), 2 (its second metal) or 3 (carved in, dark). The light falls straight down.
 // The one icon that points sideways is `resume` (SIDE): it is mirrored top to bottom.
+import { TABLE_GLYPHS } from './tablesets.mjs';
 import { IDX } from '../palette.mjs';
 
 const { abs, hypot, sin, cos, sqrt, PI, max, min } = Math;
@@ -242,6 +243,7 @@ export const BADGE_G = {
   dice: (a, v) => DIE(a, v, 0, 0.58, 5),
   sowing: (a, v) => RITE_G.redseed(a, v) === 3 ? 3 : RITE_G.redseed(a, v) ? 1 : 0,
 };
+Object.assign(BADGE_G, TABLE_GLYPHS); // round 282
 // ------------------------------------------------------------ passives ---
 export const PASS_G = {
   answer: (a, v) => S([1, B(a, v, 0, 0.06, 0.07, 0.6) || UP(a, v, -0.82, -0.36, 0.24)], [2, O(a, v, 0, 0.1, 0.42, 0.075) && v > -0.1]),
@@ -432,7 +434,7 @@ const FS = ['0', '0h', '1', '1h', '2', '2h', '3', '3h', '4'];
 const tone = (ramp, t) => ramp + FS[max(0, min(8, Math.round(t)))];
 const hash = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const put = (f, x, y, c) => { f.px[y * f.w + x] = IDX[c]; };
-const RAMP = { vaultcoat: 'bone', stakes: 'moss', lights: 'violet', bonewall: 'iron', rattle: 'sand', dice: 'brick', sowing: 'blood', bough: 'blood', pruning: 'pine', hive: 'gold', heartwood: 'crimson', cinder: 'ember', anvil: 'iron', vein: 'crimson', furnace: 'gold', redchain: 'blood', apron: 'sand', font: 'holy', nails: 'crimson', stride: 'ember', confessor: 'violet', choir: 'gold', iron: 'iron', road: 'sand', alms: 'moss', gaol: 'blood', bell: 'sea', reliquary: 'violet', glass: 'holy', psalter: 'crimson', lantern: 'ember', thorn: 'rot', crimson: 'crimson', holy: 'holy', gold: 'gold', violet: 'violet', hud: 'bone', off: 'stone' };
+const RAMP = { wcloth: 'crimson', carving: 'iron', flames3: 'ember', hsilver: 'iron', fbones: 'bone', vaultcoat: 'bone', stakes: 'moss', lights: 'violet', bonewall: 'iron', rattle: 'sand', dice: 'brick', sowing: 'blood', bough: 'blood', pruning: 'pine', hive: 'gold', heartwood: 'crimson', cinder: 'ember', anvil: 'iron', vein: 'crimson', furnace: 'gold', redchain: 'blood', apron: 'sand', font: 'holy', nails: 'crimson', stride: 'ember', confessor: 'violet', choir: 'gold', iron: 'iron', road: 'sand', alms: 'moss', gaol: 'blood', bell: 'sea', reliquary: 'violet', glass: 'holy', psalter: 'crimson', lantern: 'ember', thorn: 'rot', crimson: 'crimson', holy: 'holy', gold: 'gold', violet: 'violet', hud: 'bone', off: 'stone' };
 const SECOND = { gold: 'bone', bone: 'gold', sand: 'bone', iron: 'gold', stone: 'iron' };
 // The glyph cut into cells of the frame: 0 to 3 a cell, `R` px from the middle to the edge of the ground.
 function cells(size, glyph, R) {

@@ -14,6 +14,7 @@ import './premium3.mjs'; // round 276: more on each of the seven older ones
 Object.assign(PREMIUM, PREMIUM2); Object.assign(PM, PM2); Object.assign(PTRIM, PTRIM2); // round 272: the four at three times the price
 import { dress } from './setlooks.mjs';
 import { mood } from './mood.mjs';
+import { TABLE_SKINS, TM } from './tablesets.mjs'; // round 282: the Long Table's
 
 export const OX = 22, OY = 24; // room round the old 72 x 68 frame for capes, wings and blades
 const UP = 5; // how much longer the legs are than in the first model (round 193)
@@ -28,7 +29,7 @@ export const HM = {
   // Round 239, the orchard's: bark, old wood split to its red heart, dead leaves, straw, waxed cloth.
   bark: mat('shroud', 2, 3, 5, 6), barkDark: mat('shroud', 4, 5, 6, 8), barkPlate: mat('shroud', 0, 2, 4, 6, 7), redLeaf: mat('blood', 1, 2, 4, 6), oxblood: mat('roof', 3, 4, 6, 7), heart: mat('crimson', 1, 2, 4, 6), straw: mat('sand', 1, 2, 4, 5), waxed: mat('gold', 4, 5, 6, 8), pineRobe: mat('pine', 3, 4, 6, 7), pineDark: mat('pine', 5, 6, 7, 8), veil: mat('sand', 1, 2, 4, 6),
 };
-Object.assign(HM, PM);
+Object.assign(HM, PM, TM);
 const VOID = mat('ink', 0, 0, 0, 0, 0);
 // A red leaf from its stem at (x, y), lying along a.
 const leafP = (F, x, y, a, l = 5.4, M0 = HM.redLeaf) => { const c = Math.cos(a), n = Math.sin(a), p = (u, v) => [x + c * u - n * v, y + n * u + c * v], id = F.piece(poly([p(0, 0), p(l * 0.42, -l * 0.36), p(l, 0), p(l * 0.42, l * 0.36)]), M0, { cast: 0, bev: 1.2 }); F.line([p(0.6, 0), p(l * 0.75, 0)], 'blood6', id); };
@@ -409,5 +410,6 @@ export const SKINS = {
     body: ({ F, cx, X, B, sway }) => { const x = cx - 4.6 + X * 0.6 - sway * 0.5, y = 47 + B; F.piece(poly([[x - 2.4, y - 3], [x + 2.4, y - 3], [x + 3.6, y + 2.4], [x + 1.6, y + 4.6], [x - 2, y + 4.6], [x - 3.6, y + 2.2]], { r: 0.8 }), C.sand); F.line([[x - 2, y - 1.8], [x + 2, y - 1.8]], 'moss3'); F.dot(x, y + 1.4, 'crimson1'); F.dot(x + 1, y + 2.4, 'crimson3'); },
     cape: ({ F, cx, X, B }) => { for (const [x, y, a] of [[-6, 35, 2], [-3, 36, 1.6], [0.6, 36, 1.4], [5, 35, 1]]) leafP(F, cx + x + X, y + B, a, 4.4, M('redLeaf')); } },
 };
+Object.assign(SKINS, TABLE_SKINS);
 dress(SKINS, HM); // round 266: what each set adds beside its cloth
 Object.assign(SKINS, PREMIUM);

@@ -26,6 +26,8 @@ const knob = (q, k = 1) => join(ell(q(-2.9 * k, -1.7 * k), 2 * k), ell(q(-2.9 * 
 const bone = (F, q, M = IV, k = 1, o = {}) => { const id = F.piece(knob(q, k), M, { bev: 1.7 * k, ...o }); const [x, y] = q(-0.2 * k, 0.4 * k); F.dot(x, y, M.ramp === 'bone' ? 'bone3' : M.t[3], id); return id; };
 const wrap = (F, q, u, w, M, id, th = 0.8) => F.piece(chain([[...q(u, -w), th], [...q(u, w), th]]), M, { cast: 0 });
 const KNUCKLE = {
+  // A picked bone, the napkin still round it (round 282).
+  fbones: (F, q) => { bone(F, q, IV, 1.15); wrap(F, q, -0.2, 1.8, C.crimson, 0, 1); },
   // The Keeper's: undyed linen bound round it, a cap of tin.
   vaultcoat: (F, q) => { bone(F, q); wrap(F, q, -0.2, 1.7, C.linen, 0, 1); F.piece(ell(q(3.4), 1.5, 1.9), C.steel, { cast: 0 }); },
   // An iron nail driven through it.
