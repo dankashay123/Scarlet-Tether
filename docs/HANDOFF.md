@@ -1,17 +1,17 @@
 # Handoff
 
-Last updated 2027-01-01, after round 278 (build 278, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
+Last updated 2027-01-02, after round 279 (build 279, live on `master`). Read this first, then `CLAUDE.md` (the rules for code and art, every test command).
 Order here: right now, starting a session, shipping a round, where the game stands, the owner's preferences, then the older plans and the history.
 
 ## Right now
 
-- **Nothing is open.** Build 278 is on `master` and deployed. The owner asked for five more things "to polish and add to the new content" (the House Above) without waiting for approval: all five are in it. Build 277 (the five polish items before) went live the same day.
-- **The five suggestions of that report** (numbers or "All" mean build 279):
-  1. **Each class's skins from every side:** the grand and premium skins in attacks, casts, hits and deaths, looked at frame by frame as round 277 did for standing, running and dashing.
-  2. **The House's older rooms and foes:** the refectory, dormitory and gallery up there still stand in borrowed furniture, and its first seven foes could do with the same second look as the three new ones.
-  3. **Vael's people by night:** lights, tasks and walks after dark and in each season.
-  4. **The Codex and its cards:** pictures of everything redrawn since round 265 (chests, shrines, elites, pets by level) and whether each still shows what is in the game.
-  5. **Sounds of the regions and of the House's hours:** what is heard on the way between landmarks, and a sound of its own for each hour.
+- **Nothing is open.** Build 279 is on `master` and deployed: all five suggestions of the report of build 278 (the owner wrote "All").
+- **The five suggestions of this report** (numbers or "All" mean build 280):
+  1. **Wardens' deaths and last stands:** their attacks were redone in round 275, how they fall (round 158) and stand up again (217) was not.
+  2. **Vael's nine houses from inside:** the light through their windows, the seasons in them, and everybody's work there.
+  3. **The halls:** the Gaol, Those Before You, the Muster and the Vigil with the lights, entrances and end scenes of later rounds.
+  4. **Gear pictures:** set pieces, arms and Hallowed pieces beside the looks they give on the body since round 266.
+  5. **The first half hour:** the opening, the Vestry and the first descent looked at again with everything redrawn since round 244.
 
 **Rules that hold now**
 - **Polish only** (since build 243, the owner): nothing new is built or suggested until they say so. A wish they send themselves is done all the same.
@@ -40,7 +40,7 @@ Order here: right now, starting a session, shipping a round, where the game stan
 
 1. Raise `BUILD` in `index.html` (near line 28) and add `CHANGES['<n>']`, plain lines for the player.
 2. `node tools/sprites.mjs` (everything, about 2 minutes; a sheet nobody touched may change by tiny shades), `node tools/swallow.mjs` (prints nothing), `node tools/symcheck.mjs` (0 not mirrored), `node tools/floaters.mjs` (0).
-3. `bash tools/tests/ship.sh <outDir> > ship.log 2>&1` in the background (about an hour; do not edit `index.html` meanwhile). Count the names in the log: 112 in all (and do not edit `ship.sh` either: bash reads it as it goes, and the tail of the run is lost). Nothing may report errors, `bad` or problems above 0, nor a line with `is not defined` or `HS.ERRS [{` (search the log after it has ended, not before). Then look at the photos.
+3. `bash tools/tests/ship.sh <outDir> > ship.log 2>&1` in the background (about an hour; do not edit `index.html` meanwhile). Count the names in the log: 116 in all (and do not edit `ship.sh` either: bash reads it as it goes, and the tail of the run is lost). Nothing may report errors, `bad` or problems above 0, nor a line with `is not defined` or `HS.ERRS [{` (search the log after it has ended, not before). Then look at the photos.
 4. `git checkout -- undefined` (a tracked photo folder the tests write into).
 5. Docs: this file (date, "Right now" with the new five, a line under "Recent rounds", an entry in the history) and `CLAUDE.md` (the round's notes above the last round's, new tests under Commands).
 6. Commit, fetch `master`, make sure it is an ancestor, push the branch and `master`, and wait for both deploy runs.
@@ -104,6 +104,8 @@ their own rites, the Vesper's near deaths deep down, and shorter texts in chapte
 met in a descent stands in plain view, and (the owner's report) taking a part of a dev build off no longer undoes what was done meanwhile.
 **Round 262** ("All"): Stations V to XV were measured after the foes learned to come round walls (no harder for anyone), the first five chapters are kinder in weak gear, big crowds draw with far fewer calls, and no page of the dev menu
 can take away or overwrite real progress any more.
+
+**Round 279** ("All"): premium skins act in attacks, rites, hits and deaths; the House's first seven foes fall each in their own way and three more of its rooms have furniture of their own; the lights of Vael reach the street in every season; the Codex shows landmarks as they are today; a sound for each hour of the House and for the roads of each region.
 
 **Round 278** ("come up with 5 more things to polish and add to the new content"): the House Above has five kinds of room of its own, three more foes, an hour for each flight with its own light and happening, ten keepsakes to bring down, and an Underfloor that reacts to how the flight went.
 
@@ -906,6 +908,9 @@ new arenas and a great fallen Saint every fifth wave in Those Before You, captiv
 
 ## History by round
 
+- **Round 279 (build 279), the five suggestions of the report of build 278:** new files `mood.mjs`, `abovedie.mjs`, test `round279.cjs`. (1) Skins: `acting` wraps each class's animations so that `mood(F, t)` tells a skin what the body is doing; wings beat and spread in a blow, suns flare at a cast, swords scatter at a hit, everything goes out or lies down at a death. Looked at as strips of every class; two lit moons side by side (the Unmade with its door open) and the void's squares staying lit at a death were mended.
+  (2) The House: refectory, dormitory and gallery are gone up there; `supperroom`, `bedroom` and `pictureroom` took their place (sheet `hroom`, pictures hang in `frames` bays). The four common foes have six death frames of their own and lie for a while (`OWN_END`), the three larger ones three. (3) Vael: until now a lit window lit nothing but itself. Its light lies on the street with the bars and the shadow of whoever passes behind it; lamplight shows moths, snow, rain or ash; every second walker has a lantern; breath in the snow.
+  (4) Codex: pictures come from the game's own sheets, so nothing was old there but the lore pages: ten of them still showed the small pieces from before round 219, and things that hang on moving parts (the gibbet's cage, the abbey's bells, nets) were missing altogether. Landmarks have a plate on their card now. Three foes of the House showed an empty corner in their small cell. "might be" was written "Might be", as if it were the stat. (5) Sounds: 15 new ones, built from the libraries and from nothing (`world.py`, `above.py`), levelled through 350 Hz. Regions shared one list of five far-off sounds before; now each has seven, and those that belong to a landmark come from its direction.
 - **Round 278 (build 278), the House Above, five additions of my own choice at the owner's wish:** new files `houseroom.mjs`, `abovemore.mjs`, test `round278.cjs`. (1) Rooms: linen, coats, clocks, stairs, baths (`USES[6]`). (2) Foes: the Errand (common, throws what it carries), What Was Played (rare, a harp), the Perambulator (elite). (3) Hours (`HOUSE_HOURS`): striking (foes stand still, then hurry), washing (sheets hold whoever they fall on), dinner (covered dishes: health, or somebody), asleep (everything is drawn along); overlay light a hour. (4) Keepsakes (`KEEPS`). (5) `HUB_BACK`, the footman, the last arms by the loom.
   Found on the way: `seeIn` in `enterUnderfloor` had stood inside a comment since round 277 (the view did not open there); the hurry after the clocks went on into the next flight; a coloured rim floods every gap in a figure; cupboards side by side look back at you (two knobs each), so none stand in the linen room. `still.cjs` now knows the shrines of round 276. **Build 277 went live with a fault:** `crLand` had been taken out with a block round it, so a body that falls into a heap (common foes of the bone family raised to a rare or elite) stopped halfway; the run had said `bad 15` in two jobs and the log was not searched again once it had ended. Search the whole finished log before pushing to `master`. `swallow.mjs` finds such a call now. The ship run of 277 lost its last two jobs because `ship.sh` was edited while it ran; they were run alone.
 - **Round 277 (build 277), "All" (the five polish items offered after build 276):** new files `ends.mjs`, `ways.mjs`, test `round277.cjs`. Found on the way: only the ring over a pet's head nodded and cut through the head; a worn halo vanished on all eleven premium skins, also one earned from a Warden; whole pictures of wings and wheels over each other in a dash were noise; the Bloodsmith's sword lay across the pet; in the bag a tall skin stood over the page tabs; and four things on the skins looked like faces or eyes (the Void's shards and censer, Demonic's closed horns, the Unmade's moon behind the Bloodsmith's furnace door, the Bloodsmith's barred visor).

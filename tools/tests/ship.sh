@@ -97,6 +97,10 @@ h278a node T/round278.cjs O 667x375 rooms,foes
 h278b node T/round278.cjs O 667x375 hours
 h278c node T/round278.cjs O 667x375 keeps
 h278d node T/round278.cjs O 844x390 back
+h279a node T/round279.cjs O 1000x560 rooms,ends
+h279b node T/round279.cjs O 844x390 night
+h279c node T/round279.cjs O 1000x560 codex
+h279d node T/round279.cjs O 844x390 sounds
 looks HERO=anchoress node T/round265.cjs O 844x390 look
 ports HERO=saint node T/round266.cjs O 667x375 portal
 look1 HERO=saint node T/round266.cjs O 844x390 portal,store
